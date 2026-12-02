@@ -56,46 +56,55 @@ try {
   heroSelect.addEventListener('change', loadPair);
   weaponSelect.addEventListener('change', loadPair);
 
-  const xSlider = document.getElementById('xSlider');
-  const ySlider = document.getElementById('ySlider');
-  const rotSlider = document.getElementById('rotSlider');
-  const scaleSlider = document.getElementById('scaleSlider');
+  const pairs = [
+    ['x', 'xSlider', 'xNum', false],
+    ['y', 'ySlider', 'yNum', false],
+    ['rot', 'rotSlider', 'rotNum', false],
+    ['scale', 'scaleSlider', 'scaleNum', true],
+    ['gx', 'gripXSlider', 'gripXNum', false],
+    ['gy', 'gripYSlider', 'gripYNum', false],
+    ['gSize', 'gripSizeSlider', 'gripSizeNum', false],
+    ['gRot', 'gripRotSlider', 'gripRotNum', false]
+  ];
+
   const behindCheck = document.getElementById('behindCheck');
   const gripShowCheck = document.getElementById('gripShowCheck');
-  const gripXSlider = document.getElementById('gripXSlider');
-  const gripYSlider = document.getElementById('gripYSlider');
-  const gripSizeSlider = document.getElementById('gripSizeSlider');
-  const gripRotSlider = document.getElementById('gripRotSlider');
   const output = document.getElementById('output');
 
-  function syncUI() {
-    xSlider.value = state.x; document.getElementById('xVal').textContent = state.x;
-    ySlider.value = state.y; document.getElementById('yVal').textContent = state.y;
-    rotSlider.value = state.rot; document.getElementById('rotVal').textContent = state.rot + '°';
-    scaleSlider.value = state.scale; document.getElementById('scaleVal').textContent = state.scale.toFixed(2);
+  function syncUI(skipNumKey = null) {
+    pairs.forEach(([key, sId, nId, isFloat]) => {
+      const sEl = document.getElementById(sId);
+      const nEl = document.getElementById(nId);
+      sEl.value = state[key];
+      if (skipNumKey !== key) {
+        nEl.value = isFloat ? Number(state[key]).toFixed(2) : state[key];
+      }
+    });
     behindCheck.checked = state.behind;
-
     gripShowCheck.checked = state.gripCut;
-    gripXSlider.value = state.gx; document.getElementById('gripXVal').textContent = state.gx;
-    gripYSlider.value = state.gy; document.getElementById('gripYVal').textContent = state.gy;
-    gripSizeSlider.value = state.gSize; document.getElementById('gripSizeVal').textContent = state.gSize + 'px';
-    gripRotSlider.value = state.gRot; document.getElementById('gripRotVal').textContent = state.gRot + '°';
-
     output.value = JSON.stringify(masterData, null, 2);
     draw();
   }
 
-  xSlider.oninput = () => { state.x = parseFloat(xSlider.value); syncUI(); };
-  ySlider.oninput = () => { state.y = parseFloat(ySlider.value); syncUI(); };
-  rotSlider.oninput = () => { state.rot = parseFloat(rotSlider.value); syncUI(); };
-  scaleSlider.oninput = () => { state.scale = parseFloat(scaleSlider.value); syncUI(); };
-  behindCheck.oninput = () => { state.behind = behindCheck.checked; syncUI(); };
+  pairs.forEach(([key, sId, nId, isFloat]) => {
+    const sEl = document.getElementById(sId);
+    const nEl = document.getElementById(nId);
+    sEl.oninput = () => {
+      state[key] = isFloat ? parseFloat(sEl.value) : parseInt(sEl.value, 10);
+      syncUI();
+    };
+    nEl.oninput = () => {
+      const val = isFloat ? parseFloat(nEl.value) : parseInt(nEl.value, 10);
+      if (!isNaN(val)) {
+        state[key] = val;
+        syncUI(key);
+      }
+    };
+    nEl.onchange = () => syncUI();
+  });
 
+  behindCheck.oninput = () => { state.behind = behindCheck.checked; syncUI(); };
   gripShowCheck.oninput = () => { state.gripCut = gripShowCheck.checked; syncUI(); };
-  gripXSlider.oninput = () => { state.gx = parseInt(gripXSlider.value, 10); syncUI(); };
-  gripYSlider.oninput = () => { state.gy = parseInt(gripYSlider.value, 10); syncUI(); };
-  gripSizeSlider.oninput = () => { state.gSize = parseInt(gripSizeSlider.value, 10); syncUI(); };
-  gripRotSlider.oninput = () => { state.gRot = parseInt(gripRotSlider.value, 10); syncUI(); };
 
   function getPos(e) {
     const r = canvas.getBoundingClientRect(), s = canvas.width / r.width;
