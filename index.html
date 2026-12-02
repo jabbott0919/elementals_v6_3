@@ -55,10 +55,11 @@
   <label><div class="row"><span>Weapon Scale</span><span id="scaleVal">0.50</span></div><input type="range" id="scaleSlider" min="0.05" max="2.0" step="0.05" value="0.5"></label>
   <label style="flex-direction:row;align-items:center;gap:10px;color:#fff;"><input type="checkbox" id="behindCheck" style="width:22px;height:22px;"> Draw Weapon Behind Hero</label>
   <div class="grip-box-panel">
-    <label style="flex-direction:row;align-items:center;gap:10px;color:#38bdf8;font-weight:600;"><input type="checkbox" id="gripShowCheck" checked style="width:20px;height:20px;"> Show Transparent Grip Block</label>
-    <label><div class="row"><span>Grip Block Size</span><span id="gripSizeVal">36px</span></div><input type="range" id="gripSizeSlider" min="10" max="120" value="36"></label>
-    <label><div class="row"><span>Grip Block Angle</span><span id="gripRotVal">0°</span></div><input type="range" id="gripRotSlider" min="-180" max="180" value="0"></label>
-    <label style="flex-direction:row;align-items:center;gap:10px;color:#a1a1aa;font-size:12px;"><input type="checkbox" id="gripLockCheck" checked style="width:18px;height:18px;"> Match Weapon Rotation (+ Offset)</label>
+    <label style="flex-direction:row;align-items:center;gap:10px;color:#38bdf8;font-weight:600;"><input type="checkbox" id="gripShowCheck" checked style="width:20px;height:20px;"> Enable Hand Grip Cutout</label>
+    <label><div class="row"><span>Cutout X (on Handle)</span><span id="gripXVal">0</span></div><input type="range" id="gripXSlider" min="-150" max="150" value="0"></label>
+    <label><div class="row"><span>Cutout Y (on Handle)</span><span id="gripYVal">0</span></div><input type="range" id="gripYSlider" min="-150" max="150" value="0"></label>
+    <label><div class="row"><span>Cutout Size</span><span id="gripSizeVal">22px</span></div><input type="range" id="gripSizeSlider" min="6" max="90" value="22"></label>
+    <label><div class="row"><span>Cutout Angle</span><span id="gripRotVal">0°</span></div><input type="range" id="gripRotSlider" min="-180" max="180" value="0"></label>
   </div>
   <div class="btn-row">
     <button type="button" class="action save" id="saveComboBtn">Save Combo</button>
@@ -67,6 +68,6 @@
   <button type="button" class="action" id="copyAllBtn">Copy Master JSON</button>
   <textarea id="output" readonly></textarea>
 </div>
-<script src="app.js?v=9"></script>
+<script src="app.js?v=10"></script>
 </body>
 </html>
