@@ -3,6 +3,8 @@ const statusMsg = document.getElementById('statusMsg');
 try {
   const HEROES = ["beefstew", "mal", "gen", "lambchop"];
   const STANCES = ["idle", "attack", "cast", "hurt", "victory", "ko"];
+  const MAX_TIERS = 13;
+
   const canvas = document.getElementById('stage');
   const ctx = canvas.getContext('2d');
   const wpnCanvas = document.createElement('canvas');
@@ -15,7 +17,7 @@ try {
 
   HEROES.forEach(h => STANCES.forEach(s => heroSelect.appendChild(new Option(`${h}_${s}.png`, `${h}_${s}.png`))));
   HEROES.forEach(h => {
-    for (let t = 1; t <= 20; t++) {
+    for (let t = 1; t <= MAX_TIERS; t++) {
       const f = `wpn_${h}_t${String(t).padStart(2, '0')}.png`;
       weaponSelect.appendChild(new Option(f, f));
     }
@@ -131,12 +133,12 @@ try {
     const hFile = heroSelect.value;
     const wMatch = weaponSelect.value.match(/^wpn_([a-z]+)_t\d+\.png$/);
     if (!wMatch) return;
-    for (let t = 1; t <= 20; t++) {
+    for (let t = 1; t <= MAX_TIERS; t++) {
       masterData[`${hFile}__wpn_${wMatch[1]}_t${String(t).padStart(2, '0')}.png`] = { ...state };
     }
     localStorage.setItem('elementals_alignments', JSON.stringify(masterData));
     syncUI();
-    statusMsg.textContent = `Applied to all 20 tiers (${wMatch[1]}) for ${hFile}!`;
+    statusMsg.textContent = `Applied to all ${MAX_TIERS} tiers (${wMatch[1]}) for ${hFile}!`;
   };
 
   document.getElementById('copyAllBtn').onclick = () => {
