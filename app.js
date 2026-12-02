@@ -5,16 +5,15 @@ try {
   const STANCES = ["idle", "attack", "cast", "hurt", "victory", "ko"];
   const canvas = document.getElementById('stage');
   const ctx = canvas.getContext('2d');
+  const wpnCanvas = document.createElement('canvas');
+  wpnCanvas.width = 420;
+  wpnCanvas.height = 420;
+  const wCtx = wpnCanvas.getContext('2d');
+
   const heroSelect = document.getElementById('heroSelect');
   const weaponSelect = document.getElementById('weaponSelect');
 
-  HEROES.forEach(h => {
-    STANCES.forEach(s => {
-      const f = `${h}_${s}.png`;
-      heroSelect.appendChild(new Option(f, f));
-    });
-  });
-
+  HEROES.forEach(h => STANCES.forEach(s => heroSelect.appendChild(new Option(`${h}_${s}.png`, `${h}_${s}.png`))));
   HEROES.forEach(h => {
     for (let t = 1; t <= 20; t++) {
       const f = `wpn_${h}_t${String(t).padStart(2, '0')}.png`;
@@ -23,8 +22,8 @@ try {
   });
 
   let heroImg = null, weaponImg = null, isDragging = false, dragStart = { x: 0, y: 0 };
-  let state = { x: 0, y: 0, rot: 0, scale: 0.5, behind: false };
-  let gripBox = { show: true, size: 36, rot: 0, lock: true };
+  const defaultState = () => ({ x: 0, y: 0, rot: 0, scale: 0.5, behind: false, gripCut: true, gx: 0, gy: 0, gSize: 22, gRot: 0 });
+  let state = defaultState();
   let masterData = JSON.parse(localStorage.getItem('elementals_alignments') || '{}');
 
   window.stepSelect = function(sel, dir) {
@@ -48,7 +47,7 @@ try {
 
   function loadPair() {
     const key = `${heroSelect.value}__${weaponSelect.value}`;
-    state = masterData[key] ? { ...masterData[key] } : { x: 0, y: 0, rot: 0, scale: 0.5, behind: false };
+    state = masterData[key] ? { ...defaultState(), ...masterData[key] } : defaultState();
     syncUI();
     loadSprite(`assets/heroes/${heroSelect.value}`, img => heroImg = img);
     loadSprite(`assets/weapons/${weaponSelect.value}`, img => weaponImg = img);
@@ -63,9 +62,10 @@ try {
   const scaleSlider = document.getElementById('scaleSlider');
   const behindCheck = document.getElementById('behindCheck');
   const gripShowCheck = document.getElementById('gripShowCheck');
+  const gripXSlider = document.getElementById('gripXSlider');
+  const gripYSlider = document.getElementById('gripYSlider');
   const gripSizeSlider = document.getElementById('gripSizeSlider');
   const gripRotSlider = document.getElementById('gripRotSlider');
-  const gripLockCheck = document.getElementById('gripLockCheck');
   const output = document.getElementById('output');
 
   function syncUI() {
@@ -75,10 +75,11 @@ try {
     scaleSlider.value = state.scale; document.getElementById('scaleVal').textContent = state.scale.toFixed(2);
     behindCheck.checked = state.behind;
 
-    gripShowCheck.checked = gripBox.show;
-    gripSizeSlider.value = gripBox.size; document.getElementById('gripSizeVal').textContent = gripBox.size + 'px';
-    gripRotSlider.value = gripBox.rot; document.getElementById('gripRotVal').textContent = gripBox.rot + '°';
-    gripLockCheck.checked = gripBox.lock;
+    gripShowCheck.checked = state.gripCut;
+    gripXSlider.value = state.gx; document.getElementById('gripXVal').textContent = state.gx;
+    gripYSlider.value = state.gy; document.getElementById('gripYVal').textContent = state.gy;
+    gripSizeSlider.value = state.gSize; document.getElementById('gripSizeVal').textContent = state.gSize + 'px';
+    gripRotSlider.value = state.gRot; document.getElementById('gripRotVal').textContent = state.gRot + '°';
 
     output.value = JSON.stringify(masterData, null, 2);
     draw();
@@ -90,10 +91,11 @@ try {
   scaleSlider.oninput = () => { state.scale = parseFloat(scaleSlider.value); syncUI(); };
   behindCheck.oninput = () => { state.behind = behindCheck.checked; syncUI(); };
 
-  gripShowCheck.oninput = () => { gripBox.show = gripShowCheck.checked; syncUI(); };
-  gripSizeSlider.oninput = () => { gripBox.size = parseInt(gripSizeSlider.value, 10); syncUI(); };
-  gripRotSlider.oninput = () => { gripBox.rot = parseInt(gripRotSlider.value, 10); syncUI(); };
-  gripLockCheck.oninput = () => { gripBox.lock = gripLockCheck.checked; syncUI(); };
+  gripShowCheck.oninput = () => { state.gripCut = gripShowCheck.checked; syncUI(); };
+  gripXSlider.oninput = () => { state.gx = parseInt(gripXSlider.value, 10); syncUI(); };
+  gripYSlider.oninput = () => { state.gy = parseInt(gripYSlider.value, 10); syncUI(); };
+  gripSizeSlider.oninput = () => { state.gSize = parseInt(gripSizeSlider.value, 10); syncUI(); };
+  gripRotSlider.oninput = () => { state.gRot = parseInt(gripRotSlider.value, 10); syncUI(); };
 
   function getPos(e) {
     const r = canvas.getBoundingClientRect(), s = canvas.width / r.width;
@@ -136,22 +138,41 @@ try {
   function draw() {
     ctx.clearRect(0, 0, 420, 420);
     let hs = heroImg ? Math.min(300 / heroImg.width, 300 / heroImg.height, 1) : 1;
-    const dHero = () => { if (heroImg) { const w = heroImg.width * hs, h = heroImg.height * hs; ctx.drawImage(heroImg, 210 - w / 2, 210 - h / 2, w, h); } };
-    const dWpn = () => { if (weaponImg) { ctx.save(); ctx.translate(210 + state.x, 210 + state.y); ctx.rotate(state.rot * Math.PI / 180); const ws = hs * state.scale; ctx.scale(ws, ws); ctx.drawImage(weaponImg, -weaponImg.width / 2, -weaponImg.height / 2); ctx.restore(); } };
-    state.behind ? (dWpn(), dHero()) : (dHero(), dWpn());
 
-    if (gripBox.show) {
-      ctx.save();
-      ctx.translate(210 + state.x, 210 + state.y);
-      ctx.rotate(((gripBox.lock ? state.rot : 0) + gripBox.rot) * Math.PI / 180);
-      const half = gripBox.size / 2;
-      ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
-      ctx.strokeStyle = '#38bdf8';
-      ctx.lineWidth = 1.5;
-      ctx.fillRect(-half, -half, gripBox.size, gripBox.size);
-      ctx.strokeRect(-half, -half, gripBox.size, gripBox.size);
-      ctx.restore();
-    }
+    const dHero = () => {
+      if (!heroImg) return;
+      const w = heroImg.width * hs, h = heroImg.height * hs;
+      ctx.drawImage(heroImg, 210 - w / 2, 210 - h / 2, w, h);
+    };
+
+    const dWpn = () => {
+      if (!weaponImg) return;
+      wCtx.clearRect(0, 0, 420, 420);
+      wCtx.save();
+      wCtx.globalCompositeOperation = 'source-over';
+      wCtx.translate(210 + state.x, 210 + state.y);
+      wCtx.rotate(state.rot * Math.PI / 180);
+      const ws = hs * state.scale;
+      wCtx.scale(ws, ws);
+      wCtx.drawImage(weaponImg, -weaponImg.width / 2, -weaponImg.height / 2);
+
+      if (state.gripCut) {
+        wCtx.restore();
+        wCtx.save();
+        wCtx.translate(210 + state.x, 210 + state.y);
+        wCtx.rotate(state.rot * Math.PI / 180);
+        wCtx.translate(state.gx, state.gy);
+        wCtx.rotate(state.gRot * Math.PI / 180);
+        wCtx.globalCompositeOperation = 'destination-out';
+        const half = state.gSize / 2;
+        wCtx.fillStyle = '#000';
+        wCtx.fillRect(-half, -half, state.gSize, state.gSize);
+      }
+      wCtx.restore();
+      ctx.drawImage(wpnCanvas, 0, 0);
+    };
+
+    state.behind ? (dWpn(), dHero()) : (dHero(), dWpn());
   }
 
   loadPair();
