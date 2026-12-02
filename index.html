@@ -19,9 +19,11 @@
   .row { display: flex; justify-content: space-between; align-items: center; color: #fff; font-weight: 600; font-size: 14px; }
   .nudge-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
   .nudge-btn { background: #3f3f46; color: #fff; border: none; padding: 12px 0; border-radius: 6px; font-size: 15px; font-weight: bold; }
+  .grip-box-panel { background: #18181b; border: 1px solid #3f3f46; border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 10px; }
   .btn-row { display: flex; gap: 8px; }
-  button.action { flex: 1; background: #3b82f6; color: white; border: none; padding: 12px; border-radius: 8px; font-weight: bold; font-size: 14px; min-height: 44px; }
+  button.action { flex: 1; background: #3b82f6; color: white; border: none; padding: 12px 8px; border-radius: 8px; font-weight: bold; font-size: 13px; min-height: 44px; }
   button.save { background: #10b981; }
+  button.batch { background: #8b5cf6; }
   textarea { width: 100%; background: #18181b; color: #4ade80; border: 1px solid #3f3f46; border-radius: 8px; padding: 8px; font-family: monospace; height: 100px; font-size: 12px; }
   .status { font-size: 13px; color: #fbbf24; min-height: 18px; word-break: break-word; font-weight: 500; }
 </style>
@@ -60,14 +62,26 @@
 
   <label><div class="row"><span>X Offset</span><span id="xVal">0</span></div><input type="range" id="xSlider" min="-200" max="200" value="0"></label>
   <label><div class="row"><span>Y Offset</span><span id="yVal">0</span></div><input type="range" id="ySlider" min="-200" max="200" value="0"></label>
-  <label><div class="row"><span>Rotation</span><span id="rotVal">0°</span></div><input type="range" id="rotSlider" min="-180" max="180" value="0"></label>
+  <label><div class="row"><span>Weapon Rotation</span><span id="rotVal">0°</span></div><input type="range" id="rotSlider" min="-180" max="180" value="0"></label>
   <label><div class="row"><span>Weapon Scale</span><span id="scaleVal">0.50</span></div><input type="range" id="scaleSlider" min="0.05" max="2.0" step="0.05" value="0.5"></label>
   <label style="flex-direction:row;align-items:center;gap:10px;color:#fff;"><input type="checkbox" id="behindCheck" style="width:22px;height:22px;"> Draw Weapon Behind Hero</label>
 
+  <div class="grip-box-panel">
+    <label style="flex-direction:row;align-items:center;gap:10px;color:#38bdf8;font-weight:600;">
+      <input type="checkbox" id="gripShowCheck" checked style="width:20px;height:20px;"> Show Transparent Grip Block
+    </label>
+    <label><div class="row"><span>Grip Block Size</span><span id="gripSizeVal">36px</span></div><input type="range" id="gripSizeSlider" min="10" max="120" value="36"></label>
+    <label><div class="row"><span>Grip Block Angle</span><span id="gripRotVal">0°</span></div><input type="range" id="gripRotSlider" min="-180" max="180" value="0"></label>
+    <label style="flex-direction:row;align-items:center;gap:10px;color:#a1a1aa;font-size:12px;">
+      <input type="checkbox" id="gripLockCheck" checked style="width:18px;height:18px;"> Match Weapon Rotation (+ Offset)
+    </label>
+  </div>
+
   <div class="btn-row">
     <button type="button" class="action save" id="saveComboBtn">Save Combo</button>
-    <button type="button" class="action" id="copyAllBtn">Copy Master JSON</button>
+    <button type="button" class="action batch" id="copyTiersBtn">Copy to All Tiers</button>
   </div>
+  <button type="button" class="action" id="copyAllBtn">Copy Master JSON</button>
   <textarea id="output" readonly></textarea>
 </div>
 
@@ -83,6 +97,7 @@ HEROES.forEach(h => { for (let t = 1; t <= 20; t++) { const n = `wpn_${h}_t${Str
 
 let heroImg = null, weaponImg = null, isDragging = false, dragStart = {x:0, y:0};
 let state = { x: 0, y: 0, rot: 0, scale: 0.5, behind: false };
+let gripBox = { show: true, size: 36, rot: 0, lock: true };
 let masterData = JSON.parse(localStorage.getItem('elementals_alignments') || '{}');
 
 function stepSelect(sel, dir) {
@@ -116,11 +131,23 @@ function syncUI() {
   ctrls.rot.value = state.rot; rotVal.textContent = state.rot + '°';
   ctrls.scale.value = state.scale; scaleVal.textContent = state.scale.toFixed(2);
   ctrls.behind.checked = state.behind;
+
+  gripShowCheck.checked = gripBox.show;
+  gripSizeSlider.value = gripBox.size; gripSizeVal.textContent = gripBox.size + 'px';
+  gripRotSlider.value = gripBox.rot; gripRotVal.textContent = gripBox.rot + '°';
+  gripLockCheck.checked = gripBox.lock;
+
   output.value = JSON.stringify(masterData, null, 2);
   draw();
 }
+
 function nudge(dx, dy) { state.x += dx; state.y += dy; syncUI(); }
 Object.keys(ctrls).forEach(k => ctrls[k].oninput = () => { state[k] = k === 'behind' ? ctrls[k].checked : parseFloat(ctrls[k].value); syncUI(); });
+
+gripShowCheck.oninput = () => { gripBox.show = gripShowCheck.checked; syncUI(); };
+gripSizeSlider.oninput = () => { gripBox.size = parseInt(gripSizeSlider.value, 10); syncUI(); };
+gripRotSlider.oninput = () => { gripBox.rot = parseInt(gripRotSlider.value, 10); syncUI(); };
+gripLockCheck.oninput = () => { gripBox.lock = gripLockCheck.checked; syncUI(); };
 
 function getPos(e) {
   const r = canvas.getBoundingClientRect(), s = canvas.width / r.width;
@@ -130,22 +157,3 @@ function getPos(e) {
 canvas.addEventListener('mousedown', e => { isDragging = true; const p = getPos(e); dragStart = { x: p.x - state.x, y: p.y - state.y }; });
 canvas.addEventListener('touchstart', e => { isDragging = true; const p = getPos(e); dragStart = { x: p.x - state.x, y: p.y - state.y }; }, { passive: false });
 window.addEventListener('mousemove', e => { if (!isDragging) return; const p = getPos(e); state.x = Math.round(p.x - dragStart.x); state.y = Math.round(p.y - dragStart.y); syncUI(); });
-window.addEventListener('touchmove', e => { if (!isDragging) return; e.preventDefault(); const p = getPos(e); state.x = Math.round(p.x - dragStart.x); state.y = Math.round(p.y - dragStart.y); syncUI(); }, { passive: false });
-window.addEventListener('mouseup', () => isDragging = false);
-window.addEventListener('touchend', () => isDragging = false);
-
-saveComboBtn.onclick = () => { const k = `${heroSelect.value}__${weaponSelect.value}`; masterData[k] = {...state}; localStorage.setItem('elementals_alignments', JSON.stringify(masterData)); syncUI(); statusMsg.textContent = `Saved ${k}!`; };
-copyAllBtn.onclick = () => { navigator.clipboard.writeText(output.value); statusMsg.textContent = "Copied Master JSON!"; };
-
-function draw() {
-  ctx.clearRect(0, 0, 420, 420);
-  ctx.strokeStyle = '#27272a'; ctx.beginPath(); ctx.moveTo(210,0); ctx.lineTo(210,420); ctx.moveTo(0,210); ctx.lineTo(420,210); ctx.stroke();
-  let hs = heroImg ? Math.min(300 / heroImg.width, 300 / heroImg.height, 1) : 1;
-  const dHero = () => { if (heroImg) { const w = heroImg.width * hs, h = heroImg.height * hs; ctx.drawImage(heroImg, 210 - w/2, 210 - h/2, w, h); }};
-  const dWpn = () => { if (weaponImg) { ctx.save(); ctx.translate(210 + state.x, 210 + state.y); ctx.rotate(state.rot * Math.PI / 180); const ws = hs * state.scale; ctx.scale(ws, ws); ctx.drawImage(weaponImg, -weaponImg.width/2, -weaponImg.height/2); ctx.restore(); }};
-  state.behind ? (dWpn(), dHero()) : (dHero(), dWpn());
-}
-loadPair();
-</script>
-</body>
-</html>
