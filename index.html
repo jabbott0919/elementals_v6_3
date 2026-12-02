@@ -7,21 +7,23 @@
 <style>
   * { box-sizing: border-box; }
   body { font-family: -apple-system, sans-serif; background: #18181b; color: #f4f4f5; margin: 0; padding: 12px; display: flex; flex-direction: column; align-items: center; gap: 12px; overflow-x: hidden; }
-  .canvas-wrap { width: 100%; max-width: 420px; aspect-ratio: 1 / 1; }
+  .canvas-wrap { width: 100%; max-width: 420px; aspect-ratio: 1 / 1; position: relative; z-index: 1; }
   canvas { width: 100%; height: 100%; display: block; background: #09090b; border: 2px solid #3f3f46; border-radius: 10px; touch-action: none; }
-  .panel { background: #27272a; padding: 14px; border-radius: 10px; width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 12px; }
-  .select-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .panel { background: #27272a; padding: 14px; border-radius: 10px; width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 12px; position: relative; z-index: 10; touch-action: manipulation; }
+  .picker-group { display: flex; flex-direction: column; gap: 6px; }
+  .picker-row { display: flex; gap: 6px; align-items: center; }
+  .step-btn { background: #3f3f46; color: #fff; border: none; border-radius: 8px; min-width: 44px; min-height: 44px; font-size: 16px; font-weight: bold; }
+  select { flex: 1; min-height: 44px; background: #18181b; color: #fff; border: 1px solid #52525b; padding: 8px 10px; border-radius: 8px; font-size: 16px; -webkit-appearance: menulist; appearance: menulist; }
   label { display: flex; flex-direction: column; font-size: 13px; gap: 4px; color: #a1a1aa; }
-  select { width: 100%; background: #18181b; color: #fff; border: 1px solid #3f3f46; padding: 10px 8px; border-radius: 8px; font-size: 13px; }
-  input[type="range"] { width: 100%; height: 28px; margin: 0; }
+  input[type="range"] { width: 100%; height: 30px; margin: 0; }
   .row { display: flex; justify-content: space-between; align-items: center; color: #fff; font-weight: 600; font-size: 14px; }
   .nudge-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-  .nudge-btn { background: #3f3f46; color: #fff; border: none; padding: 10px 0; border-radius: 6px; font-size: 15px; font-weight: bold; }
+  .nudge-btn { background: #3f3f46; color: #fff; border: none; padding: 12px 0; border-radius: 6px; font-size: 15px; font-weight: bold; }
   .btn-row { display: flex; gap: 8px; }
-  button.action { flex: 1; background: #3b82f6; color: white; border: none; padding: 12px; border-radius: 8px; font-weight: bold; font-size: 14px; }
+  button.action { flex: 1; background: #3b82f6; color: white; border: none; padding: 12px; border-radius: 8px; font-weight: bold; font-size: 14px; min-height: 44px; }
   button.save { background: #10b981; }
   textarea { width: 100%; background: #18181b; color: #4ade80; border: 1px solid #3f3f46; border-radius: 8px; padding: 8px; font-family: monospace; height: 100px; font-size: 12px; }
-  .status { font-size: 12px; color: #fbbf24; min-height: 16px; word-break: break-word; }
+  .status { font-size: 13px; color: #fbbf24; min-height: 18px; word-break: break-word; font-weight: 500; }
 </style>
 </head>
 <body>
@@ -29,28 +31,42 @@
 <div class="canvas-wrap"><canvas id="stage" width="420" height="420"></canvas></div>
 
 <div class="panel">
-  <div class="select-grid">
-    <label>Hero Stance<select id="heroSelect"></select></label>
-    <label>Weapon<select id="weaponSelect"></select></label>
+  <div class="picker-group">
+    <label>Hero Stance</label>
+    <div class="picker-row">
+      <button type="button" class="step-btn" onclick="stepSelect(heroSelect, -1)">◀</button>
+      <select id="heroSelect"></select>
+      <button type="button" class="step-btn" onclick="stepSelect(heroSelect, 1)">▶</button>
+    </div>
   </div>
+
+  <div class="picker-group">
+    <label>Weapon</label>
+    <div class="picker-row">
+      <button type="button" class="step-btn" onclick="stepSelect(weaponSelect, -1)">◀</button>
+      <select id="weaponSelect"></select>
+      <button type="button" class="step-btn" onclick="stepSelect(weaponSelect, 1)">▶</button>
+    </div>
+  </div>
+
   <div id="statusMsg" class="status"></div>
 
   <div class="nudge-row">
-    <button class="nudge-btn" onclick="nudge(-1,0)">◀ X</button>
-    <button class="nudge-btn" onclick="nudge(1,0)">X ▶</button>
-    <button class="nudge-btn" onclick="nudge(0,-1)">▲ Y</button>
-    <button class="nudge-btn" onclick="nudge(0,1)">Y ▼</button>
+    <button type="button" class="nudge-btn" onclick="nudge(-1,0)">◀ X</button>
+    <button type="button" class="nudge-btn" onclick="nudge(1,0)">X ▶</button>
+    <button type="button" class="nudge-btn" onclick="nudge(0,-1)">▲ Y</button>
+    <button type="button" class="nudge-btn" onclick="nudge(0,1)">Y ▼</button>
   </div>
 
   <label><div class="row"><span>X Offset</span><span id="xVal">0</span></div><input type="range" id="xSlider" min="-200" max="200" value="0"></label>
   <label><div class="row"><span>Y Offset</span><span id="yVal">0</span></div><input type="range" id="ySlider" min="-200" max="200" value="0"></label>
   <label><div class="row"><span>Rotation</span><span id="rotVal">0°</span></div><input type="range" id="rotSlider" min="-180" max="180" value="0"></label>
   <label><div class="row"><span>Weapon Scale</span><span id="scaleVal">0.50</span></div><input type="range" id="scaleSlider" min="0.05" max="2.0" step="0.05" value="0.5"></label>
-  <label style="flex-direction:row;align-items:center;gap:10px;color:#fff;"><input type="checkbox" id="behindCheck" style="width:20px;height:20px;"> Draw Weapon Behind Hero</label>
+  <label style="flex-direction:row;align-items:center;gap:10px;color:#fff;"><input type="checkbox" id="behindCheck" style="width:22px;height:22px;"> Draw Weapon Behind Hero</label>
 
   <div class="btn-row">
-    <button class="action save" id="saveComboBtn">Save Combo</button>
-    <button class="action" id="copyAllBtn">Copy Master JSON</button>
+    <button type="button" class="action save" id="saveComboBtn">Save Combo</button>
+    <button type="button" class="action" id="copyAllBtn">Copy Master JSON</button>
   </div>
   <textarea id="output" readonly></textarea>
 </div>
@@ -69,6 +85,11 @@ let heroImg = null, weaponImg = null, isDragging = false, dragStart = {x:0, y:0}
 let state = { x: 0, y: 0, rot: 0, scale: 0.5, behind: false };
 let masterData = JSON.parse(localStorage.getItem('elementals_alignments') || '{}');
 
+function stepSelect(sel, dir) {
+  sel.selectedIndex = (sel.selectedIndex + dir + sel.options.length) % sel.options.length;
+  loadPair();
+}
+
 function loadSprite(path, cb) {
   statusMsg.textContent = `Loading ${path}...`;
   const img = new Image();
@@ -85,7 +106,8 @@ function loadPair() {
   loadSprite(`assets/weapons/${weaponSelect.value}`, img => weaponImg = img);
 }
 
-heroSelect.onchange = weaponSelect.onchange = loadPair;
+heroSelect.addEventListener('change', loadPair);
+weaponSelect.addEventListener('change', loadPair);
 
 const ctrls = { x: xSlider, y: ySlider, rot: rotSlider, scale: scaleSlider, behind: behindCheck };
 function syncUI() {
@@ -105,9 +127,12 @@ function getPos(e) {
   const cx = e.touches ? e.touches[0].clientX : e.clientX, cy = e.touches ? e.touches[0].clientY : e.clientY;
   return { x: (cx - r.left) * s, y: (cy - r.top) * s };
 }
-canvas.onmousedown = canvas.ontouchstart = e => { isDragging = true; const p = getPos(e); dragStart = { x: p.x - state.x, y: p.y - state.y }; };
-window.onmousemove = window.ontouchmove = e => { if (!isDragging) return; if (e.touches) e.preventDefault(); const p = getPos(e); state.x = Math.round(p.x - dragStart.x); state.y = Math.round(p.y - dragStart.y); syncUI(); };
-window.onmouseup = window.ontouchend = () => isDragging = false;
+canvas.addEventListener('mousedown', e => { isDragging = true; const p = getPos(e); dragStart = { x: p.x - state.x, y: p.y - state.y }; });
+canvas.addEventListener('touchstart', e => { isDragging = true; const p = getPos(e); dragStart = { x: p.x - state.x, y: p.y - state.y }; }, { passive: false });
+window.addEventListener('mousemove', e => { if (!isDragging) return; const p = getPos(e); state.x = Math.round(p.x - dragStart.x); state.y = Math.round(p.y - dragStart.y); syncUI(); });
+window.addEventListener('touchmove', e => { if (!isDragging) return; e.preventDefault(); const p = getPos(e); state.x = Math.round(p.x - dragStart.x); state.y = Math.round(p.y - dragStart.y); syncUI(); }, { passive: false });
+window.addEventListener('mouseup', () => isDragging = false);
+window.addEventListener('touchend', () => isDragging = false);
 
 saveComboBtn.onclick = () => { const k = `${heroSelect.value}__${weaponSelect.value}`; masterData[k] = {...state}; localStorage.setItem('elementals_alignments', JSON.stringify(masterData)); syncUI(); statusMsg.textContent = `Saved ${k}!`; };
 copyAllBtn.onclick = () => { navigator.clipboard.writeText(output.value); statusMsg.textContent = "Copied Master JSON!"; };
