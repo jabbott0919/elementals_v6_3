@@ -2,76 +2,246 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Elementals - Weapon Alignment Tool</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Elementals - Mobile Weapon Aligner</title>
 <style>
-  body { font-family: system-ui, sans-serif; background: #18181b; color: #f4f4f5; display: flex; gap: 20px; padding: 20px; margin: 0; }
-  .panel { background: #27272a; padding: 16px; border-radius: 8px; width: 320px; display: flex; flex-direction: column; gap: 12px; }
-  canvas { background: #09090b; border: 2px solid #3f3f46; border-radius: 8px; cursor: grab; image-rendering: pixelated; }
-  canvas:active { cursor: grabbing; }
-  label { display: flex; flex-direction: column; font-size: 13px; gap: 4px; color: #a1a1aa; }
-  input[type="range"] { width: 100%; }
-  .row { display: flex; justify-content: space-between; align-items: center; color: #fff; font-weight: 600; }
-  button { background: #3b82f6; color: white; border: none; padding: 10px; border-radius: 6px; font-weight: bold; cursor: pointer; }
-  button:hover { background: #2563eb; }
-  textarea { background: #18181b; color: #4ade80; border: 1px solid #3f3f46; border-radius: 6px; padding: 8px; font-family: monospace; height: 90px; resize: none; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    background: #18181b;
+    color: #f4f4f5;
+    margin: 0;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    overflow-x: hidden;
+  }
+  .canvas-wrap {
+    width: 100%;
+    max-width: 420px;
+    aspect-ratio: 1 / 1;
+    position: relative;
+  }
+  canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    background: #09090b;
+    border: 2px solid #3f3f46;
+    border-radius: 10px;
+    touch-action: none;
+  }
+  .panel {
+    background: #27272a;
+    padding: 14px;
+    border-radius: 10px;
+    width: 100%;
+    max-width: 420px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .select-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  label {
+    display: flex;
+    flex-direction: column;
+    font-size: 13px;
+    gap: 4px;
+    color: #a1a1aa;
+  }
+  select {
+    width: 100%;
+    background: #18181b;
+    color: #fff;
+    border: 1px solid #3f3f46;
+    padding: 10px 8px;
+    border-radius: 8px;
+    font-size: 13px;
+  }
+  input[type="range"] {
+    width: 100%;
+    height: 28px;
+    margin: 0;
+  }
+  .row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: #fff;
+    font-weight: 600;
+    font-size: 14px;
+  }
+  .nudge-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+  .nudge-btn {
+    background: #3f3f46;
+    color: #fff;
+    border: none;
+    padding: 10px 0;
+    border-radius: 6px;
+    font-size: 15px;
+    font-weight: bold;
+  }
+  .btn-row {
+    display: flex;
+    gap: 8px;
+  }
+  button.action {
+    flex: 1;
+    background: #3b82f6;
+    color: white;
+    border: none;
+    padding: 12px;
+    border-radius: 8px;
+    font-weight: bold;
+    font-size: 14px;
+  }
+  button.save { background: #10b981; }
+  textarea {
+    width: 100%;
+    background: #18181b;
+    color: #4ade80;
+    border: 1px solid #3f3f46;
+    border-radius: 8px;
+    padding: 8px;
+    font-family: monospace;
+    height: 110px;
+    font-size: 12px;
+  }
+  .status {
+    font-size: 12px;
+    color: #fbbf24;
+    min-height: 16px;
+    word-break: break-word;
+  }
 </style>
 </head>
 <body>
 
-<canvas id="stage" width="500" height="500"></canvas>
+<div class="canvas-wrap">
+  <canvas id="stage" width="420" height="420"></canvas>
+</div>
 
 <div class="panel">
-  <div class="row"><span>1. Load Sprites</span></div>
-  <label>Hero Stance PNG <input type="file" id="heroInput" accept="image/png"></label>
-  <label>Weapon PNG <input type="file" id="weaponInput" accept="image/png"></label>
+  <div class="select-grid">
+    <label>Hero Stance
+      <select id="heroSelect"></select>
+    </label>
+    <label>Weapon
+      <select id="weaponSelect"></select>
+    </label>
+  </div>
+  <div id="statusMsg" class="status"></div>
 
-  <div class="row"><span>2. Transform (or Drag on Canvas)</span></div>
+  <div class="nudge-row">
+    <button class="nudge-btn" onclick="nudge(-1, 0)">◀ X</button>
+    <button class="nudge-btn" onclick="nudge(1, 0)">X ▶</button>
+    <button class="nudge-btn" onclick="nudge(0, -1)">▲ Y</button>
+    <button class="nudge-btn" onclick="nudge(0, 1)">Y ▼</button>
+  </div>
+
   <label>
     <div class="row"><span>X Offset</span><span id="xVal">0</span></div>
-    <input type="range" id="xSlider" min="-250" max="250" value="0">
+    <input type="range" id="xSlider" min="-200" max="200" value="0">
   </label>
   <label>
     <div class="row"><span>Y Offset</span><span id="yVal">0</span></div>
-    <input type="range" id="ySlider" min="-250" max="250" value="0">
+    <input type="range" id="ySlider" min="-200" max="200" value="0">
   </label>
   <label>
-    <div class="row"><span>Rotation (deg)</span><span id="rotVal">0</span></div>
+    <div class="row"><span>Rotation</span><span id="rotVal">0°</span></div>
     <input type="range" id="rotSlider" min="-180" max="180" value="0">
   </label>
   <label>
-    <div class="row"><span>Weapon Scale</span><span id="scaleVal">1.0</span></div>
-    <input type="range" id="scaleSlider" min="0.2" max="2.5" step="0.05" value="1">
+    <div class="row"><span>Weapon Scale</span><span id="scaleVal">0.50</span></div>
+    <input type="range" id="scaleSlider" min="0.05" max="2.0" step="0.05" value="0.5">
   </label>
-  <label style="flex-direction: row; align-items: center; gap: 8px; color: #fff;">
-    <input type="checkbox" id="behindCheck"> Draw Weapon Behind Hero
+  <label style="flex-direction: row; align-items: center; gap: 10px; color: #fff; padding: 4px 0;">
+    <input type="checkbox" id="behindCheck" style="width: 20px; height: 20px;"> Draw Weapon Behind Hero
   </label>
 
-  <div class="row"><span>3. Game Config JSON</span></div>
+  <div class="btn-row">
+    <button class="action save" id="saveComboBtn">Save Combo</button>
+    <button class="action" id="copyAllBtn">Copy Master JSON</button>
+  </div>
   <textarea id="output" readonly></textarea>
-  <button id="copyBtn">Copy JSON</button>
 </div>
 
 <script>
+// ==========================================
+// AUTO-GENERATED LISTS MATCHING YOUR NAMING
+// ==========================================
+const HEROES = ["beefstew", "mal", "gen", "lambchop"];
+const STANCES = ["idle", "attack", "cast", "hurt", "victory", "ko"];
+const MAX_TIER = 20;
+
+const HERO_FILES = [];
+HEROES.forEach(h => {
+  STANCES.forEach(s => HERO_FILES.push(`${h}_${s}.png`));
+});
+
+const WEAPON_FILES = [];
+HEROES.forEach(h => {
+  for (let t = 1; t <= MAX_TIER; t++) {
+    const tierStr = String(t).padStart(2, '0');
+    WEAPON_FILES.push(`wpn_${h}_t${tierStr}.png`);
+  }
+});
+// ==========================================
+
 const canvas = document.getElementById('stage');
 const ctx = canvas.getContext('2d');
+const heroSelect = document.getElementById('heroSelect');
+const weaponSelect = document.getElementById('weaponSelect');
+const statusMsg = document.getElementById('statusMsg');
 
 let heroImg = null;
 let weaponImg = null;
-let state = { x: 0, y: 0, rot: 0, scale: 1, behind: false };
+let state = { x: 0, y: 0, rot: 0, scale: 0.5, behind: false };
+let masterData = JSON.parse(localStorage.getItem('elementals_alignments') || '{}');
 let isDragging = false, dragStart = { x: 0, y: 0 };
 
-function loadImg(input, callback) {
-  input.addEventListener('change', (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    const img = new Image();
-    img.onload = () => { callback(img); draw(); };
-    img.src = URL.createObjectURL(file);
-  });
+HERO_FILES.forEach(f => heroSelect.add(new Option(f, f)));
+WEAPON_FILES.forEach(f => weaponSelect.add(new Option(f, f)));
+
+function loadSprite(path, callback) {
+  statusMsg.textContent = `Loading ${path}...`;
+  const img = new Image();
+  img.onload = () => {
+    statusMsg.textContent = "";
+    callback(img);
+    draw();
+  };
+  img.onerror = () => {
+    statusMsg.textContent = `Not uploaded yet: ${path}`;
+    callback(null);
+    draw();
+  };
+  img.src = path;
 }
 
-loadImg(document.getElementById('heroInput'), (img) => heroImg = img);
-loadImg(document.getElementById('weaponInput'), (img) => weaponImg = img);
+function loadCurrentPair() {
+  const h = heroSelect.value;
+  const w = weaponSelect.value;
+  const key = `${h}__${w}`;
+  state = masterData[key] ? { ...masterData[key] } : { x: 0, y: 0, rot: 0, scale: 0.5, behind: false };
+  syncUI();
+  loadSprite(`assets/heroes/${h}`, img => heroImg = img);
+  loadSprite(`assets/weapons/${w}`, img => weaponImg = img);
+}
+
+heroSelect.addEventListener('change', loadCurrentPair);
+weaponSelect.addEventListener('change', loadCurrentPair);
 
 const controls = {
   x: document.getElementById('xSlider'),
@@ -85,10 +255,16 @@ function syncUI() {
   controls.x.value = state.x; document.getElementById('xVal').textContent = state.x;
   controls.y.value = state.y; document.getElementById('yVal').textContent = state.y;
   controls.rot.value = state.rot; document.getElementById('rotVal').textContent = state.rot + '°';
-  controls.scale.value = state.scale; document.getElementById('scaleVal').textContent = state.scale;
+  controls.scale.value = state.scale; document.getElementById('scaleVal').textContent = state.scale.toFixed(2);
   controls.behind.checked = state.behind;
-  document.getElementById('output').value = JSON.stringify(state, null, 2);
+  document.getElementById('output').value = JSON.stringify(masterData, null, 2);
   draw();
+}
+
+function nudge(dx, dy) {
+  state.x += dx;
+  state.y += dy;
+  syncUI();
 }
 
 Object.keys(controls).forEach(k => {
@@ -98,34 +274,51 @@ Object.keys(controls).forEach(k => {
   });
 });
 
-// Mouse Drag on Canvas
-canvas.addEventListener('mousedown', (e) => {
-  isDragging = true;
-  dragStart = { x: e.offsetX - state.x, y: e.offsetY - state.y };
-});
-window.addEventListener('mousemove', (e) => {
-  if (!isDragging) return;
+function getPointerPos(e) {
   const rect = canvas.getBoundingClientRect();
-  state.x = Math.round((e.clientX - rect.left) - dragStart.x);
-  state.y = Math.round((e.clientY - rect.top) - dragStart.y);
+  const scaleRatio = canvas.width / rect.width;
+  const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+  const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+  return {
+    x: (clientX - rect.left) * scaleRatio,
+    y: (clientY - rect.top) * scaleRatio
+  };
+}
+
+function startDrag(e) {
+  isDragging = true;
+  const pos = getPointerPos(e);
+  dragStart = { x: pos.x - state.x, y: pos.y - state.y };
+}
+
+function moveDrag(e) {
+  if (!isDragging) return;
+  if (e.touches) e.preventDefault();
+  const pos = getPointerPos(e);
+  state.x = Math.round(pos.x - dragStart.x);
+  state.y = Math.round(pos.y - dragStart.y);
   syncUI();
-});
+}
+
+canvas.addEventListener('mousedown', startDrag);
+window.addEventListener('mousemove', moveDrag);
 window.addEventListener('mouseup', () => isDragging = false);
 
-// Arrow Keys for 1px Precision
-window.addEventListener('keydown', (e) => {
-  if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)) {
-    e.preventDefault();
-    if (e.key === 'ArrowUp') state.y--;
-    if (e.key === 'ArrowDown') state.y++;
-    if (e.key === 'ArrowLeft') state.x--;
-    if (e.key === 'ArrowRight') state.x++;
-    syncUI();
-  }
+canvas.addEventListener('touchstart', startDrag, { passive: false });
+window.addEventListener('touchmove', moveDrag, { passive: false });
+window.addEventListener('touchend', () => isDragging = false);
+
+document.getElementById('saveComboBtn').addEventListener('click', () => {
+  const key = `${heroSelect.value}__${weaponSelect.value}`;
+  masterData[key] = { ...state };
+  localStorage.setItem('elementals_alignments', JSON.stringify(masterData));
+  syncUI();
+  statusMsg.textContent = `Saved ${key}!`;
 });
 
-document.getElementById('copyBtn').addEventListener('click', () => {
+document.getElementById('copyAllBtn').addEventListener('click', () => {
   navigator.clipboard.writeText(document.getElementById('output').value);
+  statusMsg.textContent = "Copied Master JSON!";
 });
 
 function draw() {
@@ -133,16 +326,24 @@ function draw() {
   const cx = canvas.width / 2;
   const cy = canvas.height / 2;
 
-  // Center crosshair
   ctx.strokeStyle = '#27272a';
   ctx.beginPath();
   ctx.moveTo(cx, 0); ctx.lineTo(cx, canvas.height);
   ctx.moveTo(0, cy); ctx.lineTo(canvas.width, cy);
   ctx.stroke();
 
+  // Auto-fit hero inside 300px height box while preserving aspect ratio
+  let heroScale = 1;
+  if (heroImg) {
+    const maxHeroSize = 300;
+    heroScale = Math.min(maxHeroSize / heroImg.width, maxHeroSize / heroImg.height, 1);
+  }
+
   const drawHero = () => {
     if (!heroImg) return;
-    ctx.drawImage(heroImg, cx - heroImg.width / 2, cy - heroImg.height / 2);
+    const w = heroImg.width * heroScale;
+    const h = heroImg.height * heroScale;
+    ctx.drawImage(heroImg, cx - w / 2, cy - h / 2, w, h);
   };
 
   const drawWeapon = () => {
@@ -150,16 +351,3 @@ function draw() {
     ctx.save();
     ctx.translate(cx + state.x, cy + state.y);
     ctx.rotate((state.rot * Math.PI) / 180);
-    ctx.scale(state.scale, state.scale);
-    ctx.drawImage(weaponImg, -weaponImg.width / 2, -weaponImg.height / 2);
-    ctx.restore();
-  };
-
-  if (state.behind) { drawWeapon(); drawHero(); }
-  else { drawHero(); drawWeapon(); }
-}
-
-syncUI();
-</script>
-</body>
-</html>
