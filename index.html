@@ -1,85 +1,93 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Elementals - Mobile Weapon Aligner</title>
-<style>
-  * { box-sizing: border-box; }
-  body { font-family: -apple-system, sans-serif; background: #18181b; color: #f4f4f5; margin: 0; padding: 12px; display: flex; flex-direction: column; align-items: center; gap: 12px; overflow-x: hidden; }
-  .canvas-wrap { width: 100%; max-width: 420px; aspect-ratio: 1 / 1; position: relative; z-index: 1; }
-  canvas { width: 100%; height: 100%; display: block; background: #09090b; border: 2px solid #3f3f46; border-radius: 10px; touch-action: none; }
-  .panel { background: #27272a; padding: 14px; border-radius: 10px; width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 12px; position: relative; z-index: 10; touch-action: manipulation; }
-  .picker-row { display: flex; gap: 6px; align-items: center; }
-  .step-btn { background: #3f3f46; color: #fff; border: none; border-radius: 8px; min-width: 44px; min-height: 44px; font-size: 16px; font-weight: bold; }
-  select { flex: 1; min-height: 44px; background: #18181b; color: #fff; border: 1px solid #52525b; padding: 8px 10px; border-radius: 8px; font-size: 16px; -webkit-appearance: menulist; appearance: menulist; }
-  label { display: flex; flex-direction: column; font-size: 13px; gap: 4px; color: #a1a1aa; }
-  input[type="range"] { width: 100%; height: 30px; margin: 0; }
-  input[type="number"] { width: 74px; background: #18181b; color: #38bdf8; border: 1px solid #52525b; border-radius: 6px; padding: 4px 6px; font-size: 15px; font-weight: bold; text-align: right; }
-  .row { display: flex; justify-content: space-between; align-items: center; color: #fff; font-weight: 600; font-size: 14px; }
-  .nudge-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-  .nudge-btn { background: #3f3f46; color: #fff; border: none; padding: 12px 0; border-radius: 6px; font-size: 15px; font-weight: bold; }
-  .grip-box-panel { background: #18181b; border: 1px solid #3f3f46; border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 10px; }
-  .grip-box-panel.secondary { border-color: #4c1d95; }
-  .btn-row { display: flex; gap: 8px; }
-  button.action { flex: 1; background: #3b82f6; color: white; border: none; padding: 12px 8px; border-radius: 8px; font-weight: bold; font-size: 13px; min-height: 44px; }
-  button.save { background: #10b981; }
-  button.batch { background: #8b5cf6; }
-  textarea { width: 100%; background: #18181b; color: #4ade80; border: 1px solid #3f3f46; border-radius: 8px; padding: 8px; font-family: monospace; height: 100px; font-size: 12px; }
-  .status { font-size: 13px; color: #fbbf24; min-height: 18px; word-break: break-word; font-weight: 500; }
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Elementals</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #09090b;
+      color: #f4f4f5;
+      font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100dvh;
+      overflow: hidden;
+      touch-action: manipulation;
+    }
+    #game-container {
+      width: 100%;
+      max-width: 430px;
+      height: 100dvh;
+      max-height: 850px;
+      display: flex;
+      flex-direction: column;
+      background: #18181b;
+      border: 1px solid #27272a;
+    }
+    canvas {
+      width: 100%;
+      flex: 1;
+      display: block;
+      background: #0f172a;
+    }
+    #hud {
+      padding: 12px;
+      background: #18181b;
+      border-top: 1px solid #3f3f46;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .btn-group {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+    button {
+      background: #27272a;
+      color: #f4f4f5;
+      border: 1px solid #3f3f46;
+      border-radius: 8px;
+      padding: 10px 4px;
+      font-size: 13px;
+      font-weight: 600;
+      min-height: 42px;
+    }
+    button.active {
+      background: #3b82f6;
+      border-color: #60a5fa;
+      color: #fff;
+    }
+    #status {
+      font-size: 12px;
+      color: #a1a1aa;
+      text-align: center;
+    }
+  </style>
 </head>
 <body>
-<div class="canvas-wrap"><canvas id="stage" width="420" height="420"></canvas></div>
-<div class="panel">
-  <label>Hero Stance</label>
-  <div class="picker-row">
-    <button type="button" class="step-btn" onclick="stepSelect(heroSelect,-1)">◀</button>
-    <select id="heroSelect"></select>
-    <button type="button" class="step-btn" onclick="stepSelect(heroSelect,1)">▶</button>
+  <div id="game-container">
+    <canvas id="gameCanvas" width="430" height="680"></canvas>
+    <div id="hud">
+      <div id="status">Loading game assets...</div>
+      <div class="btn-group" id="heroBtns">
+        <button data-hero="mal" class="active">Mal</button>
+        <button data-hero="gen">Gen</button>
+        <button data-hero="beefstew">Beefstew</button>
+        <button data-hero="lambchop">Lambchop</button>
+      </div>
+      <div class="btn-group" id="stanceBtns">
+        <button data-stance="idle" class="active">Idle</button>
+        <button data-stance="attack">Attack</button>
+        <button data-stance="cast">Cast</button>
+        <button data-stance="victory">Victory</button>
+      </div>
+    </div>
   </div>
-  <label>Weapon</label>
-  <div class="picker-row">
-    <button type="button" class="step-btn" onclick="stepSelect(weaponSelect,-1)">◀</button>
-    <select id="weaponSelect"></select>
-    <button type="button" class="step-btn" onclick="stepSelect(weaponSelect,1)">▶</button>
-  </div>
-  <div id="statusMsg" class="status"></div>
-  <div class="nudge-row">
-    <button type="button" class="nudge-btn" onclick="nudge(-1,0)">◀ X</button>
-    <button type="button" class="nudge-btn" onclick="nudge(1,0)">X ▶</button>
-    <button type="button" class="nudge-btn" onclick="nudge(0,-1)">▲ Y</button>
-    <button type="button" class="nudge-btn" onclick="nudge(0,1)">Y ▼</button>
-  </div>
-  <label><div class="row"><span>X Offset</span><input type="number" id="xNum" step="1" value="0"></div><input type="range" id="xSlider" min="-200" max="200" value="0"></label>
-  <label><div class="row"><span>Y Offset</span><input type="number" id="yNum" step="1" value="0"></div><input type="range" id="ySlider" min="-200" max="200" value="0"></label>
-  <label><div class="row"><span>Weapon Rotation (°)</span><input type="number" id="rotNum" step="1" value="0"></div><input type="range" id="rotSlider" min="-180" max="180" value="0"></label>
-  <label><div class="row"><span>Weapon Scale</span><input type="number" id="scaleNum" step="0.01" value="0.50"></div><input type="range" id="scaleSlider" min="0.05" max="2.0" step="0.01" value="0.5"></label>
-  <label style="flex-direction:row;align-items:center;gap:10px;color:#fff;"><input type="checkbox" id="behindCheck" style="width:22px;height:22px;"> Draw Weapon Behind Hero</label>
-
-  <div class="grip-box-panel">
-    <label style="flex-direction:row;align-items:center;gap:10px;color:#38bdf8;font-weight:600;"><input type="checkbox" id="gripShowCheck" checked style="width:20px;height:20px;"> Cutout 1: Hand Grip</label>
-    <label><div class="row"><span>Cutout 1 X</span><input type="number" id="gripXNum" step="1" value="0"></div><input type="range" id="gripXSlider" min="-150" max="150" value="0"></label>
-    <label><div class="row"><span>Cutout 1 Y</span><input type="number" id="gripYNum" step="1" value="0"></div><input type="range" id="gripYSlider" min="-150" max="150" value="0"></label>
-    <label><div class="row"><span>Cutout 1 Size (px)</span><input type="number" id="gripSizeNum" step="1" value="22"></div><input type="range" id="gripSizeSlider" min="6" max="90" value="22"></label>
-    <label><div class="row"><span>Cutout 1 Angle (°)</span><input type="number" id="gripRotNum" step="1" value="0"></div><input type="range" id="gripRotSlider" min="-180" max="180" value="0"></label>
-  </div>
-
-  <div class="grip-box-panel secondary">
-    <label style="flex-direction:row;align-items:center;gap:10px;color:#c084fc;font-weight:600;"><input type="checkbox" id="grip2ShowCheck" style="width:20px;height:20px;"> Cutout 2: Bowstring / Arm</label>
-    <label><div class="row"><span>Cutout 2 X</span><input type="number" id="grip2XNum" step="1" value="0"></div><input type="range" id="grip2XSlider" min="-150" max="150" value="0"></label>
-    <label><div class="row"><span>Cutout 2 Y</span><input type="number" id="grip2YNum" step="1" value="0"></div><input type="range" id="grip2YSlider" min="-150" max="150" value="0"></label>
-    <label><div class="row"><span>Cutout 2 Size (px)</span><input type="number" id="grip2SizeNum" step="1" value="22"></div><input type="range" id="grip2SizeSlider" min="6" max="90" value="22"></label>
-    <label><div class="row"><span>Cutout 2 Angle (°)</span><input type="number" id="grip2RotNum" step="1" value="0"></div><input type="range" id="grip2RotSlider" min="-180" max="180" value="0"></label>
-  </div>
-
-  <div class="btn-row">
-    <button type="button" class="action save" id="saveComboBtn">Save Combo</button>
-    <button type="button" class="action batch" id="copyTiersBtn">Copy to All Tiers</button>
-  </div>
-  <button type="button" class="action" id="copyAllBtn">Copy Master JSON</button>
-  <textarea id="output" readonly></textarea>
-</div>
-<script src="app.js?v=13"></script>
+  <script src="app.js"></script>
 </body>
 </html>
