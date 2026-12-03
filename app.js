@@ -2,41 +2,54 @@ const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 const statusEl = document.getElementById('status');
 
-// Configuration — adjust folder path or JSON filename if needed
-const ASSET_PATH = './assets/';
 const JSON_FILE = './weapon_offsets.json';
-
 let weaponOffsets = {};
 const imageCache = {};
 
-// Current test state
 const state = {
   hero: 'beefstew',
   stance: 'idle',
   tier: 't01'
 };
 
-// Load a single image with caching
+// Try loading from common paths automatically
 function loadImage(filename) {
   if (imageCache[filename]) return Promise.resolve(imageCache[filename]);
+
+  const candidates = [
+    `./assets/${filename}`,
+    `./${filename}`,
+    `./assets/heroes/${filename}`,
+    `./assets/weapons/${filename}`,
+    `./sprites/${filename}`
+  ];
+
   return new Promise((resolve) => {
-    const img = new Image();
-    img.onload = () => {
-      imageCache[filename] = img;
-      resolve(img);
-    };
-    img.onerror = () => {
-      console.warn('Missing sprite:', ASSET_PATH + filename);
-      resolve(null);
-    };
-    img.src = ASSET_PATH + filename;
+    let idx = 0;
+    function tryNext() {
+      if (idx >= candidates.length) {
+        resolve({ img: null, failedUrl: candidates[0] });
+        return;
+      }
+      const url = candidates[idx++];
+      const img = new Image();
+      img.onload = () => {
+        imageCache[filename] = { img, url };
+        resolve(imageCache[filename]);
+      };
+      img.onerror = tryNext;
+      img.src = url;
+    }
+    tryNext();
   });
 }
 
-// Draw hero and weapon using your saved JSON offsets
-function drawHeroWithWeapon(heroImg, heroFile, weaponImg, weaponFile, centerX, centerY) {
+function drawHeroWithWeapon(heroRes, heroFile, weaponRes, weaponFile, centerX, centerY) {
   const key = `${heroFile}__${weaponFile}`;
   const data = weaponOffsets[key] || { x: 0, y: 0, rot: 0, scale: 0.5, behind: false, gripCut: false };
+
+  const heroImg = heroRes.img;
+  const weaponImg = weaponRes.img;
 
   const renderWeapon = () => {
     if (!weaponImg) return;
@@ -73,33 +86,32 @@ function drawHeroWithWeapon(heroImg, heroFile, weaponImg, weaponFile, centerX, c
     renderWeapon();
   }
 
-  statusEl.textContent = weaponOffsets[key]
-    ? `Loaded: ${key}`
-    : `No offset found for: ${key}`;
+  if (!heroImg || !weaponImg) {
+    statusEl.textContent = `Missing: ${!heroImg ? heroFile : ''} ${!weaponImg ? weaponFile : ''}`;
+  } else {
+    statusEl.textContent = `OK: ${heroRes.url}`;
+  }
 }
 
-// Main render function
 async function renderScene() {
   const heroFile = `${state.hero}_${state.stance}.png`;
   const weaponFile = `wpn_${state.hero}_${state.tier}.png`;
 
-  const [heroImg, weaponImg] = await Promise.all([
+  const [heroRes, weaponRes] = await Promise.all([
     loadImage(heroFile),
     loadImage(weaponFile)
   ]);
 
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-  // Subtle floor shadow
   ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
   ctx.beginPath();
   ctx.ellipse(canvas.width / 2, canvas.height / 2 + 120, 90, 22, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  drawHeroWithWeapon(heroImg, heroFile, weaponImg, weaponFile, canvas.width / 2, canvas.height / 2);
+  drawHeroWithWeapon(heroRes, heroFile, weaponRes, weaponFile, canvas.width / 2, canvas.height / 2);
 }
 
-// Wire up HUD test buttons
 document.getElementById('heroBtns').addEventListener('click', (e) => {
   if (e.target.tagName !== 'BUTTON') return;
   document.querySelectorAll('#heroBtns button').forEach(b => b.classList.remove('active'));
@@ -116,16 +128,14 @@ document.getElementById('stanceBtns').addEventListener('click', (e) => {
   renderScene();
 });
 
-// Initialize game
 async function init() {
   try {
     const res = await fetch(JSON_FILE);
     if (!res.ok) throw new Error('JSON not found');
     weaponOffsets = await res.json();
-    statusEl.textContent = `Loaded ${Object.keys(weaponOffsets).length} weapon alignments.`;
     renderScene();
   } catch (err) {
-    statusEl.textContent = `Error loading ${JSON_FILE} — check filename/path.`;
+    statusEl.textContent = `Error loading ${JSON_FILE}`;
     console.error(err);
   }
 }
