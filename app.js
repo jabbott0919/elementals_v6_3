@@ -23,7 +23,7 @@ try {
     }
     if (h === "gen") {
       for (let t = 1; t <= MAX_TIERS; t++) {
-        const f = `wpn_gen_draw_t${String(t).padStart(2, '0')}.png`;
+        const f = `wpn_gen_loose_t${String(t).padStart(2, '0')}.png`;
         weaponSelect.appendChild(new Option(f, f));
       }
     }
