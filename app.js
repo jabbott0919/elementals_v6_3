@@ -21,10 +21,20 @@ try {
       const f = `wpn_${h}_t${String(t).padStart(2, '0')}.png`;
       weaponSelect.appendChild(new Option(f, f));
     }
+    if (h === "gen") {
+      for (let t = 1; t <= MAX_TIERS; t++) {
+        const f = `wpn_gen_draw_t${String(t).padStart(2, '0')}.png`;
+        weaponSelect.appendChild(new Option(f, f));
+      }
+    }
   });
 
   let heroImg = null, weaponImg = null, isDragging = false, dragStart = { x: 0, y: 0 };
-  const defaultState = () => ({ x: 0, y: 0, rot: 0, scale: 0.5, behind: false, gripCut: true, gx: 0, gy: 0, gSize: 22, gRot: 0 });
+  const defaultState = () => ({
+    x: 0, y: 0, rot: 0, scale: 0.5, behind: false,
+    gripCut: true, gx: 0, gy: 0, gSize: 22, gRot: 0,
+    grip2Cut: false, g2x: 0, g2y: 0, g2Size: 22, g2Rot: 0
+  });
   let state = defaultState();
   let masterData = JSON.parse(localStorage.getItem('elementals_alignments') || '{}');
 
@@ -66,11 +76,16 @@ try {
     ['gx', 'gripXSlider', 'gripXNum', false],
     ['gy', 'gripYSlider', 'gripYNum', false],
     ['gSize', 'gripSizeSlider', 'gripSizeNum', false],
-    ['gRot', 'gripRotSlider', 'gripRotNum', false]
+    ['gRot', 'gripRotSlider', 'gripRotNum', false],
+    ['g2x', 'grip2XSlider', 'grip2XNum', false],
+    ['g2y', 'grip2YSlider', 'grip2YNum', false],
+    ['g2Size', 'grip2SizeSlider', 'grip2SizeNum', false],
+    ['g2Rot', 'grip2RotSlider', 'grip2RotNum', false]
   ];
 
   const behindCheck = document.getElementById('behindCheck');
   const gripShowCheck = document.getElementById('gripShowCheck');
+  const grip2ShowCheck = document.getElementById('grip2ShowCheck');
   const output = document.getElementById('output');
 
   function syncUI(skipNumKey = null) {
@@ -84,6 +99,7 @@ try {
     });
     behindCheck.checked = state.behind;
     gripShowCheck.checked = state.gripCut;
+    grip2ShowCheck.checked = state.grip2Cut;
     output.value = JSON.stringify(masterData, null, 2);
     draw();
   }
@@ -107,6 +123,7 @@ try {
 
   behindCheck.oninput = () => { state.behind = behindCheck.checked; syncUI(); };
   gripShowCheck.oninput = () => { state.gripCut = gripShowCheck.checked; syncUI(); };
+  grip2ShowCheck.oninput = () => { state.grip2Cut = grip2ShowCheck.checked; syncUI(); };
 
   function getPos(e) {
     const r = canvas.getBoundingClientRect(), s = canvas.width / r.width;
@@ -131,10 +148,10 @@ try {
 
   document.getElementById('copyTiersBtn').onclick = () => {
     const hFile = heroSelect.value;
-    const wMatch = weaponSelect.value.match(/^wpn_([a-z]+)_t\d+\.png$/);
+    const wMatch = weaponSelect.value.match(/^(wpn_[a-z_]+)_t\d+\.png$/);
     if (!wMatch) return;
     for (let t = 1; t <= MAX_TIERS; t++) {
-      masterData[`${hFile}__wpn_${wMatch[1]}_t${String(t).padStart(2, '0')}.png`] = { ...state };
+      masterData[`${hFile}__${wMatch[1]}_t${String(t).padStart(2, '0')}.png`] = { ...state };
     }
     localStorage.setItem('elementals_alignments', JSON.stringify(masterData));
     syncUI();
@@ -145,6 +162,19 @@ try {
     navigator.clipboard.writeText(output.value);
     statusMsg.textContent = "Copied Master JSON!";
   };
+
+  function applyCutout(cx, cy, cSize, cRot) {
+    wCtx.save();
+    wCtx.translate(210 + state.x, 210 + state.y);
+    wCtx.rotate(state.rot * Math.PI / 180);
+    wCtx.translate(cx, cy);
+    wCtx.rotate(cRot * Math.PI / 180);
+    wCtx.globalCompositeOperation = 'destination-out';
+    const half = cSize / 2;
+    wCtx.fillStyle = '#000';
+    wCtx.fillRect(-half, -half, cSize, cSize);
+    wCtx.restore();
+  }
 
   function draw() {
     ctx.clearRect(0, 0, 420, 420);
@@ -166,20 +196,11 @@ try {
       const ws = hs * state.scale;
       wCtx.scale(ws, ws);
       wCtx.drawImage(weaponImg, -weaponImg.width / 2, -weaponImg.height / 2);
-
-      if (state.gripCut) {
-        wCtx.restore();
-        wCtx.save();
-        wCtx.translate(210 + state.x, 210 + state.y);
-        wCtx.rotate(state.rot * Math.PI / 180);
-        wCtx.translate(state.gx, state.gy);
-        wCtx.rotate(state.gRot * Math.PI / 180);
-        wCtx.globalCompositeOperation = 'destination-out';
-        const half = state.gSize / 2;
-        wCtx.fillStyle = '#000';
-        wCtx.fillRect(-half, -half, state.gSize, state.gSize);
-      }
       wCtx.restore();
+
+      if (state.gripCut) applyCutout(state.gx, state.gy, state.gSize, state.gRot);
+      if (state.grip2Cut) applyCutout(state.g2x, state.g2y, state.g2Size, state.g2Rot);
+
       ctx.drawImage(wpnCanvas, 0, 0);
     };
 
