@@ -48,14 +48,15 @@
       font-size: 14px;
       font-weight: 600;
       flex: 1;
+      min-width: 0;
     }
 
     .counter-pill {
       background: #27272a;
       border: 2px solid #52525b;
       border-radius: 8px;
-      padding: 6px 12px;
-      font-size: 15px;
+      padding: 6px 10px;
+      font-size: 14px;
       font-weight: 800;
       color: #fbbf24;
       white-space: nowrap;
@@ -81,7 +82,7 @@
       border: 2px solid #3f3f46;
       border-radius: 10px;
       overflow: hidden;
-      background: #09090b;
+      background: #18181b;
     }
 
     canvas {
@@ -145,7 +146,7 @@
       gap: 8px;
     }
 
-    button.ctrl {
+    button.ctrl, label.file-btn {
       min-height: 42px;
       border: none;
       border-radius: 8px;
@@ -154,6 +155,11 @@
       color: #fff;
       background: #3f3f46;
       padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      cursor: pointer;
     }
 
     button.ctrl.active-mode {
@@ -244,12 +250,17 @@
 
     <div class="btn-grid">
       <button type="button" class="ctrl export" id="exportBtn">Copy Board JSON</button>
-      <button type="button" class="ctrl clear" id="clearBtn">Clear Board</button>
+      <label class="file-btn" style="background:#2563eb;">
+        Load Local Photo
+        <input type="file" id="localFileInput" accept="image/*" style="display:none;" />
+      </label>
     </div>
 
+    <button type="button" class="ctrl clear" id="clearBtn">Clear Board</button>
+
     <div class="hint">
-      • <strong>Tap</strong> path to place tile • <strong>Drag dot</strong> to nudge • <strong>Two-finger drag</strong> (or zoom > 1x + drag empty space) to pan.<br />
-      • For a <strong>2-way split</strong>: tap the fork tile, toggle <strong>Split Path: ON</strong>, place branch tiles, then tap <strong>Rejoin Split</strong> and tap the main-path merge tile.
+      • <strong>Tap</strong> path to place tile • <strong>Drag dot</strong> to nudge • <strong>Zoom &gt; 1x + drag empty space</strong> to pan.<br />
+      • For a <strong>2-way split</strong>: tap fork tile, set <strong>Split Path: ON</strong>, tap branch tiles, then tap <strong>Rejoin Split</strong> and tap the merge tile.
     </div>
 
     <textarea id="jsonOutput" readonly placeholder="Tap 'Copy Board JSON' to generate coordinates for data_gdd.js..."></textarea>
@@ -278,6 +289,7 @@
     const branchBtn = document.getElementById("branchBtn");
     const rejoinBtn = document.getElementById("rejoinBtn");
     const jsonOutput = document.getElementById("jsonOutput");
+    const localFileInput = document.getElementById("localFileInput");
 
     let currentBoard = "1";
     let tiles = [];
@@ -286,28 +298,19 @@
     let branchMode = false;
     let rejoinPending = false;
 
-    // Camera state
     let zoom = 1.0;
     let panX = 0;
     let panY = 0;
 
-    // Pointer interaction
     let isDraggingDot = false;
     let isPanning = false;
     let pointerDownPos = null;
     let lastPanPos = null;
     let movedDistance = 0;
 
-    const bgImg = new Image();
-    let bgLoaded = false;
-    bgImg.onload = () => {
-      bgLoaded = true;
-      draw();
-    };
-    bgImg.onerror = () => {
-      bgLoaded = false;
-      draw();
-    };
+    let bgImg = new Image();
+    let bgStatus = "loading";
+    let currentSrc = "";
 
     function storageKey(boardId) {
       return `elementals_mapper_board_${boardId}`;
@@ -318,10 +321,25 @@
       updateCounter();
     }
 
+    function setBoardImage(src) {
+      currentSrc = src;
+      bgStatus = "loading";
+      const img = new Image();
+      img.onload = () => {
+        bgImg = img;
+        bgStatus = "loaded";
+        draw();
+      };
+      img.onerror = () => {
+        bgStatus = "error";
+        draw();
+      };
+      img.src = src;
+      draw();
+    }
+
     function loadBoard(boardId) {
       currentBoard = boardId;
-      bgLoaded = false;
-      bgImg.src = `assets/boards/bg_board_0${boardId}.png`;
       try {
         const raw = localStorage.getItem(storageKey(boardId));
         tiles = raw ? JSON.parse(raw) : [];
@@ -333,23 +351,10 @@
       rejoinPending = false;
       updateModeButtons();
       updateCounter();
-      draw();
+      setBoardImage(`assets/boards/bg_board_0${boardId}.png?t=${Date.now()}`);
     }
 
-    function updateCounter() {
-      const count = tiles.length;
-      tileCounter.textContent = `Tiles: ${count} / 100`;
-      tileCounter.classList.remove("complete", "over");
-      if (count === 100) {
-        tileCounter.classList.add("complete");
-      } else if (count > 100) {
-        tileCounter.classList.add("over");
-      }
-
-      const sel = tiles.find(t => t.id === selectedId);
-      selectedInfo.textContent = sel ? `Selected: #${sel.id} (${sel.type})` : "Selected: None";
-    }
-
-    function updateModeButtons() {
-      branchBtn.textContent = branchMode ? "Split Path: ON" : "Split Path: OFF";
-      branchBtn.classList.toggle("active-mode", branchMode);
+    localFileInput.addEventListener("change", e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
