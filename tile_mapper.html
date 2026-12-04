@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Elementals - 100-Tile Coordinate Mapper</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #121216;
+      color: #f4f4f5;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 10px;
+      gap: 10px;
+      overflow-x: hidden;
+    }
+
+    .top-bar {
+      width: 100%;
+      max-width: 440px;
+      background: #1f1f26;
+      border: 1px solid #3f3f46;
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    select {
+      background: #121216;
+      color: #fff;
+      border: 1px solid #52525b;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 14px;
+      font-weight: 600;
+      flex: 1;
+    }
+
+    .counter-pill {
+      background: #27272a;
+      border: 2px solid #52525b;
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 15px;
+      font-weight: 800;
+      color: #fbbf24;
+      white-space: nowrap;
+    }
+
+    .counter-pill.complete {
+      border-color: #10b981;
+      color: #34d399;
+      background: #064e3b;
+    }
+
+    .counter-pill.over {
+      border-color: #ef4444;
+      color: #fca5a5;
+      background: #7f1d1d;
+    }
+
+    .canvas-wrap {
+      width: 100%;
+      max-width: 440px;
+      aspect-ratio: 9 / 16;
+      position: relative;
+      border: 2px solid #3f3f46;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #09090b;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    .panel {
+      width: 100%;
+      max-width: 440px;
+      background: #1f1f26;
+      border: 1px solid #3f3f46;
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13px;
+      color: #d4d4d8;
+    }
+
+    input[type="range"] {
+      flex: 1;
+      height: 28px;
+    }
+
+    .type-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .type-btn {
+      padding: 8px 4px;
+      border-radius: 7px;
+      border: 2px solid transparent;
+      font-size: 11px;
+      font-weight: 700;
+      color: #fff;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .type-btn.active {
+      border-color: #fff;
+      box-shadow: 0 0 8px rgba(255, 255, 255, 0.5);
+    }
+
+    .btn-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    button.ctrl {
+      min-height: 42px;
+      border: none;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #fff;
+      background: #3f3f46;
+      padding: 8px 10px;
+    }
+
+    button.ctrl.active-mode {
+      background: #d97706;
+      box-shadow: 0 0 0 2px #fde68a;
+    }
+
+    button.ctrl.undo {
+      background: #b91c1c;
+    }
+
+    button.ctrl.export {
+      background: #10b981;
+      color: #052e16;
+    }
+
+    button.ctrl.clear {
+      background: #52525b;
+    }
+
+    .hint {
+      font-size: 12px;
+      color: #a1a1aa;
+      line-height: 1.4;
+    }
+
+    textarea {
+      width: 100%;
+      height: 110px;
+      background: #09090b;
+      color: #4ade80;
+      border: 1px solid #3f3f46;
+      border-radius: 8px;
+      padding: 8px;
+      font-family: monospace;
+      font-size: 11px;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="top-bar">
+    <select id="boardSelect">
+      <option value="1">Board 1: Verdant Highlands</option>
+      <option value="2">Board 2: Crystal Caverns</option>
+      <option value="3">Board 3: Cinderforge Badlands</option>
+      <option value="4">Board 4: Stormpeak Crags</option>
+      <option value="5">Board 5: Astral Void Citadel</option>
+    </select>
+    <div id="tileCounter" class="counter-pill">Tiles: 0 / 100</div>
+  </div>
+
+  <div class="canvas-wrap">
+    <canvas id="mapCanvas" width="540" height="960"></canvas>
+  </div>
+
+  <div class="panel">
+    <div class="row">
+      <span>Zoom: <strong id="zoomLabel">1.0x</strong></span>
+      <input type="range" id="zoomSlider" min="1" max="3.5" step="0.1" value="1" />
+      <button type="button" class="ctrl" style="min-height:32px;padding:4px 10px;" id="resetViewBtn">Reset View</button>
+    </div>
+
+    <div class="row" style="font-weight:700;color:#fff;">
+      <span>Next / Selected Tile Type:</span>
+      <span id="selectedInfo" style="color:#38bdf8;">Selected: None</span>
+    </div>
+
+    <div class="type-grid" id="typeGrid">
+      <button type="button" class="type-btn active" data-type="NORMAL" style="background:#3b82f6;">NORMAL</button>
+      <button type="button" class="type-btn" data-type="BATTLE" style="background:#ef4444;">BATTLE</button>
+      <button type="button" class="type-btn" data-type="EVENT" style="background:#a855f7;">EVENT</button>
+      <button type="button" class="type-btn" data-type="CHEST" style="background:#f59e0b;">CHEST</button>
+      <button type="button" class="type-btn" data-type="SHOP" style="background:#10b981;">SHOP</button>
+      <button type="button" class="type-btn" data-type="REST" style="background:#06b6d4;">REST</button>
+      <button type="button" class="type-btn" data-type="MINIBOSS" style="background:#f97316;">ELITE</button>
+      <button type="button" class="type-btn" data-type="BOSS" style="background:#be123c;">BOSS 100</button>
+    </div>
+
+    <div class="btn-grid">
+      <button type="button" class="ctrl" id="branchBtn">Split Path: OFF</button>
+      <button type="button" class="ctrl" id="rejoinBtn">Rejoin Split -> Next Tap</button>
+      <button type="button" class="ctrl undo" id="undoBtn">Undo Last Tile</button>
+      <button type="button" class="ctrl" id="deleteSelBtn">Delete Selected</button>
+    </div>
+
+    <div class="btn-grid">
+      <button type="button" class="ctrl export" id="exportBtn">Copy Board JSON</button>
+      <button type="button" class="ctrl clear" id="clearBtn">Clear Board</button>
+    </div>
+
+    <div class="hint">
+      • <strong>Tap</strong> path to place tile • <strong>Drag dot</strong> to nudge • <strong>Two-finger drag</strong> (or zoom > 1x + drag empty space) to pan.<br />
+      • For a <strong>2-way split</strong>: tap the fork tile, toggle <strong>Split Path: ON</strong>, place branch tiles, then tap <strong>Rejoin Split</strong> and tap the main-path merge tile.
+    </div>
+
+    <textarea id="jsonOutput" readonly placeholder="Tap 'Copy Board JSON' to generate coordinates for data_gdd.js..."></textarea>
+  </div>
+
+  <script>
+    const TYPE_COLORS = {
+      NORMAL: "#3b82f6",
+      BATTLE: "#ef4444",
+      EVENT: "#a855f7",
+      CHEST: "#f59e0b",
+      SHOP: "#10b981",
+      REST: "#06b6d4",
+      MINIBOSS: "#f97316",
+      BOSS: "#be123c"
+    };
+
+    const canvas = document.getElementById("mapCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const boardSelect = document.getElementById("boardSelect");
+    const tileCounter = document.getElementById("tileCounter");
+    const zoomSlider = document.getElementById("zoomSlider");
+    const zoomLabel = document.getElementById("zoomLabel");
+    const selectedInfo = document.getElementById("selectedInfo");
+    const branchBtn = document.getElementById("branchBtn");
+    const rejoinBtn = document.getElementById("rejoinBtn");
+    const jsonOutput = document.getElementById("jsonOutput");
+
+    let currentBoard = "1";
+    let tiles = [];
+    let selectedId = null;
+    let activeType = "NORMAL";
+    let branchMode = false;
+    let rejoinPending = false;
+
+    // Camera state
+    let zoom = 1.0;
+    let panX = 0;
+    let panY = 0;
+
+    // Pointer interaction
+    let isDraggingDot = false;
+    let isPanning = false;
+    let pointerDownPos = null;
+    let lastPanPos = null;
+    let movedDistance = 0;
+
+    const bgImg = new Image();
+    let bgLoaded = false;
+    bgImg.onload = () => {
+      bgLoaded = true;
+      draw();
+    };
+    bgImg.onerror = () => {
+      bgLoaded = false;
+      draw();
+    };
+
+    function storageKey(boardId) {
+      return `elementals_mapper_board_${boardId}`;
+    }
+
+    function saveDraft() {
+      localStorage.setItem(storageKey(currentBoard), JSON.stringify(tiles));
+      updateCounter();
+    }
+
+    function loadBoard(boardId) {
+      currentBoard = boardId;
+      bgLoaded = false;
+      bgImg.src = `assets/boards/bg_board_0${boardId}.png`;
+      try {
+        const raw = localStorage.getItem(storageKey(boardId));
+        tiles = raw ? JSON.parse(raw) : [];
+      } catch {
+        tiles = [];
+      }
+      selectedId = tiles.length ? tiles[tiles.length - 1].id : null;
+      branchMode = false;
+      rejoinPending = false;
+      updateModeButtons();
+      updateCounter();
+      draw();
+    }
+
+    function updateCounter() {
+      const count = tiles.length;
+      tileCounter.textContent = `Tiles: ${count} / 100`;
+      tileCounter.classList.remove("complete", "over");
+      if (count === 100) {
+        tileCounter.classList.add("complete");
+      } else if (count > 100) {
+        tileCounter.classList.add("over");
+      }
+
+      const sel = tiles.find(t => t.id === selectedId);
+      selectedInfo.textContent = sel ? `Selected: #${sel.id} (${sel.type})` : "Selected: None";
+    }
+
+    function updateModeButtons() {
+      branchBtn.textContent = branchMode ? "Split Path: ON" : "Split Path: OFF";
+      branchBtn.classList.toggle("active-mode", branchMode);
