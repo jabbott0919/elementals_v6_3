@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Elementals - 100-Tile Mapper</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{width:100%;height:100dvh;max-height:100vh;overflow:hidden;font-family:-apple-system,sans-serif;background:#121216;color:#f4f4f5;display:flex;flex-direction:column;align-items:center}
+
+/* Fat-finger 26px scrollbars for map & panel */
+.big-scroll::-webkit-scrollbar{width:26px;height:26px;background:#09090b}
+.big-scroll::-webkit-scrollbar-thumb{background:#52525b;border:4px solid #09090b;border-radius:13px}
+.big-scroll::-webkit-scrollbar-thumb:active{background:#38bdf8}
+.big-scroll::-webkit-scrollbar-corner{background:#09090b}
+
+.bar{width:100%;max-width:440px;background:#1f1f26;border-bottom:1px solid #3f3f46;padding:6px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-shrink:0}
+select{background:#121216;color:#fff;border:1px solid #52525b;border-radius:8px;padding:6px 8px;font-size:13px;font-weight:600;flex:1;min-width:0}
+.pill{background:#27272a;border:2px solid #52525b;border-radius:8px;padding:4px 10px;font-size:13px;font-weight:800;color:#fbbf24;white-space:nowrap}
+.pill.ok{border-color:#10b981;color:#34d399;background:#064e3b}
+.pill.over{border-color:#ef4444;color:#fca5a5;background:#7f1d1d}
+
+/* Scrollable map viewport */
+.stage-area{flex:1;min-height:0;width:100%;max-width:440px;display:flex;justify-content:center;align-items:center;padding:4px 6px}
+.map-scroll{width:100%;height:100%;overflow:scroll;-webkit-overflow-scrolling:touch;border:2px solid #3f3f46;border-radius:10px;background:#18181b;position:relative}
+.map-inner{position:relative;transform-origin:0 0}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+
+/* Narrower control panel with extra bottom clearance */
+.panel{width:88%;max-width:340px;height:38dvh;overflow-y:scroll;-webkit-overflow-scrolling:touch;background:#1f1f26;border:1px solid #3f3f46;border-bottom:none;border-radius:12px 12px 0 0;padding:8px 8px 56px 8px;display:flex;flex-direction:column;gap:8px;flex-shrink:0}
+.row{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:12px}
+input[type=range]{flex:1;height:28px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:5px}
+.tbtn{padding:7px 2px;border-radius:6px;border:2px solid transparent;font-size:10px;font-weight:700;color:#fff;text-align:center}
+.tbtn.on{border-color:#fff;box-shadow:0 0 8px rgba(255,255,255,.6)}
+.btn{min-height:36px;border:none;border-radius:7px;font-size:11px;font-weight:700;color:#fff;background:#3f3f46;padding:6px 4px;display:flex;align-items:center;justify-content:center;text-align:center}
+.btn.mode{background:#d97706;box-shadow:0 0 0 2px #fde68a}
+.btn.link{background:#0284c7;box-shadow:0 0 0 2px #bae6fd}
+.btn.unlink{background:#9333ea;box-shadow:0 0 0 2px #f3e8ff}
+.stitch-box{background:#121216;border:1px solid #3f3f46;border-radius:8px;padding:6px;display:flex;flex-direction:column;gap:5px}
+.stitch-title{font-size:10px;font-weight:800;color:#38bdf8;text-transform:uppercase;letter-spacing:.4px}
+textarea{width:100%;min-height:130px;flex-shrink:0;background:#09090b;color:#4ade80;border:2px solid #52525b;border-radius:8px;padding:8px;font-family:monospace;font-size:11px;user-select:text;-webkit-user-select:text}
+</style>
+</head>
+<body>
+<div class="bar">
+  <select id="bSel">
+    <option value="1">Board 1: Verdant Highlands</option>
+    <option value="2">Board 2: Crystal Caverns</option>
+    <option value="3">Board 3: Cinderforge Badlands</option>
+    <option value="4">Board 4: Stormpeak Crags</option>
+    <option value="5">Board 5: Astral Void Citadel</option>
+  </select>
+  <div id="cnt" class="pill">Tiles: 0 / 100</div>
+</div>
+
+<div class="stage-area">
+  <div class="map-scroll big-scroll" id="mapScroll">
+    <div class="map-inner" id="mapInner">
+      <canvas id="cv" width="1080" height="1920"></canvas>
+    </div>
+  </div>
+</div>
+
+<div class="panel big-scroll" id="pnl">
+  <div class="row"><span>Zoom: <strong id="zLbl">4.0x</strong></span><input type="range" id="zSld" min="1" max="5" step="0.1" value="4.0"><button class="btn" style="min-height:30px;padding:3px 8px" id="rstBtn">1.0x</button></div>
+  <div class="row" style="font-weight:700"><span id="selLbl" style="color:#38bdf8">Selected: None</span><span id="connLbl" style="color:#a1a1aa;font-size:11px">Next: []</span></div>
+  <div class="grid4" id="tGrid">
+    <button class="tbtn on" data-t="NORMAL" style="background:#3b82f6">NORMAL</button>
+    <button class="tbtn" data-t="BATTLE" style="background:#ef4444">BATTLE</button>
+    <button class="tbtn" data-t="EVENT" style="background:#a855f7">EVENT</button>
+    <button class="tbtn" data-t="CHEST" style="background:#f59e0b">CHEST</button>
+    <button class="tbtn" data-t="SHOP" style="background:#10b981">SHOP</button>
+    <button class="tbtn" data-t="REST" style="background:#06b6d4">REST</button>
+    <button class="tbtn" data-t="MINIBOSS" style="background:#f97316">ELITE</button>
+    <button class="tbtn" data-t="BOSS" style="background:#be123c">BOSS 100</button>
+  </div>
+  <div class="grid2">
+    <button class="btn" id="brBtn">Split Path: OFF</button>
+    <button class="btn" id="connBtn">Connect -> Tap Target</button>
+    <button class="btn" id="discBtn">Disconnect -> Tap Target</button>
+    <button class="btn" id="cutAllBtn">Cut Selected Links</button>
+    <button class="btn" style="background:#b91c1c" id="undoBtn">Undo Last</button>
+    <button class="btn" id="delBtn">Delete Selected</button>
+    <button class="btn" style="background:#10b981;color:#052e16" id="expBtn">Copy JSON</button>
+    <label class="btn" style="background:#2563eb">Load Full Photo<input type="file" id="fIn" accept="image/*" style="display:none"></label>
+  </div>
+
+  <div class="stitch-box">
+    <div class="stitch-title">9:32 Top + Bottom Stitcher</div>
+    <div class="grid2">
+      <label class="btn" style="background:#0284c7" id="topLbl">1. Pick Top Half<input type="file" id="topIn" accept="image/*" style="display:none"></label>
+      <label class="btn" style="background:#0284c7" id="botLbl">2. Pick Bottom Half<input type="file" id="botIn" accept="image/*" style="display:none"></label>
+      <button class="btn" style="background:#0d9488" id="savePngBtn">Save Merged PNG</button>
+      <button class="btn" style="background:#d97706" id="shiftBtn">Shift Tiles to Bottom</button>
+    </div>
+  </div>
+
+  <button class="btn" style="background:#52525b" id="clrBtn">Clear Board</button>
+  <textarea id="out" readonly placeholder="Tap Copy JSON when done..."></textarea>
+</div>
+
+<script>
+const C={NORMAL:"#3b82f6",BATTLE:"#ef4444",EVENT:"#a855f7",CHEST:"#f59e0b",SHOP:"#10b981",REST:"#06b6d4",MINIBOSS:"#f97316",BOSS:"#be123c"};
+const mapScroll=document.getElementById("mapScroll"),mapInner=document.getElementById("mapInner"),cv=document.getElementById("cv"),ctx=cv.getContext("2d"),cnt=document.getElementById("cnt"),zSld=document.getElementById("zSld"),zLbl=document.getElementById("zLbl"),selLbl=document.getElementById("selLbl"),connLbl=document.getElementById("connLbl"),brBtn=document.getElementById("brBtn"),connBtn=document.getElementById("connBtn"),discBtn=document.getElementById("discBtn"),out=document.getElementById("out"),pnl=document.getElementById("pnl");
+let bId="1",tiles=[],selId=null,curT="NORMAL",brMode=false,linkMode=null,zoom=4.0,dragDot=false,downP=null,lastP=null,dist=0,bg=new Image(),bgSt="load",topImg=null,botImg=null,mergedDataUrl=null;
+
+function key(id){return "ele_map_b"+id}
+function save(){localStorage.setItem(key(bId),JSON.stringify(tiles));ui()}
+function ui(){
+  cnt.textContent=`Tiles: ${tiles.length} / 100`;
+  cnt.className="pill"+(tiles.length===100?" ok":tiles.length>100?" over":"");
+  const s=tiles.find(t=>t.id===selId);
+  selLbl.textContent=s?`Selected: #${s.id} (${s.type})`:"Selected: None";
+  connLbl.textContent=s?`Next: [${s.next.join(", ")}]`:"Next: []";
+  brBtn.textContent=brMode?"Split Path: ON":"Split Path: OFF";
+  brBtn.classList.toggle("mode",brMode);
+  connBtn.textContent=linkMode==="connect"?"Tap Target Tile...":"Connect -> Tap Target";
+  connBtn.classList.toggle("link",linkMode==="connect");
+  discBtn.textContent=linkMode==="disconnect"?"Tap Linked Tile...":"Disconnect -> Tap Target";
+  discBtn.classList.toggle("unlink",linkMode==="disconnect");
+}
+
+function applyZoom(newZ,keepCenter=true){
+  const viewW=mapScroll.clientWidth||360;
+  const baseW=Math.max(260,viewW-28);
+  const aspect=(bgSt==="ok"&&bg.naturalWidth>0)?(bg.naturalHeight/bg.naturalWidth):(cv.height/cv.width);
+  const baseH=baseW*aspect;
+  const oldW=mapInner.offsetWidth||baseW;
+  const oldH=mapInner.offsetHeight||baseH;
+  const cx=(mapScroll.scrollLeft+mapScroll.clientWidth/2)/oldW;
+  const cy=(mapScroll.scrollTop+mapScroll.clientHeight/2)/oldH;
+
+  zoom=newZ;
+  zSld.value=String(zoom);
+  zLbl.textContent=zoom.toFixed(1)+"x";
+
+  const w=Math.round(baseW*zoom);
+  const h=Math.round(baseH*zoom);
+  mapInner.style.width=w+"px";
+  mapInner.style.height=h+"px";
+
+  if(keepCenter){
+    mapScroll.scrollLeft=Math.max(0,cx*w-mapScroll.clientWidth/2);
+    mapScroll.scrollTop=Math.max(0,cy*h-mapScroll.clientHeight/2);
+  }
+  draw();
+}
+
+function setImg(src,isMerged=false){
+  bgSt="load";
+  if(!isMerged)mergedDataUrl=null;
+  const im=new Image();
+  im.onload=()=>{
+    bg=im;bgSt="ok";
+    cv.width=im.naturalWidth||1080;
+    cv.height=im.naturalHeight||1920;
+    applyZoom(zoom,false);
+    mapScroll.scrollLeft=(mapInner.offsetWidth-mapScroll.clientWidth)/2;
+    mapScroll.scrollTop=mapInner.offsetHeight;
+  };
+  im.onerror=()=>{bgSt="err";cv.width=1080;cv.height=1920;applyZoom(zoom,false)};
+  im.src=src;draw();
+}
+
+function tryStitch(){
+  if(!topImg||!botImg)return;
+  const w=Math.max(topImg.naturalWidth,botImg.naturalWidth);
+  const h1=Math.round(topImg.naturalHeight*(w/topImg.naturalWidth));
+  const h2=Math.round(botImg.naturalHeight*(w/botImg.naturalWidth));
+  const off=document.createElement("canvas");
+  off.width=w;off.height=h1+h2;
+  const octx=off.getContext("2d");
+  octx.drawImage(topImg,0,0,w,h1);
+  octx.drawImage(botImg,0,h1,w,h2);
+  mergedDataUrl=off.toDataURL("image/png");
+  setImg(mergedDataUrl,true);
+}
+
+function readPhoto(file,cb){
+  if(!file)return;
+  const r=new FileReader();
+  r.onload=ev=>{
+    const im=new Image();
+    im.onload=()=>cb(im,ev.target.result);
+    im.src=ev.target.result;
+  };
+  r.readAsDataURL(file);
+}
+
+document.getElementById("fIn").onchange=e=>readPhoto(e.target.files[0],(_,src)=>setImg(src,false));
+document.getElementById("topIn").onchange=e=>readPhoto(e.target.files[0],im=>{
+  topImg=im;
+  document.getElementById("topLbl").style.background="#10b981";
+  document.getElementById("topLbl").firstChild.textContent="1. Top Loaded ✓";
+  tryStitch();
+});
+document.getElementById("botIn").onchange=e=>readPhoto(e.target.files[0],im=>{
+  botImg=im;
+  document.getElementById("botLbl").style.background="#10b981";
+  document.getElementById("botLbl").firstChild.textContent="2. Bottom Loaded ✓";
+  tryStitch();
+});
+
+document.getElementById("savePngBtn").onclick=()=>{
+  const url=mergedDataUrl||(bgSt==="ok"?cv.toDataURL("image/png"):null);
+  if(!url){alert("Load or stitch a map image first!");return}
+  const a=document.createElement("a");
+  a.href=url;
+  a.download=`bg_board_0${bId}.png`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+};
+
+document.getElementById("shiftBtn").onclick=()=>{
+  if(!tiles.length){alert("No tiles to shift yet.");return}
+  if(!confirm("Shift all "+tiles.length+" tiles down onto the bottom half of this 9:32 map?"))return;
+  tiles.forEach(t=>{t.y=+(0.5+t.y*0.5).toFixed(4)});
+  save();draw();
+};
+
+function loadB(id){
+  bId=id;try{tiles=JSON.parse(localStorage.getItem(key(id)))||[]}catch{tiles=[]}
+  selId=tiles.length?tiles[tiles.length-1].id:null;brMode=false;linkMode=null;
+  topImg=null;botImg=null;mergedDataUrl=null;
+  document.getElementById("topLbl").style.background="#0284c7";
+  document.getElementById("topLbl").firstChild.textContent="1. Pick Top Half";
+  document.getElementById("botLbl").style.background="#0284c7";
+  document.getElementById("botLbl").firstChild.textContent="2. Pick Bottom Half";
+  zoom=4.0;
+  ui();
+  setImg(`assets/boards/bg_board_0${id}.png?t=${Date.now()}`);
+}
+
+function toW(cx,cy){
+  const r=cv.getBoundingClientRect();
+  return{x:(cx-r.left)*(cv.width/r.width),y:(cy-r.top)*(cv.height/r.height),cx,cy};
+}
+function scaleF(){return cv.width/540}
+function hit(wx,wy){
+  const rad=(16*scaleF())/Math.sqrt(zoom);
+  for(let i=tiles.length-1;i>=0;i--)if(Math.hypot(wx-tiles[i].x*cv.width,wy-tiles[i].y*cv.height)<=rad)return tiles[i];
+  return null;
+}
+
+cv.onpointerdown=e=>{
+  cv.setPointerCapture(e.pointerId);const p=toW(e.clientX,e.clientY);downP=lastP={x:p.cx,y:p.cy};dist=0;
+  const h=hit(p.x,p.y);
+  if(h&&!linkMode){selId=h.id;dragDot=true;ui();draw()}else{dragDot=false}
+};
+cv.onpointermove=e=>{
+  if(!downP)return;const p=toW(e.clientX,e.clientY);dist+=Math.hypot(p.cx-lastP.x,p.cy-lastP.y);
+  if(dragDot&&selId&&dist>5){
+    const t=tiles.find(x=>x.id===selId);
+    if(t){t.x=Math.min(.98,Math.max(.02,p.x/cv.width));t.y=Math.min(.995,Math.max(.005,p.y/cv.height));draw()}
+  }else if(!dragDot&&dist>5){
+    mapScroll.scrollLeft-=(p.cx-lastP.x);
+    mapScroll.scrollTop-=(p.cy-lastP.y);
+  }
+  lastP={x:p.cx,y:p.cy};
+};
+cv.onpointerup=e=>{
+  if(!downP)return;const p=toW(e.clientX,e.clientY);
+  if(dragDot&&dist>5)save();
+  else if(dist<=6){
+    const h=hit(p.x,p.y);
+    if(linkMode==="connect"){
+      if(h&&selId&&h.id!==selId){
+        const f=tiles.find(x=>x.id===selId);
+        if(f&&!f.next.includes(h.id))f.next.push(h.id);
+        selId=h.id;
+      }
+      linkMode=null;save();draw();
+    }else if(linkMode==="disconnect"){
+      if(h&&selId&&h.id!==selId){
+        const f=tiles.find(x=>x.id===selId);
+        if(f)f.next=f.next.filter(id=>id!==h.id);
+        h.next=h.next.filter(id=>id!==selId);
+      }
+      linkMode=null;save();draw();
+    }else if(h){selId=h.id;ui();draw()}
+    else{
+      const nx=+(p.x/cv.width).toFixed(4),ny=+(p.y/cv.height).toFixed(4);
+      if(nx>=0&&nx<=1&&ny>=0&&ny<=1){
+        const nid=tiles.length+1,tp=nid===100?"BOSS":[25,50,75].includes(nid)?"SHOP":curT;
+        const nt={id:nid,x:nx,y:ny,type:tp,branch:brMode,next:[]};
+        if(selId){const pr=tiles.find(x=>x.id===selId);if(pr&&!pr.next.includes(nid))pr.next.push(nid)}
+        tiles.push(nt);selId=nid;save();draw();
+      }
+    }
+  }
+  dragDot=false;downP=null;
+};
+
+document.querySelectorAll(".tbtn").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll(".tbtn").forEach(x=>x.classList.remove("on"));b.classList.add("on");curT=b.dataset.t;
+  const s=tiles.find(x=>x.id===selId);if(s){s.type=curT;save();draw()}
+});
+document.getElementById("bSel").onchange=e=>loadB(e.target.value);
+zSld.oninput=e=>applyZoom(+e.target.value,true);
+document.getElementById("rstBtn").onclick=()=>{applyZoom(1,false);mapScroll.scrollLeft=0;mapScroll.scrollTop=0};
+brBtn.onclick=()=>{brMode=!brMode;linkMode=null;ui()};
+connBtn.onclick=()=>{linkMode=linkMode==="connect"?null:"connect";ui()};
+discBtn.onclick=()=>{linkMode=linkMode==="disconnect"?null:"disconnect";ui()};
+document.getElementById("cutAllBtn").onclick=()=>{
+  if(!selId)return;
+  const s=tiles.find(x=>x.id===selId);
+  if(s)s.next=[];
+  tiles.forEach(t=>{t.next=t.next.filter(id=>id!==selId)});
+  linkMode=null;save();draw();
+};
+document.getElementById("undoBtn").onclick=()=>{if(!tiles.length)return;const r=tiles.pop();tiles.forEach(t=>t.next=t.next.filter(n=>n!==r.id));selId=tiles.length?tiles[tiles.length-1].id:null;save();draw()};
+document.getElementById("delBtn").onclick=()=>{if(!selId)return;tiles=tiles.filter(t=>t.id!==selId);const m={};tiles.forEach((t,i)=>m[t.id]=i+1);tiles.forEach((t,i)=>{t.id=i+1;t.next=t.next.map(o=>m[o]).filter(Boolean)});selId=tiles.length?tiles[tiles.length-1].id:null;save();draw()};
+document.getElementById("clrBtn").onclick=()=>{if(confirm("Clear Board "+bId+"?")){tiles=[];selId=null;save();draw()}};
+document.getElementById("expBtn").onclick=async()=>{
+  const txt=JSON.stringify({boardId:+bId,totalTiles:tiles.length,tiles});
+  out.value=txt;
+  pnl.scrollTop=pnl.scrollHeight;
+  try{await navigator.clipboard.writeText(txt);alert("Copied "+tiles.length+" tiles!")}catch{out.select();alert("Select & copy JSON below.")}
+};
+
+function drawArrow(x1,y1,x2,y2,color){
+  const sf=scaleF();
+  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.lineWidth=2.6*sf;ctx.strokeStyle=color;ctx.stroke();
+  const ang=Math.atan2(y2-y1,x2-x1),mx=(x1+x2)/2,my=(y1+y2)/2,sz=5*sf;
+  ctx.beginPath();ctx.moveTo(mx+Math.cos(ang)*sz,my+Math.sin(ang)*sz);
+  ctx.lineTo(mx+Math.cos(ang+2.5)*sz,my+Math.sin(ang+2.5)*sz);
+  ctx.lineTo(mx+Math.cos(ang-2.5)*sz,my+Math.sin(ang-2.5)*sz);
+  ctx.closePath();ctx.fillStyle=color;ctx.fill();
+}
+
+function draw(){
+  const sf=scaleF();
+  ctx.clearRect(0,0,cv.width,cv.height);
+  if(bgSt==="ok")ctx.drawImage(bg,0,0,cv.width,cv.height);
+  else{
+    ctx.fillStyle="#18181b";ctx.fillRect(0,0,cv.width,cv.height);
+    ctx.fillStyle="#fbbf24";ctx.font=`bold ${15*sf}px sans-serif`;ctx.textAlign="center";
+    ctx.fillText(bgSt==="err"?`Missing assets/boards/bg_board_0${bId}.png`:"Loading board...",cv.width/2,cv.height/2-12*sf);
+    ctx.fillStyle="#a1a1aa";ctx.font=`${13*sf}px sans-serif`;
+    ctx.fillText("Load Full Photo or Pick Top + Bottom Halves below",cv.width/2,cv.height/2+14*sf);
+  }
+  tiles.forEach(t=>{const x1=t.x*cv.width,y1=t.y*cv.height;t.next.forEach(id=>{const n=tiles.find(k=>k.id===id);if(!n)return;drawArrow(x1,y1,n.x*cv.width,n.y*cv.height,(t.branch||n.branch)?"#facc15":"rgba(255,255,255,.9)")})});
+  tiles.forEach(t=>{
+    const cx=t.x*cv.width,cy=t.y*cv.height,s=t.id===selId;
+    const r=(s?9.5:7.5)*sf;
+    ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);
+    ctx.fillStyle=C[t.type]||"#3b82f6";ctx.fill();
+    ctx.lineWidth=(s?2.2:1.5)*sf;ctx.strokeStyle=s?"#fff":"#09090b";ctx.stroke();
+    ctx.fillStyle="#fff";ctx.font=`bold ${7.5*sf}px sans-serif`;ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.fillText(t.id,cx,cy+0.5*sf);
+  });
+}
+window.addEventListener("resize",()=>applyZoom(zoom,true));
+loadB("1");
+</script>
+</body>
+</html>
