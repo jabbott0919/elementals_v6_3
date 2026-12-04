@@ -52,17 +52,59 @@ body {
 .title-btn-stack {
   position: absolute;
   left: 50%;
-  bottom: 3.5%;
+  bottom: 2.8%;
   transform: translateX(-50%);
-  width: 44%;
-  min-width: 155px;
-  max-width: 220px;
+  width: 46%;
+  min-width: 165px;
+  max-width: 230px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
   pointer-events: auto;
 }
 
+/* Custom PNG Title Buttons */
+.img-btn {
+  width: 100%;
+  aspect-ratio: 3.4 / 1;
+  background-color: transparent;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+  border: none;
+  cursor: pointer;
+  transition: transform 0.08s ease, filter 0.15s ease;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.85));
+}
+
+.img-btn:active:not(:disabled) {
+  transform: scale(0.95);
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.9)) brightness(1.15);
+}
+
+.img-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  filter: grayscale(0.85) drop-shadow(0 3px 5px rgba(0, 0, 0, 0.75));
+}
+
+.btn-img-continue {
+  background-image: url("assets/ui/btn_continue.png");
+}
+
+.btn-img-new {
+  background-image: url("assets/ui/btn_new_game.png");
+}
+
+.btn-img-menu {
+  background-image: url("assets/ui/btn_menu.png");
+}
+
+.btn-img-credits {
+  background-image: url("assets/ui/btn_credits.png");
+}
+
+/* Modal CSS Buttons */
 .ele-btn {
   width: 100%;
   padding: 10px 12px;
@@ -83,31 +125,21 @@ body {
   filter: brightness(1.15);
 }
 
-.ele-btn:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-  filter: grayscale(0.7);
-}
-
-/* Emerald Continue */
 .btn-continue {
   background: linear-gradient(180deg, #274e3d 0%, #163025 100%);
   border: 2px solid #c9a456;
 }
 
-/* Ember New Game */
 .btn-new {
   background: linear-gradient(180deg, #5a3419 0%, #331b0b 100%);
   border: 2px solid #e09f3e;
 }
 
-/* Frost Silver Menu */
 .btn-menu {
   background: linear-gradient(180deg, #475569 0%, #273240 100%);
   border: 2px solid #94a3b8;
 }
 
-/* Amethyst Credits */
 .btn-credits {
   background: linear-gradient(180deg, #432c52 0%, #24162e 100%);
   border: 2px solid #b5835a;
