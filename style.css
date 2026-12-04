@@ -48,23 +48,24 @@ body {
   display: block;
 }
 
-/* Sweet-spot 36% width in the lower-center stone terrace */
 .title-btn-stack {
   position: absolute;
   left: 50%;
-  bottom: 2.4%;
+  bottom: 2.5%;
   transform: translateX(-50%);
-  width: 36%;
-  min-width: 132px;
-  max-width: 168px;
+  width: 38%;
+  min-width: 138px;
+  max-width: 175px;
   display: flex;
   flex-direction: column;
   gap: 5px;
   pointer-events: auto;
 }
 
-/* Custom PNG Title Buttons */
 .img-btn {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
   width: 100%;
   aspect-ratio: 3.4 / 1;
   background-color: transparent;
@@ -72,6 +73,7 @@ body {
   background-position: center;
   background-size: contain;
   border: none;
+  outline: none;
   cursor: pointer;
   transition: transform 0.08s ease, filter 0.15s ease;
   filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.85));
@@ -104,7 +106,6 @@ body {
   background-image: url("assets/ui/btn_credits.png");
 }
 
-/* Modal CSS Buttons */
 .ele-btn {
   width: 100%;
   padding: 10px 12px;
@@ -145,7 +146,6 @@ body {
   border: 2px solid #b5835a;
 }
 
-/* Modals */
 .modal-backdrop {
   position: absolute;
   inset: 0;
