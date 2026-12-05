@@ -196,7 +196,6 @@ const BoardEngine = (() => {
   }
 
   function computeMapRect(bg, canvasW, canvasH) {
-    // Reserve top 58px for HUD and bottom 84px for Roll Dice bar so map never gets covered or squished
     const topMargin = 58;
     const bottomMargin = 84;
     const availW = canvasW;
@@ -315,4 +314,10 @@ const BoardEngine = (() => {
       }
     }
 
-    // 6. Top HUD Bar (Always renders even if tiles array is empty!)
+    // 6. Top HUD Bar
+    ctx.fillStyle = "rgba(10, 14, 26, 0.92)";
+    ctx.fillRect(0, 0, w, 58);
+
+    ctx.fillStyle = "#f6d57e";
+    ctx.font = "bold 16px Georgia";
+    ctx.textAlign = "left";
