@@ -698,3 +698,55 @@ const CUTIN_CONFIG = {
   BOSS:   { src: 'assets/vfx/tile_animation_boss.mp4',   cutoff: 2.5 }
 };
 
+function playTileCutin(tileType, onComplete) {
+  const cfg = CUTIN_CONFIG[tileType];
+  if (!cfg) {
+    if (typeof onComplete === 'function') onComplete();
+    return;
+  }
+
+  const overlay = document.getElementById('cutinOverlay');
+  const video = document.getElementById('cutinVideo');
+  if (!overlay || !video) {
+    if (typeof onComplete === 'function') onComplete();
+    return;
+  }
+
+  let finished = false;
+  let fading = false;
+  const FADE_SEC = 0.35;
+
+  const finish = () => {
+    if (finished) return;
+    finished = true;
+    overlay.style.opacity = '0';
+    setTimeout(() => {
+      video.pause();
+      overlay.style.display = 'none';
+      if (typeof onComplete === 'function') onComplete();
+    }, FADE_SEC * 1000);
+  };
+
+  video.src = cfg.src;
+  video.currentTime = 0;
+  overlay.style.display = 'flex';
+  requestAnimationFrame(() => {
+    overlay.style.opacity = '1';
+  });
+
+  video.ontimeupdate = () => {
+    if (!fading && video.currentTime >= cfg.cutoff - FADE_SEC) {
+      fading = true;
+      finish();
+    }
+  };
+
+  video.onended = finish;
+  overlay.onclick = finish;
+
+  video.play().catch(() => {
+    overlay.style.display = 'none';
+    if (typeof onComplete === 'function') onComplete();
+  });
+}
+
