@@ -1,4 +1,4 @@
-// board.js — 100-Tile Board Renderer, Dice Roller & Split-Path Movement Engine
+// board.js — Aspect-Locked 100-Tile Board Renderer, Dice Roller & Split-Path Engine
 const BoardEngine = (() => {
   const TILE_TYPES = ["BATTLE", "SAFE", "REST", "EVENT", "ELITE", "CHEST", "SHOP", "BOSS"];
   const tileImages = {};
@@ -12,12 +12,14 @@ const BoardEngine = (() => {
   let stepsRemaining = 0;
   let lastRoll = null;
   let awaitingBranch = false;
-  let branchOptions = []; // Array of tile objects for split paths
+  let branchOptions = [];
   let statusBanner = "Tap ROLL DICE to begin your journey!";
   let stepTimer = 0;
-  const STEP_DELAY = 260; // ms per tile hop
+  const STEP_DELAY = 260;
 
-  // Preload Assets
+  // Stores the exact screen rectangle where the board image is drawn (prevents squishing)
+  let mapRect = { x: 0, y: 0, w: 540, h: 960 };
+
   function initAssets() {
     TILE_TYPES.forEach(type => {
       const img = new Image();
@@ -38,7 +40,10 @@ const BoardEngine = (() => {
 
   function getBoardTiles(boardNum) {
     if (typeof BOARDS_DATA === "undefined" || !BOARDS_DATA[boardNum]) return [];
-    return BOARDS_DATA[boardNum];
+    const entry = BOARDS_DATA[boardNum];
+    if (Array.isArray(entry)) return entry;
+    if (entry && Array.isArray(entry.tiles)) return entry.tiles;
+    return [];
   }
 
   function getTileById(boardNum, id) {
@@ -50,6 +55,18 @@ const BoardEngine = (() => {
     if (!saveData) return;
     currentBoardNum = saveData.boardIndex || 1;
     if (!saveData.tileIndex) saveData.tileIndex = 1;
+
+    if (typeof BOARDS_DATA === "undefined") {
+      statusBanner = "ERROR: boards_data.js failed to load (check commas/brackets)";
+      return;
+    }
+
+    const tiles = getBoardTiles(currentBoardNum);
+    if (!tiles.length) {
+      statusBanner = `Board ${currentBoardNum}: No tiles found in BOARDS_DATA[${currentBoardNum}]`;
+      return;
+    }
+
     const currentTile = getTileById(currentBoardNum, saveData.tileIndex);
     statusBanner = currentTile
       ? `Board ${currentBoardNum} • Tile ${currentTile.id} (${currentTile.type})`
@@ -60,7 +77,7 @@ const BoardEngine = (() => {
     if (isMoving || awaitingBranch) return;
     const tiles = getBoardTiles(currentBoardNum);
     if (!tiles.length) {
-      statusBanner = "No tile data found in boards_data.js!";
+      statusBanner = "Cannot roll: Check boards_data.js syntax!";
       return;
     }
 
@@ -77,7 +94,6 @@ const BoardEngine = (() => {
     const currentTile = getTileById(currentBoardNum, currentId);
 
     if (!currentTile || !Array.isArray(currentTile.next) || currentTile.next.length === 0) {
-      // Reached end of board (Tile 100 / Boss)
       isMoving = false;
       stepsRemaining = 0;
       statusBanner = `Reached end of Board ${currentBoardNum}!`;
@@ -85,22 +101,20 @@ const BoardEngine = (() => {
       return;
     }
 
-    // Check for split path
     if (currentTile.next.length > 1) {
       isMoving = false;
       awaitingBranch = true;
       branchOptions = currentTile.next
         .map(nextId => getTileById(currentBoardNum, nextId))
         .filter(Boolean);
-      statusBanner = `Path splits! Tap a glowing tile (${stepsRemaining} step${stepsRemaining > 1 ? "s" : ""} left)`;
+      statusBanner = `Path splits! Tap a glowing tile (${stepsRemaining} left)`;
       return;
     }
 
-    // Single path forward
     const nextId = currentTile.next[0];
     if (saveData) {
       saveData.tileIndex = nextId;
-      saveData.xp = (saveData.xp || 0) + 6; // +6 XP per movement step
+      saveData.xp = (saveData.xp || 0) + 6;
     }
     stepsRemaining--;
 
@@ -139,7 +153,6 @@ const BoardEngine = (() => {
   function onLandedOnTile(tile) {
     if (!tile) return;
     statusBanner = `Landed on Tile ${tile.id}: ${tile.type}!`;
-    // Future hooks for COMBAT, SHOP, EVENT, REST, CHEST will trigger right here!
   }
 
   function switchBoard(delta) {
@@ -156,7 +169,6 @@ const BoardEngine = (() => {
     syncFromSave();
   }
 
-  // Handle canvas taps for branch selection
   function handleCanvasClick(clientX, clientY, canvas) {
     if (!awaitingBranch || branchOptions.length === 0) return;
     const rect = canvas.getBoundingClientRect();
@@ -166,10 +178,10 @@ const BoardEngine = (() => {
     const clickY = (clientY - rect.top) * scaleY;
 
     for (const opt of branchOptions) {
-      const tx = opt.x * canvas.width;
-      const ty = opt.y * canvas.height;
+      const tx = mapRect.x + opt.x * mapRect.w;
+      const ty = mapRect.y + opt.y * mapRect.h;
       const dist = Math.hypot(clickX - tx, clickY - ty);
-      if (dist <= 36) {
+      if (dist <= 38) {
         chooseBranch(opt);
         return;
       }
@@ -183,132 +195,124 @@ const BoardEngine = (() => {
     }
   }
 
+  function computeMapRect(bg, canvasW, canvasH) {
+    // Reserve top 58px for HUD and bottom 84px for Roll Dice bar so map never gets covered or squished
+    const topMargin = 58;
+    const bottomMargin = 84;
+    const availW = canvasW;
+    const availH = canvasH - topMargin - bottomMargin;
+
+    if (!bg || !bg.complete || !bg.naturalWidth || !bg.naturalHeight) {
+      return { x: 0, y: topMargin, w: availW, h: availH };
+    }
+
+    const imgAspect = bg.naturalWidth / bg.naturalHeight;
+    const boxAspect = availW / availH;
+
+    let drawW, drawH;
+    if (imgAspect > boxAspect) {
+      drawW = availW;
+      drawH = availW / imgAspect;
+    } else {
+      drawH = availH;
+      drawW = availH * imgAspect;
+    }
+
+    const drawX = (availW - drawW) / 2;
+    const drawY = topMargin + (availH - drawH) / 2;
+    return { x: drawX, y: drawY, w: drawW, h: drawH };
+  }
+
   function render(ctx, canvas) {
     const w = canvas.width;
     const h = canvas.height;
 
-    // 1. Draw Board Background
+    ctx.fillStyle = "#090d16";
+    ctx.fillRect(0, 0, w, h);
+
+    // 1. Draw Board Background preserving exact aspect ratio
     const bg = boardImages[currentBoardNum];
+    mapRect = computeMapRect(bg, w, h);
+
     if (bg && bg.complete && bg.naturalWidth > 0) {
-      ctx.drawImage(bg, 0, 0, w, h);
-    } else {
-      ctx.fillStyle = "#111827";
-      ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(bg, mapRect.x, mapRect.y, mapRect.w, mapRect.h);
     }
 
     const tiles = getBoardTiles(currentBoardNum);
 
-    // 2. Draw Subtle Path Connectors
-    ctx.save();
-    ctx.strokeStyle = "rgba(255, 230, 150, 0.35)";
-    ctx.lineWidth = 3;
-    tiles.forEach(t => {
-      if (!Array.isArray(t.next)) return;
-      t.next.forEach(nextId => {
-        const target = getTileById(currentBoardNum, nextId);
-        if (!target) return;
-        ctx.beginPath();
-        ctx.moveTo(t.x * w, t.y * h);
-        ctx.lineTo(target.x * w, target.y * h);
-        ctx.stroke();
+    // 2. Draw Subtle Path Connectors mapped to mapRect
+    if (tiles.length > 0) {
+      ctx.save();
+      ctx.strokeStyle = "rgba(255, 230, 150, 0.35)";
+      ctx.lineWidth = 2.5;
+      tiles.forEach(t => {
+        if (!Array.isArray(t.next)) return;
+        t.next.forEach(nextId => {
+          const target = getTileById(currentBoardNum, nextId);
+          if (!target) return;
+          ctx.beginPath();
+          ctx.moveTo(mapRect.x + t.x * mapRect.w, mapRect.y + t.y * mapRect.h);
+          ctx.lineTo(mapRect.x + target.x * mapRect.w, mapRect.y + target.y * mapRect.h);
+          ctx.stroke();
+        });
       });
-    });
-    ctx.restore();
+      ctx.restore();
 
-    // 3. Draw Tile Medallions
-    const medallionSize = 28;
-    tiles.forEach(t => {
-      const cx = t.x * w;
-      const cy = t.y * h;
-      const typeKey = (t.type || "SAFE").toUpperCase();
-      const img = tileImages[typeKey];
+      // 3. Draw Tile Medallions mapped to mapRect
+      const medallionSize = 24;
+      tiles.forEach(t => {
+        const cx = mapRect.x + t.x * mapRect.w;
+        const cy = mapRect.y + t.y * mapRect.h;
+        const typeKey = (t.type || "SAFE").toUpperCase();
+        const img = tileImages[typeKey];
 
-      if (img && img.complete && img.naturalWidth > 0) {
-        ctx.drawImage(img, cx - medallionSize / 2, cy - medallionSize / 2, medallionSize, medallionSize);
-      } else {
-        // Clean fallback dot if an image is still loading
-        ctx.beginPath();
-        ctx.arc(cx, cy, 10, 0, Math.PI * 2);
-        ctx.fillStyle = "#334155";
-        ctx.fill();
-        ctx.strokeStyle = "#facc15";
-        ctx.lineWidth = 2;
-        ctx.stroke();
+        if (img && img.complete && img.naturalWidth > 0) {
+          ctx.drawImage(img, cx - medallionSize / 2, cy - medallionSize / 2, medallionSize, medallionSize);
+        } else {
+          ctx.beginPath();
+          ctx.arc(cx, cy, 8, 0, Math.PI * 2);
+          ctx.fillStyle = "#334155";
+          ctx.fill();
+          ctx.strokeStyle = "#facc15";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+      });
+
+      // 4. Highlight Branch Options if at a Fork
+      if (awaitingBranch) {
+        const pulse = 16 + Math.sin(performance.now() / 150) * 5;
+        branchOptions.forEach(opt => {
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(mapRect.x + opt.x * mapRect.w, mapRect.y + opt.y * mapRect.h, pulse, 0, Math.PI * 2);
+          ctx.strokeStyle = "#38bdf8";
+          ctx.lineWidth = 4;
+          ctx.stroke();
+          ctx.restore();
+        });
       }
-    });
 
-    // 4. Highlight Branch Options if at a Fork
-    if (awaitingBranch) {
-      const pulse = 18 + Math.sin(performance.now() / 150) * 5;
-      branchOptions.forEach(opt => {
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(opt.x * w, opt.y * h, pulse, 0, Math.PI * 2);
-        ctx.strokeStyle = "#38bdf8";
-        ctx.lineWidth = 4;
-        ctx.stroke();
-        ctx.restore();
-      });
+      // 5. Draw Shared Party Token on Current Tile
+      const activeId = saveData ? saveData.tileIndex : 1;
+      const activeTile = getTileById(currentBoardNum, activeId) || tiles[0];
+      if (activeTile) {
+        const px = mapRect.x + activeTile.x * mapRect.w;
+        const py = mapRect.y + activeTile.y * mapRect.h - 12;
+        const tokenSize = 44;
+
+        if (tokenLoaded && tokenImg) {
+          ctx.drawImage(tokenImg, px - tokenSize / 2, py - tokenSize / 2, tokenSize, tokenSize);
+        } else {
+          ctx.beginPath();
+          ctx.arc(px, py, 14, 0, Math.PI * 2);
+          ctx.fillStyle = "#f59e0b";
+          ctx.fill();
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = 3;
+          ctx.stroke();
+        }
+      }
     }
 
-    // 5. Draw Shared Party Token on Current Tile
-    const activeId = saveData ? saveData.tileIndex : 1;
-    const activeTile = getTileById(currentBoardNum, activeId) || tiles[0];
-    if (activeTile) {
-      const px = activeTile.x * w;
-      const py = activeTile.y * h - 14; // Slightly offset above tile center
-      const tokenSize = 48;
-
-      if (tokenLoaded && tokenImg) {
-        ctx.drawImage(tokenImg, px - tokenSize / 2, py - tokenSize / 2, tokenSize, tokenSize);
-      } else {
-        ctx.beginPath();
-        ctx.arc(px, py, 16, 0, Math.PI * 2);
-        ctx.fillStyle = "#f59e0b";
-        ctx.fill();
-        ctx.strokeStyle = "#ffffff";
-        ctx.lineWidth = 3;
-        ctx.stroke();
-      }
-    }
-
-    // 6. Top HUD Bar
-    ctx.fillStyle = "rgba(10, 14, 26, 0.82)";
-    ctx.fillRect(0, 0, w, 58);
-
-    ctx.fillStyle = "#f6d57e";
-    ctx.font = "bold 16px Georgia";
-    ctx.textAlign = "left";
-    ctx.fillText(`BOARD ${currentBoardNum}/5`, 14, 24);
-
-    ctx.fillStyle = "#e2e8f0";
-    ctx.font = "bold 14px sans-serif";
-    ctx.fillText(`Tile: ${activeId}/100`, 14, 46);
-
-    ctx.textAlign = "center";
-    ctx.fillStyle = "#38bdf8";
-    ctx.fillText(`LVL ${saveData ? saveData.level : 1} (${saveData ? saveData.xp : 0} XP)`, w / 2, 24);
-
-    ctx.fillStyle = "#fb7185";
-    ctx.fillText(`Rubies: ${saveData ? saveData.rubies : 0}`, w / 2, 46);
-
-    // 7. Bottom Status Banner
-    ctx.fillStyle = "rgba(10, 14, 26, 0.85)";
-    ctx.fillRect(0, h - 115, w, 34);
-    ctx.fillStyle = "#fde047";
-    ctx.font = "bold 14px sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText(statusBanner, w / 2, h - 93);
-  }
-
-  return {
-    initAssets,
-    syncFromSave,
-    rollDice,
-    switchBoard,
-    handleCanvasClick,
-    update,
-    render,
-    getState: () => ({ isMoving, awaitingBranch, lastRoll })
-  };
-})();
+    // 6. Top HUD Bar (Always renders even if tiles array is empty!)
