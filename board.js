@@ -227,14 +227,19 @@ const BoardEngine = (() => {
       saveData.tileIndex = tileObj.id;
       saveData.xp = (saveData.xp || 0) + 6;
     }
-    stepsRemaining--;
-    focusOnTile(tileObj, false);
+          stepsRemaining--;
+      focusOnTile(tileObj, false);
 
-    if (stepsRemaining <= 0) {
-      isMoving = false;
-      if (saveData) writeLocalSave(saveData);
-      onLandedOnTile(tileObj);
-    } else {
+      if (resolveTileTypeKey(tileObj) === 'SHOP') {
+        stepsRemaining = 0;
+      }
+
+      if (stepsRemaining <= 0) {
+        isMoving = false;
+        if (savedData) writeLocalSave(savedData);
+        onLandedOnTile(tileObj);
+      } else {
+
       isMoving = true;
       stepTimer = performance.now();
       statusBanner = `Path chosen! (${stepsRemaining} left)`;
