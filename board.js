@@ -208,6 +208,10 @@ const BoardEngine = (() => {
 
     const landedTile = getTileById(currentBoardNum, nextId);
   if (landedTile) focusOnTile(landedTile, false);
+        if (landedTile && ['SHOP', 'MERCHANT', 'STORE', 'PEDDLER'].includes((landedTile.type || '').toUpperCase())) {
+      stepsRemaining = 0;
+    }
+
  if (stepsRemaining <= 0) {
 
       isMoving = false;
