@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Elementals</title>
-  <link rel="stylesheet" href="style.css?v=5" />
+  <link rel="stylesheet" href="style.css?v=6" />
 </head>
 <body>
   <div id="game-shell">
@@ -19,6 +19,17 @@
         <button type="button" id="btn-new-game" class="img-btn btn-img-new" aria-label="New Game"></button>
         <button type="button" id="btn-menu" class="img-btn btn-img-menu" aria-label="Menu"></button>
         <button type="button" id="btn-credits" class="img-btn btn-img-credits" aria-label="Credits"></button>
+      </div>
+    </div>
+
+    <!-- BOARD SCREEN HUD OVERLAY -->
+    <div id="ui-board" class="ui-layer" style="pointer-events:none;">
+      <button type="button" id="btn-board-title" style="pointer-events:auto;position:absolute;top:12px;right:12px;background:#1e293b;color:#f8fafc;border:1px solid #475569;border-radius:8px;padding:8px 12px;font-weight:bold;font-size:13px;">TITLE</button>
+
+      <div style="pointer-events:auto;position:absolute;bottom:16px;left:0;right:0;display:flex;justify-content:center;align-items:center;gap:10px;padding:0 14px;">
+        <button type="button" id="btn-prev-board" style="background:#334155;color:#fff;border:1px solid #64748b;border-radius:10px;padding:14px 12px;font-weight:bold;font-size:13px;">◀ MAP</button>
+        <button type="button" id="btn-roll-dice" style="flex:1;max-width:220px;background:linear-gradient(180deg,#f59e0b,#d97706);color:#111827;border:2px solid #fef08a;border-radius:12px;padding:15px 18px;font-weight:900;font-size:18px;letter-spacing:1px;box-shadow:0 4px 14px rgba(0,0,0,0.6);">🎲 ROLL DICE</button>
+        <button type="button" id="btn-next-board" style="background:#334155;color:#fff;border:1px solid #64748b;border-radius:10px;padding:14px 12px;font-weight:bold;font-size:13px;">MAP ▶</button>
       </div>
     </div>
 
@@ -56,6 +67,8 @@
     </div>
   </div>
 
-  <script src="main.js?v=5"></script>
+  <script src="boards_data.js?v=1"></script>
+  <script src="board.js?v=1"></script>
+  <script src="main.js?v=6"></script>
 </body>
 </html>
