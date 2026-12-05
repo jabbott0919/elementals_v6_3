@@ -698,13 +698,13 @@ const BoardEngine = (() => {
 })();
 
 const CUTIN_CONFIG = {
-  CHEST:  { src: 'assets/vfx/tile_animation_chest.mp4',  cutoff: 2.4 },
-  REST:   { src: 'assets/vfx/tile_animation_rest.mp4',   cutoff: 2.5 },
-  BATTLE: { src: 'assets/vfx/tile_animation_battle.mp4', cutoff: 1.8 },
-  EVENT:  { src: 'assets/vfx/tile_animation_event.mp4',  cutoff: 2.3 },
+  CHEST:  { src: 'assets/vfx/tile_animation_chest.mp4',  cutoff: 3.5 },
+  REST:   { src: 'assets/vfx/tile_animation_rest.mp4',   cutoff: 3.5 },
+  BATTLE: { src: 'assets/vfx/tile_animation_battle.mp4', cutoff: 2.5 },
+  EVENT:  { src: 'assets/vfx/tile_animation_event.mp4',  cutoff: 3.5 },
   SHOP:   { src: 'assets/vfx/tile_animation_shop.mp4',   cutoff: 5.8 },
-  ELITE:  { src: 'assets/vfx/tile_animation_elite.mp4',  cutoff: 2.5 },
-  BOSS:   { src: 'assets/vfx/tile_animation_boss.mp4',   cutoff: 2.5 }
+  ELITE:  { src: 'assets/vfx/tile_animation_elite.mp4',  cutoff: 3.5 },
+  BOSS:   { src: 'assets/vfx/tile_animation_boss.mp4',   cutoff: 3.5 }
 };
 
 function playTileCutin(tileType, onComplete) {
