@@ -257,6 +257,10 @@ const BoardEngine = (() => {
       // Next step: open Loot, Rest, Shop, Event, or Combat window here!
     });
   }
+ }
+
+  function switchBoard(delta) {
+  isMoving = false;
 
     awaitingBranch = false;
     branchOptions = [];
