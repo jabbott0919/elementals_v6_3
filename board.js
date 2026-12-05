@@ -241,18 +241,24 @@ const BoardEngine = (() => {
     }
   }
 
-  function onLandedOnTile(tile) {
-    if (!tile) return;
-    const resolved = resolveTileTypeKey(tile);
-    if (Array.isArray(tile.next) && tile.next.length > 1) {
-      statusBanner = `Safe Junction (Tile ${tile.id}) - Ready to roll!`;
-    } else {
-      statusBanner = `Landed on Tile ${tile.id}: ${resolved}!`;
-    }
+ function onLandedOnTile(tile) {
+  if (!tile) return;
+  const resolved = resolveTileTypeKey(tile);
+  if (Array.isArray(tile.next) && tile.next.length > 1) {
+    statusBanner = `Safe Junction (Tile ${tile.id}) - Ready to roll!`;
+    return;
   }
 
-  function switchBoard(delta) {
-    isMoving = false;
+  statusBanner = `Landed on Tile ${tile.id}: ${resolved}!`;
+  const cutinKey = resolved === 'MINIBOSS' ? 'ELITE' : resolved;
+
+  if (typeof playTileCutin === 'function') {
+    playTileCutin(cutinKey, () => {
+      // Next step: open Loot, Rest, Shop, Event, or Combat window here!
+    });
+  }
+}
+
     awaitingBranch = false;
     branchOptions = [];
     stepsRemaining = 0;
