@@ -257,7 +257,6 @@ const BoardEngine = (() => {
       // Next step: open Loot, Rest, Shop, Event, or Combat window here!
     });
   }
-}
 
     awaitingBranch = false;
     branchOptions = [];
