@@ -15,6 +15,7 @@ const canvas = document.getElementById("stage");
 const ctx = canvas.getContext("2d");
 
 const uiTitle = document.getElementById("ui-title");
+const uiBoard = document.getElementById("ui-board");
 const btnContinue = document.getElementById("btn-continue");
 const btnNewGame = document.getElementById("btn-new-game");
 const btnMenu = document.getElementById("btn-menu");
@@ -37,6 +38,7 @@ function createDefaultSave() {
   return {
     version: "6.4",
     rubies: 0,
+    boardIndex: 1,
     tileIndex: 1,
     level: 1,
     xp: 0,
@@ -80,9 +82,13 @@ function refreshContinueButton() {
 function setGameState(newState) {
   currentState = newState;
   uiTitle.classList.toggle("active", newState === GAME_STATE.TITLE);
+  uiBoard.classList.toggle("active", newState === GAME_STATE.BOARD);
+  if (newState === GAME_STATE.BOARD) {
+    BoardEngine.syncFromSave();
+  }
 }
 
-// Button Listeners
+// Title Screen Listeners
 btnContinue.addEventListener("click", () => {
   if (!saveData) return;
   setGameState(GAME_STATE.BOARD);
@@ -118,6 +124,29 @@ btnCredits.addEventListener("click", () => {
 
 document.getElementById("btn-close-credits").addEventListener("click", () => {
   modalCredits.classList.add("hidden");
+});
+
+// Board Screen Listeners
+document.getElementById("btn-board-title").addEventListener("click", () => {
+  setGameState(GAME_STATE.TITLE);
+});
+
+document.getElementById("btn-roll-dice").addEventListener("click", () => {
+  BoardEngine.rollDice();
+});
+
+document.getElementById("btn-prev-board").addEventListener("click", () => {
+  BoardEngine.switchBoard(-1);
+});
+
+document.getElementById("btn-next-board").addEventListener("click", () => {
+  BoardEngine.switchBoard(1);
+});
+
+canvas.addEventListener("click", (e) => {
+  if (currentState === GAME_STATE.BOARD) {
+    BoardEngine.handleCanvasClick(e.clientX, e.clientY, canvas);
+  }
 });
 
 // Export / Import Save Code
@@ -156,7 +185,7 @@ document.getElementById("btn-import-save").addEventListener("click", () => {
 });
 
 // Render Loop
-function render() {
+function render(now) {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
   if (currentState === GAME_STATE.TITLE) {
@@ -171,25 +200,15 @@ function render() {
       ctx.fillText("ELEMENTALS", canvas.width / 2, canvas.height * 0.22);
     }
   } else if (currentState === GAME_STATE.BOARD) {
-    // Placeholder until Phase 2 board.js is hooked up
-    ctx.fillStyle = "#131826";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = "#f6d57e";
-    ctx.font = "bold 22px Georgia";
-    ctx.textAlign = "center";
-    ctx.fillText("100-TILE BOARD (PHASE 2)", canvas.width / 2, 120);
-
-    ctx.fillStyle = "#cbd5e1";
-    ctx.font = "16px sans-serif";
-    ctx.fillText(`Current Tile: ${saveData ? saveData.tileIndex : 1} / 100`, canvas.width / 2, 165);
-    ctx.fillText(`Rubies: ${saveData ? saveData.rubies : 0}`, canvas.width / 2, 195);
-    ctx.fillText("Title Screen & Save System Verified!", canvas.width / 2, 245);
+    BoardEngine.update(now);
+    BoardEngine.render(ctx, canvas);
   }
 
   requestAnimationFrame(render);
 }
 
 // Init
+BoardEngine.initAssets();
 saveData = loadLocalSave();
 refreshContinueButton();
 setGameState(GAME_STATE.TITLE);
