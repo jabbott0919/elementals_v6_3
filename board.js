@@ -1,4 +1,3 @@
-// board.js — Aspect-Locked 100-Tile Board Renderer, Dice Roller & Split-Path Engine
 const BoardEngine = (() => {
   const TILE_TYPES = ["BATTLE", "SAFE", "REST", "EVENT", "ELITE", "CHEST", "SHOP", "BOSS"];
   const tileImages = {};
@@ -6,7 +5,6 @@ const BoardEngine = (() => {
   let tokenImg = null;
   let tokenLoaded = false;
 
-  // Local runtime state
   let currentBoardNum = 1;
   let isMoving = false;
   let stepsRemaining = 0;
@@ -17,7 +15,6 @@ const BoardEngine = (() => {
   let stepTimer = 0;
   const STEP_DELAY = 260;
 
-  // Stores the exact screen rectangle where the board image is drawn (prevents squishing)
   let mapRect = { x: 0, y: 0, w: 540, h: 960 };
 
   function initAssets() {
@@ -57,27 +54,27 @@ const BoardEngine = (() => {
     if (!saveData.tileIndex) saveData.tileIndex = 1;
 
     if (typeof BOARDS_DATA === "undefined") {
-      statusBanner = "ERROR: boards_data.js failed to load (check commas/brackets)";
+      statusBanner = "ERROR: boards_data.js failed to load";
       return;
     }
 
     const tiles = getBoardTiles(currentBoardNum);
     if (!tiles.length) {
-      statusBanner = `Board ${currentBoardNum}: No tiles found in BOARDS_DATA[${currentBoardNum}]`;
+      statusBanner = `Board ${currentBoardNum}: No tiles found`;
       return;
     }
 
     const currentTile = getTileById(currentBoardNum, saveData.tileIndex);
     statusBanner = currentTile
-      ? `Board ${currentBoardNum} • Tile ${currentTile.id} (${currentTile.type})`
-      : `Board ${currentBoardNum} • Ready`;
+      ? `Board ${currentBoardNum} - Tile ${currentTile.id} (${currentTile.type})`
+      : `Board ${currentBoardNum} - Ready`;
   }
 
   function rollDice() {
     if (isMoving || awaitingBranch) return;
     const tiles = getBoardTiles(currentBoardNum);
     if (!tiles.length) {
-      statusBanner = "Cannot roll: Check boards_data.js syntax!";
+      statusBanner = "Cannot roll: Check boards_data.js";
       return;
     }
 
@@ -229,7 +226,6 @@ const BoardEngine = (() => {
     ctx.fillStyle = "#090d16";
     ctx.fillRect(0, 0, w, h);
 
-    // 1. Draw Board Background preserving exact aspect ratio
     const bg = boardImages[currentBoardNum];
     mapRect = computeMapRect(bg, w, h);
 
@@ -239,7 +235,6 @@ const BoardEngine = (() => {
 
     const tiles = getBoardTiles(currentBoardNum);
 
-    // 2. Draw Subtle Path Connectors mapped to mapRect
     if (tiles.length > 0) {
       ctx.save();
       ctx.strokeStyle = "rgba(255, 230, 150, 0.35)";
@@ -257,7 +252,6 @@ const BoardEngine = (() => {
       });
       ctx.restore();
 
-      // 3. Draw Tile Medallions mapped to mapRect
       const medallionSize = 24;
       tiles.forEach(t => {
         const cx = mapRect.x + t.x * mapRect.w;
@@ -278,7 +272,6 @@ const BoardEngine = (() => {
         }
       });
 
-      // 4. Highlight Branch Options if at a Fork
       if (awaitingBranch) {
         const pulse = 16 + Math.sin(performance.now() / 150) * 5;
         branchOptions.forEach(opt => {
@@ -292,7 +285,6 @@ const BoardEngine = (() => {
         });
       }
 
-      // 5. Draw Shared Party Token on Current Tile
       const activeId = saveData ? saveData.tileIndex : 1;
       const activeTile = getTileById(currentBoardNum, activeId) || tiles[0];
       if (activeTile) {
@@ -314,10 +306,24 @@ const BoardEngine = (() => {
       }
     }
 
-    // 6. Top HUD Bar
     ctx.fillStyle = "rgba(10, 14, 26, 0.92)";
     ctx.fillRect(0, 0, w, 58);
 
     ctx.fillStyle = "#f6d57e";
     ctx.font = "bold 16px Georgia";
     ctx.textAlign = "left";
+    ctx.fillText(`BOARD ${currentBoardNum}/5`, 14, 24);
+
+    const activeId = saveData ? saveData.tileIndex : 1;
+    ctx.fillStyle = "#e2e8f0";
+    ctx.font = "bold 14px sans-serif";
+    ctx.fillText(`Tile: ${activeId}/100`, 14, 46);
+
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#38bdf8";
+    ctx.fillText(`LVL ${saveData ? saveData.level : 1} (${saveData ? saveData.xp : 0} XP)`, w / 2, 24);
+
+    ctx.fillStyle = "#fb7185";
+    ctx.fillText(`Rubies: ${saveData ? saveData.rubies : 0}`, w / 2, 46);
+
+    ctx.fillStyle = "rgba(10, 14, 26, 0.92)";
