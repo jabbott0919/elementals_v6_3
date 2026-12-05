@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Elementals</title>
+  <link rel="stylesheet" href="style.css?v=7" />
+</head>
+<body>
+  <div id="game-shell">
+    <canvas id="stage" width="540" height="960" style="touch-action:none;"></canvas>
+
+    <!-- TITLE SCREEN OVERLAY -->
+    <div id="ui-title" class="ui-layer active">
+      <div class="title-btn-stack">
+        <button type="button" id="btn-continue" class="img-btn btn-img-continue" aria-label="Continue" disabled></button>
+        <button type="button" id="btn-new-game" class="img-btn btn-img-new" aria-label="New Game"></button>
+        <button type="button" id="btn-menu" class="img-btn btn-img-menu" aria-label="Menu"></button>
+        <button type="button" id="btn-credits" class="img-btn btn-img-credits" aria-label="Credits"></button>
+      </div>
+    </div>
+
+    <!-- BOARD SCREEN HUD OVERLAY -->
+    <div id="ui-board" class="ui-layer" style="pointer-events:none;">
+      <button type="button" id="btn-board-title" style="pointer-events:auto;position:absolute;top:12px;right:12px;background:#1e293b;color:#f8fafc;border:1px solid #475569;border-radius:8px;padding:8px 12px;font-weight:bold;font-size:13px;">TITLE</button>
+
+      <!-- FLOATING ZOOM & RECENTER CONTROLS -->
+      <div style="pointer-events:auto;position:absolute;top:70px;right:12px;display:flex;flex-direction:column;gap:8px;">
+        <button type="button" id="btn-zoom-in" aria-label="Zoom In" style="width:42px;height:42px;background:rgba(15,23,42,0.88);color:#f8fafc;border:1px solid #64748b;border-radius:10px;font-weight:900;font-size:20px;box-shadow:0 2px 8px rgba(0,0,0,0.5);">+</button>
+        <button type="button" id="btn-zoom-out" aria-label="Zoom Out" style="width:42px;height:42px;background:rgba(15,23,42,0.88);color:#f8fafc;border:1px solid #64748b;border-radius:10px;font-weight:900;font-size:20px;box-shadow:0 2px 8px rgba(0,0,0,0.5);">&minus;</button>
+        <button type="button" id="btn-center-cam" aria-label="Center Party" style="width:42px;height:42px;background:rgba(15,23,42,0.88);color:#fde047;border:1px solid #eab308;border-radius:10px;font-weight:900;font-size:16px;box-shadow:0 2px 8px rgba(0,0,0,0.5);">◎</button>
+      </div>
+
+      <!-- BOTTOM DICE & BOARD CONTROLS -->
+      <div style="pointer-events:auto;position:absolute;bottom:16px;left:0;right:0;display:flex;justify-content:center;align-items:center;gap:10px;padding:0 14px;">
+        <button type="button" id="btn-prev-board" style="background:#334155;color:#fff;border:1px solid #64748b;border-radius:10px;padding:14px 12px;font-weight:bold;font-size:13px;">&#9664; MAP</button>
+        <button type="button" id="btn-roll-dice" style="flex:1;max-width:220px;background:linear-gradient(180deg,#f59e0b,#d97706);color:#111827;border:2px solid #fef08a;border-radius:12px;padding:15px 18px;font-weight:900;font-size:18px;letter-spacing:1px;box-shadow:0 4px 14px rgba(0,0,0,0.6);">ROLL DICE</button>
+        <button type="button" id="btn-next-board" style="background:#334155;color:#fff;border:1px solid #64748b;border-radius:10px;padding:14px 12px;font-weight:bold;font-size:13px;">MAP &#9654;</button>
+      </div>
+    </div>
+
+    <!-- SAVE BACKUP / MENU MODAL -->
+    <div id="modal-menu" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <h2>SAVE &amp; SYSTEM MENU</h2>
+        <p class="modal-note">
+          Your Persistent Armory auto-saves locally. Copy your backup code to protect progress across browser resets.
+        </p>
+        <textarea id="save-code-box" rows="4" placeholder="Tap 'Copy Save Code' to export, or paste a code here to restore..."></textarea>
+        <div class="modal-actions">
+          <button type="button" id="btn-export-save" class="ele-btn btn-continue">COPY SAVE CODE</button>
+          <button type="button" id="btn-import-save" class="ele-btn btn-new">LOAD SAVE CODE</button>
+          <button type="button" id="btn-close-menu" class="ele-btn btn-menu">CLOSE</button>
+        </div>
+        <div id="save-status" class="status-text"></div>
+      </div>
+    </div>
+
+    <!-- CREDITS MODAL -->
+    <div id="modal-credits" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <h2>CREDITS</h2>
+        <p class="modal-note">
+          <strong>ELEMENTALS</strong><br />
+          Game Design, World &amp; Direction: ElectronicAxe<br />
+          Master Architecture: GDD v6.4 (HTML5 Edition)<br />
+          Heroes: Mal, Beefstew, Gen &amp; Lambchop
+        </p>
+        <div class="modal-actions">
+          <button type="button" id="btn-close-credits" class="ele-btn btn-credits">BACK</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="boards_data.js?v=1"></script>
+  <script>
+    (function() {
+      const bust = Date.now();
+      ["board.js", "main.js"].forEach(file => {
+        const s = document.createElement("script");
+        s.src = file + "?v=" + bust;
+        s.async = false;
+        document.body.appendChild(s);
+      });
+    })();
+  </script>
+</body>
+</html>
