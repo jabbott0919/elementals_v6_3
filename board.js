@@ -207,9 +207,9 @@ const BoardEngine = (() => {
     stepsRemaining--;
 
     const landedTile = getTileById(currentBoardNum, nextId);
-    if (landedTile) focusOnTile(landedTile, false);
+  if (landedTile) focusOnTile(landedTile, false);
+ if (stepsRemaining <= 0) {
 
-    if (stepsRemaining <= 0) {
       isMoving = false;
       if (saveData) writeLocalSave(saveData);
       onLandedOnTile(landedTile);
