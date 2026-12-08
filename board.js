@@ -810,7 +810,9 @@ function playTileCutin(tileType, onComplete) {
   };
 
   video.onended = finish;
-  overlay.onclick = finish;
+    overlay.onclick = null;
+  setTimeout(() => { if (!finished) overlay.onclick = finish; }, 350);
+
 
   video.play().catch(() => {
     overlay.style.display = 'none';
