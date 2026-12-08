@@ -270,6 +270,7 @@ const BoardEngine = (() => {
     let cutinKey = resolved;
   if (resolved === 'MINIBOSS') cutinKey = 'ELITE';
       if (Number(tile.id) === 100 || resolved === 'GUARDIAN' || resolved === 'BOSS') cutinKey = 'BOSS';
+    if (['SHOP', 'MERCHANT', 'STORE', 'PEDDLER'].includes(resolved)) cutinKey = 'SHOP';
 
 
 
