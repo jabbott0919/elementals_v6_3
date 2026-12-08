@@ -285,6 +285,7 @@ const BoardEngine = (() => {
                 writeLocalSave(saveData);
                 syncFromSave();
               }
+            }
             });
                  } else if (cutinKey === 'BOSS') {
           const bNum = currentBoardNum || 1;
