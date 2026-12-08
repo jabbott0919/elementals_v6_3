@@ -293,7 +293,6 @@ const BoardEngine = (() => {
             // Next step: launch Boss Combat state here
           });
         }
-        }
       });
     }
 
