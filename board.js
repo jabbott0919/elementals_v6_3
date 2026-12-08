@@ -269,7 +269,8 @@ const BoardEngine = (() => {
       playTileCutin(cutinKey, () => {
         if (cutinKey === 'EVENT' && window.eventCardManager) {
           window.eventCardManager.triggerEvent({
-            boardIndex: currentBoardNum || 1,
+                        boardIndex: (saveData && saveData.boardIndex) || 1,
+
             onComplete: (result) => {
               if (saveData) {
                 if (result.rubiesDelta) {
@@ -288,7 +289,8 @@ const BoardEngine = (() => {
             }
             });
                  } else if (cutinKey === 'BOSS') {
-          const bNum = currentBoardNum || 1;
+          const bNum = (saveData && saveData.boardIndex) || 1;
+
           playTileCutin(`BOSS_B${bNum}`, () => {
             console.log(`Boss B${bNum} cutscene complete — ready for Boss Combat!`);
             // Next step: launch Boss Combat state here
@@ -783,8 +785,9 @@ function playTileCutin(tileType, onComplete) {
     }, FADE_SEC * 1000);
   };
 
-  video.src = cfg.src;
-  video.currentTime = 0;
+    video.src = cfg.src;
+  video.load();
+
   overlay.style.display = 'flex';
   requestAnimationFrame(() => {
     overlay.style.opacity = '1';
