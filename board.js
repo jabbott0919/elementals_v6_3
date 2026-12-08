@@ -208,9 +208,13 @@ const BoardEngine = (() => {
 
     const landedTile = getTileById(currentBoardNum, nextId);
   if (landedTile) focusOnTile(landedTile, false);
-        if (landedTile && ['SHOP', 'MERCHANT', 'STORE', 'PEDDLER'].includes((landedTile.type || '').toUpperCase())) {
+            if (landedTile && (
+      Number(landedTile.id) === 100 ||
+      ['SHOP', 'MERCHANT', 'STORE', 'PEDDLER', 'BOSS', 'GUARDIAN'].includes((landedTile.type || '').toUpperCase())
+    )) {
       stepsRemaining = 0;
     }
+
 
  if (stepsRemaining <= 0) {
 
