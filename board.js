@@ -238,9 +238,13 @@ const BoardEngine = (() => {
           stepsRemaining--;
       focusOnTile(tileObj, false);
 
-      if (resolveTileTypeKey(tileObj) === 'SHOP') {
-        stepsRemaining = 0;
-      }
+          if (
+      resolveTileTypeKey(tileObj) === 'SHOP' ||
+      ['SHOP', 'MERCHANT', 'STORE', 'PEDDLER'].includes((tileObj.type || '').toUpperCase())
+    ) {
+      stepsRemaining = 0;
+    }
+
 
       if (stepsRemaining <= 0) {
         isMoving = false;
