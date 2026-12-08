@@ -261,7 +261,8 @@ const BoardEngine = (() => {
   statusBanner = `Landed on Tile ${tile.id}: ${resolved}!`;
     let cutinKey = resolved;
   if (resolved === 'MINIBOSS') cutinKey = 'ELITE';
-  if (tile.id === 100 || resolved === 'GUARDIAN') cutinKey = 'BOSS';
+      if (Number(tile.id) === 100 || resolved === 'GUARDIAN' || resolved === 'BOSS') cutinKey = 'BOSS';
+
 
 
     if (typeof playTileCutin === 'function') {
