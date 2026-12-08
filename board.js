@@ -264,11 +264,32 @@ const BoardEngine = (() => {
   if (tile.id === 100 || resolved === 'GUARDIAN') cutinKey = 'BOSS';
 
 
-  if (typeof playTileCutin === 'function') {
-    playTileCutin(cutinKey, () => {
-      // Next step: open Loot, Rest, Shop, Event, or Combat window here!
-    });
-  }
+    if (typeof playTileCutin === 'function') {
+      playTileCutin(cutinKey, () => {
+        if (cutinKey === 'EVENT' && window.eventCardManager) {
+          window.eventCardManager.triggerEvent({
+            boardIndex: currentBoardNum || 1,
+            onComplete: (result) => {
+              if (saveData) {
+                if (result.rubiesDelta) {
+                  saveData.rubies = Math.max(0, (saveData.rubies || 0) + result.rubiesDelta);
+                }
+                if (result.xpDelta) {
+                  saveData.xp = (saveData.xp || 0) + result.xpDelta;
+                }
+                if (result.moveTiles) {
+                  const nextTile = Math.max(1, Math.min(100, (saveData.tileIndex || 1) + result.moveTiles));
+                  saveData.tileIndex = nextTile;
+                }
+                writeLocalSave(saveData);
+                syncFromSave();
+              }
+            }
+          });
+        }
+      });
+    }
+
  }
 
   function switchBoard(delta) {
