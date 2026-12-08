@@ -285,8 +285,14 @@ const BoardEngine = (() => {
                 writeLocalSave(saveData);
                 syncFromSave();
               }
-            }
+            });
+                 } else if (cutinKey === 'BOSS') {
+          const bNum = currentBoardNum || 1;
+          playTileCutin(`BOSS_B${bNum}`, () => {
+            console.log(`Boss B${bNum} cutscene complete — ready for Boss Combat!`);
+            // Next step: launch Boss Combat state here
           });
+        }
         }
       });
     }
@@ -738,8 +744,15 @@ const CUTIN_CONFIG = {
   EVENT:  { src: 'assets/vfx/tile_animation_event.mp4',  cutoff: 3.5 },
   SHOP:   { src: 'assets/vfx/tile_animation_shop.mp4',   cutoff: 6.0 },
   ELITE:  { src: 'assets/vfx/tile_animation_elite.mp4',  cutoff: 4.0 },
-  BOSS:   { src: 'assets/vfx/tile_animation_boss.mp4',   cutoff: 6.5 }
-};
+  BOSS:   { src: 'assets/vfx/tile_animation_boss.mp4',   cutoff: 6.5 },
+
+    BOSS_B1: { src: 'assets/videos/boss_b1_treant_intro.mp4', cutoff: 99 },
+    BOSS_B2: { src: 'assets/videos/boss_b2_wyrm_intro.mp4', cutoff: 99 },
+    BOSS_B3: { src: 'assets/videos/boss_b3_magma_intro.mp4', cutoff: 99 },
+    BOSS_B4: { src: 'assets/videos/boss_b4_gryphon_intro.mp4', cutoff: 99 },
+    BOSS_B5: { src: 'assets/videos/boss_b5_malakor_p1_intro.mp4', cutoff: 99 }
+  };
+
 
 function playTileCutin(tileType, onComplete) {
   const cfg = CUTIN_CONFIG[tileType];
