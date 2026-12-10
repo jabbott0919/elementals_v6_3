@@ -1,0 +1,21 @@
+item_id,item_name,category,ruby_cost,max_stack,usable_in_battle,usable_on_board,effect_description
+itm_hp_01,Crimson Vial,Healing,15,10,True,True,Restores 35% Max HP to 1 ally.
+itm_hp_02,Aetherial Elixir,Healing,35,10,True,True,Restores 70% Max HP to 1 ally.
+itm_hp_03,Angelic Panacea,Healing,65,5,True,True,Restores 100% Max HP to 1 ally.
+itm_mp_01,Starlight Draught,Mana,20,10,True,True,Restores 35% Max MP to 1 ally.
+itm_mp_02,Astral Ether,Mana,45,10,True,True,Restores 70% Max MP to 1 ally.
+itm_hybrid_01,Twilight Tonic,Hybrid,55,5,True,True,Restores 50% Max HP and 50% Max MP to 1 ally.
+itm_revive_01,Phoenix Feather,Revive,50,5,True,False,Revives 1 KO'd ally at 50% Max HP and 25% Max MP.
+itm_revive_02,Final Prayer,Revive,450,2,True,False,Revives all KO'd allies at 100% Max HP and 100% Max MP.
+itm_cure_01,Purifying Herb,Cleanse,15,10,True,True,"Cures all negative status effects (Burn, Chill, Freeze, Irradiate, Slow, Paralyze, Blind, Silence, Void Hex) on 1 ally."
+itm_cure_02,Seraphic Incense,Cleanse,50,5,True,True,Cures all negative statuses across the entire party and grants 1-turn status immunity.
+itm_buff_01,Titan's Draught,Combat Buff,30,5,True,False,Increases 1 ally's ATK and M_ATK by +20% for 3 turns.
+itm_buff_02,Aegis Tonic,Combat Buff,30,5,True,False,Increases 1 ally's DEF and M_RES by +20% for 3 turns.
+itm_tact_01,Overdrive Core,Tactical,75,5,True,False,Immediately grants +50% Limit Gauge to 1 ally.
+itm_tact_02,Prismatic Shard,Tactical,45,5,True,False,Applies a chosen Elemental Primer onto 1 target enemy without spending MP.
+itm_tact_03,Shadow Smoke Bomb,Tactical,35,5,True,False,100% escape chance from any non-Boss combat encounter.
+itm_tact_04,Chronos Hourglass,Tactical,60,5,True,False,Forces 1 ally's next 1d20 roll to land on Natural 20 (2.0x Super Crit).
+itm_board_01,Loaded 1d6,Board Utility,40,5,False,True,Choose your exact movement roll (1 to 6) for your next board step.
+itm_board_02,Ward of Passage,Board Utility,45,5,False,True,Negates the next Hazard or Ambush tile trigger on the board.
+itm_board_03,Zephyr Boots,Board Utility,35,5,False,True,Adds +3 bonus tiles to your current board movement roll.
+itm_board_04,Fortune's Magnet,Board Utility,55,5,False,True,Doubles Ruby gains from the next 3 tiles landed on.

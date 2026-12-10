@@ -1,0 +1,53 @@
+item_id,hero,tier,tier_num,board,req_level,rarity,weapon_name,weapon_type,elements,sprite_filename,shop_cost_rubies,sell_value_rubies,atk_bonus,int_bonus,def_bonus,hp_bonus,spd_bonus,acc_bonus,passive_bonus
+WPN_MAL_T01,Mal,T01,1,B1,1,Common,Ash-Worn Broadsword,Greatsword,Fire / Holy / Radiation,wpn_mal_t01.png,40,20,8,4,0,0,0,0,
+WPN_MAL_T02,Mal,T02,2,B1,3,Common,Hearth-Forged Claymore,Greatsword,Fire / Holy / Radiation,wpn_mal_t02.png,65,32,14,7,0,0,0,1,
+WPN_MAL_T03,Mal,T03,3,B1,5,Uncommon,Ember-Etched Greatsword,Greatsword,Fire / Holy / Radiation,wpn_mal_t03.png,95,47,21,11,0,0,0,1,
+WPN_MAL_T04,Mal,T04,4,B2,7,Uncommon,Cinder-Core Blade,Greatsword,Fire / Holy / Radiation,wpn_mal_t04.png,135,67,30,16,0,0,0,1,
+WPN_MAL_T05,Mal,T05,5,B2,9,Rare,Sun-Crest Flamberge,Greatsword,Fire / Holy / Radiation,wpn_mal_t05.png,185,92,40,22,0,0,0,2,
+WPN_MAL_T06,Mal,T06,6,B2,11,Rare,Pyre-Warden Greatsword,Greatsword,Fire / Holy / Radiation,wpn_mal_t06.png,245,122,52,28,0,0,0,2,
+WPN_MAL_T07,Mal,T07,7,B3,13,Rare,Solstice Radiant Blade,Greatsword,Fire / Holy / Radiation,wpn_mal_t07.png,320,160,66,36,0,0,0,2,
+WPN_MAL_T08,Mal,T08,8,B3,15,Epic,Dragon-Claw Sunblade,Greatsword,Fire / Holy / Radiation,wpn_mal_t08.png,410,205,82,45,0,0,0,3,
+WPN_MAL_T09,Mal,T09,9,B3,17,Epic (Whimsy),Crusty Hearth-Baguette,Novelty / Whimsy,Fire / Holy / Radiation,wpn_mal_t09.png,500,250,98,54,0,0,0,3,+5% Crit DMG
+WPN_MAL_T10,Mal,T10,10,B4,19,Legendary,Reactor-Core Greatsword,Greatsword,Fire / Holy / Radiation,wpn_mal_t10.png,620,310,118,65,0,0,0,3,
+WPN_MAL_T11,Mal,T11,11,B4,21,Legendary,Seraphic Wing-Blade,Greatsword,Fire / Holy / Radiation,wpn_mal_t11.png,760,380,140,78,0,0,0,4,
+WPN_MAL_T12,Mal,T12,12,B4-B5,23,Mythic,Nova-Star Annihilator,Greatsword,Fire / Holy / Radiation,wpn_mal_t12.png,920,460,165,92,0,0,0,4,
+WPN_MAL_T13,Mal,T13,13,B5,25,Divine Pinnacle,Sovereign Sun-Eater,Greatsword,Fire / Holy / Radiation,wpn_mal_t13.png,1150,575,195,110,0,0,0,5,+15% Super-Crit DMG
+WPN_GEN_T01,Gen,T01,1,B1,1,Common,Driftwood Shortbow,Bow,Ice / Water / Wind,wpn_gen_t01.png,40,20,4,8,0,0,1,0,
+WPN_GEN_T02,Gen,T02,2,B1,3,Common,Pine-Bough Longbow,Bow,Ice / Water / Wind,wpn_gen_t02.png,65,32,7,14,0,0,1,0,
+WPN_GEN_T03,Gen,T03,3,B1,5,Uncommon,Frost-Rime Recurve,Bow,Ice / Water / Wind,wpn_gen_t03.png,95,47,11,21,0,0,2,0,
+WPN_GEN_T04,Gen,T04,4,B2,7,Uncommon,Tide-Caller Composite Bow,Bow,Ice / Water / Wind,wpn_gen_t04.png,135,67,15,30,0,0,2,0,
+WPN_GEN_T05,Gen,T05,5,B2,9,Rare,Gale-Feather Bow,Bow,Ice / Water / Wind,wpn_gen_t05.png,185,92,20,41,0,0,3,0,
+WPN_GEN_T06,Gen,T06,6,B2,11,Rare,Glacier-Shard Greatbow,Bow,Ice / Water / Wind,wpn_gen_t06.png,245,122,26,53,0,0,3,0,
+WPN_GEN_T07,Gen,T07,7,B3,13,Rare,Monsoon Serpent Bow,Bow,Ice / Water / Wind,wpn_gen_t07.png,320,160,33,67,0,0,4,0,
+WPN_GEN_T08,Gen,T08,8,B3,15,Epic,Boreas Frost-Crown Bow,Bow,Ice / Water / Wind,wpn_gen_t08.png,410,205,41,84,0,0,4,0,
+WPN_GEN_T09,Gen,T09,9,B3,17,Epic (Whimsy),Starlight Hoedown Banjo-Bow,Novelty / Whimsy,Ice / Water / Wind,wpn_gen_t09.png,500,250,50,100,0,0,5,0,+5% Crit DMG
+WPN_GEN_T10,Gen,T10,10,B4,19,Legendary,Tempest-Valkyrie Bow,Bow,Ice / Water / Wind,wpn_gen_t10.png,620,310,60,120,0,0,6,0,
+WPN_GEN_T11,Gen,T11,11,B4,21,Legendary,Permafrost Leviathan Bow,Bow,Ice / Water / Wind,wpn_gen_t11.png,760,380,71,142,0,0,7,0,
+WPN_GEN_T12,Gen,T12,12,B4-B5,23,Mythic,Aurora-Zephyr Celestial Bow,Bow,Ice / Water / Wind,wpn_gen_t12.png,920,460,84,168,0,0,8,0,
+WPN_GEN_T13,Gen,T13,13,B5,25,Divine Pinnacle,Absolute Zero Sovereign Bow,Bow,Ice / Water / Wind,wpn_gen_t13.png,1150,575,100,198,0,0,9,0,+15% Super-Crit DMG
+WPN_BEEFSTEW_T01,Beefstew,T01,1,B1,1,Common,Cobble-Stone Maul,Warhammer,Earth / Lightning,wpn_beefstew_t01.png,40,20,7,0,4,15,0,0,
+WPN_BEEFSTEW_T02,Beefstew,T02,2,B1,3,Common,Bronze-Bound Sledge,Warhammer,Earth / Lightning,wpn_beefstew_t02.png,65,32,12,0,7,25,0,0,
+WPN_BEEFSTEW_T03,Beefstew,T03,3,B1,5,Uncommon,Moss-Rune Crusher,Warhammer,Earth / Lightning,wpn_beefstew_t03.png,95,47,18,0,11,40,0,0,
+WPN_BEEFSTEW_T04,Beefstew,T04,4,B2,7,Uncommon,Spark-Coil Hammer,Warhammer,Earth / Lightning,wpn_beefstew_t04.png,135,67,26,0,15,60,0,0,
+WPN_BEEFSTEW_T05,Beefstew,T05,5,B2,9,Rare,Terracotta Colossus Maul,Warhammer,Earth / Lightning,wpn_beefstew_t05.png,185,92,35,0,20,85,0,0,
+WPN_BEEFSTEW_T06,Beefstew,T06,6,B2,11,Rare,Voltaic Anvil-Breaker,Warhammer,Earth / Lightning,wpn_beefstew_t06.png,245,122,45,0,26,115,0,0,
+WPN_BEEFSTEW_T07,Beefstew,T07,7,B3,13,Rare,Tectonic Geode Greathammer,Warhammer,Earth / Lightning,wpn_beefstew_t07.png,320,160,57,0,33,150,0,0,
+WPN_BEEFSTEW_T08,Beefstew,T08,8,B3,15,Epic,Thunder-Ram Juggernaut Maul,Warhammer,Earth / Lightning,wpn_beefstew_t08.png,410,205,71,0,41,190,0,0,
+WPN_BEEFSTEW_T09,Beefstew,T09,9,B3,17,Epic (Whimsy),Colossal Sun-Goliath Flower,Novelty / Whimsy,Earth / Lightning,wpn_beefstew_t09.png,500,250,85,0,50,235,0,0,+5% Crit DMG
+WPN_BEEFSTEW_T10,Beefstew,T10,10,B4,19,Legendary,Storm-Titan Worldbreaker,Warhammer,Earth / Lightning,wpn_beefstew_t10.png,620,310,102,0,60,285,0,0,
+WPN_BEEFSTEW_T11,Beefstew,T11,11,B4,21,Legendary,Mjolnir-Crest Sky-Hammer,Warhammer,Earth / Lightning,wpn_beefstew_t11.png,760,380,121,0,71,345,0,0,
+WPN_BEEFSTEW_T12,Beefstew,T12,12,B4-B5,23,Mythic,Cataclysmic Core-Smasher,Warhammer,Earth / Lightning,wpn_beefstew_t12.png,920,460,143,0,84,415,0,0,
+WPN_BEEFSTEW_T13,Beefstew,T13,13,B5,25,Divine Pinnacle,Sovereign Terra-Fulminar,Warhammer,Earth / Lightning,wpn_beefstew_t13.png,1150,575,170,0,100,500,0,0,+15% Super-Crit DMG
+WPN_LAMBCHOP_T01,Lambchop,T01,1,B1,1,Common,Rust-Reaper Farm Scythe,Scythe,Dark / Void,wpn_lambchop_t01.png,40,20,5,7,0,0,1,0,
+WPN_LAMBCHOP_T02,Lambchop,T02,2,B1,3,Common,Dusk-Iron Crescent Scythe,Scythe,Dark / Void,wpn_lambchop_t02.png,65,32,8,13,0,0,2,0,
+WPN_LAMBCHOP_T03,Lambchop,T03,3,B1,5,Uncommon,Shadow-Etched Harbinger,Scythe,Dark / Void,wpn_lambchop_t03.png,95,47,13,19,0,0,2,0,
+WPN_LAMBCHOP_T04,Lambchop,T04,4,B2,7,Uncommon,Gloom-Amethyst Scythe,Scythe,Dark / Void,wpn_lambchop_t04.png,135,67,19,27,0,0,3,0,
+WPN_LAMBCHOP_T05,Lambchop,T05,5,B2,9,Rare,Nightshade Thorn-Scythe,Scythe,Dark / Void,wpn_lambchop_t05.png,185,92,25,37,0,0,3,0,
+WPN_LAMBCHOP_T06,Lambchop,T06,6,B2,11,Rare,Void-Rift Cleaver Scythe,Scythe,Dark / Void,wpn_lambchop_t06.png,245,122,33,48,0,0,4,0,
+WPN_LAMBCHOP_T07,Lambchop,T07,7,B3,13,Rare,Eclipse Twin-Moon Scythe,Scythe,Dark / Void,wpn_lambchop_t07.png,320,160,42,61,0,0,4,0,
+WPN_LAMBCHOP_T08,Lambchop,T08,8,B3,15,Epic,Abyssal Phantom Reaper,Scythe,Dark / Void,wpn_lambchop_t08.png,410,205,52,76,0,0,5,0,
+WPN_LAMBCHOP_T09,Lambchop,T09,9,B3,17,Epic (Whimsy),Dazzling Spirit Pom-Poms,Novelty / Whimsy,Dark / Void,wpn_lambchop_t09.png,500,250,62,92,0,0,6,0,+5% Crit DMG
+WPN_LAMBCHOP_T10,Lambchop,T10,10,B4,19,Legendary,Singularity Horizon Scythe,Scythe,Dark / Void,wpn_lambchop_t10.png,620,310,75,110,0,0,6,0,
+WPN_LAMBCHOP_T11,Lambchop,T11,11,B4,21,Legendary,Nether-Seraph Wing-Scythe,Scythe,Dark / Void,wpn_lambchop_t11.png,760,380,90,130,0,0,7,0,
+WPN_LAMBCHOP_T12,Lambchop,T12,12,B4-B5,23,Mythic,Astral-Oblivion Annihilator,Scythe,Dark / Void,wpn_lambchop_t12.png,920,460,106,154,0,0,8,0,
+WPN_LAMBCHOP_T13,Lambchop,T13,13,B5,25,Divine Pinnacle,Sovereign Void-Eater Scythe,Scythe,Dark / Void,wpn_lambchop_t13.png,1150,575,126,182,0,0,9,0,+15% Super-Crit DMG
