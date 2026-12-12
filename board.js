@@ -295,10 +295,18 @@ const BoardEngine = (() => {
               }
             }
           });
-        } else if (cutinKey === 'BOSS') {
+                } else if (cutinKey === 'BOSS') {
           playTileCutin(`BOSS_B${bNum}`, () => {
-            console.log(`Boss B${bNum} cutscene complete — ready for Boss Combat!`);
+            playTileCutin(`BOSS_B${bNum}_VICTORY`, () => {
+              if (window.LootSystem && typeof window.LootSystem.triggerBossVictory === 'function') {
+                window.LootSystem.triggerBossVictory(bNum, () => {
+                  syncFromSave();
+                  statusBanner = `Realm Boss defeated! Spoils collected.`;
+                });
+              }
+            });
           });
+
         } else if (cutinKey.startsWith('SHOP')) {
           if (window.ShopModal && typeof window.ShopModal.open === 'function') {
             window.ShopModal.open({ boardIndex: bNum });
@@ -779,7 +787,12 @@ const CUTIN_CONFIG = {
   BOSS_B2: { src: 'assets/videos/boss_b2_wyrm_intro.mp4', cutoff: 99 },
   BOSS_B3: { src: 'assets/videos/boss_b3_magma_intro.mp4', cutoff: 99 },
   BOSS_B4: { src: 'assets/videos/boss_b4_gryphon_intro.mp4', cutoff: 99 },
-  BOSS_B5: { src: 'assets/videos/boss_b5_malakor_p1_intro.mp4', cutoff: 99 }
+  BOSS_B5: { src: 'assets/videos/boss_b5_malakor_p1_intro.mp4', cutoff: 99 },
+  BOSS_B1_VICTORY: { src: 'assets/videos/boss_b1_victory.mp4', cutoff: 99 },
+  BOSS_B2_VICTORY: { src: 'assets/videos/boss_b2_victory.mp4', cutoff: 99 },
+  BOSS_B3_VICTORY: { src: 'assets/videos/boss_b3_victory.mp4', cutoff: 99 },
+  BOSS_B4_VICTORY: { src: 'assets/videos/boss_b4_victory.mp4', cutoff: 99 },
+  BOSS_B5_VICTORY: { src: 'assets/videos/boss_b5_victory.mp4', cutoff: 99 }
 };
 
 const BARNABY_DIALOGUE = {
