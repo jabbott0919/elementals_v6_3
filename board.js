@@ -802,7 +802,9 @@ const CUTIN_CONFIG = {
   BOSS_B3_VICTORY: { src: 'assets/videos/boss_b3_victory.mp4', cutoff: 99 },
   BOSS_B4_VICTORY: { src: 'assets/videos/boss_b4_victory.mp4', cutoff: 99 },
   BOSS_B5_VICTORY: { src: 'assets/videos/boss_b5_victory.mp4', cutoff: 99 },
-  PEDDLER: { src: 'assets/videos/peddler_cutin.mp4', cutoff: 99 }
+  PEDDLER: { src: 'assets/videos/peddler_cutin.mp4', cutoff: 99 },
+    MIMIC_FIGHT: { src: 'assets/videos/mimic_fight.mp4', cutoff: 99 },
+  MIMIC_PRY: { src: 'assets/videos/mimic_pry.mp4', cutoff: 99 }
 };
 const BARNABY_DIALOGUE = {
   1: [
