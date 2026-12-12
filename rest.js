@@ -5,13 +5,12 @@
   const SAVE_KEY = 'elementals_save_v1';
 
   // Fallback party roster if saveData.party hasn't been initialized yet
-  const DEFAULT_PARTY = [
+    const DEFAULT_PARTY = [
     { id: 'gen', name: 'Gen', element: 'Ice', hp: 100, maxHp: 100, mp: 60, maxMp: 60 },
-    { id: 'aria', name: 'Aria', element: 'Light', hp: 90, maxHp: 90, mp: 80, maxMp: 80 },
+    { id: 'mal', name: 'Mal', element: 'Dark', hp: 95, maxHp: 95, mp: 75, maxMp: 75 },
     { id: 'beefstew', name: 'Beefstew', element: 'Earth', hp: 130, maxHp: 130, mp: 45, maxMp: 45 },
-    { id: 'ember', name: 'Ember', element: 'Fire', hp: 95, maxHp: 95, mp: 75, maxMp: 75 }
+    { id: 'lambchop', name: 'Lambchop', element: 'Light', hp: 90, maxHp: 90, mp: 80, maxMp: 80 }
   ];
-
   const CAMPFIRE_LINES = [
     "Warm embers crackle against the night chill—your party's strength returns in full.",
     "A brief respite by the firelight mends battered armor and restores astral mana.",
