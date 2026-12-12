@@ -348,7 +348,7 @@ const BoardEngine = (() => {
           } else {
             statusBanner = "Rest UI missing: check rest.js";
           }
-
+        }
       });
     }
   }
