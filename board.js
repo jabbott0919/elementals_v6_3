@@ -269,7 +269,7 @@ const BoardEngine = (() => {
     let cutinKey = resolved;
     if (resolved === 'MINIBOSS') cutinKey = 'ELITE';
     if (Number(tile.id) === 100 || resolved === 'GUARDIAN' || resolved === 'BOSS') cutinKey = 'BOSS';
-    if (['SHOP', 'MERCHANT', 'STORE', 'PEDDLER'].includes(resolved)) {
+    if (['SHOP', 'MERCHANT', 'STORE', ].includes(resolved)) {
       cutinKey = `SHOP_B${bNum}`;
     }
 
@@ -321,7 +321,15 @@ const BoardEngine = (() => {
      });
      } else {
         statusBanner = "Loot UI missing: check loot.js";
-        }
+               } else if (cutinKey === 'PEDDLER') {
+          if (window.LootSystem && typeof window.LootSystem.triggerPeddlerModal === 'function') {
+            window.LootSystem.triggerPeddlerModal(bNum, () => {
+              syncFromSave();
+              statusBanner = `The Mysterious Peddler vanishes back into the rift...`;
+            });
+          } else {
+            statusBanner = "Loot UI missing: check loot.js";
+          }
         }
         });
     }
@@ -792,9 +800,9 @@ const CUTIN_CONFIG = {
   BOSS_B2_VICTORY: { src: 'assets/videos/boss_b2_victory.mp4', cutoff: 99 },
   BOSS_B3_VICTORY: { src: 'assets/videos/boss_b3_victory.mp4', cutoff: 99 },
   BOSS_B4_VICTORY: { src: 'assets/videos/boss_b4_victory.mp4', cutoff: 99 },
-  BOSS_B5_VICTORY: { src: 'assets/videos/boss_b5_victory.mp4', cutoff: 99 }
+  BOSS_B5_VICTORY: { src: 'assets/videos/boss_b5_victory.mp4', cutoff: 99 },
+  PEDDLER: { src: 'assets/videos/peddler_cutin.mp4', cutoff: 99 }
 };
-
 const BARNABY_DIALOGUE = {
   1: [
     "Whoa there, girls! Look who made it down the forest trail—fresh potions and starter steel, straight off the wagon!",
