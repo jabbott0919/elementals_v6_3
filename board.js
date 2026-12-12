@@ -305,6 +305,14 @@ const BoardEngine = (() => {
           } else {
             statusBanner = "Shop UI missing: check shop.js";
           }
+        } else if (cutinKey === 'CHEST') {
+       if (window.LootSystem && typeof window.LootSystem.triggerChestTile === 'function') {
+        window.LootSystem.triggerChestTile(bNum, () => {
+           syncFromSave();
+         statusBanner = `Chest looted! Tap ROLL DICE to continue.`;
+     });
+     } else {
+        statusBanner = "Loot UI missing: check loot.js";
         }
       });
     }
