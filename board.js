@@ -314,7 +314,8 @@ const BoardEngine = (() => {
      } else {
         statusBanner = "Loot UI missing: check loot.js";
         }
-      });
+        }
+        });
     }
   }
 
