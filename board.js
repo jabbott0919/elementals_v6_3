@@ -339,7 +339,16 @@ const BoardEngine = (() => {
           } else {
             statusBanner = "Loot UI missing: check loot.js";
           }
-        }
+                } else if (cutinKey === 'REST') {
+          if (window.RestSystem && typeof window.RestSystem.triggerRestCampfire === 'function') {
+            window.RestSystem.triggerRestCampfire(bNum, () => {
+              syncFromSave();
+              statusBanner = `Party rested at campfire! HP & MP fully restored.`;
+            });
+          } else {
+            statusBanner = "Rest UI missing: check rest.js";
+          }
+
       });
     }
   }
