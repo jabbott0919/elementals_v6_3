@@ -321,6 +321,7 @@ const BoardEngine = (() => {
      });
      } else {
         statusBanner = "Loot UI missing: check loot.js";
+       }
                } else if (cutinKey === 'PEDDLER') {
           if (window.LootSystem && typeof window.LootSystem.triggerPeddlerModal === 'function') {
             window.LootSystem.triggerPeddlerModal(bNum, () => {
@@ -868,7 +869,7 @@ function removeBarnabyBubble() {
   const existing = document.getElementById('barnabySpeechBubble');
   if (existing) existing.remove();
 }
-
+window.playTileCutin = playTileCutin;
 function playTileCutin(tileType, onComplete) {
   const cfg = CUTIN_CONFIG[tileType];
   if (!cfg) {
