@@ -1,0 +1,115 @@
+ability_id,entity_id,enemy_name,board_index,is_boss,slot_type,ai_weight,cooldown,ability_name,element,target_type,hit_count,scaling_stat,skill_mult,accuracy_bonus,status_id,status_chance,status_duration,bonus_effect,description
+eab_b1_01_a,ENEMY_B1_01,Sylvan Imp,1,false,Primary,65,0,Briar Dart,Wind,Single_Hero,1,STR,1.15,5,sts_blind,0.35,2,None,Fires a sharp thorn-dart carried by a mischievous gust.
+eab_b1_01_b,ENEMY_B1_01,Sylvan Imp,1,false,Secondary,35,2,Gale Flurry,Wind,All_Heroes,1,INT,0.9,0,none,0.0,0,Grants +15% EVA for 1 turn,Kicks up swirling leaves across the party while darting aside.
+eab_b1_02_a,ENEMY_B1_02,Mossback Boar,1,false,Primary,65,0,Tusk Gore,Earth,Single_Hero,1,STR,1.25,0,sts_slow,0.4,2,None,Charges forward with heavy moss-crusted tusks.
+eab_b1_02_b,ENEMY_B1_02,Mossback Boar,1,false,Secondary,35,2,Earthen Bristle,Earth,Self,1,STR,0.0,100,sts_stone_guard,1.0,2,None,Hardens its mossy hide with mineral crust.
+eab_b1_03_a,ENEMY_B1_03,Dewdrop Slime,1,false,Primary,65,0,Splash Glob,Water,Single_Hero,1,INT,1.15,0,sts_chill,0.45,2,None,Flings a cold glob of morning dew at a hero.
+eab_b1_03_b,ENEMY_B1_03,Dewdrop Slime,1,false,Secondary,35,2,Mist Mend,Water,Self,1,INT,1.1,100,none,0.0,0,Restores 12% Max HP to self,Absorbs ambient moisture to knit its gelatinous core.
+eab_b1_04_a,ENEMY_B1_04,Canopy Stalker,1,false,Primary,65,0,Shadow Pounce,Wind,Single_Hero,1,STR,1.3,10,none,0.0,0,+15% Crit chance,Leaps from the branches with razor claws.
+eab_b1_04_b,ENEMY_B1_04,Canopy Stalker,1,false,Secondary,35,2,Nightshade Rake,Dark,Single_Hero,2,STR,0.7,5,sts_blind,0.45,2,None,Twin shadow-laced claw slashes aimed at the eyes.
+eab_b1_05_a,ENEMY_B1_05,Thornvine Creeper,1,false,Primary,65,0,Barbed Lash,Earth,Single_Hero,2,STR,0.65,0,sts_slow,0.5,2,None,Whips thorny vines twice to entangle a hero.
+eab_b1_05_b,ENEMY_B1_05,Thornvine Creeper,1,false,Secondary,35,2,Spore Haze,Wind,All_Heroes,1,INT,0.85,0,sts_blind,0.35,2,None,Releases irritating pollen spores across the party.
+eab_b1_06_a,ENEMY_B1_06,Grove Wisps,1,false,Primary,65,0,Glimmer Bolt,Holy,Single_Hero,1,INT,1.25,10,sts_blind,0.4,2,None,Fires a pulsing orb of forest starlight.
+eab_b1_06_b,ENEMY_B1_06,Grove Wisps,1,false,Secondary,35,2,Zephyr Chime,Wind,All_Heroes,1,INT,0.9,5,none,0.0,0,None,Rings with a resonant gust that sweeps all heroes.
+eab_b1_07_a,ENEMY_B1_07,Bramble Golem,1,false,Primary,65,0,Root Smash,Earth,Single_Hero,1,STR,1.35,-5,sts_slow,0.45,2,None,Slams a heavy root-bound fist into a hero.
+eab_b1_07_b,ENEMY_B1_07,Bramble Golem,1,false,Secondary,35,3,Bark Bastion,Earth,Self,1,STR,0.0,100,sts_stone_guard,1.0,2,None,Interlocks thick bramble plates to absorb damage.
+eab_b1_08_a,ENEMY_B1_08,Sunpetal Dryad,1,false,Primary,65,0,Solar Petal,Holy,Single_Hero,1,INT,1.25,5,none,0.0,0,None,Launches a razor-edged blossom charged with sunlight.
+eab_b1_08_b,ENEMY_B1_08,Sunpetal Dryad,1,false,Secondary,35,2,Verdant Balm,Earth,All_Enemies,1,INT,0.85,100,sts_radiant_regen,1.0,2,Restores 10% Max HP to all enemies,Scatters golden pollen that mends allied forest creatures.
+eab_b1_09_a,ENEMY_B1_09,Emerald Stag,1,false,Primary,65,0,Antler Thrust,Earth,Single_Hero,1,STR,1.3,5,none,0.0,0,None,Lunges forward with emerald-tipped antlers.
+eab_b1_09_b,ENEMY_B1_09,Emerald Stag,1,false,Secondary,35,2,Sunbeam Stampede,Holy,All_Heroes,1,INT,0.95,5,sts_empower,0.5,2,50% chance to Empower self,Channels radiant forest energy into a dazzling charge.
+eab_b1_boss_a,BOSS_B1_100,Elder Thornbark,1,true,Primary,45,0,Heartwood Crush,Earth,Single_Hero,1,STR,1.45,0,sts_slow,0.55,2,None,Brings a colossal ironwood limb crashing down on a hero.
+eab_b1_boss_b,BOSS_B1_100,Elder Thornbark,1,true,Secondary,35,2,Bramble Tempest,Wind,All_Heroes,2,INT,0.65,0,sts_blind,0.45,2,None,Whips a storm of razor thorns across the entire party.
+eab_b1_boss_u,BOSS_B1_100,Elder Thornbark,1,true,Boss_Utility,20,3,Photosynthesis Aegis,Earth,Self,1,INT,0.0,100,sts_stone_guard,1.0,3,Restores 10% Max HP + grants Stone Guard (+20% P.DEF & Shield),Draws deep forest life force to mend bark armor and fortify defenses.
+eab_b1_boss_lb,BOSS_B1_100,Elder Thornbark,1,true,Boss_Limit_Break,0,4,World-Root Cataclysm,Earth,All_Heroes,3,STR,0.85,15,sts_slow,0.8,2,Triggers at 100 Boss Limit Gauge (or 50% HP); 3-wave root eruption that Slows all heroes,Unleashes ancient subterranean roots across the arena to crush and entangle the entire party.
+eab_b2_01_a,ENEMY_B2_01,Quartz Skitterer,2,false,Primary,65,0,Crystal Mandible,Earth,Single_Hero,1,STR,1.25,5,none,0.0,0,None,Snaps jagged quartz jaws onto a target.
+eab_b2_01_b,ENEMY_B2_01,Quartz Skitterer,2,false,Secondary,35,2,Shard Burrow,Earth,Self,1,STR,0.0,100,sts_stone_guard,1.0,2,None,Coats its carapace in sharp subterranean crystal.
+eab_b2_02_a,ENEMY_B2_02,Frostbite Bat,2,false,Primary,65,0,Rime Fang,Ice,Single_Hero,1,STR,1.2,10,sts_chill,0.5,2,None,Swoops in with frost-coated fangs that chill the target.
+eab_b2_02_b,ENEMY_B2_02,Frostbite Bat,2,false,Secondary,35,2,Sonic Gust,Wind,All_Heroes,1,INT,0.85,5,sts_blind,0.35,2,None,Emits a disorienting screech carried on cavern drafts.
+eab_b2_03_a,ENEMY_B2_03,Prism Jelly,2,false,Primary,65,0,Refracted Beam,Water,Single_Hero,1,INT,1.3,5,sts_chill,0.45,2,None,Focuses cavern light through its translucent body.
+eab_b2_03_b,ENEMY_B2_03,Prism Jelly,2,false,Secondary,35,2,Aether Ward,Holy,Self,1,INT,0.0,100,sts_null_ward,1.0,2,None,Refracts incoming magic with a shimmering prism field.
+eab_b2_04_a,ENEMY_B2_04,Cavern Lurker,2,false,Primary,65,0,Amethyst Ambush,Dark,Single_Hero,1,STR,1.35,5,sts_void_hex,0.4,2,None,Strikes from the dark between crystal pillars.
+eab_b2_04_b,ENEMY_B2_04,Cavern Lurker,2,false,Secondary,35,2,Tectonic Rake,Earth,Single_Hero,2,STR,0.7,0,sts_slow,0.45,2,None,Rakes stone-hardened claws twice across a hero.
+eab_b2_05_a,ENEMY_B2_05,Glacial Elemental,2,false,Primary,65,0,Permafrost Lance,Ice,Single_Hero,1,INT,1.35,5,sts_freeze,0.4,2,None,Hurls a razor shard of Ascendant cavern ice.
+eab_b2_05_b,ENEMY_B2_05,Glacial Elemental,2,false,Secondary,35,2,Subzero Surge,Water,All_Heroes,1,INT,0.95,0,sts_chill,0.5,2,None,Floods the arena with freezing subterranean mist.
+eab_b2_06_a,ENEMY_B2_06,Geode Basilisk,2,false,Primary,65,0,Crystal Slam,Earth,Single_Hero,1,STR,1.35,0,sts_slow,0.5,2,None,Smashes its heavy geode tail against a hero.
+eab_b2_06_b,ENEMY_B2_06,Geode Basilisk,2,false,Secondary,35,3,Petrifying Glare,Void,Single_Hero,1,INT,1.05,5,sts_paralyze,0.45,2,None,Locks eyes with a hero to stiffen their limbs in crystal.
+eab_b2_07_a,ENEMY_B2_07,Subzero Banshee,2,false,Primary,65,0,Frost Wail,Ice,All_Heroes,1,INT,1.0,5,sts_chill,0.5,2,None,Unleashes a chilling lament that freezes the air.
+eab_b2_07_b,ENEMY_B2_07,Subzero Banshee,2,false,Secondary,35,2,Soul Chill,Dark,Single_Hero,1,INT,1.3,5,sts_silence,0.4,2,None,Drains warmth and voice from a single caster.
+eab_b2_08_a,ENEMY_B2_08,Diamond Golem,2,false,Primary,65,0,Facet Pulverizer,Earth,Single_Hero,1,STR,1.4,-5,none,0.0,0,Ignores 15% DEF,Delivers a crushing blow with a diamond-edged fist.
+eab_b2_08_b,ENEMY_B2_08,Diamond Golem,2,false,Secondary,35,3,Prism Refraction,Holy,Self,1,STR,0.0,100,sts_stone_guard,1.0,2,None,Aligns its facets to deflect physical and magical strikes.
+eab_b2_09_a,ENEMY_B2_09,Astral Moth,2,false,Primary,65,0,Starlight Dust,Holy,All_Heroes,1,INT,0.95,10,sts_blind,0.45,2,None,Scatters dazzling cosmic scales across the party.
+eab_b2_09_b,ENEMY_B2_09,Astral Moth,2,false,Secondary,35,2,Void Flutter,Void,Single_Hero,2,INT,0.75,5,sts_void_hex,0.45,2,None,Beats astral wings to tear at a hero's mana.
+eab_b2_boss_a,BOSS_B2_100,Frostscale Wyrm,2,true,Primary,45,0,Glacial Tail-Sweep,Ice,Single_Hero,1,STR,1.5,5,sts_freeze,0.5,2,None,Sweeps a massive ice-armored tail that encases the target in frost.
+eab_b2_boss_b,BOSS_B2_100,Frostscale Wyrm,2,true,Secondary,35,2,Abyssal Blizzard,Water,All_Heroes,2,INT,0.7,0,sts_chill,0.6,2,None,Exhales a freezing torrent of ice shards across all heroes.
+eab_b2_boss_u,BOSS_B2_100,Frostscale Wyrm,2,true,Boss_Utility,20,3,Permafrost Roar,Ice,Self,1,INT,0.0,100,sts_empower,1.0,3,Grants Empower (+20% STR/INT) + Null Ward (+25% M.DEF),"Roars with ancient draconic fury, supercharging its magic and frost scales."
+eab_b2_boss_lb,BOSS_B2_100,Frostscale Wyrm,2,true,Boss_Limit_Break,0,4,Absolute Permafrost Nova,Ice,All_Heroes,1,INT,2.15,20,sts_freeze,0.85,2,Triggers at 100 Boss Limit Gauge (or 50% HP); freezes party (+10% Magic DMG taken),Shatters the cavern ceiling in a blinding glacial explosion that encases the party in rime.
+eab_b3_01_a,ENEMY_B3_01,Cinder Hound,3,false,Primary,65,0,Searing Bite,Fire,Single_Hero,1,STR,1.3,5,sts_burn,0.55,2,None,"Sinks molten fangs into a hero, igniting their armor."
+eab_b3_01_b,ENEMY_B3_01,Cinder Hound,3,false,Secondary,35,2,Ash Breath,Fire,All_Heroes,1,INT,0.9,0,sts_blind,0.4,2,None,Exhales a choking cloud of glowing volcanic cinders.
+eab_b3_02_a,ENEMY_B3_02,Magma Slug,3,false,Primary,65,0,Lava Spit,Fire,Single_Hero,1,INT,1.3,0,sts_burn,0.6,2,None,Lobs a bubbling glob of molten rock.
+eab_b3_02_b,ENEMY_B3_02,Magma Slug,3,false,Secondary,35,2,Basalt Shell,Earth,Self,1,STR,0.0,100,sts_stone_guard,1.0,2,None,Cools its outer magma layer into hardened basalt.
+eab_b3_03_a,ENEMY_B3_03,Pyre Imp,3,false,Primary,65,0,Hellfire Spark,Fire,Single_Hero,2,INT,0.7,5,sts_burn,0.45,2,None,Hurls twin firebolts with cackling glee.
+eab_b3_03_b,ENEMY_B3_03,Pyre Imp,3,false,Secondary,35,2,Smoke Veil,Dark,All_Heroes,1,INT,0.9,5,sts_blind,0.45,2,None,Detonates a soot bomb that obscures hero vision.
+eab_b3_04_a,ENEMY_B3_04,Obsidian Ravager,3,false,Primary,65,0,Volcanic Cleave,Earth,Single_Hero,1,STR,1.4,0,none,0.0,0,+15% Crit chance,Slashes with razor-sharp obsidian blades.
+eab_b3_04_b,ENEMY_B3_04,Obsidian Ravager,3,false,Secondary,35,2,Magma Eruption,Fire,All_Heroes,1,STR,0.95,0,sts_burn,0.45,2,None,Slams its blade into the crust to vent superheated flame.
+eab_b3_05_a,ENEMY_B3_05,Sulfur Wraith,3,false,Primary,65,0,Brimstone Touch,Fire,Single_Hero,1,INT,1.35,5,sts_burn,0.55,2,None,Chars a hero with ghostly sulfurous flame.
+eab_b3_05_b,ENEMY_B3_05,Sulfur Wraith,3,false,Secondary,35,2,Toxic Fumes,Void,All_Heroes,1,INT,0.95,0,sts_void_hex,0.45,2,None,Envelops the party in corrosive volcanic vapor.
+eab_b3_06_a,ENEMY_B3_06,Brimstone Drake,3,false,Primary,65,0,Scorching Claw,Fire,Single_Hero,1,STR,1.35,5,sts_burn,0.5,2,None,Rends a hero with superheated draconic talons.
+eab_b3_06_b,ENEMY_B3_06,Brimstone Drake,3,false,Secondary,35,2,Thermal Updraft,Wind,All_Heroes,1,INT,1.0,5,none,0.0,0,None,Beats blazing wings to blast the party with scorching wind.
+eab_b3_07_a,ENEMY_B3_07,Charred Colossus,3,false,Primary,65,0,Caldera Stomp,Earth,All_Heroes,1,STR,1.0,-5,sts_slow,0.45,2,None,"Shakes the volcanic floor, staggering all heroes."
+eab_b3_07_b,ENEMY_B3_07,Charred Colossus,3,false,Secondary,35,2,Furnace Slam,Fire,Single_Hero,1,STR,1.45,0,sts_burn,0.55,2,None,Crushes a target beneath a white-hot slag fist.
+eab_b3_08_a,ENEMY_B3_08,Ignis Phoenix,3,false,Primary,65,0,Solar Talon,Fire,Single_Hero,1,INT,1.4,10,sts_burn,0.6,2,None,Dives through the air wrapped in blinding solar fire.
+eab_b3_08_b,ENEMY_B3_08,Ignis Phoenix,3,false,Secondary,35,3,Rebirth Ember,Holy,Self,1,INT,0.0,100,sts_radiant_regen,1.0,2,Restores 15% Max HP to self,Kindles sacred flames to regenerate its burning plumage.
+eab_b3_09_a,ENEMY_B3_09,Isotope Fiend,3,false,Primary,65,0,Gamma Pulse,Radiation,Single_Hero,1,INT,1.45,10,sts_irradiate,0.65,3,None,Emits a focused burst of unstable caldera radiation.
+eab_b3_09_b,ENEMY_B3_09,Isotope Fiend,3,false,Secondary,35,2,Core Meltdown,Fire,All_Heroes,1,INT,1.05,5,sts_burn,0.5,2,None,Releases a wave of nuclear heat across the party.
+eab_b3_boss_a,BOSS_B3_100,Magma Core Colossus,3,true,Primary,45,0,Tectonic Hammer,Earth,Single_Hero,1,STR,1.55,0,sts_stun,0.3,1,None,Smashes a molten fist down with seismic force.
+eab_b3_boss_b,BOSS_B3_100,Magma Core Colossus,3,true,Secondary,35,2,Pyroclastic Deluge,Fire,All_Heroes,1,INT,1.15,0,sts_burn,0.65,3,None,Erupts rivers of magma across the entire arena.
+eab_b3_boss_u,BOSS_B3_100,Magma Core Colossus,3,true,Boss_Utility,20,3,Radioactive Overdrive,Radiation,All_Heroes,1,INT,0.6,10,sts_irradiate,0.9,3,Inflicts Irradiate (8% ATK DoT) on all heroes + grants Empower to self,Vents raw isotopic radiation that scorches heroes over time while surging its own power.
+eab_b3_boss_lb,BOSS_B3_100,Magma Core Colossus,3,true,Boss_Limit_Break,0,4,Caldera Core Meltdown,Fire,All_Heroes,2,STR,1.25,20,sts_burn,0.9,3,Triggers at 100 Boss Limit Gauge (or 50% HP); 2-hit volcanic/radiation blast + Burn,Ruptures its molten reactor core in a cataclysmic eruption of magma and gamma fire.
+eab_b4_01_a,ENEMY_B4_01,Cloud Striker,4,false,Primary,65,0,Gale Slash,Wind,Single_Hero,2,STR,0.75,10,none,0.0,0,None,Delivers two swift wind-sheared blade strikes.
+eab_b4_01_b,ENEMY_B4_01,Cloud Striker,4,false,Secondary,35,2,Static Feint,Lightning,Single_Hero,1,STR,1.25,10,sts_paralyze,0.4,2,None,Dashes past guard with a crackling lightning thrust.
+eab_b4_02_a,ENEMY_B4_02,Volt Harpy,4,false,Primary,65,0,Arc Talon,Lightning,Single_Hero,1,INT,1.35,10,sts_paralyze,0.45,2,None,Rakes a hero with high-voltage talons.
+eab_b4_02_b,ENEMY_B4_02,Volt Harpy,4,false,Secondary,35,2,Tempest Shriek,Wind,All_Heroes,1,INT,1.0,5,sts_blind,0.4,2,None,Screams into the gale to batter the party with crosswinds.
+eab_b4_03_a,ENEMY_B4_03,Aether Elemental,4,false,Primary,65,0,Radiant Surge,Holy,Single_Hero,1,INT,1.4,10,none,0.0,0,None,Fires a pure lance of high-altitude sky light.
+eab_b4_03_b,ENEMY_B4_03,Aether Elemental,4,false,Secondary,35,2,Ionize Air,Wind,All_Heroes,1,INT,1.0,5,sts_null_ward,1.0,2,Grants Null Ward to self,Charges the surrounding sky to shield itself from spells.
+eab_b4_04_a,ENEMY_B4_04,Zephyr Knight,4,false,Primary,65,0,Skyward Thrust,Wind,Single_Hero,1,STR,1.4,10,none,0.0,0,None,Pierces armor with a wind-accelerated lance.
+eab_b4_04_b,ENEMY_B4_04,Zephyr Knight,4,false,Secondary,35,2,Suncrest Guard,Holy,Self,1,STR,0.0,100,sts_empower,1.0,2,Grants Empower (+20% STR/INT),Salutes the heavens to empower its blade.
+eab_b4_05_a,ENEMY_B4_05,Storm Weaver,4,false,Primary,65,0,Chain Spark,Lightning,All_Heroes,1,INT,1.05,5,sts_paralyze,0.4,2,None,Arcs jagged lightning across all four heroes.
+eab_b4_05_b,ENEMY_B4_05,Storm Weaver,4,false,Secondary,35,2,Monsoon Squall,Water,Single_Hero,1,INT,1.4,5,sts_chill,0.55,2,None,Condenses a freezing thunderhead directly over one hero.
+eab_b4_06_a,ENEMY_B4_06,Thunder Roc,4,false,Primary,65,0,Divebomb Bolt,Lightning,Single_Hero,1,STR,1.45,5,sts_paralyze,0.45,2,None,Plummets from the clouds like a living lightning bolt.
+eab_b4_06_b,ENEMY_B4_06,Thunder Roc,4,false,Secondary,35,2,Hurricane Wing,Wind,All_Heroes,2,STR,0.6,0,sts_slow,0.4,2,None,Whips up twin gale blasts that knock heroes off balance.
+eab_b4_07_a,ENEMY_B4_07,Valkyrie Sentinel,4,false,Primary,65,0,Seraphic Halberd,Holy,Single_Hero,1,STR,1.45,10,none,0.0,0,Ignores 15% DEF,Strikes with a celestial halberd forged in the Skylands.
+eab_b4_07_b,ENEMY_B4_07,Valkyrie Sentinel,4,false,Secondary,35,2,Judgment Arc,Lightning,Single_Hero,2,INT,0.8,10,sts_paralyze,0.45,2,None,Calls down twin bolts of radiant lightning.
+eab_b4_08_a,ENEMY_B4_08,Stratos Leviathan,4,false,Primary,65,0,Cloudburst Crush,Water,All_Heroes,1,INT,1.1,0,sts_chill,0.5,2,None,Crashes through the sky-sea to drench all heroes.
+eab_b4_08_b,ENEMY_B4_08,Stratos Leviathan,4,false,Secondary,35,2,Sky-Gale Roar,Wind,Single_Hero,1,INT,1.5,5,sts_silence,0.45,2,None,Unleashes a deafening roar that disrupts spellcasting.
+eab_b4_09_a,ENEMY_B4_09,Radiant Seraph,4,false,Primary,65,0,Halo Smite,Holy,Single_Hero,1,INT,1.5,10,sts_blind,0.5,2,None,Fires a concentrated beam of divine judgment.
+eab_b4_09_b,ENEMY_B4_09,Radiant Seraph,4,false,Secondary,35,3,Choir Benediction,Holy,All_Enemies,1,INT,0.0,100,sts_radiant_regen,1.0,2,Restores 12% Max HP to all enemies,Sings a celestial hymn that restores allied vitality.
+eab_b4_boss_a,BOSS_B4_100,Storm Sovereign Gryphon,4,true,Primary,45,0,Sovereign Blitz,Lightning,Single_Hero,2,STR,0.85,10,sts_paralyze,0.5,2,None,Rakes a hero twice at blinding speed with electrified talons.
+eab_b4_boss_b,BOSS_B4_100,Storm Sovereign Gryphon,4,true,Secondary,35,2,Maelstrom Gale,Wind,All_Heroes,1,INT,1.2,5,sts_blind,0.55,2,None,Summons a sky-shattering tempest across the entire party.
+eab_b4_boss_u,BOSS_B4_100,Storm Sovereign Gryphon,4,true,Boss_Utility,20,3,Overcharged Tempest,Lightning,Self,1,INT,0.0,100,sts_empower,1.0,3,Grants Empower (+20% STR/INT) + +25% SPD for 3 turns,Surrounds itself in a supercharged stormfront to boost speed and damage.
+eab_b4_boss_lb,BOSS_B4_100,Storm Sovereign Gryphon,4,true,Boss_Limit_Break,0,4,Sky-Crown Judgment,Lightning,All_Heroes,4,INT,0.65,20,sts_paralyze,0.65,2,Triggers at 100 Boss Limit Gauge (or 50% HP); 4-strike lightning storm + Paralyze,Ascends into the storm clouds and rains four consecutive lightning bolts across the party.
+eab_b5_01_a,ENEMY_B5_01,Rift Stalker,5,false,Primary,65,0,Phase Rend,Void,Single_Hero,2,STR,0.8,10,sts_void_hex,0.45,2,None,Blinks through space to slash a hero twice.
+eab_b5_01_b,ENEMY_B5_01,Rift Stalker,5,false,Secondary,35,2,Shadow Step,Dark,Self,1,STR,0.0,100,sts_empower,1.0,2,Grants Empower + +15% EVA,Melts into the void to sharpen its next strike.
+eab_b5_02_a,ENEMY_B5_02,Null Shade,5,false,Primary,65,0,Entropy Bolt,Dark,Single_Hero,1,INT,1.45,10,sts_void_hex,0.55,2,None,Fires a sphere of necrotic darkness that erodes defenses.
+eab_b5_02_b,ENEMY_B5_02,Null Shade,5,false,Secondary,35,2,Silence Veil,Void,Single_Hero,1,INT,1.25,10,sts_silence,0.55,2,None,Seals a hero's voice inside a pocket of absolute silence.
+eab_b5_03_a,ENEMY_B5_03,Abyssal Hound,5,false,Primary,65,0,Void Fang,Void,Single_Hero,1,STR,1.5,5,sts_void_hex,0.5,2,None,Bites down with jaws warped by gravitational rift energy.
+eab_b5_03_b,ENEMY_B5_03,Abyssal Hound,5,false,Secondary,35,2,Dread Howl,Dark,All_Heroes,1,INT,1.05,5,sts_slow,0.45,2,None,Lets out an abyssal howl that chills the party's resolve.
+eab_b5_04_a,ENEMY_B5_04,Chrono Wraith,5,false,Primary,65,0,Temporal Shear,Void,Single_Hero,1,INT,1.5,10,sts_slow,0.6,2,None,Distorts local time around a hero to slow their actions.
+eab_b5_04_b,ENEMY_B5_04,Chrono Wraith,5,false,Secondary,35,2,Paradox Pulse,Radiation,All_Heroes,1,INT,1.15,10,sts_irradiate,0.5,3,None,Releases unstable temporal radiation across the party.
+eab_b5_05_a,ENEMY_B5_05,Dread Knight,5,false,Primary,65,0,Oblivion Cleaver,Dark,Single_Hero,1,STR,1.55,5,none,0.0,0,Ignores 20% DEF,Swings a massive black-iron greatsword.
+eab_b5_05_b,ENEMY_B5_05,Dread Knight,5,false,Secondary,35,2,Abyssal Bulwark,Void,Self,1,STR,0.0,100,sts_stone_guard,1.0,2,None,Projects a heavy void barrier around its cursed plate.
+eab_b5_06_a,ENEMY_B5_06,Singularity Eye,5,false,Primary,65,0,Event Horizon Ray,Void,Single_Hero,1,INT,1.55,15,sts_void_hex,0.6,3,None,Fires a concentrated beam from its gravitational core.
+eab_b5_06_b,ENEMY_B5_06,Singularity Eye,5,false,Secondary,35,2,Gamma Gaze,Radiation,All_Heroes,1,INT,1.15,10,sts_irradiate,0.55,3,None,Sweeps the arena with ionizing cosmic radiation.
+eab_b5_07_a,ENEMY_B5_07,Oblivion Weaver,5,false,Primary,65,0,Umbral Thread,Dark,All_Heroes,1,INT,1.15,5,sts_void_hex,0.5,2,None,Binds all heroes in cursed shadow filaments.
+eab_b5_07_b,ENEMY_B5_07,Oblivion Weaver,5,false,Secondary,35,2,Rift Unravel,Void,Single_Hero,2,INT,0.85,10,sts_silence,0.5,2,None,Tears at a hero's magical resonance with twin void bolts.
+eab_b5_08_a,ENEMY_B5_08,Chaos Behemoth,5,false,Primary,65,0,Cataclysm Slam,Void,Single_Hero,1,STR,1.6,0,sts_stun,0.3,1,None,Crushes a hero beneath a titanic limb warped by the Void.
+eab_b5_08_b,ENEMY_B5_08,Chaos Behemoth,5,false,Secondary,35,2,Fallout Shockwave,Radiation,All_Heroes,1,STR,1.15,5,sts_irradiate,0.55,3,None,Slams the citadel floor to unleash a radioactive shockwave.
+eab_b5_09_a,ENEMY_B5_09,Eclipse Archon,5,false,Primary,65,0,Black Sun Smite,Dark,Single_Hero,1,INT,1.6,10,sts_void_hex,0.65,3,None,Calls down a pillar of eclipsed starlight.
+eab_b5_09_b,ENEMY_B5_09,Eclipse Archon,5,false,Secondary,35,3,Dark Benediction,Holy,All_Enemies,1,INT,0.0,100,sts_empower,1.0,2,Grants Empower + restores 12% Max HP to all enemies,Channels inverted celestial light to empower and mend allies.
+eab_b5_boss1_a,BOSS_B5_100_P1,"Malakor, Sovereign of Void (Phase 1)",5,true,Primary,45,0,Void Sovereign Slash,Void,Single_Hero,1,STR,1.65,10,sts_void_hex,0.65,3,None,Cleaves space itself with an abyssal sovereign blade.
+eab_b5_boss1_b,BOSS_B5_100_P1,"Malakor, Sovereign of Void (Phase 1)",5,true,Secondary,35,2,Abyssal Nova,Dark,All_Heroes,1,INT,1.3,5,sts_silence,0.5,2,None,Detonates an expanding wave of dark energy across the party.
+eab_b5_boss1_u,BOSS_B5_100_P1,"Malakor, Sovereign of Void (Phase 1)",5,true,Boss_Utility,20,3,Citadel Aegis,Void,Self,1,INT,0.0,100,sts_stone_guard,1.0,3,Grants Stone Guard (Shield + +20% P.DEF) + Null Ward (+25% M.DEF),Wraps himself in twin layers of physical and magical void armor.
+eab_b5_boss1_lb,BOSS_B5_100_P1,"Malakor, Sovereign of Void (Phase 1)",5,true,Boss_Limit_Break,0,4,Eclipse Crown Dominion,Void,All_Heroes,2,STR,1.35,25,sts_void_hex,0.9,3,Triggers at 100 Boss Limit Gauge (or 50% HP); 2-hit Void/Dark wave + Void Hex,Rips open an eclipse rift above the throne to crush all heroes and drain their armor and MP.
+eab_b5_boss2_a,BOSS_B5_100_P2,"Malakor, Ascendant Singularity (Phase 2)",5,true,Primary,45,0,Singularity Cataclysm,Void,All_Heroes,2,INT,0.85,10,sts_void_hex,0.7,3,None,Collapses twin gravitational rifts across the entire party.
+eab_b5_boss2_b,BOSS_B5_100_P2,"Malakor, Ascendant Singularity (Phase 2)",5,true,Secondary,35,2,Omega Fallout,Radiation,Single_Hero,1,STR,1.85,15,sts_irradiate,0.85,3,Ignores 25% DEF/M.RES,Unleashes an Ascendant annihilation strike infused with Void and Radiation.
+eab_b5_boss2_u,BOSS_B5_100_P2,"Malakor, Ascendant Singularity (Phase 2)",5,true,Boss_Utility,20,3,Entropy Ascension,Radiation,All_Heroes,1,INT,0.55,15,sts_irradiate,1.0,3,Inflicts Irradiate DoT on all heroes + grants Malakor Empower (+20% STR/INT) & 10% Heal,"Ascends into pure singularity energy, irradiating all heroes while regenerating and empowering himself."
+eab_b5_boss2_lb,BOSS_B5_100_P2,"Malakor, Ascendant Singularity (Phase 2)",5,true,Boss_Limit_Break,0,4,Final Singularity Annihilation,Void,All_Heroes,3,INT,1.15,30,sts_irradiate,1.0,3,Triggers at 100 Boss Limit Gauge (or 40% HP); 3-hit Void/Radiation apocalypse + Irradiate,Collapses the entire Void Citadel into a blinding singularity that ravages the party.

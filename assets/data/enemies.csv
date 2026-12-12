@@ -1,0 +1,52 @@
+entity_id,enemy_name,board_index,is_boss,xp_reward,ruby_drop,hp_base,mp_base,str,p_def,int,m_def,wis,spd,crit_dmg,eva,acc,element_primary,element_secondary,battle_taunt
+mob_b1_moss_slime,Moss Slime,1,False,20,12,40,20,9,6,9,6,10,8,2.0,6,7,Water,Earth,Splish-splash! Hope your boots aren't waterproof!
+mob_b1_bramble_imp,Bramble Imp,1,False,20,12,36,24,8,5,10,7,10,9,2.0,7,7,Wind,Fire,Heehee! One prick from my thorns and you'll be napping!
+mob_b1_thorn_wolf,Thornback Wolf,1,False,20,13,44,18,11,6,7,5,10,10,2.0,7,8,Earth,Wind,Grrrr... these woods don't welcome stray angels!
+mob_b1_spore_shroom,Sporecap Myconid,1,False,20,12,42,26,7,6,11,7,11,6,2.0,5,7,Earth,Water,"Breathe deep, travelers... let the spores cloud your dice!"
+mob_b1_vine_crawler,Strangler Vine,1,False,20,13,46,20,10,7,8,6,10,7,2.0,5,8,Earth,Dark,Rooted and ready—let's see you wriggle free!
+mob_b1_brook_sprite,Brookwater Nixie,1,False,20,12,35,30,7,5,12,8,11,10,2.0,8,8,Water,Wind,The river washes away bold plans and bad rolls alike!
+mob_b1_bark_beetle,Ironbark Stag,1,False,20,14,50,15,11,9,6,5,10,6,2.0,4,7,Earth,None,Try cracking this shell—I dare you!
+mob_b1_fern_wisp,Canopy Wisp,1,False,20,12,34,32,6,4,12,8,11,11,2.0,9,8,Wind,Holy,Catch me if your arrows can keep up with the breeze!
+mob_b1_bog_toad,Mire Gulper,1,False,20,13,48,18,10,7,8,6,10,7,2.0,5,7,Water,Earth,Ribbit! You look just the right size for lunch!
+boss_b1_treant,Elder Thornbark,1,True,60,50,180,60,14,10,14,10,15,11,2.0,8,10,Earth,Water,"The forest remembers every step you took, little sparks—and now its roots will swallow you whole!"
+mob_b2_prism_bat,Prism Bat,2,False,30,18,38,25,8,5,11,8,10,11,2.0,8,8,Wind,Lightning,Screeech! Let's see you hit what refracts into three!
+mob_b2_geode_golem,Geode Golem,2,False,30,18,48,15,11,9,7,5,10,6,2.0,4,7,Earth,Holy,Stone and crystal do not yield to fragile mortals!
+mob_b2_quartz_crawler,Quartz Skitterer,2,False,30,19,42,22,10,7,9,7,10,10,2.0,7,8,Earth,Lightning,Click-clack! Your armor will make fine dust for my nest!
+mob_b2_echo_wraith,Cavern Echo,2,False,30,18,36,32,7,5,12,9,11,10,2.0,8,8,Wind,Dark,Every whisper down here becomes your own defeat...
+mob_b2_spark_mite,Arc-Crystal Mite,2,False,30,18,37,28,8,5,12,7,10,11,2.0,8,8,Lightning,Wind,Bzzzt! One touch and your hair stands on end forever!
+mob_b2_opal_serpent,Opaline Basilisk,2,False,30,20,45,24,11,7,10,7,10,9,2.0,6,8,Earth,Water,Gaze into my facets and turn to glittering stone!
+mob_b2_lumina_slime,Glimmer Jelly,2,False,30,18,44,26,8,6,11,8,11,7,2.0,5,8,Water,Holy,Bloop-gleam! Your spells bounce right off my jelly!
+mob_b2_shard_hound,Facet Stalker,2,False,30,19,43,20,11,6,9,6,10,11,2.0,8,9,Lightning,Earth,Snarl! Sharp claws and sharper shards await you!
+mob_b2_deep_gnome,Rift Miner Construct,2,False,30,20,47,18,12,8,8,6,10,7,2.0,5,8,Earth,Fire,Intruder detected—commencing excavation of party!
+boss_b2_wyrm,Frostscale Wyrm,2,True,90,75,180,60,14,10,14,10,15,11,2.0,8,10,Ice,Water,"Your clever tricks end in the frozen peaks, trespassers—watch your light shatter into a million icy shards!"
+mob_b3_magma_hound,Magma Hound,3,False,40,25,42,20,11,6,9,6,10,9,2.0,6,8,Fire,Earth,Woof-CRACKLE! Ready to get singed around the edges?!
+mob_b3_cinder_wraith,Cinder Wraith,3,False,40,25,38,30,8,5,12,8,10,10,2.0,7,8,Fire,Dark,Ash to ash... your little flame flickers out here!
+mob_b3_slag_golem,Obsidian Brute,3,False,40,26,50,16,12,9,7,6,10,6,2.0,4,8,Earth,Fire,Molten rock crushes bone and steel alike!
+mob_b3_ember_imp,Soot Pyromancer,3,False,40,25,37,32,7,5,13,8,11,10,2.0,7,9,Fire,Wind,"Burn, baby, burn! Watch the whole tile ignite!"
+mob_b3_basalt_wyvern,Ashen Drake,3,False,40,27,46,24,11,7,11,7,10,10,2.0,7,8,Fire,Wind,From the smoke I dive—say goodbye to your HP!
+mob_b3_sulfur_ooze,Brimstone Blob,3,False,40,25,45,24,9,7,10,7,10,7,2.0,5,8,Fire,Dark,Sizzle-pop! Hope you brought fire-ward tonics!
+mob_b3_forge_knight,Charred Centurion,3,False,40,26,48,20,12,8,8,7,10,8,2.0,5,9,Fire,Earth,My blade was tempered in the Caldera's core!
+mob_b3_smoke_stalker,Smog Phantom,3,False,40,25,39,28,9,5,11,8,11,11,2.0,8,8,Dark,Wind,Cough and choke—you can't strike what you can't see!
+mob_b3_lava_beetle,Pyre Scarab,3,False,40,26,46,22,11,8,10,7,10,8,2.0,6,8,Fire,Holy,My carapace shines hotter than the midday sun!
+boss_b3_magma,Magma Core Colossus,3,True,120,100,180,60,14,10,14,10,15,11,2.0,8,10,Fire,Earth,You dare bring mercy and warmth into my furnace? I will burn your sigils to cinders!
+mob_b4_gale_griffin,Gale Griffin,4,False,50,32,42,25,10,6,10,7,10,11,2.0,8,8,Wind,Holy,The high winds belong to me—fall back to the earth!
+mob_b4_storm_sentinel,Storm Sentinel,4,False,50,32,46,25,11,8,10,7,10,7,2.0,5,8,Lightning,Holy,Judgment by thunder! None pass the cloud gates!
+mob_b4_halo_serpent,Aether Wyrmling,4,False,50,33,41,30,9,6,12,8,11,11,2.0,8,9,Holy,Wind,Radiant scales and razor gales—try keeping pace!
+mob_b4_cloud_elemental,Cumulus Titan,4,False,50,34,49,24,12,8,10,7,10,7,2.0,5,8,Wind,Water,Feel the weight of a hurricane crashing down!
+mob_b4_volt_harpy,Tempest Siren,4,False,50,32,39,30,9,5,12,8,11,12,2.0,9,9,Lightning,Wind,One shriek from above and your formation shatters!
+mob_b4_sun_acolyte,Zealot of the Spire,4,False,50,33,40,32,8,6,13,9,12,9,2.0,6,9,Holy,Fire,"By Malakor's decree, the Skylands are closed to outsiders!"
+mob_b4_marble_lion,Astral Gargoyle,4,False,50,34,48,20,12,9,8,7,10,8,2.0,6,8,Earth,Holy,Carved from star-marble—unbreakable and merciless!
+mob_b4_arc_hawk,Skybolt Falcon,4,False,50,32,38,26,10,5,11,7,10,12,2.0,9,9,Lightning,Holy,"Faster than lightning, sharper than any arrow!"
+mob_b4_star_wisp,Starlight Oracle,4,False,50,33,37,34,7,5,13,9,12,10,2.0,7,9,Holy,Void,The stars foretold your stumble on this very tile!
+boss_b4_storm,Storm Sovereign Gryphon,4,True,150,130,180,60,14,10,14,10,15,11,2.0,8,10,Wind,Lightning,"Turn back, travelers—my oath binds me to the Usurper, and the tempest skies themselves will strike you down!"
+mob_b5_void_stalker,Void Stalker,5,False,60,40,42,30,10,6,12,8,10,11,2.0,8,9,Void,Dark,"From the cracks between worlds, we hunger for your light!"
+mob_b5_abyssal_knight,Abyssal Knight,5,False,60,40,50,20,12,9,8,7,10,7,2.0,5,9,Dark,Fire,"Kneel before the Void Citadel, mortal pretenders!"
+mob_b5_null_mage,Rift Weaver,5,False,60,41,39,35,8,5,14,9,12,10,2.0,7,9,Void,Lightning,Your spells unravel into nothingness in my hands!
+mob_b5_dread_hound,Eclipse Cerberus,5,False,60,42,47,24,13,7,10,7,10,11,2.0,8,9,Dark,Void,"Three jaws, zero mercy—the Citadel feeds tonight!"
+mob_b5_star_eater,Singularity Maw,5,False,60,41,45,30,11,7,13,8,11,9,2.0,6,9,Void,Earth,Everything gets pulled into the dark eventually!
+mob_b5_shadow_reaper,Veil Executioner,5,False,60,42,44,28,12,7,11,8,11,11,2.0,8,10,Dark,Wind,Even a Death Angel should fear the edge of my scythe!
+mob_b5_chaos_armor,Oblivion Juggernaut,5,False,60,43,52,20,13,10,8,7,10,6,2.0,4,9,Void,Fire,Unstoppable. Unyielding. The end of your board!
+mob_b5_astral_horror,Astral Aberration,5,False,60,41,41,34,9,6,14,9,12,10,2.0,7,9,Void,Dark,Your Fourth Veil won't save you when reality folds!
+mob_b5_dusk_seraph,Corrupted Choir,5,False,60,42,43,32,10,7,13,9,12,10,2.0,8,9,Dark,Holy,Fallen grace strikes twice as hard—prepare yourselves!
+boss_b5_malakor_p1,Malakor the Void Sovereign (Phase 1),5,True,100,100,160,60,15,11,15,11,16,11,2.0,8,10,Void,Dark,"So you actually made it past the Storm Sovereign... Orin wasn't bluffing about the Fourth Veil. I've come too far to surrender the Keystone now—so draw your weapons, before you undo everything."
+boss_b5_malakor_p2,Malakor the Void Sovereign (Phase 2),5,True,200,200,220,80,17,13,17,13,18,12,2.0,9,11,Void,Dark,"Witness the true abyss unleashed! The Keystone's power flows through my veins—reality itself will shatter before I fall!"

@@ -1,0 +1,30 @@
+rule_id,category,name,mechanics_and_formula,voiced_dialogue_or_notes
+CMB_01,Combat Formula,Physical Damage,((ATK * Skill_Mult) - (DEF * 0.5)) * Elem_Mult * Field_Mult * Crit_Mult,Minimum 1 damage; ignores EVA on Natural 1 or Natural 20
+CMB_02,Combat Formula,Magical Damage,((INT * Skill_Mult) - (M.RES * 0.5)) * Elem_Mult * Field_Mult * Freeze_Mult * Crit_Mult,Freeze_Mult = 1.10x when target has [Freeze] status
+CMB_03,Combat Formula,Healing Formula,(WIS * Skill_Mult) * (1 + Relic_Heal_Bonus),Cannot crit unless modified by a Relic or Event card
+CMB_04,Combat Formula,Elemental Advantage,1.5x Strong / 1.0x Neutral / 0.5x Resistant,Ice uses Water profile; Radiation uses Holy profile
+CMB_05,Combat Formula,Arena Field Modifier,1.10x Boosted / 0.90x Weakened (1.15x / 0.85x on Tile 100 Bosses),Governed by FLD_01-FLD_05 per board
+CMB_06,Combat Formula,Dual-Element Detonation,Base_Spell_DMG + Synergy_Bonus_DMG + Status_Effect,Consumes Primer tag; grants +5 Limit Gauge (+10 on Super/Hyper LB)
+CMB_07,Combat Formula,Turn Order (Initiative),SPD + 1d6_Tiebreaker,Recalculated at start of each combat round
+CRT_01,Dual-Crit 1d20,Natural 1 (Normal Crit),1.5x Damage Multiplier (NAT_1_CRIT_MULT = 1.5),Fumbles disabled (FUMBLE_ENABLED = false); bypasses target EVA
+CRT_02,Dual-Crit 1d20,Natural 20 (Super Crit),2.0x Damage Multiplier (NAT_20_CRIT_MULT = 2.0),Bypasses target EVA; triggers Divine Resonance +15% bonus at T13
+CRT_03,Dual-Crit 1d20,Standard Hit (2-19),1.0x Damage Multiplier if (1d20 + ACC_Mod) >= Target_EVA_DC,Misses only if total roll is below target evasion threshold
+SUB_01,Ascended Sub-Element,Ice (Gen Exclusive),Water Strength/Weakness Profile + [Freeze] (2 Rounds),Inflicts [Freeze]: target takes +10% Magic Damage from all sources
+SUB_02,Ascended Sub-Element,Radiation (Mal Exclusive),Holy Strength/Weakness Profile + [Irradiate] (3 Rounds),Inflicts [Irradiate]: 8% Mal Base ATK DoT/turn (5% Max HP cap vs Bosses)
+LBG_01,Limit Gauge,Gauge Cap & Tiers,"0 to 300 Max (100 = Normal, 200 = Super, 300 = Hyper)",Persists between battles on the same board; resets on board clear
+LBG_02,Limit Gauge,Basic Attack / Spell Cast,+15 Gauge,Granted to acting hero upon resolving action
+LBG_03,Limit Gauge,Taking Enemy Damage,+10 Gauge (or +20 on Enemy Crit),Scaled by incoming hit severity
+LBG_04,Limit Gauge,Landing Dual-Crit (Nat 1 / 20),+20 Gauge,Stacks with action gain
+LBG_05,Limit Gauge,Dual-Element Detonation,+5 Gauge (+10 on Super/Hyper LB),Granted to both Primer and Detonator heroes
+LB_MAL_01,Limit Break - Mal,Crimson Flame-Strike,100 Gauge | Fire | 3.5x Single Target Physical/Fire + [Burn] (3 turns),Feel the blaze! Crimson Flame-Strike!
+LB_MAL_02,Limit Break - Mal,Radiant Flare,200 Gauge | Holy | 4.2x All Enemies Holy + [Irradiate] (3 turns),"Awaken, Dragon-Claw Sunblade! Radiant Flare!"
+LB_MAL_03,Limit Break - Mal,Solar Mountain-Splitter,300 Gauge | Fire / Radiation | 6.0x Single Target + 50% Armor Ignore + [Irradiate],Solar Mountain-Splitter!
+LB_GEN_01,Limit Break - Gen,Frostgale Arrow,"100 Gauge | Water / Ice | 3.5x Single Target + [Freeze] (+10% Magic DMG taken, 2 turns)",Ride the wind! Frostgale Arrow!
+LB_GEN_02,Limit Break - Gen,Leviathan’s Surge,200 Gauge | Water | 4.0x All Enemies Water + 50% [Stun] + [Freeze] (2 turns),"Tide and tempest, answer my call! Leviathan’s Surge!"
+LB_GEN_03,Limit Break - Gen,Starfall Lunar-Piercer,300 Gauge | Wind / Ice | 6.2x All Enemies + [Freeze] + Guarantees Nat 20 on next spell,Starfall Lunar-Piercer!
+LB_BEF_01,Limit Break - Beefstew,Tectonic Thunder-Smash,100 Gauge | Earth / Lightning | 3.2x Single Target + 30% Max HP Party Shield,Ground’s gonna shake! Tectonic Thunder-Smash.
+LB_BEF_02,Limit Break - Beefstew,Storm-Forged Crash,200 Gauge | Lightning / Earth | 3.8x All Enemies + Party Taunt & +40% Party DEF,Feel the Titan’s wrath! Storm-Forged Crash!
+LB_BEF_03,Limit Break - Beefstew,World-Breaker Cataclysm,300 Gauge | Earth / Lightning | 5.8x All Enemies + Full Party Cleanse & 50% Max HP Shield,World-Breaker Cataclysm!
+LB_LMB_01,Limit Break - Lambchop,Shadow’s Fall,"100 Gauge | Dark | 3.5x Single Target Dark + [Void Hex] (-25% DEF/M.RES, 3 turns)",Shadow’s Fall.
+LB_LMB_02,Limit Break - Lambchop,Abyssal Rift,200 Gauge | Void | 4.2x All Enemies Void + Steals 15% MP & Drains ATK/SPD,Nowhere to run. Abyssal Rift!
+LB_LMB_03,Limit Break - Lambchop,Oblivion Rift-Rend,300 Gauge | Dark / Void | 6.5x Single Target + Auto Dual-Element Detonation,Oblivion Rift-Rend!
