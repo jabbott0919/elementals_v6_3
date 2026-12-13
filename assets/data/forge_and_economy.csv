@@ -1,0 +1,14 @@
+rule_id,system,rank_or_tier,ruby_cost,flat_primary_bonus,flat_secondary_bonus,pct_slot_bonus,extra_effect,notes
+TEMPER_01,Blacksmith_Temper,1,50,4,2,3,None,Permanent slot temper +1 across all gear swaps and NG+ runs.
+TEMPER_02,Blacksmith_Temper,2,125,8,4,6,None,Permanent slot temper +2.
+TEMPER_03,Blacksmith_Temper,3,250,12,6,9,None,Permanent slot temper +3.
+TEMPER_04,Blacksmith_Temper,4,450,16,8,12,None,Permanent slot temper +4.
+TEMPER_05,Blacksmith_Temper,5,750,20,10,15,Sovereign_Glow,Max Sovereign slot temper +5.
+ARMORY_META_01,Armory_Milestone,117,0,0,0,5,+10% Ruby Drops; +100 Starting Rubies,25% Armory Completion (117 / 468 Armor & Accessory pieces).
+ARMORY_META_02,Armory_Milestone,234,0,0,0,10,+15% Ruby Drops; Start with 1 Loaded 1d6 & 1 Overdrive Core,50% Armory Completion (234 / 468 pieces).
+ARMORY_META_03,Armory_Milestone,351,0,0,0,15,+20% Ruby Drops; Battle 1 starts with +25% Limit Gauge,75% Armory Completion (351 / 468 pieces).
+ARMORY_META_04,Armory_Milestone,468,0,0,0,20,+30% Ruby Drops; +1 Free Weapon Slot Temper on all 4 Heroes,100% Armory Completion (468 / 468 pieces) — Astral Ascendance.
+REST_CAMPFIRE,Board_Economy,1,0,50,50,0,Cleanses negative statuses; revives KO heroes at 50% HP,Rest Campfire restores 50% Max HP & 50% Max MP.
+TILE_STEP_XP,Board_Economy,1,0,6,0,0,600 XP per 100-tile board,Every tile moved awards +6 XP to all active party members.
+PEDDLER_CRATE,Peddler_Deal,1,150,1,1,0,Unowned Board N..N+1 Gear + 1 Rare Tonic,Cost multiplies by board_index (150 x board_index).
+PEDDLER_SHADOW,Peddler_Deal,2,0,1,0,0,Drops living party to 1 HP; grants 1 random unowned Relic,High-stakes blood bargain for REL_01 to REL_32.

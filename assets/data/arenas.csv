@@ -1,0 +1,21 @@
+arena_id,board_index,realm_name,tile_min,tile_max,is_boss_arena,boosted_element_1,boosted_element_2,weakened_element_1,weakened_element_2,boost_mult,weaken_mult,bg_asset,notes
+ARENA_B1_01,1,Verdant Wilds,1,33,False,Earth,Wind,Fire,Lightning,1.1,0.9,assets/arenas/arena_b1_01.png,Sunlit mossy glade; favors Earth & Wind.
+ARENA_B1_02,1,Verdant Wilds,34,66,False,Earth,Wind,Fire,Lightning,1.1,0.9,assets/arenas/arena_b1_02.png,Overgrown ancient ruin; favors Earth & Wind.
+ARENA_B1_03,1,Verdant Wilds,67,99,False,Earth,Wind,Fire,Lightning,1.1,0.9,assets/arenas/arena_b1_03.png,Deep thornwood canopy; favors Earth & Wind.
+ARENA_B1_04,1,Verdant Wilds,100,100,True,Earth,Wind,Fire,Lightning,1.15,0.85,assets/arenas/arena_b1_04.png,Elder Thornbark Heartwood Sanctuary (Boss 15% field shift).
+ARENA_B2_01,2,Crystalline Caverns,1,33,False,Water,Ice,Earth,Fire,1.1,0.9,assets/arenas/arena_b2_01.png,Bioluminescent aquifer; favors Water & Ice.
+ARENA_B2_02,2,Crystalline Caverns,34,66,False,Water,Ice,Earth,Fire,1.1,0.9,assets/arenas/arena_b2_02.png,Quartz prism grotto; favors Water & Ice.
+ARENA_B2_03,2,Crystalline Caverns,67,99,False,Water,Ice,Earth,Fire,1.1,0.9,assets/arenas/arena_b2_03.png,Subzero stalactite chasm; favors Water & Ice.
+ARENA_B2_04,2,Crystalline Caverns,100,100,True,Water,Ice,Earth,Fire,1.15,0.85,assets/arenas/arena_b2_04.png,Frostscale Wyrm Glacial Vault (Boss 15% field shift).
+ARENA_B3_01,3,Ashen Caldera,1,33,False,Fire,Earth,Water,Ice,1.1,0.9,assets/arenas/arena_b3_01.png,Scorched basalt ridge; favors Fire & Earth.
+ARENA_B3_02,3,Ashen Caldera,34,66,False,Fire,Earth,Water,Ice,1.1,0.9,assets/arenas/arena_b3_02.png,Smoldering sulfur vents; favors Fire & Earth.
+ARENA_B3_03,3,Ashen Caldera,67,99,False,Fire,Earth,Water,Ice,1.1,0.9,assets/arenas/arena_b3_03.png,Obsidian magma bridge; favors Fire & Earth.
+ARENA_B3_04,3,Ashen Caldera,100,100,True,Fire,Earth,Water,Ice,1.15,0.85,assets/arenas/arena_b3_04.png,Magma Core Colossus Crucible (Boss 15% field shift).
+ARENA_B4_01,4,Celestial Skylands,1,33,False,Lightning,Holy,Dark,Earth,1.1,0.9,assets/arenas/arena_b4_01.png,Sun-pierced cloud terrace; favors Lightning & Holy.
+ARENA_B4_02,4,Celestial Skylands,34,66,False,Lightning,Holy,Dark,Earth,1.1,0.9,assets/arenas/arena_b4_02.png,Aetherwind marble colonnade; favors Lightning & Holy.
+ARENA_B4_03,4,Celestial Skylands,67,99,False,Lightning,Holy,Dark,Earth,1.1,0.9,assets/arenas/arena_b4_03.png,Thunderhead spire; favors Lightning & Holy.
+ARENA_B4_04,4,Celestial Skylands,100,100,True,Lightning,Holy,Dark,Earth,1.15,0.85,assets/arenas/arena_b4_04.png,Storm Sovereign Gryphon Aerie (Boss 15% field shift).
+ARENA_B5_01,5,The Void Citadel,1,33,False,Dark,Void,Holy,Radiation,1.1,0.9,assets/arenas/arena_b5_01.png,Shattered astral causeway; favors Dark & Void.
+ARENA_B5_02,5,The Void Citadel,34,66,False,Dark,Void,Holy,Radiation,1.1,0.9,assets/arenas/arena_b5_02.png,Null-gravity obsidian nave; favors Dark & Void.
+ARENA_B5_03,5,The Void Citadel,67,99,False,Dark,Void,Holy,Radiation,1.1,0.9,assets/arenas/arena_b5_03.png,Eclipse rift sanctum; favors Dark & Void.
+ARENA_B5_04,5,The Void Citadel,100,100,True,Dark,Void,Holy,Radiation,1.15,0.85,assets/arenas/arena_b5_04.png,Malakor Throne of Oblivion (Boss 15% field shift).

@@ -1,0 +1,11 @@
+synergy_id,combo_name,primer_element,detonator_element,bonus_damage_mult,bonus_status_id,status_duration,aoe_splash_pct,limit_gauge_bonus,description
+SYN_01,Solar Firestorm,Fire,Wind,1.35,sts_burn,3,30,5,Wind fans primed flames into a roaring vortex that splashes 30% DMG to adjacent foes.
+SYN_02,Superconduct Surge,Water,Lightning,1.4,sts_paralyze,2,25,5,"Lightning arcs through drenched armor, amplifying shock damage and paralyzing the target."
+SYN_03,Thermal Shatter,Ice,Fire,1.5,sts_void_hex,2,0,5,"Rapid thermal shock fractures frozen defenses, dealing massive burst damage and shredding DEF/M.DEF."
+SYN_04,Glacial Avalanche,Ice,Earth,1.4,sts_slow,2,35,5,Seismic impact shatters permafrost into razor shards across the enemy line.
+SYN_05,Magma Eruption,Earth,Fire,1.35,sts_burn,3,25,5,"Molten rock erupts beneath primed earth, searing the target with lingering lava."
+SYN_06,Isotopic Meltdown,Radiation,Void,1.55,sts_irradiate,3,30,8,Void gravity compresses radioactive isotopes into a critical core detonation.
+SYN_07,Celestial Eclipse,Holy,Dark,1.45,sts_blind,2,25,5,Colliding light and shadow unleash an astral shockwave that blinds foes.
+SYN_08,Singularity Discharge,Void,Lightning,1.45,sts_silence,2,20,5,"High-voltage lightning collapses a void rift, disrupting enemy spellcasting."
+SYN_09,Purifying Nova,Radiation,Holy,1.45,sts_irradiate,3,25,5,Sacred light amplifies radiant fallout into a blinding solar flare.
+SYN_10,Cross-Element Resonance,Any,Any,1.25,none,0,0,5,Universal fallback detonation whenever any primed elemental tag is triggered by a different element.
