@@ -1,18 +1,48 @@
-# Elementals — Official v7.0 Release & Master Audit Changelog
+# Elementals — Official v7.0.x Release & Master Changelog
 
-**Release Date:** December 14, 2026  
-**Version Transition:** `v6.8` → `v7.0` (`?v=7.0.0`)
+**Current Published Version:** `v7.0.3` (`?v=7.0.3`)  
+**Last Updated:** December 14, 2026
 
 ---
 
-## 1. Title Screen & Audio Polish (`index.html`, `style.css`, `main.js`)
+## v7.0.3 — Liquid-Core Dragon-Eye 10-Facet Event `1d20` (`index.html`, `style.css`, `events.js`)
+**Published:** December 14, 2026 (`?v=7.0.3`)
+- **10-Facet Clear Resin Icosahedron SVG (`#event-d20-die`):** Replaced the flat hexagonal `d20` badge in the Event Card modal with a `64x64` 10-triangle faceted clear-resin icosahedron (`d20-eye-svg`) featuring glass bevel highlights and angled metallic peripheral facet numbers (`14, 2, 8, 18, 4, 12, 16, 10, 6`) framing the front equilateral triangle.
+- **Category-Matched Liquid-Core Dragon Eyes:** Suspended a reptilian dragon eyeball with radial iris striations, stardust glitter flecks, wet catchlights, and a vertical slit pupil inside the die core that shifts color automatically by card type:
+  - **Blessing Cards (`.eye-teal`):** Sapphire-turquoise & emerald-gold dragon iris with gold-foil numbers.
+  - **Hazard Cards (`.eye-crimson`):** Volcanic magma orange-crimson dragon iris.
+  - **Wild Magic Cards (`.eye-violet`):** Cosmic amethyst-magenta dragon iris with orchid-foil numbers.
+- **Non-Destructive Roll Tick Updates (`events.js`):** Added `ensureD20EyeSvg()` and `setD20FaceText()` so rolling ticks update `#event-d20-num` cleanly without overwriting the SVG artwork while preserving `d20Tumble` and `roll-win` / `roll-jackpot` / `roll-fail` rim glows.
+
+---
+
+## v7.0.2 — Hollow Pewter & Verdigris Dragon-Cage `1d6` + Two-Layer Ground Shadow (`index.html`, `style.css`, `board.js`)
+**Published:** December 14, 2026 (`?v=7.0.2`)
+- **Hollow Dragon-Scale 3D Cage Die (`68x68x68`):** Replaced the solid ivory cube faces with 6 open-window SVG cage frames (`buildCageFaceSvg`) featuring beveled brushed-pewter corner caps, turquoise-patina dragon-scale edge bars, `backface-visibility: visible` see-through depth over the live board, and sculpted 3D cutout numerals (`1–6`).
+- **3D Inner Dragon Figurine (`buildInnerDragonSvg`):** Suspended 3 intersecting 3D planes (`plane-a`, `plane-b`, `plane-c`) inside the center of the cube so a coiled, spread-wing pewter-and-turquoise dragon remains visible inside the cage from every tumble angle.
+- **Matching Pewter/Teal Shaker Cup & Cast-Metal Audio:** Re-skinned `.tabletop-cup-body` in darkened pewter with glowing teal rune bands and upgraded `playTabletopDiceSfx()` with dual-oscillator metallic cup clanks and silver overtone bounce clinks.
+- **Two-Layer Directional Ground Shadow (`#tabletop-die-shadow`):** Added a soft outer `.die-shadow-ambient` cast shadow plus a yaw-tracking `.die-shadow-core` contact shadow directly underneath the die that widens and offsets down-right while airborne and locks dark and crisp on tabletop impact.
+
+---
+
+## v7.0.1 — Live Over-the-Board Tabletop Dice Cup & 3D Rolling Physics (`index.html`, `style.css`, `board.js`)
+**Published:** December 14, 2026 (`?v=7.0.1`)
+- **Zero-Dimming Tabletop Dice Layer (`#tabletop-dice-layer`):** Added a transparent `perspective: 900px` overlay inside `#ui-board` so the map, medallions, and party token stay 100% visible during movement rolls (no full-screen video cut-ins).
+- **Cup-Shake, Pour & 3-Bounce Roll Trajectory (`playTabletopDiceAnimation`):** Implemented a 0.52s rhythmic cup shake with Web Audio rattle SFX, a `108°` cup tip-and-pour, 3 decaying physical bounces across the terrain, exact Euler face-up targeting (`DIE_FACE_ROTATIONS`), tap-to-skip support, and a floating roll/modifier callout pill (`#tabletop-roll-badge`, e.g., `🎲 4 +2 → Move 6!`).
+
+---
+
+## v7.0.0 — Official v7.0 Baseline Release & Master Audit (`?v=7.0.0`)
+**Published:** December 14, 2026 (`v6.8` → `v7.0.0`)
+
+### 1. Title Screen & Audio Polish (`index.html`, `style.css`, `main.js`)
 - **Clean Title Composition:** Removed legacy logo subtitle text/selectors and sized custom art menu buttons (`assets/ui/btn_*.png`) to `max-width: 158px` / `height: 33px` with staggered `titleBtnFloat` animation.
 - **Tactile Web Audio Tap SFX:** Added `window.playUiTap()` global button feedback that respects the player's `audioMuted` toggle (`🔊` / `🔇`).
 - **Official v7.0 Branding:** Updated document title, Credits modal, save schema version (`"7.0"`), script/stylesheet cache-busters (`?v=7.0.0`), and repository documentation.
 
 ---
 
-## 2. 100-Tile Board Engine, Retina HiDPI & Cut-In Routing (`board.js`, `boards_data.js`)
+### 2. 100-Tile Board Engine, Retina HiDPI & Cut-In Routing (`board.js`, `boards_data.js`)
 - **500-Tile Graph Verification:** Verified all 5 boards in `boards_data.js` contain 100 reachable tiles (`1 → 100`) with zero dead ends and exact GDD quotas (`33 Battle, 21 Chest, 19 Event, 13 Safe, 5 Rest, 5 Elite, 3 Shop at 25/50/75, 1 Boss at 100`).
 - **3x Retina HiDPI Canvas (`syncCanvasHiDpi`):** Scaled `#stage` backing pixel buffer dynamically by `window.devicePixelRatio` (up to `3x` Retina) with high-quality smoothing, dark-cased crisp path lines, and enlarged tile medallions (`38px` base / `46px` active / `56px` boss / `64px` party token).
 - **Touch Scouting & Split-Path Forks:** Added 1-finger drag scouting, 2-finger pinch-to-zoom (`1.0x` width-locked fit up to `4.5x`, default `3.5x`), pulsing blue canvas rings on split-path forks (tappable directly on the map or via buttons), and strict `SAFE`-tile resolution on fork junctions.
@@ -23,7 +53,7 @@
 
 ---
 
-## 3. 60-Card Framed Event Deck, Interactive `1d20` Roll & Mysterious Peddler (`events.js`, `rest.js`, `main.js`)
+### 3. 60-Card Framed Event Deck, Interactive `1d20` Roll & Mysterious Peddler (`events.js`, `rest.js`, `main.js`)
 - **All 60 Framed Event Cards:** Wired `#event-card-art-frame` to `assets/events/bless_01..20.png`, `haz_01..20.png`, and `wild_01..20.png` with category-themed glowing borders (Gold Blessing, Crimson Hazard, Violet Wild Magic) and embedded all 60 canonical cards so every card draws reliably.
 - **Interactive Player-Tapped `1d20` Roll Stage:** All 31 `1d20` cards pause before resolving, displaying a hexagonal `d20` die, exact roll brackets, and a **`🎲 ROLL D20`** button that tumbles with audio ticks before revealing the outcome.
 - **Event-Only Mimic Cut-Ins:** `WILD_13` (*Gilded Mimic*) plays **`assets/videos/mimic_pry.mp4`** on a `11–20` success (before opening the free Vault Chest) and **`assets/videos/mimic_fight.mp4`** on a `1–10` ambush (also used on `HAZ_10` *Mimic Chest* right before combat).
@@ -32,14 +62,14 @@
 
 ---
 
-## 4. Economy, Shop, Persistent Armory Meta & Spoils (`loot.js`, `shop.js`, `main.js`)
+### 4. Economy, Shop, Persistent Armory Meta & Spoils (`loot.js`, `shop.js`, `main.js`)
 - **Canonical Boss, Elite & Mimic Payouts (`loot.js`):** Aligned `grantCombatSpoils` with `loot_drops.csv` so Realm Bosses award their exact `200 / 400 / 650 / 950 / 1,500` Ruby & `120–500` XP payouts + guaranteed top-tier unowned armor, and `DROP_ELITE` / `DROP_MIMIC` scale XP and Rubies by `board_index`.
 - **Full 32-Relic Emporium Catalog (`shop.js`):** Removed the 12-item slice cap on the Relics tab so all 32 Elemental Mastery Relics (`REL_01–REL_32`) are browseable, sorted with unowned relics first.
 - **Cross-Run Persistent Armory & Milestones (`main.js`):** `NEW GAME` now preserves `armoryUnlocked`, `slotTemper`, unlocked gear arrays, and `clearCount` across runs, applies `TEMPER_01–05` primary/secondary/percent bonuses to all 9 armor slots, applies 2-Piece Armor Set stat bonuses, and activates `ARMORY_META_01–04` (`117 / 234 / 351 / 468` pieces) starting perks.
 
 ---
 
-## 5. Combat Engine Baseline Ready for Next Overhaul (`combat.js`, `main.js`)
+### 5. Combat Engine Baseline Ready for Next Overhaul (`combat.js`, `main.js`)
 - **51-Enemy Canonical Roster & Dedicated Gilded Mimic:** Synchronized all 45 regular mobs (`ENEMY_B1_01`–`ENEMY_B5_09`) and 6 Bosses (`BOSS_B1_100`–`BOSS_B5_100_P2`) across display names, elements, `assets/enemies/*.png` sprites, and `enemy_abilities.csv` movesets, plus dedicated `MIMIC_CHEST` artwork and abilities.
 - **Subfolder Hero Sprite Routing:** Wired `assets/heroes/<hero>/<hero>_t<00-13>_<stance>.png` inside the 2x2 party grid (ready for upcoming combat stance & UI overhaul).
 - **All Battle Consumables Wired (v7.0 Audit):** Added missing combat handlers for `Titan's Draught` (`itm_buff_01`), `Aegis Tonic` (`itm_buff_02`), `Prismatic Shard` (`itm_tact_02`), and `Chronos Hourglass` (`itm_tact_04`), and corrected `Overdrive Core` (`itm_tact_01`) to `+50%` (`+150`) Limit Gauge.
