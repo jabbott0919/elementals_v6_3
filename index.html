@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Elementals v7.0.3</title>
-  <link rel="stylesheet" href="style.css?v=7.0.3" />
+  <title>Elementals v7.0.5</title>
+  <link rel="stylesheet" href="style.css?v=7.0.5" />
 </head>
 <body>
   <div id="game-shell">
@@ -82,16 +82,19 @@
 
     <!-- SCREEN 3: COMBAT ARENA HUD (#ui-combat) -->
     <div id="ui-combat" class="screen-layer" style="display:none;">
+      <div id="combat-turn-order" class="combat-turn-order-bar"></div>
       <div class="combat-top-hud">
         <div id="combat-arena-name" class="combat-arena-banner">Elemental Arena</div>
         <div id="combat-turn-banner" class="combat-turn-banner">Round 1 • Ready</div>
       </div>
-
-      <div id="combat-enemies" class="combat-enemies-zone"></div>
+      <div id="combat-callout-pill" class="combat-callout-pill hidden"></div>
 
       <div id="combat-log" class="combat-log-box"></div>
 
-      <div id="combat-party" class="combat-party-grid"></div>
+      <div id="combat-battlefield-stage" class="combat-battlefield-stage">
+        <div id="combat-party" class="combat-party-grid"></div>
+        <div id="combat-enemies" class="combat-enemies-zone"></div>
+      </div>
 
       <div id="combat-commands" class="combat-command-dock"></div>
     </div>
@@ -137,9 +140,9 @@
           <button id="btn-close-credits" type="button" class="modal-close-btn">✕</button>
         </div>
         <div class="modal-body">
-          <p class="modal-desc"><strong>ELEMENTALS v7.0.3</strong></p>
+          <p class="modal-desc"><strong>ELEMENTALS v7.0.5</strong></p>
           <p class="modal-desc">Design, Architecture &amp; Worldbuilding: J. Abbott</p>
-          <p class="modal-desc">Built with HTML5 Canvas, Vanilla JS &amp; 16-Table External CSV Balance Engine • Official Release v7.0.3.</p>
+          <p class="modal-desc">Built with HTML5 Canvas, Vanilla JS &amp; 16-Table External CSV Balance Engine • Official Release v7.0.5.</p>
         </div>
       </div>
     </div>
@@ -364,13 +367,13 @@
     <div id="toast-container"></div>
   </div>
 
-  <script src="boards_data.js?v=7.0.3"></script>
-  <script src="board.js?v=7.0.3"></script>
-  <script src="main.js?v=7.0.3"></script>
-  <script src="loot.js?v=7.0.3"></script>
-  <script src="shop.js?v=7.0.3"></script>
-  <script src="events.js?v=7.0.3"></script>
-  <script src="rest.js?v=7.0.3"></script>
-  <script src="combat.js?v=7.0.3"></script>
+  <script src="boards_data.js?v=7.0.5"></script>
+  <script src="board.js?v=7.0.5"></script>
+  <script src="main.js?v=7.0.5"></script>
+  <script src="loot.js?v=7.0.5"></script>
+  <script src="shop.js?v=7.0.5"></script>
+  <script src="events.js?v=7.0.5"></script>
+  <script src="rest.js?v=7.0.5"></script>
+  <script src="combat.js?v=7.0.5"></script>
 </body>
 </html>

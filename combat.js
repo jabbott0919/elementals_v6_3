@@ -1,8 +1,6 @@
-// combat.js — Elementals v7.0 Turn-Based Combat Engine (540x960 Portrait, Canonical 51-Enemy Roster, 1d20 Dual-Crit, Arenas, Primers & Wipe Rules)
+// combat.js — Elementals v7.0.5 Open-Arena Turn-Based Combat Engine (540x960 Portrait, Action Menu Tree, Overhead Bars, Primer Pulse, Bestiary & Character Sheet Modals)
 
 const CombatEngine = (() => {
-  // GDD Vol 2 & combat_and_limit_breaks.csv CMB_04: 1.5x Strong / 1.0x Neutral / 0.5x Resistant
-  // Ice uses Water profile; Radiation uses Holy profile
   const ELEMENT_MATRIX = {
     Fire:      { Wind: 1.5, Ice: 1.5, Earth: 0.5, Water: 0.5 },
     Water:     { Fire: 1.5, Earth: 1.5, Lightning: 0.5, Wind: 0.5 },
@@ -16,7 +14,7 @@ const CombatEngine = (() => {
     Void:      { Holy: 1.5, Dark: 1.5 }
   };
 
-  const MAX_ELEMENTAL_RES = 0.70; // GDD Vol 2: 70% Elemental Resistance Cap
+  const MAX_ELEMENTAL_RES = 0.70;
 
   let state = {
     active: false,
@@ -24,13 +22,17 @@ const CombatEngine = (() => {
     boardIndex: 1,
     tileId: 1,
     round: 1,
+    speedMult: 1,
     arena: null,
     turnQueue: [],
     turnIndex: 0,
     enemies: [],
     selectedTargetIdx: 0,
     selectedAllyIdx: 0,
-    phase: "IDLE",
+    phase: "IDLE", // "IDLE" | "HERO_INPUT" | "ENEMY_TURN" | "VICTORY" | "DEFEAT"
+    menuMode: "ROOT", // "ROOT" | "ACTION" | "ATTACK" | "SPELLS" | "LIMIT" | "ITEMS" | "ALLY_TARGET"
+    pendingAllyAction: null, // { kind: "SPELL" | "ITEM", payload: ... }
+    actionCalloutTimer: null,
     onVictory: null,
     onDefeat: null,
     malakorPhase2Triggered: false
@@ -48,6 +50,35 @@ const CombatEngine = (() => {
     return Math.floor(Math.random() * 20) + 1;
   }
 
+  function delayMs(ms) {
+    return Math.max(80, Math.round(Number(ms || 0) / (state.speedMult || 1)));
+  }
+
+  function closeAllMenus() {
+    state.menuMode = "ROOT";
+    state.pendingAllyAction = null;
+  }
+
+  function showActionCallout(text) {
+    const el = document.getElementById("combat-callout-pill");
+    if (!el || !text) return;
+    if (state.actionCalloutTimer) {
+      clearTimeout(state.actionCalloutTimer);
+      state.actionCalloutTimer = null;
+    }
+    el.textContent = text;
+    el.classList.remove("hidden", "fade-out");
+    el.style.display = "block";
+    state.actionCalloutTimer = setTimeout(() => {
+      el.classList.add("fade-out");
+      setTimeout(() => {
+        if (!el.classList.contains("fade-out")) return;
+        el.classList.add("hidden");
+        el.style.display = "none";
+      }, 280);
+    }, delayMs(1450));
+  }
+
   function setHeroStance(hero, stance, revertMs = 0) {
     if (!hero) return;
     hero.stance = String(stance || "idle").toLowerCase();
@@ -61,7 +92,7 @@ const CombatEngine = (() => {
           hero.stance = "idle";
         }
         if (state.active) renderCombatScene();
-      }, revertMs);
+      }, delayMs(revertMs));
     }
   }
 
@@ -72,7 +103,30 @@ const CombatEngine = (() => {
     return 1.0;
   }
 
-  // Canonical arenas.csv lookup
+  function getElementMatchups(primaryElem, secondaryElem) {
+    const elems = [primaryElem, secondaryElem].filter(e => e && e !== "None" && e !== "Neutral" && e !== "Physical");
+    const strongAgainst = new Set();
+    const weakAgainst = new Set();
+    const allTargets = Object.keys(ELEMENT_MATRIX);
+
+    elems.forEach(ae => {
+      const row = ELEMENT_MATRIX[ae] || {};
+      Object.entries(row).forEach(([de, mult]) => {
+        if (mult > 1) strongAgainst.add(de);
+      });
+    });
+
+    allTargets.forEach(te => {
+      const maxIncoming = Math.max(1.0, ...elems.map(ae => getElementMultiplier(ae, te)));
+      if (maxIncoming > 1.0) weakAgainst.add(te);
+    });
+
+    return {
+      strongAgainst: Array.from(strongAgainst),
+      weakAgainst: Array.from(weakAgainst)
+    };
+  }
+
   function pickArenaForBoard(boardIndex, tileId, isBoss) {
     const arenas = getTables().arenas || [];
     if (arenas.length === 0) return null;
@@ -137,7 +191,7 @@ const CombatEngine = (() => {
     line.className = "combat-log-line";
     line.textContent = msg;
     logBox.appendChild(line);
-    while (logBox.children.length > 20) {
+    while (logBox.children.length > 80) {
       logBox.removeChild(logBox.firstChild);
     }
     logBox.scrollTop = logBox.scrollHeight;
@@ -147,15 +201,14 @@ const CombatEngine = (() => {
     if (!targetEl) return;
     const pop = document.createElement("div");
     pop.className = "combat-dmg-popup";
-    pop.style.cssText = "position:absolute;top:8px;left:50%;transform:translateX(-50%);font-weight:900;font-size:0.88rem;pointer-events:none;text-shadow:0 2px 6px #000;z-index:20;";
+    pop.style.cssText = "position:absolute;top:2px;left:50%;transform:translateX(-50%);font-weight:900;font-size:0.86rem;pointer-events:none;text-shadow:0 2px 6px #000;z-index:24;white-space:nowrap;";
     pop.textContent = text;
     pop.style.color = color;
     targetEl.style.position = "relative";
     targetEl.appendChild(pop);
-    setTimeout(() => pop.remove(), 950);
+    setTimeout(() => pop.remove(), delayMs(920));
   }
 
-  // Canonical enemy_scaling.csv ELVL_01-05 & SCALE_01-04
   function computeEnemyLevel(boardIndex, tileId, isBoss) {
     const sd = getSave();
     const partyLv = Number((sd && sd.level) || 1);
@@ -174,8 +227,6 @@ const CombatEngine = (() => {
     return Math.min(cfg.max, Math.max(cfg.min, rawLv));
   }
 
-  // Canonical 51-Enemy Visual & Moveset Roster (aligns enemy_b<1-5>_0<1-9>.png + boss_b<1-5>_100*.png with enemy_abilities.csv!)
-  // Fixes the CSV desync where enemies.csv had older draft mob names in a scrambled order (e.g. Row 9 "Mire Gulper" vs enemy_b1_09.png "Emerald Stag").
   const CANONICAL_ENEMY_CATALOG = {
     ENEMY_B1_01: { name: "Sylvan Imp", element: "Wind", secondary: "Earth" },
     ENEMY_B1_02: { name: "Mossback Boar", element: "Earth", secondary: "None" },
@@ -277,64 +328,56 @@ const CombatEngine = (() => {
     }
   ];
 
-  // Explicit cross-walk for legacy enemies.csv entity_ids where creature archetypes existed in a different row order
   const LEGACY_ENEMY_ID_MAP = {
-    // Board 1
-    mob_b1_bramble_imp: "ENEMY_B1_01",   // Sylvan Imp
-    mob_b1_moss_slime: "ENEMY_B1_03",    // Dewdrop Slime
-    mob_b1_thorn_wolf: "ENEMY_B1_04",    // Canopy Stalker
-    mob_b1_vine_crawler: "ENEMY_B1_05",  // Thornvine Creeper
-    mob_b1_fern_wisp: "ENEMY_B1_06",     // Grove Wisps
-    mob_b1_spore_shroom: "ENEMY_B1_07",  // Bramble Golem
-    mob_b1_brook_sprite: "ENEMY_B1_08",  // Sunpetal Dryad
-    mob_b1_bark_beetle: "ENEMY_B1_09",   // Ironbark Stag -> Emerald Stag (enemy_b1_09.png!)
-    mob_b1_bog_toad: "ENEMY_B1_02",      // Mossback Boar
-    // Board 2
-    mob_b2_quartz_crawler: "ENEMY_B2_01",// Quartz Skitterer
-    mob_b2_prism_bat: "ENEMY_B2_02",     // Frostbite Bat
-    mob_b2_lumina_slime: "ENEMY_B2_03",  // Prism Jelly
-    mob_b2_shard_hound: "ENEMY_B2_04",   // Cavern Lurker
-    mob_b2_deep_gnome: "ENEMY_B2_05",    // Glacial Elemental
-    mob_b2_opal_serpent: "ENEMY_B2_06",  // Geode Basilisk
-    mob_b2_echo_wraith: "ENEMY_B2_07",   // Subzero Banshee
-    mob_b2_geode_golem: "ENEMY_B2_08",   // Diamond Golem
-    mob_b2_spark_mite: "ENEMY_B2_09",    // Astral Moth
-    // Board 3
-    mob_b3_magma_hound: "ENEMY_B3_01",   // Cinder Hound
-    mob_b3_sulfur_ooze: "ENEMY_B3_02",   // Magma Slug
-    mob_b3_ember_imp: "ENEMY_B3_03",     // Pyre Imp
-    mob_b3_slag_golem: "ENEMY_B3_04",    // Obsidian Ravager
-    mob_b3_cinder_wraith: "ENEMY_B3_05", // Sulfur Wraith
-    mob_b3_basalt_wyvern: "ENEMY_B3_06", // Brimstone Drake
-    mob_b3_forge_knight: "ENEMY_B3_07",  // Charred Colossus
-    mob_b3_smoke_stalker: "ENEMY_B3_08", // Ignis Phoenix
-    mob_b3_lava_beetle: "ENEMY_B3_09",   // Isotope Fiend
-    // Board 4
-    mob_b4_gale_griffin: "ENEMY_B4_01",  // Cloud Striker
-    mob_b4_volt_harpy: "ENEMY_B4_02",    // Volt Harpy
-    mob_b4_cloud_elemental: "ENEMY_B4_03",// Aether Elemental
-    mob_b4_storm_sentinel: "ENEMY_B4_04",// Zephyr Knight
-    mob_b4_sun_acolyte: "ENEMY_B4_05",   // Storm Weaver
-    mob_b4_arc_hawk: "ENEMY_B4_06",      // Thunder Roc
-    mob_b4_marble_lion: "ENEMY_B4_07",   // Valkyrie Sentinel
-    mob_b4_halo_serpent: "ENEMY_B4_08",  // Stratos Leviathan
-    mob_b4_star_wisp: "ENEMY_B4_09",     // Radiant Seraph
-    // Board 5
-    mob_b5_void_stalker: "ENEMY_B5_01",  // Rift Stalker
-    mob_b5_shadow_reaper: "ENEMY_B5_02", // Null Shade
-    mob_b5_dread_hound: "ENEMY_B5_03",   // Abyssal Hound
-    mob_b5_astral_horror: "ENEMY_B5_04", // Chrono Wraith
-    mob_b5_abyssal_knight: "ENEMY_B5_05",// Dread Knight
-    mob_b5_star_eater: "ENEMY_B5_06",    // Singularity Eye
-    mob_b5_null_mage: "ENEMY_B5_07",     // Oblivion Weaver
-    mob_b5_chaos_armor: "ENEMY_B5_08",   // Chaos Behemoth
-    mob_b5_dusk_seraph: "ENEMY_B5_09"    // Eclipse Archon
+    mob_b1_bramble_imp: "ENEMY_B1_01",
+    mob_b1_moss_slime: "ENEMY_B1_03",
+    mob_b1_thorn_wolf: "ENEMY_B1_04",
+    mob_b1_vine_crawler: "ENEMY_B1_05",
+    mob_b1_fern_wisp: "ENEMY_B1_06",
+    mob_b1_spore_shroom: "ENEMY_B1_07",
+    mob_b1_brook_sprite: "ENEMY_B1_08",
+    mob_b1_bark_beetle: "ENEMY_B1_09",
+    mob_b1_bog_toad: "ENEMY_B1_02",
+    mob_b2_quartz_crawler: "ENEMY_B2_01",
+    mob_b2_prism_bat: "ENEMY_B2_02",
+    mob_b2_lumina_slime: "ENEMY_B2_03",
+    mob_b2_shard_hound: "ENEMY_B2_04",
+    mob_b2_deep_gnome: "ENEMY_B2_05",
+    mob_b2_opal_serpent: "ENEMY_B2_06",
+    mob_b2_echo_wraith: "ENEMY_B2_07",
+    mob_b2_geode_golem: "ENEMY_B2_08",
+    mob_b2_spark_mite: "ENEMY_B2_09",
+    mob_b3_magma_hound: "ENEMY_B3_01",
+    mob_b3_sulfur_ooze: "ENEMY_B3_02",
+    mob_b3_ember_imp: "ENEMY_B3_03",
+    mob_b3_slag_golem: "ENEMY_B3_04",
+    mob_b3_cinder_wraith: "ENEMY_B3_05",
+    mob_b3_basalt_wyvern: "ENEMY_B3_06",
+    mob_b3_forge_knight: "ENEMY_B3_07",
+    mob_b3_smoke_stalker: "ENEMY_B3_08",
+    mob_b3_lava_beetle: "ENEMY_B3_09",
+    mob_b4_gale_griffin: "ENEMY_B4_01",
+    mob_b4_volt_harpy: "ENEMY_B4_02",
+    mob_b4_cloud_elemental: "ENEMY_B4_03",
+    mob_b4_storm_sentinel: "ENEMY_B4_04",
+    mob_b4_sun_acolyte: "ENEMY_B4_05",
+    mob_b4_arc_hawk: "ENEMY_B4_06",
+    mob_b4_marble_lion: "ENEMY_B4_07",
+    mob_b4_halo_serpent: "ENEMY_B4_08",
+    mob_b4_star_wisp: "ENEMY_B4_09",
+    mob_b5_void_stalker: "ENEMY_B5_01",
+    mob_b5_shadow_reaper: "ENEMY_B5_02",
+    mob_b5_dread_hound: "ENEMY_B5_03",
+    mob_b5_astral_horror: "ENEMY_B5_04",
+    mob_b5_abyssal_knight: "ENEMY_B5_05",
+    mob_b5_star_eater: "ENEMY_B5_06",
+    mob_b5_null_mage: "ENEMY_B5_07",
+    mob_b5_chaos_armor: "ENEMY_B5_08",
+    mob_b5_dusk_seraph: "ENEMY_B5_09"
   };
 
   function resolveCanonicalEnemyKey(rawEnemy, boardNum, isBoss, fallbackSlotIdx = 0, encType = "BATTLE") {
-    if (encType === "MIMIC") {
-      return "MIMIC_CHEST";
-    }
+    if (encType === "MIMIC") return "MIMIC_CHEST";
     const eid = String((rawEnemy && (rawEnemy.entity_id || rawEnemy.enemy_id)) || "").trim();
     const upperEid = eid.toUpperCase();
 
@@ -345,24 +388,20 @@ const CombatEngine = (() => {
       return `BOSS_B${boardNum}_100`;
     }
 
-    // 1. Direct canonical ID match (e.g. ENEMY_B1_09 or ENM_B1_09)
     if (CANONICAL_ENEMY_CATALOG[upperEid]) return upperEid;
     const enmMatch = upperEid.match(/^ENM_B(\d)_0(\d)$/);
     if (enmMatch) return `ENEMY_B${enmMatch[1]}_0${enmMatch[2]}`;
 
-    // 2. Legacy enemies.csv entity_id explicit cross-walk
     if (LEGACY_ENEMY_ID_MAP[eid.toLowerCase()]) {
       return LEGACY_ENEMY_ID_MAP[eid.toLowerCase()];
     }
 
-    // 3. Exact name match against canonical catalog / enemy_abilities.csv
     const rawNameLower = String((rawEnemy && rawEnemy.enemy_name) || "").trim().toLowerCase();
     const byName = Object.entries(CANONICAL_ENEMY_CATALOG).find(
       ([k, meta]) => k.startsWith(`ENEMY_B${boardNum}_`) && meta.name.toLowerCase() === rawNameLower
     );
     if (byName) return byName[0];
 
-    // 4. Board row index fallback
     const boardMobs = (getTables().enemies || []).filter(
       e => Number(e.board_index) === Number(boardNum) && String(e.is_boss || "").toLowerCase() !== "true"
     );
@@ -373,7 +412,6 @@ const CombatEngine = (() => {
 
   function buildEnemySpriteCandidates(canonicalKey, rawEnemy, encType) {
     if (encType === "MIMIC" || canonicalKey === "MIMIC_CHEST") {
-      // Dedicated Gilded Mimic / Mimic Event artwork — NEVER falls back to a random regular mob like Emerald Stag!
       return [
         "assets/npcs/npc_18_gilded_mimic.png",
         "assets/enemies/npc_18_gilded_mimic.png",
@@ -384,7 +422,7 @@ const CombatEngine = (() => {
         "assets/tiles/tile_chest.png"
       ];
     }
-    const lowerKey = String(canonicalKey).toLowerCase(); // e.g., enemy_b1_01 or boss_b1_100 or boss_b5_100_p1
+    const lowerKey = String(canonicalKey).toLowerCase();
     const rawId = String((rawEnemy && (rawEnemy.entity_id || rawEnemy.enemy_id)) || "").trim();
     const list = [];
     if (rawEnemy && rawEnemy.sprite_asset) {
@@ -443,7 +481,6 @@ const CombatEngine = (() => {
         const pick = pool[Math.floor(Math.random() * pool.length)];
         if (pick) chosen = [pick];
       } else {
-        // 1 to 3 board enemies for regular encounters
         const rollCount = Math.floor(Math.random() * 3) + 1;
         for (let i = 0; i < rollCount; i++) {
           const pick = pool[Math.floor(Math.random() * pool.length)];
@@ -458,21 +495,13 @@ const CombatEngine = (() => {
         enemy_name: isBoss ? `Board ${boardNum} Guardian` : "Astral Wraith",
         element_primary: "Void",
         hp_base: isBoss ? 180 : 42,
-        str: 12,
-        int: 12,
-        p_def: 7,
-        m_def: 7,
-        spd: 10,
-        eva: 6,
-        acc: 8,
-        xp_reward: isBoss ? 120 : 20,
-        ruby_drop: isBoss ? 200 : 20
+        str: 12, int: 12, p_def: 7, m_def: 7, spd: 10, eva: 6, acc: 8,
+        xp_reward: isBoss ? 120 : 20, ruby_drop: isBoss ? 200 : 20
       }];
     }
 
     const enemyLv = computeEnemyLevel(boardNum, tileId, isBoss);
     const lvDelta = Math.max(0, enemyLv - 1);
-    // enemy_scaling.csv SCALE_01..04 (canonical curve without arbitrary Boss HP double-inflation; Elite miniboss gets 1.25x)
     const hpMult = 1 + 0.14 * lvDelta + 0.008 * lvDelta * lvDelta;
     const atkMult = 1 + 0.11 * lvDelta + 0.004 * lvDelta * lvDelta;
     const defMult = 1 + 0.10 * lvDelta;
@@ -480,6 +509,7 @@ const CombatEngine = (() => {
 
     return chosen.map((raw, idx) => {
       const rawHp = Number(raw.hp_base || raw.base_hp || 40);
+      const rawMp = Number(raw.mp_base || raw.base_mp || 30);
       const rawStr = Number(raw.str || raw.base_atk || 10);
       const rawInt = Number(raw.int || raw.base_atk || rawStr);
       const rawPdef = Number(raw.p_def || raw.base_def || 6);
@@ -487,19 +517,19 @@ const CombatEngine = (() => {
       const rawSpd = Number(raw.spd || raw.base_spd || 9);
 
       const maxHp = Math.max(20, Math.round(rawHp * hpMult * typeBoost));
+      const maxMp = Math.max(10, Math.round(rawMp + lvDelta * 4));
       const atk = Math.max(5, Math.round(rawStr * atkMult * typeBoost));
       const matk = Math.max(5, Math.round(rawInt * atkMult * typeBoost));
       const def = Math.max(2, Math.round(rawPdef * defMult));
       const mres = Math.max(2, Math.round(rawMdef * defMult));
       const spd = Math.max(4, Math.round(rawSpd + lvDelta * 1.5));
-      const eva = Math.min(35, Number(raw.eva || 6)); // SCALE_04 35% EVA cap
+      const eva = Math.min(35, Number(raw.eva || 6));
 
       const canonicalKey = resolveCanonicalEnemyKey(raw, boardNum, isBoss, idx, encType);
       const abilities = getAbilitiesForEnemy(raw, canonicalKey, encType);
       const catalogMeta = CANONICAL_ENEMY_CATALOG[canonicalKey] || null;
       const abilityEnemyName = abilities.length > 0 && abilities[0].enemy_name ? abilities[0].enemy_name : null;
 
-      // Authoritative name & elements synchronized with sprite & moveset!
       const baseName = encType === "MIMIC"
         ? "Treasure Mimic"
         : ((catalogMeta && catalogMeta.name) || abilityEnemyName || raw.enemy_name || "Foe");
@@ -525,6 +555,8 @@ const CombatEngine = (() => {
         secondaryElement: secondaryElem,
         hp: maxHp,
         maxHp,
+        mp: maxMp,
+        maxMp,
         atk,
         matk,
         def,
@@ -533,6 +565,7 @@ const CombatEngine = (() => {
         eva,
         acc: Number(raw.acc || 8),
         shieldHp: 0,
+        defending: false,
         xp_reward: Number(raw.xp_reward || raw.base_xp || 20),
         gold_reward: Number(raw.ruby_drop || raw.base_rubies || 15),
         loot_table_id: isBoss ? `DROP_B${boardNum}_BOSS` : (encType === "MIMIC" ? "DROP_MIMIC" : (isElite ? "DROP_ELITE" : `DROP_B${boardNum}_MOB`)),
@@ -563,9 +596,254 @@ const CombatEngine = (() => {
     return bestIdx;
   }
 
+  function ensureCombatUtilityUi() {
+    const uiCombat = document.getElementById("ui-combat");
+    if (!uiCombat) return;
+
+    // Ensure action callout pill exists right beneath top HUD
+    if (!document.getElementById("combat-callout-pill")) {
+      const topHud = uiCombat.querySelector(".combat-top-hud");
+      const pill = document.createElement("div");
+      pill.id = "combat-callout-pill";
+      pill.className = "combat-callout-pill hidden";
+      if (topHud && topHud.parentNode) {
+        topHud.insertAdjacentElement("afterend", pill);
+      } else {
+        uiCombat.appendChild(pill);
+      }
+    }
+
+    // Ensure Log Drawer Modal exists
+    if (!document.getElementById("combat-log-modal")) {
+      const logBox = document.getElementById("combat-log");
+      if (logBox) logBox.classList.add("hidden");
+      const modal = document.createElement("div");
+      modal.id = "combat-log-modal";
+      modal.className = "modal-backdrop hidden";
+      modal.style.display = "none";
+      modal.innerHTML = `
+        <div class="modal-card combat-inspect-card">
+          <div class="modal-header">
+            <span>📜 BATTLE LOG</span>
+            <button id="btn-close-combat-log" type="button" class="modal-close-btn">✕</button>
+          </div>
+          <div class="modal-body">
+            <div id="combat-log-drawer-list" class="combat-log-drawer-list"></div>
+          </div>
+        </div>
+      `;
+      uiCombat.appendChild(modal);
+      document.getElementById("btn-close-combat-log").onclick = () => {
+        modal.classList.add("hidden");
+        modal.style.display = "none";
+      };
+    }
+
+    // Ensure Inspect Modal (Bestiary + Hero Character Sheet) exists
+    if (!document.getElementById("combat-inspect-modal")) {
+      const modal = document.createElement("div");
+      modal.id = "combat-inspect-modal";
+      modal.className = "modal-backdrop hidden";
+      modal.style.display = "none";
+      modal.innerHTML = `
+        <div class="modal-card combat-inspect-card">
+          <div class="modal-header">
+            <span id="combat-inspect-title">INSPECT</span>
+            <button id="btn-close-combat-inspect" type="button" class="modal-close-btn">✕</button>
+          </div>
+          <div id="combat-inspect-body" class="modal-body"></div>
+        </div>
+      `;
+      uiCombat.appendChild(modal);
+      document.getElementById("btn-close-combat-inspect").onclick = () => {
+        modal.classList.add("hidden");
+        modal.style.display = "none";
+      };
+    }
+  }
+
+  function syncLogDrawer() {
+    const src = document.getElementById("combat-log");
+    const dst = document.getElementById("combat-log-drawer-list");
+    if (!src || !dst) return;
+    dst.innerHTML = src.innerHTML || `<div class="combat-log-line">No combat actions yet.</div>`;
+    dst.scrollTop = dst.scrollHeight;
+  }
+
+  function openBattleLogModal() {
+    ensureCombatUtilityUi();
+    syncLogDrawer();
+    const modal = document.getElementById("combat-log-modal");
+    if (modal) {
+      modal.classList.remove("hidden");
+      modal.style.display = "flex";
+    }
+  }
+
+  function getSynergiesForHero(hero) {
+    const heroElems = new Set(
+      [hero.primary_element, hero.secondary_element, hero.sub_element]
+        .filter(Boolean)
+        .map(e => String(e).toLowerCase())
+    );
+    const primers = getTables().primers_and_synergies || [];
+    return primers.filter(p => {
+      const e1 = String(p.primer_element || "").toLowerCase();
+      const e2 = String(p.detonator_element || "").toLowerCase();
+      return heroElems.has(e1) || heroElems.has(e2);
+    });
+  }
+
+  function openHeroCharacterSheet(heroIdx) {
+    const sd = getSave();
+    const hero = sd && sd.party && sd.party[heroIdx];
+    if (!hero) return;
+    ensureCombatUtilityUi();
+
+    const modal = document.getElementById("combat-inspect-modal");
+    const titleEl = document.getElementById("combat-inspect-title");
+    const bodyEl = document.getElementById("combat-inspect-body");
+    if (!modal || !bodyEl) return;
+
+    const stance = (hero.hp || 0) <= 0 ? "ko" : (hero.stance || "idle");
+    const spriteSrc = typeof window.getHeroStanceSpritePath === "function"
+      ? window.getHeroStanceSpritePath(hero, stance)
+      : window.getHeroPortraitPath(hero.id);
+
+    const matchups = getElementMatchups(hero.primary_element, hero.secondary_element);
+    const synergies = getSynergiesForHero(hero);
+    const statusesHtml = (hero.statuses && hero.statuses.length > 0)
+      ? hero.statuses.map(s => `<span class="status-pill">${s.name} (${s.turns}t)</span>`).join(" ")
+      : `<span class="inspect-muted">None</span>`;
+
+    const equippedArmorList = Object.entries(hero.armor || {})
+      .filter(([, id]) => Boolean(id))
+      .map(([slot, id]) => `${slot}: ${id}`);
+
+    const synHtml = synergies.length > 0
+      ? synergies.map(s => `
+          <div class="inspect-syn-row">
+            <div class="inspect-syn-name">⚡ ${s.combo_name} (${s.primer_element} + ${s.detonator_element})</div>
+            <div class="inspect-syn-sub">${s.bonus_damage_mult}x DMG • ${s.target_scope || "Target"}${s.bonus_status_id && s.bonus_status_id !== "none" ? ` • +${s.bonus_status_id.replace(/^sts_/, "")}` : ""}</div>
+          </div>
+        `).join("")
+      : `<div class="inspect-muted">Primers & Detonators trigger 1.30x–1.50x elemental combos.</div>`;
+
+    if (titleEl) titleEl.textContent = `🛡️ ${hero.name.toUpperCase()} — CHARACTER SHEET`;
+    bodyEl.innerHTML = `
+      <div class="inspect-top-profile">
+        <img class="inspect-sprite-lg" src="${spriteSrc}" alt="${hero.name}" onerror="this.onerror=null;this.src='${window.getHeroPortraitPath(hero.id)}';" />
+        <div class="inspect-profile-meta">
+          <div class="inspect-hero-title">${hero.name} • Lv.${sd.level || 1}</div>
+          <div class="inspect-hero-sub">${hero.title || "Elemental Hero"}</div>
+          <div class="inspect-tags-row">
+            <span class="inspect-badge gold">${hero.primary_element}</span>
+            <span class="inspect-badge">${hero.secondary_element}</span>
+            ${hero.sub_element && hero.sub_element !== "None" ? `<span class="inspect-badge cyan">${hero.sub_element}</span>` : ""}
+          </div>
+          <div class="inspect-kv-line">LB Gauge: <strong>${hero.lb || 0} / 300</strong></div>
+        </div>
+      </div>
+
+      <div class="inspect-stats-grid">
+        <div class="inspect-stat-cell"><span>HP</span><strong>${hero.hp}/${hero.maxHp}</strong></div>
+        <div class="inspect-stat-cell"><span>MP</span><strong>${hero.mp}/${hero.maxMp}</strong></div>
+        <div class="inspect-stat-cell"><span>ATK</span><strong>${hero.atk}</strong></div>
+        <div class="inspect-stat-cell"><span>INT</span><strong>${hero.matk}</strong></div>
+        <div class="inspect-stat-cell"><span>WIS</span><strong>${hero.wis || 12}</strong></div>
+        <div class="inspect-stat-cell"><span>P.DEF</span><strong>${hero.def}</strong></div>
+        <div class="inspect-stat-cell"><span>M.RES</span><strong>${hero.mres}</strong></div>
+        <div class="inspect-stat-cell"><span>SPD / ACC / EVA</span><strong>${hero.spd} / ${hero.acc} / ${hero.eva}%</strong></div>
+      </div>
+
+      <div class="inspect-section">
+        <div class="inspect-section-title">Elemental Matchups &amp; Active Effects</div>
+        <div class="inspect-kv-line">Strong vs: <strong>${matchups.strongAgainst.join(", ") || "—"}</strong></div>
+        <div class="inspect-kv-line">Weak vs: <strong>${matchups.weakAgainst.join(", ") || "—"}</strong></div>
+        <div class="inspect-kv-line">Weapon: <strong>${hero.weaponId || "Unarmed (T00)"}</strong> • Armor Pieces: <strong>${equippedArmorList.length}</strong></div>
+        <div class="inspect-kv-line">Statuses: ${statusesHtml}</div>
+      </div>
+
+      <div class="inspect-section">
+        <div class="inspect-section-title">Elemental Synergies (Primer → Detonator)</div>
+        ${synHtml}
+      </div>
+    `;
+
+    modal.classList.remove("hidden");
+    modal.style.display = "flex";
+  }
+
+  function openEnemyBestiaryModal(enemyIdx) {
+    const enm = state.enemies[enemyIdx];
+    if (!enm) return;
+    ensureCombatUtilityUi();
+
+    const modal = document.getElementById("combat-inspect-modal");
+    const titleEl = document.getElementById("combat-inspect-title");
+    const bodyEl = document.getElementById("combat-inspect-body");
+    if (!modal || !bodyEl) return;
+
+    const matchups = getElementMatchups(enm.element, enm.secondaryElement);
+    const moves = (enm.abilities && enm.abilities.length > 0)
+      ? enm.abilities.map(a => `
+          <div class="inspect-syn-row">
+            <div class="inspect-syn-name">⚔️ ${a.ability_name || "Ability"} (${a.element || enm.element})</div>
+            <div class="inspect-syn-sub">${a.target_type || "Single_Hero"} • ${Number(a.skill_mult || 1).toFixed(2)}x ${a.scaling_stat || "ATK"}${a.status_id && a.status_id !== "none" ? ` • ${a.status_id.replace(/^sts_/, "")} (${Math.round(Number(a.status_chance || 0.5) * 100)}%)` : ""}</div>
+          </div>
+        `).join("")
+      : `<div class="inspect-muted">Standard physical & elemental strikes.</div>`;
+
+    const statusesHtml = (enm.statuses && enm.statuses.length > 0)
+      ? enm.statuses.map(s => `<span class="status-pill">${s.name} (${s.turns}t)</span>`).join(" ")
+      : `<span class="inspect-muted">None</span>`;
+
+    if (titleEl) titleEl.textContent = `📖 BESTIARY — ${enm.name.toUpperCase()}`;
+    bodyEl.innerHTML = `
+      <div class="inspect-top-profile">
+        <img class="inspect-sprite-lg" src="${enm.sprite}" alt="${enm.name}" />
+        <div class="inspect-profile-meta">
+          <div class="inspect-hero-title">${enm.name} • Lv.${enm.level}</div>
+          <div class="inspect-hero-sub">${enm.isBoss ? "Realm Boss" : (state.type === "ELITE" ? "Elite Miniboss" : (state.type === "MIMIC" ? "Disguised Mimic" : "Realm Foe"))}</div>
+          <div class="inspect-tags-row">
+            <span class="inspect-badge gold">${enm.element}</span>
+            ${enm.secondaryElement && enm.secondaryElement !== "None" ? `<span class="inspect-badge">${enm.secondaryElement}</span>` : ""}
+            ${enm.primer ? `<span class="inspect-badge cyan">⚡ Primed: ${enm.primer}</span>` : ""}
+          </div>
+        </div>
+      </div>
+
+      <div class="inspect-stats-grid">
+        <div class="inspect-stat-cell"><span>HP</span><strong>${enm.hp}/${enm.maxHp}</strong></div>
+        <div class="inspect-stat-cell"><span>MP</span><strong>${enm.mp}/${enm.maxMp}</strong></div>
+        <div class="inspect-stat-cell"><span>ATK / INT</span><strong>${enm.atk} / ${enm.matk}</strong></div>
+        <div class="inspect-stat-cell"><span>DEF / M.RES</span><strong>${enm.def} / ${enm.mres}</strong></div>
+        <div class="inspect-stat-cell"><span>SPD</span><strong>${enm.spd}</strong></div>
+        <div class="inspect-stat-cell"><span>ACC / EVA</span><strong>${enm.acc} / ${enm.eva}%</strong></div>
+      </div>
+
+      <div class="inspect-section">
+        <div class="inspect-section-title">Weaknesses &amp; Active Effects</div>
+        <div class="inspect-kv-line">1.5x Weak vs: <strong>${matchups.weakAgainst.join(", ") || "Check Element Matrix"}</strong></div>
+        <div class="inspect-kv-line">0.5x Resistant vs: <strong>${matchups.strongAgainst.join(", ") || "None"}</strong></div>
+        <div class="inspect-kv-line">Statuses: ${statusesHtml}</div>
+      </div>
+
+      <div class="inspect-section">
+        <div class="inspect-section-title">Known Abilities</div>
+        ${moves}
+      </div>
+    `;
+
+    modal.classList.remove("hidden");
+    modal.style.display = "flex";
+  }
+
   function start(opts = {}) {
     const sd = getSave();
     if (!sd) return;
+
+    ensureCombatUtilityUi();
 
     state.active = true;
     state.type = String(opts.type || "BATTLE").toUpperCase();
@@ -575,6 +853,7 @@ const CombatEngine = (() => {
     state.onVictory = typeof opts.onVictory === "function" ? opts.onVictory : null;
     state.onDefeat = typeof opts.onDefeat === "function" ? opts.onDefeat : null;
     state.malakorPhase2Triggered = false;
+    closeAllMenus();
 
     const isBoss = state.type === "BOSS";
     state.arena = pickArenaForBoard(state.boardIndex, state.tileId, isBoss);
@@ -596,12 +875,12 @@ const CombatEngine = (() => {
 
     const mods = sd.pendingModifiers || {};
     const shieldPct = mods.shieldEncounters > 0 ? Number(mods.shieldPct || 0) : 0;
-
-    // Reset transient combat statuses & apply any pending Event Deck startStatuses / shields
     const hasStartStatuses = mods.startStatusEncounters > 0 && Array.isArray(mods.startStatuses) && mods.startStatuses.length > 0;
+
     (sd.party || []).forEach(h => {
       h.side = "HERO";
       h.statuses = [];
+      h.defending = false;
       h.stance = (h.hp || 0) <= 0 ? "ko" : "idle";
       h.shieldHp = (h.hp || 0) > 0 && shieldPct > 0 ? Math.round((h.maxHp || 100) * shieldPct) : 0;
       if ((h.hp || 0) > 0 && hasStartStatuses) {
@@ -626,7 +905,9 @@ const CombatEngine = (() => {
 
     buildTurnQueue(Boolean(opts.ambush));
     renderCombatScene();
-    logCombat(`Round ${state.round} begins!${opts.ambush ? " (AMBUSH!)" : ""}`);
+    const startMsg = `Round ${state.round} begins!${opts.ambush ? " (AMBUSH!)" : ""}`;
+    logCombat(startMsg);
+    showActionCallout(startMsg);
     advanceTurn();
   }
 
@@ -648,7 +929,6 @@ const CombatEngine = (() => {
     mods.autoReviveNextBattle = false;
   }
 
-  // combat_and_limit_breaks.csv CMB_07: SPD + 1d6_Tiebreaker (respects Chill -20% SPD & Slow -30% SPD)
   function getEffectiveSpeed(unit, isHero, mods) {
     let spd = Number(unit.spd || 10);
     if (isHero && mods && mods.spdEncounters > 0) {
@@ -673,14 +953,14 @@ const CombatEngine = (() => {
       if ((h.hp || 0) > 0) {
         const tie = scramble ? Math.floor(Math.random() * 50) : (Math.floor(Math.random() * 6) + 1);
         const init = (heroFirst ? 500 : 0) + getEffectiveSpeed(h, true, mods) + tie;
-        queue.push({ side: "HERO", index: idx, spd: init, id: h.id });
+        queue.push({ side: "HERO", index: idx, spd: init, id: h.id, name: h.name });
       }
     });
     state.enemies.forEach((e, idx) => {
       if (e.hp > 0) {
         const tie = scramble ? Math.floor(Math.random() * 50) : (Math.floor(Math.random() * 6) + 1);
         const init = (enemyAmbushFirst ? 500 : 0) + getEffectiveSpeed(e, false, mods) + tie;
-        queue.push({ side: "ENEMY", index: idx, spd: init, id: e.uid });
+        queue.push({ side: "ENEMY", index: idx, spd: init, id: e.uid, name: e.name });
       }
     });
     queue.sort((a, b) => b.spd - a.spd);
@@ -693,9 +973,10 @@ const CombatEngine = (() => {
     return state.turnQueue[state.turnIndex] || null;
   }
 
-  // status_effects.csv start-of-turn HoT (sts_radiant_regen: +10% Max HP & +5% Max MP)
   function processStartOfTurnEffects(unit) {
-    if (!unit || unit.hp <= 0 || !Array.isArray(unit.statuses)) return;
+    if (!unit || unit.hp <= 0) return;
+    unit.defending = false;
+    if (!Array.isArray(unit.statuses)) return;
     if (hasStatus(unit, "sts_radiant_regen")) {
       const hpGain = Math.max(1, Math.round((unit.maxHp || 100) * 0.10));
       unit.hp = Math.min(unit.maxHp, unit.hp + hpGain);
@@ -713,7 +994,6 @@ const CombatEngine = (() => {
       const st = unit.statuses[i];
       if (st.id === "sts_burn" || st.id === "sts_irradiate") {
         let dot = Math.max(1, Math.round((st.casterAtk || 18) * 0.08));
-        // SCALE_06: 5% Max HP Boss DoT cap
         if (unit.isBoss) {
           dot = Math.min(dot, Math.max(1, Math.round(unit.maxHp * 0.05)));
         }
@@ -738,7 +1018,6 @@ const CombatEngine = (() => {
     const meta = (getTables().status_effects || []).find(s => s.status_id === statusId);
     const isNegative = meta ? String(meta.category || "").toLowerCase().includes("negative") : !["sts_stone_guard", "sts_null_ward", "sts_empower", "sts_radiant_regen"].includes(statusId);
 
-    // Null Ward blocks 1 incoming negative status effect and consumes itself
     if (isNegative) {
       const wardIdx = unit.statuses.findIndex(s => s.id === "sts_null_ward");
       if (wardIdx >= 0) {
@@ -786,18 +1065,23 @@ const CombatEngine = (() => {
           hero.stance = "idle";
           processStartOfTurnEffects(hero);
           if (hasStatus(hero, "sts_stun")) {
-            logCombat(`${hero.name} is Stunned and loses their turn!`);
+            const msg = `${hero.name} is Stunned and loses their turn!`;
+            logCombat(msg);
+            showActionCallout(msg);
             processEndOfTurnDoTs(hero);
             state.turnIndex++;
             continue;
           }
           if (hasStatus(hero, "sts_paralyze") && Math.random() < 0.35) {
-            logCombat(`⚡ ${hero.name} is Paralyzed and cannot move!`);
+            const msg = `⚡ ${hero.name} is Paralyzed and cannot move!`;
+            logCombat(msg);
+            showActionCallout(msg);
             processEndOfTurnDoTs(hero);
             state.turnIndex++;
             continue;
           }
           state.phase = "HERO_INPUT";
+          closeAllMenus();
           renderCombatScene();
           showHeroActionMenu(hero);
           return;
@@ -807,20 +1091,25 @@ const CombatEngine = (() => {
         if (enemy && enemy.hp > 0) {
           processStartOfTurnEffects(enemy);
           if (hasStatus(enemy, "sts_stun")) {
-            logCombat(`${enemy.name} is Stunned and loses its turn!`);
+            const msg = `${enemy.name} is Stunned and loses its turn!`;
+            logCombat(msg);
+            showActionCallout(msg);
             processEndOfTurnDoTs(enemy);
             state.turnIndex++;
             continue;
           }
           if (hasStatus(enemy, "sts_paralyze") && Math.random() < 0.35) {
-            logCombat(`⚡ ${enemy.name} is Paralyzed and skips its action!`);
+            const msg = `⚡ ${enemy.name} is Paralyzed and skips its action!`;
+            logCombat(msg);
+            showActionCallout(msg);
             processEndOfTurnDoTs(enemy);
             state.turnIndex++;
             continue;
           }
           state.phase = "ENEMY_TURN";
+          closeAllMenus();
           renderCombatScene();
-          setTimeout(() => executeEnemyTurn(enemy), 650);
+          setTimeout(() => executeEnemyTurn(enemy), delayMs(650));
           return;
         }
       }
@@ -829,7 +1118,9 @@ const CombatEngine = (() => {
 
     state.round++;
     buildTurnQueue(false);
-    logCombat(`Round ${state.round}`);
+    const rMsg = `Round ${state.round}`;
+    logCombat(rMsg);
+    showActionCallout(rMsg);
     advanceTurn();
   }
 
@@ -858,7 +1149,6 @@ const CombatEngine = (() => {
     return party[idx] || party[0];
   }
 
-  // Canonical 1d20 Dual-Crit & CMB_01/CMB_02/CMB_05/CMB_06 Damage Formula + Status & Event Modifiers
   function calculateDamage({
     mult = 1.0,
     atkStat,
@@ -887,7 +1177,6 @@ const CombatEngine = (() => {
     let critMult = 1.0;
     let label = "";
 
-    // CRT_01 & CRT_02: Natural 1 = 1.5x Normal Crit; Natural 20 = 2.0x Super Crit; both bypass EVA
     if (d20 === 20) {
       critMult = 2.0;
       label = "NAT 20 SUPER CRIT!";
@@ -920,7 +1209,6 @@ const CombatEngine = (() => {
       }
     }
 
-    // Status modifiers on offensive & defensive stats (Empower, Stone Guard, Null Ward, Void Hex)
     let effAtk = Number(atkStat || 14);
     if (hasStatus(attackerUnit, "sts_empower")) {
       effAtk *= 1.20;
@@ -1000,14 +1288,16 @@ const CombatEngine = (() => {
       }
     }
 
+    const defMitigationMult = (targetUnit && targetUnit.defending) ? 0.5 : 1.0;
     const raw = Math.max(1, (effAtk * mult) - (effDef * 0.5));
-    const dmg = Math.max(1, Math.round(raw * elemMult * fieldMult * freezeMult * eventElemMult * (1 - resPct) * critMult * primerBonus));
+    const dmg = Math.max(1, Math.round(raw * elemMult * fieldMult * freezeMult * eventElemMult * defMitigationMult * (1 - resPct) * critMult * primerBonus));
     return {
       dmg,
       d20,
       isCrit: d20 === 1 || d20 === 20,
       elemMult,
       fieldMult,
+      defended: Boolean(targetUnit && targetUnit.defending && dmg > 0),
       label,
       primerTriggered,
       bonusStatusId,
@@ -1043,7 +1333,6 @@ const CombatEngine = (() => {
       spawnPopup(card, tag, result.isCrit ? "#ff6b6b" : "#ffd166");
     }
 
-    // Board 5 Malakor Phase 2 transition at 50% HP using canonical boss_b5_malakor_p2 row & boss_b5_100_p2.png sprite
     if (
       state.type === "BOSS" &&
       state.boardIndex === 5 &&
@@ -1069,14 +1358,15 @@ const CombatEngine = (() => {
 
       if (typeof BoardEngine !== "undefined" && typeof BoardEngine.playTileCutin === "function") {
         BoardEngine.playTileCutin("BOSS_B5_P2", () => {
-          logCombat(`🔥 ${enemy.name} awakens!`);
+          const p2Msg = `🔥 ${enemy.name} awakens!`;
+          logCombat(p2Msg);
+          showActionCallout(p2Msg);
           renderCombatScene();
         });
       }
     }
   }
 
-  // LBG_01..05: Limit Gauge up to 300 Max (100 Normal, 200 Super, 300 Hyper)
   function addLimitGauge(hero, amount) {
     hero.lb = Math.min(300, Math.max(0, (hero.lb || 0) + amount));
   }
@@ -1085,6 +1375,7 @@ const CombatEngine = (() => {
     const target = ensureValidTarget();
     if (!target) return;
 
+    closeAllMenus();
     setHeroStance(hero, "attack", 620);
 
     const elem = hero.primary_element || "Fire";
@@ -1110,10 +1401,12 @@ const CombatEngine = (() => {
     }
 
     applyDamageToEnemy(target, res, hero.atk);
-    const atkVerb = isAccurate ? "strikes precisely at" : "attacks";
-    logCombat(`${hero.name} ${atkVerb} ${target.name} for ${res.dmg} dmg! ${res.label} ${res.primerTriggered || ""}`);
+    const atkVerb = isAccurate ? "accurately strikes" : "attacks";
+    const line = `${hero.name} ${atkVerb} ${target.name} for ${res.dmg} dmg (d20:${res.d20})! ${res.label} ${res.primerTriggered || ""}`.trim();
+    logCombat(line);
+    showActionCallout(res.dmg > 0 ? `${hero.name} hits ${target.name} for ${res.dmg}!` : `${target.name} evades ${hero.name}!`);
     renderCombatScene();
-    setTimeout(() => nextActor(hero), 650);
+    setTimeout(() => nextActor(hero), delayMs(650));
   }
 
   function normalizeSpell(s) {
@@ -1138,60 +1431,109 @@ const CombatEngine = (() => {
       statusId: (s.status_id && s.status_id !== "none") ? s.status_id : null,
       statusChance: Number(s.status_chance ?? 0.8),
       statusDuration: Number(s.status_duration || 2),
-      stanceAnim: String(s.stance_anim || "Cast").toLowerCase() === "attack" ? "attack" : "cast"
+      stanceAnim: String(s.stance_anim || "Cast").toLowerCase() === "attack" ? "attack" : "cast",
+      summary: s.effect_summary || ""
     };
   }
 
-  function heroCastSpell(hero, rawSpell) {
+  function applyAllyHealOrBuff(hero, sp, chosenAlly = null) {
+    const sd = getSave();
+    const mods = (sd && sd.pendingModifiers) || {};
+    const healMod = mods.healRecvEncounters > 0 ? Math.max(0.2, 1 + Number(mods.healRecvModPct || 0) / 100) : 1.0;
+    const wisMult = mods.magicEncounters > 0 ? (1 + Number(mods.magicPowerPct || 0)) : 1.0;
+    const offStat = sp.scalingStat === "ATK"
+      ? Number(hero.atk || 18)
+      : (sp.scalingStat === "WIS" ? Math.round(Number(hero.wis || 14) * wisMult) : Number(hero.matk || 18));
+
+    const tType = sp.targetType.toUpperCase();
+    const targets = tType === "SELF"
+      ? [hero]
+      : (tType === "SINGLE_ALLY" ? [chosenAlly || ensureValidAllyTarget(sp.id === "spl_lmb_drk_04")] : (sd.party || []));
+    const healAmt = sp.mult > 0 ? Math.max(10, Math.round(offStat * sp.mult * healMod)) : 0;
+
+    targets.filter(Boolean).forEach(ally => {
+      if (sp.id === "spl_lmb_drk_04" && ally.hp <= 0) {
+        ally.hp = Math.max(1, Math.round(ally.maxHp * 0.35));
+        ally.stance = "idle";
+      }
+      if (ally.hp > 0) {
+        if (healAmt > 0) {
+          ally.hp = Math.min(ally.maxHp, ally.hp + healAmt);
+          const card = document.querySelector(`.hero-slot[data-hero-id="${ally.id}"]`);
+          spawnPopup(card, `+${healAmt}`, "#4ade80");
+        }
+        if (sp.id === "spl_lmb_drk_03" && Array.isArray(ally.statuses)) {
+          ally.statuses = ally.statuses.filter(st => ["sts_stone_guard", "sts_null_ward", "sts_empower", "sts_radiant_regen"].includes(st.id));
+        }
+        if (sp.statusId) applyStatus(ally, sp.statusId, sp.statusDuration, hero.atk);
+      }
+    });
+
+    addLimitGauge(hero, 15);
+    const targetDesc = tType === "SINGLE_ALLY" && targets[0] ? ` on ${targets[0].name}` : "";
+    const msg = `${hero.name} casts ${sp.name}${targetDesc}!${healAmt > 0 ? ` +${healAmt} HP!` : ""}`;
+    logCombat(msg);
+    showActionCallout(`${hero.name} casts ${sp.name}${targetDesc}`);
+    renderCombatScene();
+    setTimeout(() => nextActor(hero), delayMs(700));
+  }
+
+  function heroCastSpell(hero, rawSpell, explicitAlly = null) {
     const sp = normalizeSpell(rawSpell);
     if ((hero.mp || 0) < sp.mpCost) {
       window.showToast("Not enough MP!");
       return;
     }
-    hero.mp -= sp.mpCost;
-    let totalLbGain = 15;
 
+    const tType = sp.targetType.toUpperCase();
+    if (tType === "SINGLE_ALLY" && !explicitAlly) {
+      const sd = getSave();
+      const party = (sd && sd.party) || [];
+      const anyNeedsTarget = sp.id === "spl_lmb_drk_04" ? party.some(a => (a.hp || 0) <= 0) : party.filter(a => (a.hp || 0) > 0).length > 1;
+      if (anyNeedsTarget) {
+        state.menuMode = "ALLY_TARGET";
+        state.pendingAllyAction = { kind: "SPELL", spell: sp };
+        renderCombatScene();
+        showAllyTargetPicker(hero, {
+          title: `Select Ally for ${sp.name}`,
+          allowKo: sp.id === "spl_lmb_drk_04",
+          onSelect: (ally) => {
+            hero.mp -= sp.mpCost;
+            closeAllMenus();
+            setHeroStance(hero, sp.stanceAnim, 680);
+            applyAllyHealOrBuff(hero, sp, ally);
+          },
+          onBack: () => {
+            state.menuMode = "SPELLS";
+            state.pendingAllyAction = null;
+            renderCombatScene();
+            showSpellsSubMenu(hero);
+          }
+        });
+        return;
+      }
+    }
+
+    hero.mp -= sp.mpCost;
+    closeAllMenus();
     setHeroStance(hero, sp.stanceAnim, 680);
 
     const sd = getSave();
     const mods = (sd && sd.pendingModifiers) || {};
-    const healMod = mods.healRecvEncounters > 0 ? Math.max(0.2, 1 + Number(mods.healRecvModPct || 0) / 100) : 1.0;
     const wisMult = mods.magicEncounters > 0 ? (1 + Number(mods.magicPowerPct || 0)) : 1.0;
-
-    const tType = sp.targetType.toUpperCase();
     const isMagical = sp.scalingStat === "INT" || sp.scalingStat === "WIS";
     const offStat = sp.scalingStat === "ATK"
       ? Number(hero.atk || 18)
       : (sp.scalingStat === "WIS" ? Math.round(Number(hero.wis || 14) * wisMult) : Number(hero.matk || 18));
 
-    if (tType.includes("ALLY") || tType.includes("ALLIES") || tType === "SELF") {
-      const targets = tType === "SELF"
-        ? [hero]
-        : (tType === "SINGLE_ALLY" ? [ensureValidAllyTarget(false)] : (sd.party || []));
-      const healAmt = sp.mult > 0 ? Math.max(10, Math.round(offStat * sp.mult * healMod)) : 0;
+    let totalLbGain = 15;
 
-      targets.filter(Boolean).forEach(ally => {
-        if (sp.id === "spl_lmb_drk_04" && ally.hp <= 0) {
-          ally.hp = Math.max(1, Math.round(ally.maxHp * 0.35));
-          ally.stance = "idle";
-        }
-        if (ally.hp > 0) {
-          if (healAmt > 0) {
-            ally.hp = Math.min(ally.maxHp, ally.hp + healAmt);
-            const card = document.querySelector(`.hero-slot[data-hero-id="${ally.id}"]`);
-            spawnPopup(card, `+${healAmt}`, "#4ade80");
-          }
-          if (sp.id === "spl_lmb_drk_03" && Array.isArray(ally.statuses)) {
-            // Eclipse Purgation cleanses negative statuses
-            ally.statuses = ally.statuses.filter(st => ["sts_stone_guard", "sts_null_ward", "sts_empower", "sts_radiant_regen"].includes(st.id));
-          }
-          if (sp.statusId) applyStatus(ally, sp.statusId, sp.statusDuration, hero.atk);
-        }
-      });
-      addLimitGauge(hero, totalLbGain);
-      const targetDesc = tType === "SINGLE_ALLY" && targets[0] ? ` on ${targets[0].name}` : "";
-      logCombat(`${hero.name} casts ${sp.name}${targetDesc}!${healAmt > 0 ? ` Restores ${healAmt} HP!` : ""}`);
-    } else if (tType.includes("ALL_ENEMIES")) {
+    if (tType.includes("ALLY") || tType.includes("ALLIES") || tType === "SELF") {
+      applyAllyHealOrBuff(hero, sp, explicitAlly);
+      return;
+    }
+
+    if (tType.includes("ALL_ENEMIES")) {
       state.enemies.forEach(enm => {
         if (enm.hp > 0) {
           let totalDmg = 0;
@@ -1224,7 +1566,9 @@ const CombatEngine = (() => {
         (sd.party || []).forEach(a => addLimitGauge(a, 10));
       }
       addLimitGauge(hero, totalLbGain);
-      logCombat(`${hero.name} unleashes ${sp.name} across all enemies!`);
+      const msg = `${hero.name} casts ${sp.name} on all foes!`;
+      logCombat(msg);
+      showActionCallout(msg);
     } else {
       const target = ensureValidTarget();
       if (target) {
@@ -1267,22 +1611,43 @@ const CombatEngine = (() => {
           hero.mp = Math.min(hero.maxMp, (hero.mp || 0) + 12);
         }
         addLimitGauge(hero, totalLbGain);
-        logCombat(`${hero.name} casts ${sp.name} on ${target.name} for ${totalDmg} dmg! ${lastLabel} ${lastPrimer}`);
+        const msg = `${hero.name} casts ${sp.name} on ${target.name} for ${totalDmg} dmg! ${lastLabel} ${lastPrimer}`.trim();
+        logCombat(msg);
+        showActionCallout(`${hero.name} casts ${sp.name} (${totalDmg})!`);
       }
     }
 
     renderCombatScene();
-    setTimeout(() => nextActor(hero), 700);
+    setTimeout(() => nextActor(hero), delayMs(700));
   }
 
-  function heroLimitBreak(hero) {
+  function getHeroLimitOptions(hero) {
+    const shortMap = { mal: "MAL", gen: "GEN", beefstew: "BEF", lambchop: "LMB" };
+    const code = shortMap[hero.id] || "MAL";
+    const lbRows = getTables().combat_and_limit_breaks || [];
+    const curLb = Number(hero.lb || 0);
+
+    return [1, 2, 3].map(tier => {
+      const ruleId = `LB_${code}_0${tier}`;
+      const lbRow = lbRows.find(r => String(r.rule_id || "").toUpperCase() === ruleId);
+      const reqGauge = tier * 100;
+      const unlocked = curLb >= reqGauge;
+      const name = (lbRow && lbRow.name) || (tier === 1 ? "Limit Break I" : (tier === 2 ? "Super Limit II" : "Hyper Limit III"));
+      const desc = (lbRow && lbRow.effect_details) || `Costs ${reqGauge} Limit Gauge (${tier === 1 ? "Single/Burst" : (tier === 2 ? "AoE/Guard" : "Hyper Overdrive")}).`;
+      return { tier, ruleId, code, reqGauge, unlocked, name, desc };
+    });
+  }
+
+  function heroLimitBreak(hero, chosenTier = null) {
     const lb = Number(hero.lb || 0);
     if (lb < 100) return;
 
-    setHeroStance(hero, "attack", 820);
-
-    const tier = lb >= 300 ? 3 : (lb >= 200 ? 2 : 1);
+    const tier = chosenTier || (lb >= 300 ? 3 : (lb >= 200 ? 2 : 1));
     const gaugeCost = tier * 100;
+    if (lb < gaugeCost) return;
+
+    closeAllMenus();
+    setHeroStance(hero, "attack", 820);
     hero.lb = Math.max(0, lb - gaugeCost);
 
     const shortMap = { mal: "MAL", gen: "GEN", beefstew: "BEF", lambchop: "LMB" };
@@ -1332,41 +1697,70 @@ const CombatEngine = (() => {
       });
     }
 
-    logCombat(`⚡ ${hero.name} unleashes ${lbName} (Tier ${tier})!`);
+    const msg = `⚡ ${hero.name} unleashes ${lbName} (Tier ${tier})!`;
+    logCombat(msg);
+    showActionCallout(msg);
     renderCombatScene();
-    setTimeout(() => nextActor(hero), 850);
+    setTimeout(() => nextActor(hero), delayMs(850));
   }
 
-  function heroUseConsumable(hero, itemId) {
+  function heroDefend(hero) {
+    closeAllMenus();
+    hero.defending = true;
+    hero.mp = Math.min(hero.maxMp, (hero.mp || 0) + 4);
+    addLimitGauge(hero, 10);
+    setHeroStance(hero, "idle", 500);
+    const msg = `🛡️ ${hero.name} takes a defensive stance (-50% incoming DMG, +10 LB, +4 MP)!`;
+    logCombat(msg);
+    showActionCallout(`${hero.name} Defends!`);
+    renderCombatScene();
+    setTimeout(() => nextActor(hero), delayMs(550));
+  }
+
+  function heroFlee(hero) {
+    if (state.type === "BOSS") {
+      window.showToast("Cannot flee from a Realm Boss!");
+      return;
+    }
+    closeAllMenus();
+    state.active = false;
+    state.phase = "IDLE";
+    decrementPendingEncounterModifiers();
+    const msg = `💨 ${hero.name} leads the party in a swift retreat!`;
+    logCombat(msg);
+    if (typeof window.showToast === "function") window.showToast(msg);
+    if (typeof window.setScreen === "function") window.setScreen("BOARD");
+    if (typeof state.onDefeat === "function") state.onDefeat();
+  }
+
+  function applyConsumableToAlly(hero, itemId, itemName, ally) {
     const sd = getSave();
     const bag = sd.inventory && sd.inventory.consumables;
     if (!bag || !bag[itemId] || bag[itemId] <= 0) return;
 
+    closeAllMenus();
     setHeroStance(hero, "cast", 560);
-
-    const meta = (getTables().consumables || []).find(c => (c.item_id || c.id) === itemId) || {};
-    const name = meta.item_name || meta.name || itemId;
 
     bag[itemId] = Math.max(0, bag[itemId] - 1);
     if (bag[itemId] === 0) delete bag[itemId];
 
-    const ally = ensureValidAllyTarget(false) || hero;
+    const targetAlly = ally || ensureValidAllyTarget(itemId === "itm_revive_01" || itemId === "itm_revive_02") || hero;
 
     if (itemId === "itm_hp_01") {
-      ally.hp = Math.min(ally.maxHp, ally.hp + Math.round(ally.maxHp * 0.35));
+      targetAlly.hp = Math.min(targetAlly.maxHp, targetAlly.hp + Math.round(targetAlly.maxHp * 0.35));
     } else if (itemId === "itm_hp_02") {
-      ally.hp = Math.min(ally.maxHp, ally.hp + Math.round(ally.maxHp * 0.70));
+      targetAlly.hp = Math.min(targetAlly.maxHp, targetAlly.hp + Math.round(targetAlly.maxHp * 0.70));
     } else if (itemId === "itm_hp_03") {
-      ally.hp = ally.maxHp;
+      targetAlly.hp = targetAlly.maxHp;
     } else if (itemId === "itm_mp_01") {
-      ally.mp = Math.min(ally.maxMp, ally.mp + Math.round(ally.maxMp * 0.35));
+      targetAlly.mp = Math.min(targetAlly.maxMp, targetAlly.mp + Math.round(targetAlly.maxMp * 0.35));
     } else if (itemId === "itm_mp_02") {
-      ally.mp = Math.min(ally.maxMp, ally.mp + Math.round(ally.maxMp * 0.70));
+      targetAlly.mp = Math.min(targetAlly.maxMp, targetAlly.mp + Math.round(targetAlly.maxMp * 0.70));
     } else if (itemId === "itm_hybrid_01") {
-      ally.hp = Math.min(ally.maxHp, ally.hp + Math.round(ally.maxHp * 0.50));
-      ally.mp = Math.min(ally.maxMp, ally.mp + Math.round(ally.maxMp * 0.50));
+      targetAlly.hp = Math.min(targetAlly.maxHp, targetAlly.hp + Math.round(targetAlly.maxHp * 0.50));
+      targetAlly.mp = Math.min(targetAlly.maxMp, targetAlly.mp + Math.round(targetAlly.maxMp * 0.50));
     } else if (itemId === "itm_revive_01") {
-      const koAlly = (sd.party || []).find(a => a.hp <= 0) || ally;
+      const koAlly = (targetAlly.hp || 0) <= 0 ? targetAlly : ((sd.party || []).find(a => a.hp <= 0) || targetAlly);
       koAlly.hp = Math.max(1, Math.round(koAlly.maxHp * 0.50));
       koAlly.mp = Math.max(koAlly.mp, Math.round(koAlly.maxMp * 0.25));
       koAlly.stance = "idle";
@@ -1377,25 +1771,23 @@ const CombatEngine = (() => {
         a.stance = "idle";
       });
     } else if (itemId === "itm_cure_01") {
-      ally.statuses = [];
+      targetAlly.statuses = [];
     } else if (itemId === "itm_cure_02") {
       (sd.party || []).forEach(a => { a.statuses = []; });
     } else if (itemId === "itm_buff_01") {
-      applyStatus(ally, "sts_empower", 3, hero.atk);
+      applyStatus(targetAlly, "sts_empower", 3, hero.atk);
     } else if (itemId === "itm_buff_02") {
-      applyStatus(ally, "sts_stone_guard", 3, hero.atk);
-      applyStatus(ally, "sts_null_ward", 3, hero.atk);
+      applyStatus(targetAlly, "sts_stone_guard", 3, hero.atk);
+      applyStatus(targetAlly, "sts_null_ward", 3, hero.atk);
     } else if (itemId === "itm_tact_01") {
-      addLimitGauge(ally, 150);
+      addLimitGauge(targetAlly, 150);
     } else if (itemId === "itm_tact_02") {
-      const target = ensureValidTarget();
-      if (target) {
-        target.primer = hero.primary_element || "Fire";
-        logCombat(`💎 ${hero.name} primes ${target.name} with [${target.primer}]!`);
+      const enemyTarget = ensureValidTarget();
+      if (enemyTarget) {
+        enemyTarget.primer = hero.primary_element || "Fire";
       }
     } else if (itemId === "itm_tact_04") {
       if (sd && sd.pendingModifiers) sd.pendingModifiers.forcedNat20NextAttack = true;
-      logCombat(`⏳ Chronos Hourglass! Next hero attack is a guaranteed Natural 20!`);
     } else if (itemId === "itm_tact_03" && state.type !== "BOSS") {
       state.active = false;
       decrementPendingEncounterModifiers();
@@ -1404,12 +1796,51 @@ const CombatEngine = (() => {
       if (typeof state.onDefeat === "function") state.onDefeat();
       return;
     } else {
-      ally.hp = Math.min(ally.maxHp, ally.hp + Math.round(ally.maxHp * 0.35));
+      targetAlly.hp = Math.min(targetAlly.maxHp, targetAlly.hp + Math.round(targetAlly.maxHp * 0.35));
     }
 
-    logCombat(`${hero.name} uses ${name} on ${ally.name}!`);
+    const msg = `${hero.name} uses ${itemName} on ${targetAlly.name}!`;
+    logCombat(msg);
+    showActionCallout(msg);
     renderCombatScene();
-    setTimeout(() => nextActor(hero), 600);
+    setTimeout(() => nextActor(hero), delayMs(600));
+  }
+
+  function heroUseConsumable(hero, itemId, explicitAlly = null) {
+    const sd = getSave();
+    const bag = sd.inventory && sd.inventory.consumables;
+    if (!bag || !bag[itemId] || bag[itemId] <= 0) return;
+
+    const meta = (getTables().consumables || []).find(c => (c.item_id || c.id) === itemId) || {};
+    const name = meta.item_name || meta.name || itemId;
+    const tType = String(meta.target_type || "Single_Ally").toLowerCase();
+    const isRevive = itemId === "itm_revive_01";
+    const isPartyWide = tType.includes("all") || itemId === "itm_revive_02" || itemId === "itm_cure_02";
+    const isEnemyOrSelf = tType.includes("enemy") || tType.includes("self") || itemId === "itm_tact_02" || itemId === "itm_tact_03" || itemId === "itm_tact_04";
+
+    if (!isPartyWide && !isEnemyOrSelf && !explicitAlly) {
+      const party = (sd && sd.party) || [];
+      const eligible = isRevive ? party.filter(a => (a.hp || 0) <= 0) : party.filter(a => (a.hp || 0) > 0);
+      if (eligible.length > 0) {
+        state.menuMode = "ALLY_TARGET";
+        state.pendingAllyAction = { kind: "ITEM", itemId, itemName: name, allowKo: isRevive };
+        renderCombatScene();
+        showAllyTargetPicker(hero, {
+          title: `Use ${name} on Who?`,
+          allowKo: isRevive,
+          onSelect: (ally) => applyConsumableToAlly(hero, itemId, name, ally),
+          onBack: () => {
+            state.menuMode = "ITEMS";
+            state.pendingAllyAction = null;
+            renderCombatScene();
+            showItemsSubMenu(hero);
+          }
+        });
+        return;
+      }
+    }
+
+    applyConsumableToAlly(hero, itemId, name, explicitAlly);
   }
 
   function executeEnemyTurn(enemy) {
@@ -1452,6 +1883,8 @@ const CombatEngine = (() => {
     const targetType = chosenAbility ? String(chosenAbility.target_type || "Single_Hero") : "Single_Hero";
     const hits = chosenAbility ? Math.max(1, Number(chosenAbility.hit_count || 1)) : 1;
 
+    showActionCallout(`${enemy.name} uses ${abName}!`);
+
     if (targetType === "Self" || targetType === "All_Enemies") {
       const recipients = targetType === "Self" ? [enemy] : state.enemies.filter(e => e.hp > 0);
       recipients.forEach(rec => {
@@ -1464,7 +1897,7 @@ const CombatEngine = (() => {
       });
       logCombat(`${enemy.name} uses ${abName}!`);
       renderCombatScene();
-      setTimeout(() => nextActor(enemy), 700);
+      setTimeout(() => nextActor(enemy), delayMs(700));
       return;
     }
 
@@ -1524,21 +1957,22 @@ const CombatEngine = (() => {
 
     logCombat(`${enemy.name} uses ${abName}!`);
     renderCombatScene();
-    setTimeout(() => nextActor(enemy), 700);
+    setTimeout(() => nextActor(enemy), delayMs(700));
   }
 
   function handleVictory() {
     state.active = false;
     state.phase = "VICTORY";
+    closeAllMenus();
     const sd = getSave();
     decrementPendingEncounterModifiers();
 
-    // WIPE_01 (Single-Hero KO): Fallen heroes revive at 1 HP after victory with full XP earned
     if (sd && Array.isArray(sd.party)) {
       sd.party.forEach(h => {
         if ((h.hp || 0) <= 0) h.hp = 1;
         h.statuses = [];
         h.shieldHp = 0;
+        h.defending = false;
         h.stance = "victory";
       });
     }
@@ -1546,8 +1980,8 @@ const CombatEngine = (() => {
 
     const totalXp = state.enemies.reduce((sum, e) => sum + Number(e.xp_reward || 20), 0);
     const totalGold = state.enemies.reduce((sum, e) => sum + Number(e.gold_reward || 15), 0);
-
     const primaryLootTable = state.enemies[0] ? state.enemies[0].loot_table_id : `DROP_B${state.boardIndex}_MOB`;
+
     const finishAndExit = () => {
       if (sd && Array.isArray(sd.party)) {
         sd.party.forEach(h => { h.stance = "idle"; });
@@ -1577,6 +2011,7 @@ const CombatEngine = (() => {
   function handleDefeat() {
     state.active = false;
     state.phase = "DEFEAT";
+    closeAllMenus();
     const sd = getSave();
     decrementPendingEncounterModifiers();
 
@@ -1587,6 +2022,7 @@ const CombatEngine = (() => {
         h.mp = Number(h.maxMp || 50);
         h.statuses = [];
         h.shieldHp = 0;
+        h.defending = false;
         h.stance = "idle";
       });
       if (typeof window.writeLocalSave === "function") window.writeLocalSave(sd);
@@ -1597,114 +2033,373 @@ const CombatEngine = (() => {
     if (typeof state.onDefeat === "function") state.onDefeat();
   }
 
-  function showHeroActionMenu(hero) {
+  // ==================== STREAMLINED ACTION MENU TREE ====================
+  function updateTurnBanner(hero) {
     const turnBanner = document.getElementById("combat-turn-banner");
-    const sd = getSave();
-    const allyTarget = (sd && sd.party && sd.party[state.selectedAllyIdx]) || hero;
-    if (turnBanner) {
-      turnBanner.textContent = `Round ${state.round} • ${hero.name}'s Turn (Ally Target: ${allyTarget.name})`;
-    }
+    if (!turnBanner || !hero) return;
+    const aliveCount = state.enemies.filter(e => e.hp > 0).length;
+    const tgt = ensureValidTarget();
+    const tgtHint = aliveCount > 1 && tgt ? ` • Target: ${tgt.name}` : "";
+    turnBanner.textContent = `Round ${state.round} • ${hero.name}'s Turn${tgtHint}`;
+  }
 
+  function showHeroActionMenu(hero) {
+    updateTurnBanner(hero);
     const dock = document.getElementById("combat-commands");
     if (!dock) return;
 
-    const lb = Number(hero.lb || 0);
-    const lbTierLabel = lb >= 300 ? "HYPER LB (300)" : (lb >= 200 ? "SUPER LB (200)" : `LIMIT BREAK (${lb}/100)`);
+    if (state.menuMode === "ROOT") {
+      dock.className = "combat-command-dock root-single";
+      dock.innerHTML = `
+        <button type="button" id="btn-combat-action" class="cmd-btn action-main">⚡ ACTION</button>
+      `;
+      document.getElementById("btn-combat-action").onclick = () => {
+        state.menuMode = "ACTION";
+        renderCombatScene();
+        showActionListMenu(hero);
+      };
+      return;
+    }
+
+    if (state.menuMode === "ACTION") {
+      showActionListMenu(hero);
+    } else if (state.menuMode === "ATTACK") {
+      showAttackSubMenu(hero);
+    } else if (state.menuMode === "SPELLS") {
+      showSpellsSubMenu(hero);
+    } else if (state.menuMode === "LIMIT") {
+      showLimitSubMenu(hero);
+    } else if (state.menuMode === "ITEMS") {
+      showItemsSubMenu(hero);
+    } else if (state.menuMode === "ALLY_TARGET" && state.pendingAllyAction) {
+      const p = state.pendingAllyAction;
+      if (p.kind === "SPELL") {
+        showAllyTargetPicker(hero, {
+          title: `Select Ally for ${p.spell.name}`,
+          allowKo: p.spell.id === "spl_lmb_drk_04",
+          onSelect: (ally) => {
+            hero.mp -= p.spell.mpCost;
+            closeAllMenus();
+            setHeroStance(hero, p.spell.stanceAnim, 680);
+            applyAllyHealOrBuff(hero, p.spell, ally);
+          },
+          onBack: () => {
+            state.menuMode = "SPELLS";
+            state.pendingAllyAction = null;
+            renderCombatScene();
+            showSpellsSubMenu(hero);
+          }
+        });
+      } else if (p.kind === "ITEM") {
+        showAllyTargetPicker(hero, {
+          title: `Use ${p.itemName} on Who?`,
+          allowKo: Boolean(p.allowKo),
+          onSelect: (ally) => applyConsumableToAlly(hero, p.itemId, p.itemName, ally),
+          onBack: () => {
+            state.menuMode = "ITEMS";
+            state.pendingAllyAction = null;
+            renderCombatScene();
+            showItemsSubMenu(hero);
+          }
+        });
+      }
+    }
+  }
+
+  function showActionListMenu(hero) {
+    const dock = document.getElementById("combat-commands");
+    if (!dock) return;
+    dock.className = "combat-command-dock tree-list";
+
     const silenced = hasStatus(hero, "sts_silence");
+    const canLimit = Number(hero.lb || 0) >= 100;
+    const canFlee = state.type !== "BOSS";
 
     dock.innerHTML = `
-      <button type="button" id="btn-combat-attack" class="cmd-btn atk">⚔️ ATTACK</button>
-      <button type="button" id="btn-combat-skills" class="cmd-btn skill" ${silenced ? "disabled" : ""}>✨ SKILLS</button>
-      <button type="button" id="btn-combat-items" class="cmd-btn item">🧪 ITEMS</button>
-      <button type="button" id="btn-combat-lb" class="cmd-btn limit" ${lb < 100 ? "disabled" : ""}>⚡ ${lbTierLabel}</button>
+      <div class="menu-sub-header">
+        <span>${hero.name} — Choose Action</span>
+        <button type="button" class="menu-mini-back" id="btn-back-root">✕ CLOSE</button>
+      </div>
+      <button type="button" class="menu-choice-btn atk" id="act-1-attack">
+        <span class="mc-title">1. Attack</span>
+        <span class="mc-desc">Choose between Regular Strike or high-accuracy strike.</span>
+      </button>
+      <button type="button" class="menu-choice-btn skill" id="act-2-spells" ${silenced ? "disabled" : ""}>
+        <span class="mc-title">2. Spells</span>
+        <span class="mc-desc">${silenced ? "Silenced — cannot cast MP spells." : "Cast elemental magic, heals, primers, or detonators."}</span>
+      </button>
+      <button type="button" class="menu-choice-btn limit" id="act-3-limit" ${!canLimit ? "disabled" : ""}>
+        <span class="mc-title">3. Limit</span>
+        <span class="mc-desc">${canLimit ? `Unleash charged Limit tiers (${hero.lb}/300 gauge).` : `Requires 100+ Limit Gauge (${hero.lb}/300).`}</span>
+      </button>
+      <button type="button" class="menu-choice-btn def" id="act-4-defend">
+        <span class="mc-title">4. Defend</span>
+        <span class="mc-desc">Halve incoming damage this round &amp; gain +10 LB / +4 MP.</span>
+      </button>
+      <button type="button" class="menu-choice-btn item" id="act-5-items">
+        <span class="mc-title">5. Items</span>
+        <span class="mc-desc">Use battle potions, elixirs, revives, or tactical items.</span>
+      </button>
+      <button type="button" class="menu-choice-btn flee" id="act-6-flee" ${!canFlee ? "disabled" : ""}>
+        <span class="mc-title">6. Flee</span>
+        <span class="mc-desc">${canFlee ? "Retreat from this encounter back to the board." : "Cannot flee from a Realm Boss."}</span>
+      </button>
     `;
 
-    // Attack opens Regular Attack (100% DMG, +15 LB) vs Accurate Attack (50% DMG, +50 ACC, +10 LB) from hero_spells.csv
-    document.getElementById("btn-combat-attack").onclick = () => {
-      const shortId = String(hero.id || "").toLowerCase().replace(/^hero_/, "");
-      const canonicalId = `hero_${shortId}`;
-      const rows = (getTables().hero_spells || []).filter(s => String(s.hero_id || "").toLowerCase() === canonicalId);
-      const regRow = rows.find(s => s.action_type === "Basic_Attack");
-      const accRow = rows.find(s => s.action_type === "Accurate_Attack");
+    document.getElementById("btn-back-root").onclick = () => {
+      closeAllMenus();
+      renderCombatScene();
+      showHeroActionMenu(hero);
+    };
+    document.getElementById("act-1-attack").onclick = () => {
+      state.menuMode = "ATTACK";
+      renderCombatScene();
+      showAttackSubMenu(hero);
+    };
+    document.getElementById("act-2-spells").onclick = () => {
+      state.menuMode = "SPELLS";
+      renderCombatScene();
+      showSpellsSubMenu(hero);
+    };
+    document.getElementById("act-3-limit").onclick = () => {
+      state.menuMode = "LIMIT";
+      renderCombatScene();
+      showLimitSubMenu(hero);
+    };
+    document.getElementById("act-4-defend").onclick = () => heroDefend(hero);
+    document.getElementById("act-5-items").onclick = () => {
+      state.menuMode = "ITEMS";
+      renderCombatScene();
+      showItemsSubMenu(hero);
+    };
+    document.getElementById("act-6-flee").onclick = () => heroFlee(hero);
+  }
 
-      const regName = regRow ? regRow.ability_name : "Standard Strike";
-      const accName = accRow ? accRow.ability_name : "Accurate Strike";
+  function showAttackSubMenu(hero) {
+    const dock = document.getElementById("combat-commands");
+    if (!dock) return;
+    dock.className = "combat-command-dock tree-list";
 
-      dock.innerHTML = `
-        <button type="button" id="btn-atk-reg" class="cmd-btn atk">⚔️ ${regName} (100%)</button>
-        <button type="button" id="btn-atk-acc" class="cmd-btn atk">🎯 ${accName} (+50 ACC)</button>
-        <button type="button" class="cmd-btn cancel" id="btn-cancel-sub">◀ BACK</button>
+    const shortId = String(hero.id || "").toLowerCase().replace(/^hero_/, "");
+    const canonicalId = `hero_${shortId}`;
+    const rows = (getTables().hero_spells || []).filter(s => String(s.hero_id || "").toLowerCase() === canonicalId);
+    const regRow = rows.find(s => s.action_type === "Basic_Attack");
+    const accRow = rows.find(s => s.action_type === "Accurate_Attack");
+
+    const regName = (regRow && regRow.ability_name) || "Regular Attack";
+    const accName = (accRow && accRow.ability_name) || "Accuracy Attack";
+    const regDesc = (regRow && regRow.effect_summary) || `100% ${hero.primary_element} ATK • +15 Limit Gauge.`;
+    const accDesc = (accRow && accRow.effect_summary) || `50% ${hero.primary_element} ATK • +50 ACC & +10 Limit Gauge.`;
+
+    dock.innerHTML = `
+      <div class="menu-sub-header">
+        <span>1. Attack (${hero.name})</span>
+        <button type="button" class="menu-mini-back" id="btn-back-action">◀ BACK</button>
+      </div>
+      <button type="button" class="menu-choice-btn atk" id="btn-atk-reg">
+        <span class="mc-title">a. ${regName} <em class="mc-meta">100% DMG • +15 LB</em></span>
+        <span class="mc-desc">${regDesc}</span>
+      </button>
+      <button type="button" class="menu-choice-btn atk" id="btn-atk-acc">
+        <span class="mc-title">b. ${accName} <em class="mc-meta">50% DMG • +50 ACC</em></span>
+        <span class="mc-desc">${accDesc}</span>
+      </button>
+    `;
+
+    document.getElementById("btn-back-action").onclick = () => {
+      state.menuMode = "ACTION";
+      renderCombatScene();
+      showActionListMenu(hero);
+    };
+    document.getElementById("btn-atk-reg").onclick = () => heroExecuteBasicAttack(hero, false);
+    document.getElementById("btn-atk-acc").onclick = () => heroExecuteBasicAttack(hero, true);
+  }
+
+  function showSpellsSubMenu(hero) {
+    const dock = document.getElementById("combat-commands");
+    if (!dock) return;
+    dock.className = "combat-command-dock tree-list";
+
+    const shortId = String(hero.id || "").toLowerCase().replace(/^hero_/, "");
+    const canonicalId = `hero_${shortId}`;
+    const partyLv = Number((getSave() && getSave().level) || 1);
+
+    const spells = (getTables().hero_spells || []).filter(s =>
+      String(s.hero_id || "").toLowerCase() === canonicalId &&
+      String(s.action_type || "") === "Spell" &&
+      Number(s.unlock_level || 1) <= partyLv
+    );
+
+    const usable = spells.length > 0 ? spells : [{
+      ability_id: "SPL_DEFAULT",
+      ability_name: `${hero.primary_element} Strike`,
+      element: hero.primary_element,
+      mp_cost: 8,
+      skill_mult: 1.4,
+      target_type: "Single_Enemy",
+      scaling_stat: "INT",
+      synergy_role: "Primer",
+      effect_summary: "Elemental strike that primes or detonates elemental combos."
+    }];
+
+    const itemsHtml = usable.map((sp, i) => {
+      const norm = normalizeSpell(sp);
+      const enoughMp = (hero.mp || 0) >= norm.mpCost;
+      const roleBadge = norm.synergyRole && norm.synergyRole !== "None" ? ` • ${norm.synergyRole}` : "";
+      const descText = norm.summary || `${norm.element} ${norm.targetType.replace(/_/g, " ")} (${norm.mult}x ${norm.scalingStat})${roleBadge}.`;
+      return `
+        <button type="button" class="menu-choice-btn skill combat-sub-spell" data-sidx="${i}" ${!enoughMp ? "disabled" : ""}>
+          <span class="mc-title">${String.fromCharCode(97 + i)}. ${norm.name} <em class="mc-meta">${norm.mpCost} MP • ${norm.element}${roleBadge}</em></span>
+          <span class="mc-desc">${descText}</span>
+        </button>
       `;
-      document.getElementById("btn-atk-reg").onclick = () => heroExecuteBasicAttack(hero, false);
-      document.getElementById("btn-atk-acc").onclick = () => heroExecuteBasicAttack(hero, true);
-      document.getElementById("btn-cancel-sub").onclick = () => showHeroActionMenu(hero);
+    }).join("");
+
+    dock.innerHTML = `
+      <div class="menu-sub-header">
+        <span>2. Spells (MP: ${hero.mp}/${hero.maxMp})</span>
+        <button type="button" class="menu-mini-back" id="btn-back-action">◀ BACK</button>
+      </div>
+      <div class="menu-scroll-list">${itemsHtml}</div>
+    `;
+
+    document.getElementById("btn-back-action").onclick = () => {
+      state.menuMode = "ACTION";
+      renderCombatScene();
+      showActionListMenu(hero);
     };
+    dock.querySelectorAll(".combat-sub-spell").forEach(b => {
+      b.onclick = () => heroCastSpell(hero, usable[Number(b.dataset.sidx)]);
+    });
+  }
 
-    document.getElementById("btn-combat-lb").onclick = () => heroLimitBreak(hero);
+  function showLimitSubMenu(hero) {
+    const dock = document.getElementById("combat-commands");
+    if (!dock) return;
+    dock.className = "combat-command-dock tree-list";
 
-    document.getElementById("btn-combat-skills").onclick = () => {
-      const shortId = String(hero.id || "").toLowerCase().replace(/^hero_/, "");
-      const canonicalId = `hero_${shortId}`;
-      const partyLv = Number((getSave() && getSave().level) || 1);
+    const opts = getHeroLimitOptions(hero);
+    const rowsHtml = opts.map((o, idx) => `
+      <button type="button" class="menu-choice-btn limit combat-sub-limit" data-tier="${o.tier}" ${!o.unlocked ? "disabled" : ""}>
+        <span class="mc-title">${String.fromCharCode(97 + idx)}. ${o.name} <em class="mc-meta">${o.unlocked ? `READY (${o.reqGauge} LB)` : `LOCKED (${hero.lb || 0}/${o.reqGauge})`}</em></span>
+        <span class="mc-desc">${o.desc}</span>
+      </button>
+    `).join("");
 
-      const spells = (getTables().hero_spells || []).filter(s =>
-        String(s.hero_id || "").toLowerCase() === canonicalId &&
-        String(s.action_type || "") === "Spell" &&
-        Number(s.unlock_level || 1) <= partyLv
-      );
+    dock.innerHTML = `
+      <div class="menu-sub-header">
+        <span>3. Limit Break (${hero.lb || 0}/300)</span>
+        <button type="button" class="menu-mini-back" id="btn-back-action">◀ BACK</button>
+      </div>
+      <div class="menu-scroll-list">${rowsHtml}</div>
+    `;
 
-      const usable = spells.length > 0 ? spells : [{
-        ability_id: "SPL_DEFAULT",
-        ability_name: `${hero.primary_element} Strike`,
-        element: hero.primary_element,
-        mp_cost: 8,
-        skill_mult: 1.4,
-        target_type: "Single_Enemy",
-        scaling_stat: "INT",
-        synergy_role: "Primer"
-      }];
-
-      dock.innerHTML = usable.map((sp, i) => {
-        const norm = normalizeSpell(sp);
-        return `
-          <button type="button" class="cmd-btn skill combat-sub-spell" data-sidx="${i}" ${(hero.mp || 0) < norm.mpCost ? "disabled" : ""}>
-            ${norm.name} (${norm.mpCost} MP)
-          </button>
-        `;
-      }).join("") + `<button type="button" class="cmd-btn cancel" id="btn-cancel-sub">◀ BACK</button>`;
-
-      dock.querySelectorAll(".combat-sub-spell").forEach(b => {
-        b.onclick = () => heroCastSpell(hero, usable[Number(b.dataset.sidx)]);
-      });
-      document.getElementById("btn-cancel-sub").onclick = () => showHeroActionMenu(hero);
+    document.getElementById("btn-back-action").onclick = () => {
+      state.menuMode = "ACTION";
+      renderCombatScene();
+      showActionListMenu(hero);
     };
+    dock.querySelectorAll(".combat-sub-limit").forEach(b => {
+      b.onclick = () => heroLimitBreak(hero, Number(b.dataset.tier));
+    });
+  }
 
-    document.getElementById("btn-combat-items").onclick = () => {
-      const bag = (sd && sd.inventory && sd.inventory.consumables) || {};
-      const entries = Object.entries(bag).filter(([id, qty]) => {
-        if (Number(qty) <= 0) return false;
-        const meta = (getTables().consumables || []).find(c => c.item_id === id);
-        if (!meta) return true;
-        return String(meta.usable_in_battle || "True").toLowerCase() === "true";
-      });
+  function showItemsSubMenu(hero) {
+    const dock = document.getElementById("combat-commands");
+    if (!dock) return;
+    dock.className = "combat-command-dock tree-list";
 
-      if (entries.length === 0) {
-        dock.innerHTML = `<div class="combat-wait-msg">No battle consumables available.</div><button type="button" class="cmd-btn cancel" id="btn-cancel-sub">◀ BACK</button>`;
-        document.getElementById("btn-cancel-sub").onclick = () => showHeroActionMenu(hero);
-        return;
-      }
+    const sd = getSave();
+    const bag = (sd && sd.inventory && sd.inventory.consumables) || {};
+    const entries = Object.entries(bag).filter(([id, qty]) => {
+      if (Number(qty) <= 0) return false;
+      const meta = (getTables().consumables || []).find(c => c.item_id === id);
+      if (!meta) return true;
+      return String(meta.usable_in_battle || "True").toLowerCase() === "true";
+    });
 
-      dock.innerHTML = entries.map(([id, qty]) => {
-        const meta = (getTables().consumables || []).find(c => c.item_id === id);
-        const label = meta ? meta.item_name : id;
-        return `<button type="button" class="cmd-btn item combat-sub-item" data-iid="${id}">${label} (x${qty})</button>`;
-      }).join("") + `<button type="button" class="cmd-btn cancel" id="btn-cancel-sub">◀ BACK</button>`;
+    if (entries.length === 0) {
+      dock.innerHTML = `
+        <div class="menu-sub-header">
+          <span>5. Items</span>
+          <button type="button" class="menu-mini-back" id="btn-back-action">◀ BACK</button>
+        </div>
+        <div class="combat-wait-msg">No battle consumables in bag.</div>
+      `;
+      document.getElementById("btn-back-action").onclick = () => {
+        state.menuMode = "ACTION";
+        renderCombatScene();
+        showActionListMenu(hero);
+      };
+      return;
+    }
 
-      dock.querySelectorAll(".combat-sub-item").forEach(b => {
-        b.onclick = () => heroUseConsumable(hero, b.dataset.iid);
-      });
-      document.getElementById("btn-cancel-sub").onclick = () => showHeroActionMenu(hero);
+    const rowsHtml = entries.map(([id, qty], idx) => {
+      const meta = (getTables().consumables || []).find(c => c.item_id === id) || {};
+      const label = meta.item_name || id;
+      const desc = meta.effect_description || "Battle consumable item.";
+      return `
+        <button type="button" class="menu-choice-btn item combat-sub-item" data-iid="${id}">
+          <span class="mc-title">${String.fromCharCode(97 + idx)}. ${label} <em class="mc-meta">x${qty}</em></span>
+          <span class="mc-desc">${desc}</span>
+        </button>
+      `;
+    }).join("");
+
+    dock.innerHTML = `
+      <div class="menu-sub-header">
+        <span>5. Items</span>
+        <button type="button" class="menu-mini-back" id="btn-back-action">◀ BACK</button>
+      </div>
+      <div class="menu-scroll-list">${rowsHtml}</div>
+    `;
+
+    document.getElementById("btn-back-action").onclick = () => {
+      state.menuMode = "ACTION";
+      renderCombatScene();
+      showActionListMenu(hero);
     };
+    dock.querySelectorAll(".combat-sub-item").forEach(b => {
+      b.onclick = () => heroUseConsumable(hero, b.dataset.iid);
+    });
+  }
+
+  function showAllyTargetPicker(hero, { title, allowKo, onSelect, onBack }) {
+    const dock = document.getElementById("combat-commands");
+    if (!dock) return;
+    dock.className = "combat-command-dock tree-list";
+
+    const sd = getSave();
+    const party = (sd && sd.party) || [];
+
+    const heroButtonsHtml = party.map((ally, idx) => {
+      const isKo = (ally.hp || 0) <= 0;
+      const disabled = allowKo ? !isKo : isKo;
+      return `
+        <button type="button" class="ally-pick-btn ${disabled ? "disabled-ally" : ""}" data-aidx="${idx}" ${disabled ? "disabled" : ""}>
+          <strong>${ally.name}</strong>
+          <span>${isKo ? "KO" : `HP ${ally.hp}/${ally.maxHp} • MP ${ally.mp}`}</span>
+        </button>
+      `;
+    }).join("");
+
+    dock.innerHTML = `
+      <div class="menu-sub-header">
+        <span>${title}</span>
+        <button type="button" class="menu-mini-back" id="btn-ally-back">◀ BACK</button>
+      </div>
+      <div class="modal-desc">Tap a hero name below or tap a glowing hero sprite on the arena:</div>
+      <div class="ally-pick-grid">${heroButtonsHtml}</div>
+    `;
+
+    document.getElementById("btn-ally-back").onclick = onBack;
+    dock.querySelectorAll(".ally-pick-btn").forEach(btn => {
+      btn.onclick = () => {
+        const idx = Number(btn.dataset.aidx);
+        state.selectedAllyIdx = idx;
+        onSelect(party[idx]);
+      };
+    });
   }
 
   function attachSpriteFallbackChain(imgEl, candidates, svgFallbackText = "⚔️") {
@@ -1722,27 +2417,105 @@ const CombatEngine = (() => {
     };
   }
 
+  function renderTurnOrderBar(sd) {
+    const bar = document.getElementById("combat-turn-order");
+    if (!bar) return;
+
+    const arenaChip = state.arena
+      ? `<span class="arena-aura-chip" title="${state.arena.realm_name}">✨ ${state.arena.boosted_element_1}/${state.arena.boosted_element_2} +${Math.round((Number(state.arena.boost_mult || 1.1) - 1) * 100)}%</span>`
+      : `<span class="arena-aura-chip">B${state.boardIndex}</span>`;
+
+    const speedBtnHtml = `<button type="button" id="btn-combat-speed" class="combat-util-btn">${state.speedMult}x</button>`;
+    const logBtnHtml = `<button type="button" id="btn-open-combat-log" class="combat-util-btn gold">📜 LOG</button>`;
+
+    const queueTokens = (state.turnQueue || []).slice(state.turnIndex).map((item, offset) => {
+      const isNow = offset === 0;
+      if (item.side === "HERO") {
+        const h = sd && sd.party && sd.party[item.index];
+        if (!h || (h.hp || 0) <= 0) return "";
+        const pSrc = typeof window.getHeroPortraitPath === "function" ? window.getHeroPortraitPath(h.id) : "";
+        return `
+          <div class="turn-chip hero ${isNow ? "is-current" : ""}" title="${h.name}">
+            <img src="${pSrc}" alt="${h.name}" />
+          </div>
+        `;
+      } else {
+        const enm = state.enemies[item.index];
+        if (!enm || enm.hp <= 0) return "";
+        const initial = String(enm.name || "?").charAt(0).toUpperCase();
+        return `
+          <div class="turn-chip enemy ${isNow ? "is-current" : ""}" title="${enm.name}">
+            <span>${initial}</span>
+          </div>
+        `;
+      }
+    }).filter(Boolean).join("");
+
+    bar.innerHTML = `
+      <div class="turn-queue-track">${queueTokens || `<span class="inspect-muted">Queue</span>`}</div>
+      <div class="combat-top-actions">${arenaChip}${speedBtnHtml}${logBtnHtml}</div>
+    `;
+
+    const speedBtn = document.getElementById("btn-combat-speed");
+    if (speedBtn) {
+      speedBtn.onclick = () => {
+        state.speedMult = state.speedMult === 1 ? 2 : 1;
+        renderTurnOrderBar(sd);
+      };
+    }
+    const logBtn = document.getElementById("btn-open-combat-log");
+    if (logBtn) {
+      logBtn.onclick = openBattleLogModal;
+    }
+  }
+
   function renderCombatScene() {
+    ensureCombatUtilityUi();
+    const uiCombat = document.getElementById("ui-combat");
+    let stageEl = document.getElementById("combat-battlefield-stage");
     const enemyZone = document.getElementById("combat-enemies");
     const partyZone = document.getElementById("combat-party");
+    if (uiCombat && enemyZone && partyZone && !stageEl) {
+      stageEl = document.createElement("div");
+      stageEl.id = "combat-battlefield-stage";
+      stageEl.className = "combat-battlefield-stage";
+      enemyZone.parentNode.insertBefore(stageEl, enemyZone);
+      stageEl.appendChild(partyZone);
+      stageEl.appendChild(enemyZone);
+    }
     const sd = getSave();
 
+    renderTurnOrderBar(sd);
+
+    const isEnemyTargetContext = state.active && state.phase === "HERO_INPUT" && (state.menuMode === "ATTACK" || state.menuMode === "SPELLS" || state.menuMode === "LIMIT");
+    const isAllyTargetContext = state.active && state.phase === "HERO_INPUT" && (state.menuMode === "ITEMS" || state.menuMode === "ALLY_TARGET");
+
     if (enemyZone) {
+      const eCount = Math.min(3, Math.max(1, state.enemies.length));
+      enemyZone.className = `combat-enemies-zone enm-count-${eCount}`;
       enemyZone.innerHTML = state.enemies.map((enm, idx) => {
         const hpPct = Math.max(0, Math.min(100, Math.round((enm.hp / Math.max(1, enm.maxHp)) * 100)));
+        const shPct = Math.max(0, Math.min(100, Math.round(((enm.shieldHp || 0) / Math.max(1, enm.maxHp)) * 100)));
         const selected = idx === state.selectedTargetIdx && enm.hp > 0 ? "targeted" : "";
         const dead = enm.hp <= 0 ? "defeated" : "";
+        const primed = enm.hp > 0 && enm.primer ? `primed primer-${String(enm.primer).toLowerCase()}` : "";
         const statusTags = (enm.statuses || []).map(s => `<span class="status-pill">${s.name}</span>`).join("");
+
         return `
-          <div class="enemy-slot ${selected} ${dead}" data-uid="${enm.uid}" data-eidx="${idx}">
-            <div class="enemy-name-bar">
-              <span class="enemy-name">${enm.name}</span>
-              <span class="enemy-el-tag">${enm.element}${enm.primer ? ` ⚡${enm.primer}` : ""}</span>
+          <div class="enemy-slot open-unit enm-slot-${idx} ${selected} ${dead} ${primed}" data-uid="${enm.uid}" data-eidx="${idx}">
+            <div class="overhead-hud enemy-overhead">
+              <div class="overhead-title-row">
+                <span class="overhead-name">${enm.name}</span>
+                <span class="enemy-el-tag">${enm.element}${enm.primer ? ` ⚡${enm.primer}` : ""}</span>
+              </div>
+              <div class="overhead-bar-wrap hp">
+                <div class="overhead-bar-fill hp" style="width:${hpPct}%"></div>
+                ${shPct > 0 ? `<div class="overhead-bar-shield" style="width:${shPct}%"></div>` : ""}
+              </div>
+              <div class="overhead-val-txt">${enm.hp}/${enm.maxHp} • Lv.${enm.level}</div>
+              ${statusTags ? `<div class="status-row">${statusTags}</div>` : ""}
             </div>
-            <div class="enemy-hp-wrap"><div class="enemy-hp-fill" style="width:${hpPct}%"></div></div>
-            <div class="enemy-hp-text">${enm.hp}/${enm.maxHp}${enm.shieldHp > 0 ? ` (+${enm.shieldHp}🛡️)` : ""} • Lv.${enm.level}</div>
             <img class="enemy-sprite" data-eidx="${idx}" src="${enm.sprite}" alt="${enm.name}" />
-            <div class="status-row">${statusTags}</div>
           </div>
         `;
       }).join("");
@@ -1755,9 +2528,17 @@ const CombatEngine = (() => {
       enemyZone.querySelectorAll(".enemy-slot").forEach(el => {
         el.onclick = () => {
           const i = Number(el.dataset.eidx);
-          if (state.enemies[i] && state.enemies[i].hp > 0) {
+          const enm = state.enemies[i];
+          if (!enm || enm.hp <= 0) return;
+
+          if (isEnemyTargetContext) {
             state.selectedTargetIdx = i;
+            const active = getActiveActor();
+            const hero = active && active.side === "HERO" && sd && sd.party && sd.party[active.index];
+            updateTurnBanner(hero);
             renderCombatScene();
+          } else {
+            openEnemyBestiaryModal(i);
           }
         };
       });
@@ -1765,12 +2546,26 @@ const CombatEngine = (() => {
 
     if (partyZone && sd && Array.isArray(sd.party)) {
       const activeActor = getActiveActor();
-      partyZone.innerHTML = sd.party.map((h, idx) => {
+      const formationOrder = ["gen", "mal", "lambchop", "beefstew"];
+      const indexedParty = sd.party.map((h, idx) => ({ h, idx }));
+      indexedParty.sort((a, b) => {
+        const ka = String(a.h.id || "").toLowerCase();
+        const kb = String(b.h.id || "").toLowerCase();
+        const ia = formationOrder.indexOf(ka);
+        const ib = formationOrder.indexOf(kb);
+        return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+      });
+      partyZone.innerHTML = indexedParty.map(({ h, idx }, formSlot) => {
         const hpPct = Math.max(0, Math.min(100, Math.round(((h.hp || 0) / Math.max(1, h.maxHp || 1)) * 100)));
+        const shPct = Math.max(0, Math.min(100, Math.round(((h.shieldHp || 0) / Math.max(1, h.maxHp || 1)) * 100)));
         const mpPct = Math.max(0, Math.min(100, Math.round(((h.mp || 0) / Math.max(1, h.maxMp || 1)) * 100)));
-        const lbPct = Math.max(0, Math.min(100, Math.round(((h.lb || 0) / 300) * 100)));
+        const lbVal = Number(h.lb || 0);
+        const t1Pct = Math.max(0, Math.min(100, (lbVal / 100) * 100));
+        const t2Pct = Math.max(0, Math.min(100, ((lbVal - 100) / 100) * 100));
+        const t3Pct = Math.max(0, Math.min(100, ((lbVal - 200) / 100) * 100));
+
         const isTurn = activeActor && activeActor.side === "HERO" && activeActor.index === idx;
-        const isAllyTarget = idx === state.selectedAllyIdx;
+        const isAllyTarget = isAllyTargetContext && idx === state.selectedAllyIdx;
         const stance = (h.hp || 0) <= 0 ? "ko" : (h.stance || "idle");
         const candidates = typeof window.getHeroStanceFallbackPaths === "function"
           ? window.getHeroStanceFallbackPaths(h, stance)
@@ -1778,20 +2573,28 @@ const CombatEngine = (() => {
         const statusTags = (h.statuses || []).map(s => `<span class="status-pill">${s.name}</span>`).join("");
 
         return `
-          <div class="hero-slot ${isTurn ? "active-turn" : ""} ${isAllyTarget ? "ally-targeted" : ""} ${h.hp <= 0 ? "ko" : ""}" data-hero-id="${h.id}" data-hidx="${idx}">
+          <div class="hero-slot open-unit hero-pos-${formSlot} ${isTurn ? "active-turn" : ""} ${isAllyTarget ? "ally-targeted" : ""} ${isAllyTargetContext && (h.hp || 0) > 0 ? "ally-selectable" : ""} ${h.hp <= 0 ? "ko" : ""}" data-hero-id="${h.id}" data-hidx="${idx}">
+            <div class="overhead-hud hero-overhead">
+              <div class="overhead-title-row">
+                <span class="overhead-name">${h.name}${h.defending ? " 🛡️" : ""}</span>
+                <span class="overhead-val-txt">HP ${h.hp}/${h.maxHp} • MP ${h.mp}</span>
+              </div>
+              <div class="overhead-bar-wrap hp">
+                <div class="overhead-bar-fill hp" style="width:${hpPct}%"></div>
+                ${shPct > 0 ? `<div class="overhead-bar-shield" style="width:${shPct}%"></div>` : ""}
+              </div>
+              <div class="overhead-bar-wrap mp">
+                <div class="overhead-bar-fill mp" style="width:${mpPct}%"></div>
+              </div>
+              <div class="overhead-lb-segs" title="Limit Gauge ${lbVal}/300">
+                <div class="lb-seg ${lbVal >= 100 ? "ready" : ""}"><div style="width:${t1Pct}%"></div></div>
+                <div class="lb-seg locked-tier ${lbVal >= 200 ? "ready" : ""}"><div style="width:${t2Pct}%"></div></div>
+                <div class="lb-seg locked-tier ${lbVal >= 300 ? "ready" : ""}"><div style="width:${t3Pct}%"></div></div>
+              </div>
+              ${statusTags ? `<div class="status-row">${statusTags}</div>` : ""}
+            </div>
             <div class="hero-sprite-wrap">
               <img class="combat-hero-sprite" data-hidx="${idx}" src="${candidates[0]}" alt="${h.name}" />
-            </div>
-            <div class="hero-card-stats">
-              <div class="hero-card-top">
-                <span class="hero-card-name">${h.name}</span>
-                <span class="hero-card-el">${h.primary_element}/${h.secondary_element}</span>
-              </div>
-              <div class="bar-mini hp"><div style="width:${hpPct}%"></div></div>
-              <div class="bar-label">HP ${h.hp}/${h.maxHp}${h.shieldHp > 0 ? ` (+${h.shieldHp}🛡️)` : ""} • MP ${h.mp}</div>
-              <div class="bar-mini mp"><div style="width:${mpPct}%"></div></div>
-              <div class="bar-mini lb"><div style="width:${lbPct}%"></div></div>
-              <div class="status-row">${statusTags}</div>
             </div>
           </div>
         `;
@@ -1810,16 +2613,27 @@ const CombatEngine = (() => {
 
       partyZone.querySelectorAll(".hero-slot").forEach(el => {
         el.onclick = () => {
-          state.selectedAllyIdx = Number(el.dataset.hidx);
-          renderCombatScene();
-          const active = getActiveActor();
-          if (active && active.side === "HERO" && state.phase === "HERO_INPUT") {
-            const turnHero = sd.party[active.index];
-            const turnBanner = document.getElementById("combat-turn-banner");
-            const ally = sd.party[state.selectedAllyIdx] || turnHero;
-            if (turnBanner && turnHero) {
-              turnBanner.textContent = `Round ${state.round} • ${turnHero.name}'s Turn (Ally Target: ${ally.name})`;
+          const idx = Number(el.dataset.hidx);
+          const ally = sd.party[idx];
+          if (!ally) return;
+
+          if (isAllyTargetContext && state.pendingAllyAction) {
+            state.selectedAllyIdx = idx;
+            const active = getActiveActor();
+            const actingHero = active && active.side === "HERO" && sd.party[active.index];
+            if (actingHero) {
+              if (state.pendingAllyAction.kind === "ITEM") {
+                applyConsumableToAlly(actingHero, state.pendingAllyAction.itemId, state.pendingAllyAction.itemName, ally);
+              } else if (state.pendingAllyAction.kind === "SPELL") {
+                actingHero.mp -= state.pendingAllyAction.spell.mpCost;
+                closeAllMenus();
+                setHeroStance(actingHero, state.pendingAllyAction.spell.stanceAnim, 680);
+                applyAllyHealOrBuff(actingHero, state.pendingAllyAction.spell, ally);
+              }
             }
+          } else {
+            state.selectedAllyIdx = idx;
+            openHeroCharacterSheet(idx);
           }
         };
       });

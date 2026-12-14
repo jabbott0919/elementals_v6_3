@@ -1,9 +1,20 @@
 # Elementals — Official v7.0.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.3` (`?v=7.0.3`)  
+**Current Published Version:** `v7.0.5` (`?v=7.0.5`)  
 **Last Updated:** December 14, 2026
 
 ---
+
+## v7.0.5 — Left/Right Battlefield Formation Layout (`combat.js`, `style.css`, `index.html`, `main.js`)
+**Published:** December 14, 2026 (`?v=7.0.5`)
+- **Staggered 2x2 Hero Formation on Left (`#combat-party`):** Placed the 4 heroes in an open 2x2 formation on the left half of the battlefield with generous spacing so overhead bars and sprites never overlap—**Gen** and **Lambchop** in the back row on the left, and **Mal** and **Beefstew** stepped forward in the front row.
+- **Dynamic 1 / 2 / 3 Enemy Formation on Right (`#combat-enemies`):** Kept left-facing enemy sprites on the right half of the arena with count-aware placement: **1 enemy/Boss** centered on the right, **2 enemies** side-by-side, and **3 enemies** in a **1-front / 2-back** formation.
+
+## v7.0.4 — Open-Arena Combat UI, Streamlined Action Menu, Primer Pulse & Inspect Modals (`combat.js`, `style.css`, `index.html`, `main.js`)
+**Published:** December 14, 2026 (`?v=7.0.4`)
+- **Streamlined Root `⚡ ACTION` Menu Tree (`combat.js`, `style.css`):** Replaced crowded multi-button combat controls with a single `⚡ ACTION` button at rest that expands into numbered choices (`1. Attack` → Regular/Accuracy sub-menu; `2. Spells` → MP cost, element/synergy tag & descriptions; `3. Limit` → available vs. locked 100/200/300 Limit tiers; `4. Defend` → 50% incoming damage reduction + `+10 LB` & `+4 MP`; `5. Items` → battle consumables + hero target picker; `6. Flee` → retreat except on Bosses) and auto-collapses on every action.
+- **Overhead Status Bars & 3-Segment Limit Gauge (`combat.js`, `style.css`):** Removed heavy enclosing cards around heroes and enemies so the arena stays open; placed HP (with shield overlay), MP, and a 3-tier Limit bar (tiers 2 & 3 greyed out until unlocked/charged) above each hero's head, and HP + element + status indicators above each enemy.
+- **Primer Detonation Pulse & Tap-to-Inspect Modals:** Added `.primed` elemental glow pulses on primed enemies, top turn-order queue + arena aura + `1x/2x` speed toggle + `📜 LOG` drawer + auto-fading action callout pill, and tap-to-open **Character Sheet** (with elemental synergies) and **Bestiary** (including enemy MP & weaknesses) modals when browsing outside target/item menus.
 
 ## v7.0.3 — Liquid-Core Dragon-Eye 10-Facet Event `1d20` (`index.html`, `style.css`, `events.js`)
 **Published:** December 14, 2026 (`?v=7.0.3`)
