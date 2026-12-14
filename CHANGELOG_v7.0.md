@@ -1,9 +1,14 @@
 # Elementals — Official v7.0.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.8` (`?v=7.0.8`)  
+**Current Published Version:** `v7.0.9` (`?v=7.0.9`)  
 **Last Updated:** December 14, 2026
 
 ---
+
+## v7.0.9 — Mockup-Matched Hero Stagger & Battlefield Proportions (`combat.js`, `style.css`, `index.html`, `main.js`)
+**Published:** December 14, 2026 (`?v=7.0.9`)
+- **Mockup-Matched Left-Side 2x2 Stagger:** Ordered and positioned the 4 heroes to match the lower-arena stagger (`Lambchop` top-back at `56px`, `Mal` top-front at `76px`, `Gen` bottom-back at `76px`, and `Beefstew` bottom-front at `92px`) with generous spacing and ground clearance above the `⚡ ACTION` button.
+- **Balanced Right-Side Enemy Proportions:** Tuned base/1-enemy (`104px`), 2-enemy (`78px`), 3-enemy (`70px`), +30% red-glowing Elite (`101px`), and Boss (`138px`) proportions across the lower-arena stage.
 
 ## v7.0.8 — Relative Hero Sprite Sizing (`combat.js`, `style.css`, `index.html`, `main.js`)
 **Published:** December 14, 2026 (`?v=7.0.8`)

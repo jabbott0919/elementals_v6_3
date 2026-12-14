@@ -1,4 +1,4 @@
-// combat.js — Elementals v7.0.8 Open-Arena Turn-Based Combat Engine (540x960 Portrait, Action Menu Tree, Overhead Bars, Primer Pulse, Bestiary & Character Sheet Modals)
+// combat.js — Elementals v7.0.9 Open-Arena Turn-Based Combat Engine (540x960 Portrait, Action Menu Tree, Overhead Bars, Primer Pulse, Bestiary & Character Sheet Modals)
 
 const CombatEngine = (() => {
   const ELEMENT_MATRIX = {
@@ -2570,7 +2570,7 @@ const CombatEngine = (() => {
 
     if (partyZone && sd && Array.isArray(sd.party)) {
       const activeActor = getActiveActor();
-      const formationOrder = ["gen", "mal", "lambchop", "beefstew"];
+      const formationOrder = ["lambchop", "mal", "gen", "beefstew"];
       const indexedParty = sd.party.map((h, idx) => ({ h, idx }));
       indexedParty.sort((a, b) => {
         const ka = String(a.h.id || "").toLowerCase();
