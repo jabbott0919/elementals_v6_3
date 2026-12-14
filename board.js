@@ -1,4 +1,4 @@
-// board.js — 100-Tile Normalized Graph Board Engine, 8 Medallions, Split-Path Fork Selector, Touch Pan/Zoom & Cut-ins (Patched v6.8.10 — Top-Docked Barnaby Cut-In Bark + Clean Quote Escaping)
+// board.js — 100-Tile Normalized Graph Board Engine, 8 Medallions, Split-Path Fork Selector, Touch Pan/Zoom & Cut-ins (Patched v6.8.12 — Exact Repo Cut-In MP4s (peddler_cutin, mimic_pry, mimic_fight))
 
 const BoardEngine = (() => {
   const BOARD_COUNT = 5;
@@ -84,8 +84,16 @@ const BoardEngine = (() => {
       label: "ELITE FOE!"
     },
     CHEST: {
-      srcs: ["assets/vfx/tile_animation_chest.mp4", "assets/videos/chest_cutin.mp4"],
+      srcs: ["assets/videos/mimic_pry.mp4", "assets/vfx/tile_animation_chest.mp4", "assets/videos/chest_cutin.mp4"],
       label: "TREASURE CHEST!"
+    },
+    CHEST_GOLD: {
+      srcs: ["assets/videos/mimic_pry.mp4", "assets/vfx/tile_animation_chest.mp4"],
+      label: "TREASURE UNLOCKED!"
+    },
+    MIMIC_REVEAL: {
+      srcs: ["assets/videos/mimic_fight.mp4", "assets/vfx/mimic_fight.mp4"],
+      label: "IT'S A MIMIC!"
     },
     REST: {
       srcs: ["assets/vfx/tile_animation_rest.mp4", "assets/videos/rest_cutin.mp4"],
@@ -97,12 +105,10 @@ const BoardEngine = (() => {
     },
     SHOP: {
       srcs: [
-        "assets/videos/barnaby_cutin.mp4",
-        "assets/videos/shop_barnaby.mp4",
-        "assets/videos/barnaby_shop.mp4",
+        "assets/videos/peddler_cutin.mp4",
         "assets/vfx/tile_animation_shop.mp4",
-        "assets/videos/shop_cutin.mp4",
-        "assets/vfx/barnaby_cutin.mp4"
+        "assets/videos/barnaby_cutin.mp4",
+        "assets/videos/shop_cutin.mp4"
       ],
       npcPortraits: [
         "assets/npcs/npc_01_wandering_peddler.png",
@@ -170,7 +176,7 @@ const BoardEngine = (() => {
       label: "MALAKOR — PHASE II!"
     },
     BOSS_B5_VICTORY: {
-      srcs: ["assets/videos/boss_b5_malakor_victory.mp4", "assets/videos/boss_b5_victory.mp4"],
+      srcs: ["assets/videos/boss_b5_victory.mp4", "assets/videos/boss_b5_malakor_victory.mp4"],
       label: "MALAKOR VANQUISHED!"
     }
   };
@@ -825,11 +831,20 @@ const BoardEngine = (() => {
         return;
       }
       const nextSrc = candidates[srcIdx++];
+      video.muted = true;
+      video.defaultMuted = true;
+      video.playsInline = true;
+      video.setAttribute("muted", "");
+      video.setAttribute("playsinline", "");
+      video.setAttribute("webkit-playsinline", "");
       video.src = nextSrc;
-      video.currentTime = 0;
+      video.load();
       const playPromise = video.play();
       if (playPromise && typeof playPromise.catch === "function") {
-        playPromise.catch(() => {
+        playPromise.catch((err) => {
+          // Ignore AbortError caused by rapid load; advance candidate only on real media/source failure
+          if (finished) return;
+          if (err && err.name === "AbortError") return;
           tryPlayCandidate();
         });
       }
@@ -970,15 +985,13 @@ const BoardEngine = (() => {
     }
 
     if (tType === "CHEST") {
-      playTileCutin("CHEST", () => {
-        if (window.LootSystem && typeof window.LootSystem.triggerChestTile === "function") {
-          window.LootSystem.triggerChestTile(bNum, tNum, finishTurn);
-        } else if (window.LootSystem && typeof window.LootSystem.openChest === "function") {
-          window.LootSystem.openChest({ boardIndex: bNum, tileId: tNum, onClose: finishTurn });
-        } else {
-          finishTurn();
-        }
-      });
+      if (window.LootSystem && typeof window.LootSystem.triggerChestTile === "function") {
+        window.LootSystem.triggerChestTile(bNum, tNum, finishTurn);
+      } else if (window.LootSystem && typeof window.LootSystem.openChest === "function") {
+        window.LootSystem.openChest({ boardIndex: bNum, tileId: tNum, onClose: finishTurn });
+      } else {
+        playTileCutin("CHEST_GOLD", finishTurn);
+      }
       return;
     }
 

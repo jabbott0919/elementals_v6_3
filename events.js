@@ -297,14 +297,21 @@ const EventSystem = (() => {
       case "HAZ_10":
         if (typeof window.startCombatEncounter === "function") {
           setPostAction((done) => {
-            window.startCombatEncounter({
-              type: "MIMIC",
-              boardId: bIdx,
-              tileId: tId,
-              ambush: true,
-              onVictory: done,
-              onDefeat: done
-            });
+            const startMimicBattle = () => {
+              window.startCombatEncounter({
+                type: "MIMIC",
+                boardId: bIdx,
+                tileId: tId,
+                ambush: true,
+                onVictory: done,
+                onDefeat: done
+              });
+            };
+            if (typeof BoardEngine !== "undefined" && typeof BoardEngine.playTileCutin === "function") {
+              BoardEngine.playTileCutin("MIMIC_REVEAL", startMimicBattle);
+            } else {
+              startMimicBattle();
+            }
           }, "FIGHT MIMIC!");
           return "👹 Disguised Mimic attacks! Defeat it for bonus Ruby spoils!";
         }
@@ -475,23 +482,32 @@ const EventSystem = (() => {
         return `${rollPrefix}Harmless prismatic sparks crackle in the air.`;
       case "WILD_13":
         if (high && window.LootSystem) {
+          // 11-20 roll: LootSystem.openChest({ skipMimic: true }) automatically plays mimic_pry.mp4 (CHEST_GOLD) then opens Vault Chest loot!
           setPostAction((done) => {
             window.LootSystem.openChest({ boardIndex: bIdx, tileId: tId, skipMimic: true, onClose: done });
           }, "OPEN VAULT CHEST");
-          return `${rollPrefix}Treasure! Free Armory Vault Chest unlocked!`;
+          return `${rollPrefix}Pried open safely! Free Armory Vault Chest unlocked!`;
         }
         if (typeof window.startCombatEncounter === "function") {
+          // 1-10 roll: plays mimic_fight.mp4 (MIMIC_REVEAL) right before entering Mimic combat!
           setPostAction((done) => {
-            window.startCombatEncounter({
-              type: "MIMIC",
-              boardId: bIdx,
-              tileId: tId,
-              ambush: true,
-              onVictory: done,
-              onDefeat: done
-            });
+            const startMimicBattle = () => {
+              window.startCombatEncounter({
+                type: "MIMIC",
+                boardId: bIdx,
+                tileId: tId,
+                ambush: true,
+                onVictory: done,
+                onDefeat: done
+              });
+            };
+            if (typeof BoardEngine !== "undefined" && typeof BoardEngine.playTileCutin === "function") {
+              BoardEngine.playTileCutin("MIMIC_REVEAL", startMimicBattle);
+            } else {
+              startMimicBattle();
+            }
           }, "FIGHT MIMIC!");
-          return `${rollPrefix}Ambush! The Gilded Mimic lunges at the party!`;
+          return `${rollPrefix}Ambush! The Gilded Mimic bursts from the chest!`;
         }
         return `${rollPrefix}The Gilded Mimic vanishes!`;
       case "WILD_14":

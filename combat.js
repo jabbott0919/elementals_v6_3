@@ -1,4 +1,4 @@
-// combat.js — GDD v6.8 Turn-Based Combat Engine (540x960 Portrait, 2x2 Weapon-Baked Hero Sprites, Canonical Enemy Sprites, 1d20 Dual-Crit, Arenas, Primers & Wipe Rules) (Patched v6.8.4)
+// combat.js — GDD v6.8 Turn-Based Combat Engine (540x960 Portrait, 2x2 Weapon-Baked Hero Sprites, Canonical Enemy Sprites, 1d20 Dual-Crit, Arenas, Primers & Wipe Rules) (Patched v6.8.11 — Canonical 51-Enemy Sprite/Name/Ability Sync + Dedicated Mimic)
 
 const CombatEngine = (() => {
   // GDD Vol 2 & combat_and_limit_breaks.csv CMB_04: 1.5x Strong / 1.0x Neutral / 0.5x Resistant
@@ -174,12 +174,170 @@ const CombatEngine = (() => {
     return Math.min(cfg.max, Math.max(cfg.min, rawLv));
   }
 
-  // Resolve canonical enemy asset key matching assets/enemies/ in repo AND enemy_abilities.csv entity_id!
-  // Regular mobs -> ENEMY_B<1-5>_0<1-9> (sprite: assets/enemies/enemy_b<1-5>_0<1-9>.png)
-  // Bosses B1-B4 -> BOSS_B<1-4>_100     (sprite: assets/enemies/boss_b<1-4>_100.png)
-  // Boss B5 P1/2 -> BOSS_B5_100_P1 / P2 (sprite: assets/enemies/boss_b5_100_p1.png / _p2.png)
-  function resolveCanonicalEnemyKey(rawEnemy, boardNum, isBoss, fallbackSlotIdx = 0) {
+  // Canonical 51-Enemy Visual & Moveset Roster (aligns enemy_b<1-5>_0<1-9>.png + boss_b<1-5>_100*.png with enemy_abilities.csv!)
+  // Fixes the CSV desync where enemies.csv had older draft mob names in a scrambled order (e.g. Row 9 "Mire Gulper" vs enemy_b1_09.png "Emerald Stag").
+  const CANONICAL_ENEMY_CATALOG = {
+    ENEMY_B1_01: { name: "Sylvan Imp", element: "Wind", secondary: "Earth" },
+    ENEMY_B1_02: { name: "Mossback Boar", element: "Earth", secondary: "None" },
+    ENEMY_B1_03: { name: "Dewdrop Slime", element: "Water", secondary: "Ice" },
+    ENEMY_B1_04: { name: "Canopy Stalker", element: "Wind", secondary: "Dark" },
+    ENEMY_B1_05: { name: "Thornvine Creeper", element: "Earth", secondary: "Wind" },
+    ENEMY_B1_06: { name: "Grove Wisps", element: "Holy", secondary: "Wind" },
+    ENEMY_B1_07: { name: "Bramble Golem", element: "Earth", secondary: "None" },
+    ENEMY_B1_08: { name: "Sunpetal Dryad", element: "Holy", secondary: "Earth" },
+    ENEMY_B1_09: { name: "Emerald Stag", element: "Earth", secondary: "Holy" },
+    BOSS_B1_100: { name: "Elder Thornbark", element: "Earth", secondary: "Wind" },
+
+    ENEMY_B2_01: { name: "Quartz Skitterer", element: "Earth", secondary: "None" },
+    ENEMY_B2_02: { name: "Frostbite Bat", element: "Ice", secondary: "Wind" },
+    ENEMY_B2_03: { name: "Prism Jelly", element: "Water", secondary: "Holy" },
+    ENEMY_B2_04: { name: "Cavern Lurker", element: "Dark", secondary: "Earth" },
+    ENEMY_B2_05: { name: "Glacial Elemental", element: "Ice", secondary: "Water" },
+    ENEMY_B2_06: { name: "Geode Basilisk", element: "Earth", secondary: "Void" },
+    ENEMY_B2_07: { name: "Subzero Banshee", element: "Ice", secondary: "Dark" },
+    ENEMY_B2_08: { name: "Diamond Golem", element: "Earth", secondary: "Holy" },
+    ENEMY_B2_09: { name: "Astral Moth", element: "Holy", secondary: "Void" },
+    BOSS_B2_100: { name: "Frostscale Wyrm", element: "Ice", secondary: "Water" },
+
+    ENEMY_B3_01: { name: "Cinder Hound", element: "Fire", secondary: "None" },
+    ENEMY_B3_02: { name: "Magma Slug", element: "Fire", secondary: "Earth" },
+    ENEMY_B3_03: { name: "Pyre Imp", element: "Fire", secondary: "Dark" },
+    ENEMY_B3_04: { name: "Obsidian Ravager", element: "Earth", secondary: "Fire" },
+    ENEMY_B3_05: { name: "Sulfur Wraith", element: "Fire", secondary: "Void" },
+    ENEMY_B3_06: { name: "Brimstone Drake", element: "Fire", secondary: "Wind" },
+    ENEMY_B3_07: { name: "Charred Colossus", element: "Earth", secondary: "Fire" },
+    ENEMY_B3_08: { name: "Ignis Phoenix", element: "Fire", secondary: "Holy" },
+    ENEMY_B3_09: { name: "Isotope Fiend", element: "Radiation", secondary: "Fire" },
+    BOSS_B3_100: { name: "Magma Core Colossus", element: "Fire", secondary: "Earth" },
+
+    ENEMY_B4_01: { name: "Cloud Striker", element: "Wind", secondary: "Lightning" },
+    ENEMY_B4_02: { name: "Volt Harpy", element: "Lightning", secondary: "Wind" },
+    ENEMY_B4_03: { name: "Aether Elemental", element: "Holy", secondary: "Wind" },
+    ENEMY_B4_04: { name: "Zephyr Knight", element: "Wind", secondary: "Holy" },
+    ENEMY_B4_05: { name: "Storm Weaver", element: "Lightning", secondary: "Water" },
+    ENEMY_B4_06: { name: "Thunder Roc", element: "Lightning", secondary: "Wind" },
+    ENEMY_B4_07: { name: "Valkyrie Sentinel", element: "Holy", secondary: "Lightning" },
+    ENEMY_B4_08: { name: "Stratos Leviathan", element: "Water", secondary: "Wind" },
+    ENEMY_B4_09: { name: "Radiant Seraph", element: "Holy", secondary: "None" },
+    BOSS_B4_100: { name: "Storm Sovereign Gryphon", element: "Lightning", secondary: "Wind" },
+
+    ENEMY_B5_01: { name: "Rift Stalker", element: "Void", secondary: "Dark" },
+    ENEMY_B5_02: { name: "Null Shade", element: "Dark", secondary: "Void" },
+    ENEMY_B5_03: { name: "Abyssal Hound", element: "Void", secondary: "Dark" },
+    ENEMY_B5_04: { name: "Chrono Wraith", element: "Void", secondary: "Radiation" },
+    ENEMY_B5_05: { name: "Dread Knight", element: "Dark", secondary: "Void" },
+    ENEMY_B5_06: { name: "Singularity Eye", element: "Void", secondary: "Radiation" },
+    ENEMY_B5_07: { name: "Oblivion Weaver", element: "Dark", secondary: "Void" },
+    ENEMY_B5_08: { name: "Chaos Behemoth", element: "Void", secondary: "Radiation" },
+    ENEMY_B5_09: { name: "Eclipse Archon", element: "Dark", secondary: "Holy" },
+    BOSS_B5_100_P1: { name: "Malakor, Sovereign of Void (Phase 1)", element: "Void", secondary: "Dark" },
+    BOSS_B5_100_P2: { name: "Malakor, Ascendant Singularity (Phase 2)", element: "Void", secondary: "Radiation" },
+
+    MIMIC_CHEST: { name: "The Gilded Mimic", element: "Dark", secondary: "Void" }
+  };
+
+  const MIMIC_ABILITIES = [
+    {
+      ability_id: "eab_mimic_a",
+      entity_id: "MIMIC_CHEST",
+      enemy_name: "The Gilded Mimic",
+      slot_type: "Primary",
+      ai_weight: 65,
+      cooldown: 0,
+      ability_name: "Gilded Jaw Snap",
+      element: "Dark",
+      target_type: "Single_Hero",
+      hit_count: 1,
+      scaling_stat: "STR",
+      skill_mult: 1.35,
+      accuracy_bonus: 10,
+      status_id: "sts_void_hex",
+      status_chance: 0.45,
+      status_duration: 2,
+      bonus_effect: "None"
+    },
+    {
+      ability_id: "eab_mimic_b",
+      entity_id: "MIMIC_CHEST",
+      enemy_name: "The Gilded Mimic",
+      slot_type: "Secondary",
+      ai_weight: 35,
+      cooldown: 2,
+      ability_name: "Cursed Ruby Barrage",
+      element: "Void",
+      target_type: "All_Heroes",
+      hit_count: 1,
+      scaling_stat: "INT",
+      skill_mult: 0.95,
+      accuracy_bonus: 5,
+      status_id: "sts_blind",
+      status_chance: 0.40,
+      status_duration: 2,
+      bonus_effect: "None"
+    }
+  ];
+
+  // Explicit cross-walk for legacy enemies.csv entity_ids where creature archetypes existed in a different row order
+  const LEGACY_ENEMY_ID_MAP = {
+    // Board 1
+    mob_b1_bramble_imp: "ENEMY_B1_01",   // Sylvan Imp
+    mob_b1_moss_slime: "ENEMY_B1_03",    // Dewdrop Slime
+    mob_b1_thorn_wolf: "ENEMY_B1_04",    // Canopy Stalker
+    mob_b1_vine_crawler: "ENEMY_B1_05",  // Thornvine Creeper
+    mob_b1_fern_wisp: "ENEMY_B1_06",     // Grove Wisps
+    mob_b1_spore_shroom: "ENEMY_B1_07",  // Bramble Golem
+    mob_b1_brook_sprite: "ENEMY_B1_08",  // Sunpetal Dryad
+    mob_b1_bark_beetle: "ENEMY_B1_09",   // Ironbark Stag -> Emerald Stag (enemy_b1_09.png!)
+    mob_b1_bog_toad: "ENEMY_B1_02",      // Mossback Boar
+    // Board 2
+    mob_b2_quartz_crawler: "ENEMY_B2_01",// Quartz Skitterer
+    mob_b2_prism_bat: "ENEMY_B2_02",     // Frostbite Bat
+    mob_b2_lumina_slime: "ENEMY_B2_03",  // Prism Jelly
+    mob_b2_shard_hound: "ENEMY_B2_04",   // Cavern Lurker
+    mob_b2_deep_gnome: "ENEMY_B2_05",    // Glacial Elemental
+    mob_b2_opal_serpent: "ENEMY_B2_06",  // Geode Basilisk
+    mob_b2_echo_wraith: "ENEMY_B2_07",   // Subzero Banshee
+    mob_b2_geode_golem: "ENEMY_B2_08",   // Diamond Golem
+    mob_b2_spark_mite: "ENEMY_B2_09",    // Astral Moth
+    // Board 3
+    mob_b3_magma_hound: "ENEMY_B3_01",   // Cinder Hound
+    mob_b3_sulfur_ooze: "ENEMY_B3_02",   // Magma Slug
+    mob_b3_ember_imp: "ENEMY_B3_03",     // Pyre Imp
+    mob_b3_slag_golem: "ENEMY_B3_04",    // Obsidian Ravager
+    mob_b3_cinder_wraith: "ENEMY_B3_05", // Sulfur Wraith
+    mob_b3_basalt_wyvern: "ENEMY_B3_06", // Brimstone Drake
+    mob_b3_forge_knight: "ENEMY_B3_07",  // Charred Colossus
+    mob_b3_smoke_stalker: "ENEMY_B3_08", // Ignis Phoenix
+    mob_b3_lava_beetle: "ENEMY_B3_09",   // Isotope Fiend
+    // Board 4
+    mob_b4_gale_griffin: "ENEMY_B4_01",  // Cloud Striker
+    mob_b4_volt_harpy: "ENEMY_B4_02",    // Volt Harpy
+    mob_b4_cloud_elemental: "ENEMY_B4_03",// Aether Elemental
+    mob_b4_storm_sentinel: "ENEMY_B4_04",// Zephyr Knight
+    mob_b4_sun_acolyte: "ENEMY_B4_05",   // Storm Weaver
+    mob_b4_arc_hawk: "ENEMY_B4_06",      // Thunder Roc
+    mob_b4_marble_lion: "ENEMY_B4_07",   // Valkyrie Sentinel
+    mob_b4_halo_serpent: "ENEMY_B4_08",  // Stratos Leviathan
+    mob_b4_star_wisp: "ENEMY_B4_09",     // Radiant Seraph
+    // Board 5
+    mob_b5_void_stalker: "ENEMY_B5_01",  // Rift Stalker
+    mob_b5_shadow_reaper: "ENEMY_B5_02", // Null Shade
+    mob_b5_dread_hound: "ENEMY_B5_03",   // Abyssal Hound
+    mob_b5_astral_horror: "ENEMY_B5_04", // Chrono Wraith
+    mob_b5_abyssal_knight: "ENEMY_B5_05",// Dread Knight
+    mob_b5_star_eater: "ENEMY_B5_06",    // Singularity Eye
+    mob_b5_null_mage: "ENEMY_B5_07",     // Oblivion Weaver
+    mob_b5_chaos_armor: "ENEMY_B5_08",   // Chaos Behemoth
+    mob_b5_dusk_seraph: "ENEMY_B5_09"    // Eclipse Archon
+  };
+
+  function resolveCanonicalEnemyKey(rawEnemy, boardNum, isBoss, fallbackSlotIdx = 0, encType = "BATTLE") {
+    if (encType === "MIMIC") {
+      return "MIMIC_CHEST";
+    }
     const eid = String((rawEnemy && (rawEnemy.entity_id || rawEnemy.enemy_id)) || "").trim();
+    const upperEid = eid.toUpperCase();
+
     if (isBoss) {
       if (boardNum === 5) {
         return eid.toLowerCase().includes("_p2") ? "BOSS_B5_100_P2" : "BOSS_B5_100_P1";
@@ -187,6 +345,24 @@ const CombatEngine = (() => {
       return `BOSS_B${boardNum}_100`;
     }
 
+    // 1. Direct canonical ID match (e.g. ENEMY_B1_09 or ENM_B1_09)
+    if (CANONICAL_ENEMY_CATALOG[upperEid]) return upperEid;
+    const enmMatch = upperEid.match(/^ENM_B(\d)_0(\d)$/);
+    if (enmMatch) return `ENEMY_B${enmMatch[1]}_0${enmMatch[2]}`;
+
+    // 2. Legacy enemies.csv entity_id explicit cross-walk
+    if (LEGACY_ENEMY_ID_MAP[eid.toLowerCase()]) {
+      return LEGACY_ENEMY_ID_MAP[eid.toLowerCase()];
+    }
+
+    // 3. Exact name match against canonical catalog / enemy_abilities.csv
+    const rawNameLower = String((rawEnemy && rawEnemy.enemy_name) || "").trim().toLowerCase();
+    const byName = Object.entries(CANONICAL_ENEMY_CATALOG).find(
+      ([k, meta]) => k.startsWith(`ENEMY_B${boardNum}_`) && meta.name.toLowerCase() === rawNameLower
+    );
+    if (byName) return byName[0];
+
+    // 4. Board row index fallback
     const boardMobs = (getTables().enemies || []).filter(
       e => Number(e.board_index) === Number(boardNum) && String(e.is_boss || "").toLowerCase() !== "true"
     );
@@ -196,11 +372,23 @@ const CombatEngine = (() => {
   }
 
   function buildEnemySpriteCandidates(canonicalKey, rawEnemy, encType) {
+    if (encType === "MIMIC" || canonicalKey === "MIMIC_CHEST") {
+      // Dedicated Gilded Mimic / Mimic Event artwork — NEVER falls back to a random regular mob like Emerald Stag!
+      return [
+        "assets/npcs/npc_18_gilded_mimic.png",
+        "assets/enemies/npc_18_gilded_mimic.png",
+        "assets/enemies/enemy_mimic.png",
+        "assets/enemies/mimic.png",
+        "assets/events/haz_10.png",
+        "assets/events/wild_13.png",
+        "assets/tiles/tile_chest.png"
+      ];
+    }
     const lowerKey = String(canonicalKey).toLowerCase(); // e.g., enemy_b1_01 or boss_b1_100 or boss_b5_100_p1
     const rawId = String((rawEnemy && (rawEnemy.entity_id || rawEnemy.enemy_id)) || "").trim();
     const list = [];
-    if (encType === "MIMIC") {
-      list.push("assets/enemies/mimic.png", "assets/enemies/enemy_mimic.png");
+    if (rawEnemy && rawEnemy.sprite_asset) {
+      list.push(String(rawEnemy.sprite_asset).replace(/^\//, ""));
     }
     list.push(`assets/enemies/${lowerKey}.png`);
     if (rawId && rawId.toLowerCase() !== lowerKey) {
@@ -209,15 +397,18 @@ const CombatEngine = (() => {
     return list;
   }
 
-  function getAbilitiesForEnemy(rawEnemy, canonicalKey) {
+  function getAbilitiesForEnemy(rawEnemy, canonicalKey, encType = "BATTLE") {
+    if (encType === "MIMIC" || canonicalKey === "MIMIC_CHEST") {
+      return MIMIC_ABILITIES;
+    }
     const allAbilities = getTables().enemy_abilities || [];
     if (allAbilities.length === 0) return [];
 
-    let matches = allAbilities.filter(a => String(a.entity_id || "").trim().toUpperCase() === String(canonicalKey).toUpperCase());
+    let matches = allAbilities.filter(a => String(a.entity_id || a.enemy_id || "").trim().toUpperCase() === String(canonicalKey).toUpperCase());
     if (matches.length > 0) return matches;
 
     const eid = String((rawEnemy && (rawEnemy.entity_id || rawEnemy.enemy_id)) || "").trim();
-    matches = allAbilities.filter(a => String(a.entity_id || "").trim() === eid);
+    matches = allAbilities.filter(a => String(a.entity_id || a.enemy_id || "").trim() === eid);
     if (matches.length > 0) return matches;
 
     const ename = String((rawEnemy && rawEnemy.enemy_name) || "").trim().toLowerCase();
@@ -288,12 +479,12 @@ const CombatEngine = (() => {
     const typeBoost = isBoss ? 1.0 : (isElite ? 1.25 : 1.0);
 
     return chosen.map((raw, idx) => {
-      const rawHp = Number(raw.hp_base || 40);
-      const rawStr = Number(raw.str || 10);
-      const rawInt = Number(raw.int || rawStr);
-      const rawPdef = Number(raw.p_def || 6);
-      const rawMdef = Number(raw.m_def || rawPdef);
-      const rawSpd = Number(raw.spd || 9);
+      const rawHp = Number(raw.hp_base || raw.base_hp || 40);
+      const rawStr = Number(raw.str || raw.base_atk || 10);
+      const rawInt = Number(raw.int || raw.base_atk || rawStr);
+      const rawPdef = Number(raw.p_def || raw.base_def || 6);
+      const rawMdef = Number(raw.m_def || raw.base_mres || rawPdef);
+      const rawSpd = Number(raw.spd || raw.base_spd || 9);
 
       const maxHp = Math.max(20, Math.round(rawHp * hpMult * typeBoost));
       const atk = Math.max(5, Math.round(rawStr * atkMult * typeBoost));
@@ -303,21 +494,35 @@ const CombatEngine = (() => {
       const spd = Math.max(4, Math.round(rawSpd + lvDelta * 1.5));
       const eva = Math.min(35, Number(raw.eva || 6)); // SCALE_04 35% EVA cap
 
-      const canonicalKey = resolveCanonicalEnemyKey(raw, boardNum, isBoss, idx);
+      const canonicalKey = resolveCanonicalEnemyKey(raw, boardNum, isBoss, idx, encType);
+      const abilities = getAbilitiesForEnemy(raw, canonicalKey, encType);
+      const catalogMeta = CANONICAL_ENEMY_CATALOG[canonicalKey] || null;
+      const abilityEnemyName = abilities.length > 0 && abilities[0].enemy_name ? abilities[0].enemy_name : null;
+
+      // Authoritative name & elements synchronized with sprite & moveset!
+      const baseName = encType === "MIMIC"
+        ? "Treasure Mimic"
+        : ((catalogMeta && catalogMeta.name) || abilityEnemyName || raw.enemy_name || "Foe");
+      const primaryElem = encType === "MIMIC"
+        ? "Dark"
+        : ((catalogMeta && catalogMeta.element) || raw.element_primary || raw.primary_element || "Neutral");
+      const secondaryElem = encType === "MIMIC"
+        ? "Void"
+        : ((catalogMeta && catalogMeta.secondary) || raw.element_secondary || raw.secondary_element || "None");
+
       const spriteCandidates = buildEnemySpriteCandidates(canonicalKey, raw, encType);
-      const baseName = encType === "MIMIC" ? "Treasure Mimic" : (raw.enemy_name || "Foe");
 
       return {
         uid: `enm_${idx}_${Date.now()}`,
         side: "ENEMY",
-        entity_id: raw.entity_id || canonicalKey.toLowerCase(),
+        entity_id: canonicalKey.toLowerCase(),
         canonical_key: canonicalKey,
         enemy_id: canonicalKey,
         name: chosen.length > 1 ? `${baseName} ${String.fromCharCode(65 + idx)}` : baseName,
         level: enemyLv,
         isBoss,
-        element: raw.element_primary || "Neutral",
-        secondaryElement: raw.element_secondary || "None",
+        element: primaryElem,
+        secondaryElement: secondaryElem,
         hp: maxHp,
         maxHp,
         atk,
@@ -328,12 +533,12 @@ const CombatEngine = (() => {
         eva,
         acc: Number(raw.acc || 8),
         shieldHp: 0,
-        xp_reward: Number(raw.xp_reward || 20),
-        gold_reward: Number(raw.ruby_drop || 15),
+        xp_reward: Number(raw.xp_reward || raw.base_xp || 20),
+        gold_reward: Number(raw.ruby_drop || raw.base_rubies || 15),
         loot_table_id: isBoss ? `DROP_B${boardNum}_BOSS` : (encType === "MIMIC" ? "DROP_MIMIC" : (isElite ? "DROP_ELITE" : `DROP_B${boardNum}_MOB`)),
         sprite: spriteCandidates[0],
         spriteCandidates,
-        abilities: getAbilitiesForEnemy(raw, canonicalKey),
+        abilities,
         cooldowns: {},
         primer: null,
         statuses: []
@@ -1545,7 +1750,7 @@ const CombatEngine = (() => {
         const stance = (h.hp || 0) <= 0 ? "ko" : (h.stance || "idle");
         const candidates = typeof window.getHeroStanceFallbackPaths === "function"
           ? window.getHeroStanceFallbackPaths(h, stance)
-          : [`assets/heroes/${h.id}_t01_${stance}.png`, `assets/heroes/portraits/portrait_${h.id}.png`];
+          : [`assets/heroes/${h.id}/${h.id}_t01_${stance}.png`, `assets/heroes/${h.id}/${h.id}_t00_${stance}.png`, `assets/heroes/portraits/portrait_${h.id}.png`];
         const statusTags = (h.statuses || []).map(s => `<span class="status-pill">${s.name}</span>`).join("");
 
         return `
@@ -1574,7 +1779,7 @@ const CombatEngine = (() => {
           const stance = (h.hp || 0) <= 0 ? "ko" : (h.stance || "idle");
           const candidates = typeof window.getHeroStanceFallbackPaths === "function"
             ? window.getHeroStanceFallbackPaths(h, stance)
-            : [`assets/heroes/${h.id}_t01_${stance}.png`, `assets/heroes/portraits/portrait_${h.id}.png`];
+            : [`assets/heroes/${h.id}/${h.id}_t01_${stance}.png`, `assets/heroes/${h.id}/${h.id}_t00_${stance}.png`, `assets/heroes/portraits/portrait_${h.id}.png`];
           attachSpriteFallbackChain(img, candidates, "🛡️");
         }
       });
