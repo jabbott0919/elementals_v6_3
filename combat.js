@@ -1,4 +1,4 @@
-// combat.js — GDD v6.8 Turn-Based Combat Engine (540x960 Portrait, 1d20 Dual-Crit, Arenas, Primers & Wipe Rules) (Patched)
+// combat.js — GDD v6.8 Turn-Based Combat Engine (540x960 Portrait, 2x2 Weapon-Baked Hero Sprites, Canonical Enemy Sprites, 1d20 Dual-Crit, Arenas, Primers & Wipe Rules) (Patched v6.8.4)
 
 const CombatEngine = (() => {
   // GDD Vol 2 & combat_and_limit_breaks.csv CMB_04: 1.5x Strong / 1.0x Neutral / 0.5x Resistant
@@ -29,6 +29,7 @@ const CombatEngine = (() => {
     turnIndex: 0,
     enemies: [],
     selectedTargetIdx: 0,
+    selectedAllyIdx: 0,
     phase: "IDLE",
     onVictory: null,
     onDefeat: null,
@@ -47,6 +48,23 @@ const CombatEngine = (() => {
     return Math.floor(Math.random() * 20) + 1;
   }
 
+  function setHeroStance(hero, stance, revertMs = 0) {
+    if (!hero) return;
+    hero.stance = String(stance || "idle").toLowerCase();
+    if (revertMs > 0) {
+      setTimeout(() => {
+        if ((hero.hp || 0) <= 0) {
+          hero.stance = "ko";
+        } else if (state.phase === "VICTORY") {
+          hero.stance = "victory";
+        } else if (hero.stance === String(stance).toLowerCase()) {
+          hero.stance = "idle";
+        }
+        if (state.active) renderCombatScene();
+      }, revertMs);
+    }
+  }
+
   function getElementMultiplier(atkElem, defElem) {
     if (!atkElem || !defElem || atkElem === "Physical" || atkElem === "Neutral") return 1.0;
     const row = ELEMENT_MATRIX[atkElem];
@@ -54,7 +72,7 @@ const CombatEngine = (() => {
     return 1.0;
   }
 
-  // Canonical arenas.csv lookup: boosted_element_1/2, weakened_element_1/2, boost_mult, weaken_mult
+  // Canonical arenas.csv lookup
   function pickArenaForBoard(boardIndex, tileId, isBoss) {
     const arenas = getTables().arenas || [];
     if (arenas.length === 0) return null;
@@ -108,6 +126,10 @@ const CombatEngine = (() => {
     return Math.min(MAX_ELEMENTAL_RES, Math.max(0, res));
   }
 
+  function hasStatus(unit, statusId) {
+    return Boolean(unit && Array.isArray(unit.statuses) && unit.statuses.some(s => s.id === statusId));
+  }
+
   function logCombat(msg) {
     const logBox = document.getElementById("combat-log") || document.getElementById("combat-log-text");
     if (!logBox) return;
@@ -152,23 +174,54 @@ const CombatEngine = (() => {
     return Math.min(cfg.max, Math.max(cfg.min, rawLv));
   }
 
-  // Match enemy_abilities.csv using entity_id, enemy_name, or ENEMY_B<board>_0<slot> / BOSS_B<board>_100
-  function getAbilitiesForEnemy(rawEnemy, boardNum, slotIdx, isBoss) {
+  // Resolve canonical enemy asset key matching assets/enemies/ in repo AND enemy_abilities.csv entity_id!
+  // Regular mobs -> ENEMY_B<1-5>_0<1-9> (sprite: assets/enemies/enemy_b<1-5>_0<1-9>.png)
+  // Bosses B1-B4 -> BOSS_B<1-4>_100     (sprite: assets/enemies/boss_b<1-4>_100.png)
+  // Boss B5 P1/2 -> BOSS_B5_100_P1 / P2 (sprite: assets/enemies/boss_b5_100_p1.png / _p2.png)
+  function resolveCanonicalEnemyKey(rawEnemy, boardNum, isBoss, fallbackSlotIdx = 0) {
+    const eid = String((rawEnemy && (rawEnemy.entity_id || rawEnemy.enemy_id)) || "").trim();
+    if (isBoss) {
+      if (boardNum === 5) {
+        return eid.toLowerCase().includes("_p2") ? "BOSS_B5_100_P2" : "BOSS_B5_100_P1";
+      }
+      return `BOSS_B${boardNum}_100`;
+    }
+
+    const boardMobs = (getTables().enemies || []).filter(
+      e => Number(e.board_index) === Number(boardNum) && String(e.is_boss || "").toLowerCase() !== "true"
+    );
+    const catIdx = boardMobs.findIndex(e => String(e.entity_id || "").trim() === eid);
+    const num = ((catIdx >= 0 ? catIdx : fallbackSlotIdx) % 9) + 1;
+    return `ENEMY_B${boardNum}_${String(num).padStart(2, "0")}`;
+  }
+
+  function buildEnemySpriteCandidates(canonicalKey, rawEnemy, encType) {
+    const lowerKey = String(canonicalKey).toLowerCase(); // e.g., enemy_b1_01 or boss_b1_100 or boss_b5_100_p1
+    const rawId = String((rawEnemy && (rawEnemy.entity_id || rawEnemy.enemy_id)) || "").trim();
+    const list = [];
+    if (encType === "MIMIC") {
+      list.push("assets/enemies/mimic.png", "assets/enemies/enemy_mimic.png");
+    }
+    list.push(`assets/enemies/${lowerKey}.png`);
+    if (rawId && rawId.toLowerCase() !== lowerKey) {
+      list.push(`assets/enemies/${rawId}.png`);
+    }
+    return list;
+  }
+
+  function getAbilitiesForEnemy(rawEnemy, canonicalKey) {
     const allAbilities = getTables().enemy_abilities || [];
     if (allAbilities.length === 0) return [];
 
-    const eid = String(rawEnemy.entity_id || rawEnemy.enemy_id || "").trim();
-    let matches = allAbilities.filter(a => String(a.entity_id || "").trim() === eid);
+    let matches = allAbilities.filter(a => String(a.entity_id || "").trim().toUpperCase() === String(canonicalKey).toUpperCase());
     if (matches.length > 0) return matches;
 
-    const ename = String(rawEnemy.enemy_name || "").trim().toLowerCase();
-    matches = allAbilities.filter(a => String(a.enemy_name || "").trim().toLowerCase() === ename);
+    const eid = String((rawEnemy && (rawEnemy.entity_id || rawEnemy.enemy_id)) || "").trim();
+    matches = allAbilities.filter(a => String(a.entity_id || "").trim() === eid);
     if (matches.length > 0) return matches;
 
-    const fallbackKey = isBoss
-      ? `BOSS_B${boardNum}_100`
-      : `ENEMY_B${boardNum}_0${(slotIdx % 9) + 1}`;
-    return allAbilities.filter(a => String(a.entity_id || "").trim() === fallbackKey);
+    const ename = String((rawEnemy && rawEnemy.enemy_name) || "").trim().toLowerCase();
+    return allAbilities.filter(a => String(a.enemy_name || "").trim().toLowerCase() === ename);
   }
 
   function buildEncounterEnemies(opts) {
@@ -199,8 +252,9 @@ const CombatEngine = (() => {
         const pick = pool[Math.floor(Math.random() * pool.length)];
         if (pick) chosen = [pick];
       } else {
-        const count = Math.min(3, Math.max(1, Math.floor(Math.random() * 2) + 2));
-        for (let i = 0; i < count; i++) {
+        // 1 to 3 board enemies for regular encounters
+        const rollCount = Math.floor(Math.random() * 3) + 1;
+        for (let i = 0; i < rollCount; i++) {
           const pick = pool[Math.floor(Math.random() * pool.length)];
           if (pick) chosen.push(pick);
         }
@@ -209,7 +263,7 @@ const CombatEngine = (() => {
 
     if (chosen.length === 0) {
       chosen = [{
-        entity_id: "mob_fallback",
+        entity_id: isBoss ? `boss_b${boardNum}_100` : `enemy_b${boardNum}_01`,
         enemy_name: isBoss ? `Board ${boardNum} Guardian` : "Astral Wraith",
         element_primary: "Void",
         hp_base: isBoss ? 180 : 42,
@@ -227,11 +281,11 @@ const CombatEngine = (() => {
 
     const enemyLv = computeEnemyLevel(boardNum, tileId, isBoss);
     const lvDelta = Math.max(0, enemyLv - 1);
-    // enemy_scaling.csv SCALE_01..04
+    // enemy_scaling.csv SCALE_01..04 (canonical curve without arbitrary Boss HP double-inflation; Elite miniboss gets 1.25x)
     const hpMult = 1 + 0.14 * lvDelta + 0.008 * lvDelta * lvDelta;
     const atkMult = 1 + 0.11 * lvDelta + 0.004 * lvDelta * lvDelta;
     const defMult = 1 + 0.10 * lvDelta;
-    const typeBoost = isBoss ? 1.35 : (isElite ? 1.25 : 1.0);
+    const typeBoost = isBoss ? 1.0 : (isElite ? 1.25 : 1.0);
 
     return chosen.map((raw, idx) => {
       const rawHp = Number(raw.hp_base || 40);
@@ -249,14 +303,16 @@ const CombatEngine = (() => {
       const spd = Math.max(4, Math.round(rawSpd + lvDelta * 1.5));
       const eva = Math.min(35, Number(raw.eva || 6)); // SCALE_04 35% EVA cap
 
-      const eid = raw.entity_id || `ENM_${idx}`;
-      const spritePath = `assets/enemies/${eid}.png`;
+      const canonicalKey = resolveCanonicalEnemyKey(raw, boardNum, isBoss, idx);
+      const spriteCandidates = buildEnemySpriteCandidates(canonicalKey, raw, encType);
       const baseName = encType === "MIMIC" ? "Treasure Mimic" : (raw.enemy_name || "Foe");
 
       return {
         uid: `enm_${idx}_${Date.now()}`,
-        entity_id: eid,
-        enemy_id: eid,
+        side: "ENEMY",
+        entity_id: raw.entity_id || canonicalKey.toLowerCase(),
+        canonical_key: canonicalKey,
+        enemy_id: canonicalKey,
         name: chosen.length > 1 ? `${baseName} ${String.fromCharCode(65 + idx)}` : baseName,
         level: enemyLv,
         isBoss,
@@ -271,16 +327,35 @@ const CombatEngine = (() => {
         spd,
         eva,
         acc: Number(raw.acc || 8),
+        shieldHp: 0,
         xp_reward: Number(raw.xp_reward || 20),
         gold_reward: Number(raw.ruby_drop || 15),
         loot_table_id: isBoss ? `DROP_B${boardNum}_BOSS` : (encType === "MIMIC" ? "DROP_MIMIC" : (isElite ? "DROP_ELITE" : `DROP_B${boardNum}_MOB`)),
-        sprite: spritePath,
-        abilities: getAbilitiesForEnemy(raw, boardNum, idx, isBoss),
+        sprite: spriteCandidates[0],
+        spriteCandidates,
+        abilities: getAbilitiesForEnemy(raw, canonicalKey),
         cooldowns: {},
         primer: null,
         statuses: []
       };
     });
+  }
+
+  function findLowestHpAliveAllyIndex() {
+    const sd = getSave();
+    const party = (sd && sd.party) || [];
+    let bestIdx = 0;
+    let bestRatio = 2;
+    party.forEach((h, idx) => {
+      if ((h.hp || 0) > 0) {
+        const r = h.hp / Math.max(1, h.maxHp || 1);
+        if (r < bestRatio) {
+          bestRatio = r;
+          bestIdx = idx;
+        }
+      }
+    });
+    return bestIdx;
   }
 
   function start(opts = {}) {
@@ -312,17 +387,27 @@ const CombatEngine = (() => {
 
     state.enemies = buildEncounterEnemies(opts);
     state.selectedTargetIdx = 0;
+    state.selectedAllyIdx = findLowestHpAliveAllyIndex();
 
-    // Reset transient combat statuses on heroes
-    (sd.party || []).forEach(h => { h.statuses = []; });
-
-    // Consume pending event deck encounter buffs
     const mods = sd.pendingModifiers || {};
+    const shieldPct = mods.shieldEncounters > 0 ? Number(mods.shieldPct || 0) : 0;
+
+    // Reset transient combat statuses & set initial stance + event shields on heroes
+    (sd.party || []).forEach(h => {
+      h.side = "HERO";
+      h.statuses = [];
+      h.stance = (h.hp || 0) <= 0 ? "ko" : "idle";
+      h.shieldHp = (h.hp || 0) > 0 && shieldPct > 0 ? Math.round((h.maxHp || 100) * shieldPct) : 0;
+    });
+
     if (mods.autoPrimeEnemiesNext) {
       const elems = ["Fire", "Water", "Earth", "Wind", "Lightning", "Holy", "Dark", "Void"];
       state.enemies.forEach(e => { e.primer = elems[Math.floor(Math.random() * elems.length)]; });
       mods.autoPrimeEnemiesNext = false;
     }
+
+    const logBox = document.getElementById("combat-log");
+    if (logBox) logBox.innerHTML = "";
 
     buildTurnQueue(Boolean(opts.ambush));
     renderCombatScene();
@@ -330,26 +415,56 @@ const CombatEngine = (() => {
     advanceTurn();
   }
 
-  // combat_and_limit_breaks.csv CMB_07: SPD + 1d6_Tiebreaker
+  function decrementPendingEncounterModifiers() {
+    const sd = getSave();
+    const mods = sd && sd.pendingModifiers;
+    if (!mods) return;
+    const keys = [
+      "shieldEncounters", "magicEncounters", "fireHolyEncounters",
+      "waterWindEncounters", "frontlineEncounters", "lambchopEncounters",
+      "synergyEncounters", "accEvaEncounters", "spdEncounters",
+      "mpCostEncounters", "pdefEncounters", "healRecvEncounters",
+      "atkIntEncounters", "critDmgEncounters", "recklessEncounters",
+      "voidDarkRadEncounters"
+    ];
+    keys.forEach(k => {
+      if (Number(mods[k] || 0) > 0) mods[k]--;
+    });
+    mods.autoReviveNextBattle = false;
+  }
+
+  // combat_and_limit_breaks.csv CMB_07: SPD + 1d6_Tiebreaker (respects Chill -20% SPD & Slow -30% SPD)
+  function getEffectiveSpeed(unit, isHero, mods) {
+    let spd = Number(unit.spd || 10);
+    if (isHero && mods && mods.spdEncounters > 0) {
+      spd += Number(mods.spdMod || 0);
+    }
+    if (hasStatus(unit, "sts_slow")) spd *= 0.70;
+    if (hasStatus(unit, "sts_chill")) spd *= 0.80;
+    return Math.max(1, Math.round(spd));
+  }
+
   function buildTurnQueue(enemyAmbushFirst = false) {
     const sd = getSave();
     const queue = [];
     const mods = (sd && sd.pendingModifiers) || {};
-    const heroFirst = mods.firstTurnBattles > 0 && !enemyAmbushFirst;
+    const scramble = Boolean(mods.randomizeTurnOrderNext);
+    if (mods.randomizeTurnOrderNext) mods.randomizeTurnOrderNext = false;
+
+    const heroFirst = mods.firstTurnBattles > 0 && !enemyAmbushFirst && !scramble;
     if (mods.firstTurnBattles > 0) mods.firstTurnBattles--;
 
     (sd.party || []).forEach((h, idx) => {
       if ((h.hp || 0) > 0) {
-        const tie = Math.floor(Math.random() * 6) + 1;
-        const spdBonus = mods.spdEncounters > 0 ? Number(mods.spdMod || 0) : 0;
-        const init = (heroFirst ? 500 : 0) + Number(h.spd || 10) + spdBonus + tie;
+        const tie = scramble ? Math.floor(Math.random() * 50) : (Math.floor(Math.random() * 6) + 1);
+        const init = (heroFirst ? 500 : 0) + getEffectiveSpeed(h, true, mods) + tie;
         queue.push({ side: "HERO", index: idx, spd: init, id: h.id });
       }
     });
     state.enemies.forEach((e, idx) => {
       if (e.hp > 0) {
-        const tie = Math.floor(Math.random() * 6) + 1;
-        const init = (enemyAmbushFirst ? 500 : 0) + Number(e.spd || 10) + tie;
+        const tie = scramble ? Math.floor(Math.random() * 50) : (Math.floor(Math.random() * 6) + 1);
+        const init = (enemyAmbushFirst ? 500 : 0) + getEffectiveSpeed(e, false, mods) + tie;
         queue.push({ side: "ENEMY", index: idx, spd: init, id: e.uid });
       }
     });
@@ -363,6 +478,20 @@ const CombatEngine = (() => {
     return state.turnQueue[state.turnIndex] || null;
   }
 
+  // status_effects.csv start-of-turn HoT (sts_radiant_regen: +10% Max HP & +5% Max MP)
+  function processStartOfTurnEffects(unit) {
+    if (!unit || unit.hp <= 0 || !Array.isArray(unit.statuses)) return;
+    if (hasStatus(unit, "sts_radiant_regen")) {
+      const hpGain = Math.max(1, Math.round((unit.maxHp || 100) * 0.10));
+      unit.hp = Math.min(unit.maxHp, unit.hp + hpGain);
+      if (typeof unit.maxMp === "number") {
+        const mpGain = Math.max(1, Math.round((unit.maxMp || 40) * 0.05));
+        unit.mp = Math.min(unit.maxMp, (unit.mp || 0) + mpGain);
+      }
+      logCombat(`✨ ${unit.name} regenerates +${hpGain} HP from Radiant Regen!`);
+    }
+  }
+
   function processEndOfTurnDoTs(unit) {
     if (!unit || unit.hp <= 0 || !Array.isArray(unit.statuses)) return;
     for (let i = unit.statuses.length - 1; i >= 0; i--) {
@@ -374,10 +503,15 @@ const CombatEngine = (() => {
           dot = Math.min(dot, Math.max(1, Math.round(unit.maxHp * 0.05)));
         }
         unit.hp = Math.max(0, unit.hp - dot);
+        if (unit.side === "HERO" && unit.hp <= 0) unit.stance = "ko";
         logCombat(`${unit.name} suffers ${dot} ${st.name} DoT!`);
+      } else if (st.id === "sts_void_hex" && typeof unit.maxMp === "number") {
+        const drain = Math.max(1, Math.round(unit.maxMp * 0.05));
+        unit.mp = Math.max(0, (unit.mp || 0) - drain);
       }
       st.turns--;
       if (st.turns <= 0) {
+        if (st.id === "sts_stone_guard") unit.shieldHp = 0;
         unit.statuses.splice(i, 1);
       }
     }
@@ -387,6 +521,26 @@ const CombatEngine = (() => {
     if (!unit || !statusId || statusId === "none") return;
     if (!Array.isArray(unit.statuses)) unit.statuses = [];
     const meta = (getTables().status_effects || []).find(s => s.status_id === statusId);
+    const isNegative = meta ? String(meta.category || "").toLowerCase().includes("negative") : !["sts_stone_guard", "sts_null_ward", "sts_empower", "sts_radiant_regen"].includes(statusId);
+
+    // Null Ward blocks 1 incoming negative status effect and consumes itself
+    if (isNegative) {
+      const wardIdx = unit.statuses.findIndex(s => s.id === "sts_null_ward");
+      if (wardIdx >= 0) {
+        unit.statuses.splice(wardIdx, 1);
+        logCombat(`🛡️ ${unit.name}'s Null Ward blocked ${meta ? meta.status_name : statusId}!`);
+        return;
+      }
+    }
+
+    const sd = getSave();
+    if (statusId === "sts_freeze" && sd && sd.pendingModifiers && sd.pendingModifiers.waterWindEncounters > 0) {
+      duration += Number(sd.pendingModifiers.freezeExtendRounds || 0);
+    }
+    if (statusId === "sts_stone_guard") {
+      unit.shieldHp = Math.max(unit.shieldHp || 0, Math.round((unit.maxHp || 100) * 0.25));
+    }
+
     const name = meta ? meta.status_name : statusId.replace(/^sts_/, "");
     const existing = unit.statuses.find(s => s.id === statusId);
     if (existing) {
@@ -414,9 +568,16 @@ const CombatEngine = (() => {
       if (actor.side === "HERO") {
         const hero = sd.party[actor.index];
         if (hero && hero.hp > 0) {
-          const stun = (hero.statuses || []).find(s => s.id === "sts_stun");
-          if (stun) {
+          hero.stance = "idle";
+          processStartOfTurnEffects(hero);
+          if (hasStatus(hero, "sts_stun")) {
             logCombat(`${hero.name} is Stunned and loses their turn!`);
+            processEndOfTurnDoTs(hero);
+            state.turnIndex++;
+            continue;
+          }
+          if (hasStatus(hero, "sts_paralyze") && Math.random() < 0.35) {
+            logCombat(`⚡ ${hero.name} is Paralyzed and cannot move!`);
             processEndOfTurnDoTs(hero);
             state.turnIndex++;
             continue;
@@ -429,9 +590,15 @@ const CombatEngine = (() => {
       } else {
         const enemy = state.enemies[actor.index];
         if (enemy && enemy.hp > 0) {
-          const stun = (enemy.statuses || []).find(s => s.id === "sts_stun");
-          if (stun) {
+          processStartOfTurnEffects(enemy);
+          if (hasStatus(enemy, "sts_stun")) {
             logCombat(`${enemy.name} is Stunned and loses its turn!`);
+            processEndOfTurnDoTs(enemy);
+            state.turnIndex++;
+            continue;
+          }
+          if (hasStatus(enemy, "sts_paralyze") && Math.random() < 0.35) {
+            logCombat(`⚡ ${enemy.name} is Paralyzed and skips its action!`);
             processEndOfTurnDoTs(enemy);
             state.turnIndex++;
             continue;
@@ -466,12 +633,38 @@ const CombatEngine = (() => {
     return state.enemies[state.selectedTargetIdx] || null;
   }
 
-  // Canonical 1d20 Dual-Crit & CMB_01/CMB_02/CMB_05/CMB_06 Damage Formula
-  function calculateDamage({ mult = 1.0, atkStat, defStat, atkElem, defElem, targetUnit, isMagical = false, synergyRole = "None", accBonus = 0, attackerAcc = 2 }) {
+  function ensureValidAllyTarget(allowKo = false) {
+    const sd = getSave();
+    const party = (sd && sd.party) || [];
+    const cur = party[state.selectedAllyIdx];
+    if (cur && (allowKo || (cur.hp || 0) > 0)) return cur;
+    const idx = findLowestHpAliveAllyIndex();
+    state.selectedAllyIdx = idx;
+    return party[idx] || party[0];
+  }
+
+  // Canonical 1d20 Dual-Crit & CMB_01/CMB_02/CMB_05/CMB_06 Damage Formula + Status & Event Modifiers
+  function calculateDamage({
+    mult = 1.0,
+    atkStat,
+    defStat,
+    atkElem,
+    defElem,
+    attackerUnit = null,
+    targetUnit,
+    isMagical = false,
+    isSkill = false,
+    synergyRole = "None",
+    accBonus = 0,
+    attackerAcc = 2
+  }) {
     const sd = getSave();
     const mods = (sd && sd.pendingModifiers) || {};
+    const attackerIsHero = attackerUnit && attackerUnit.side === "HERO";
+    const targetIsHero = targetUnit && targetUnit.side === "HERO";
+
     let d20 = roll1d20();
-    if (mods.forcedNat20NextAttack && targetUnit && targetUnit.side !== "HERO") {
+    if (mods.forcedNat20NextAttack && attackerIsHero && !targetIsHero) {
       d20 = 20;
       mods.forcedNat20NextAttack = false;
     }
@@ -479,7 +672,7 @@ const CombatEngine = (() => {
     let critMult = 1.0;
     let label = "";
 
-    // CRT_01 & CRT_02: Natural 1 = 1.5x Normal Crit (fumbles disabled); Natural 20 = 2.0x Super Crit; both bypass EVA
+    // CRT_01 & CRT_02: Natural 1 = 1.5x Normal Crit; Natural 20 = 2.0x Super Crit; both bypass EVA
     if (d20 === 20) {
       critMult = 2.0;
       label = "NAT 20 SUPER CRIT!";
@@ -487,16 +680,79 @@ const CombatEngine = (() => {
       critMult = 1.5;
       label = "NAT 1 CRIT!";
     } else {
-      const targetEva = Number((targetUnit && targetUnit.eva) || 6);
-      if ((d20 + attackerAcc + accBonus) < targetEva) {
+      let targetEva = hasStatus(targetUnit, "sts_stun") ? 0 : Number((targetUnit && targetUnit.eva) || 6);
+      if (hasStatus(targetUnit, "sts_chill")) targetEva = Math.max(0, targetEva - 10);
+      if (hasStatus(targetUnit, "sts_paralyze")) targetEva = Math.max(0, targetEva - 15);
+      if (targetIsHero && mods.accEvaEncounters > 0) {
+        targetEva = Math.max(0, targetEva + Number(mods.accEvaModPct || 0));
+      }
+
+      let effAcc = attackerAcc + accBonus;
+      if (hasStatus(attackerUnit, "sts_blind")) effAcc = Math.round(effAcc * 0.75) - 5;
+      if (attackerIsHero && mods.accEvaEncounters > 0) {
+        effAcc += Number(mods.accEvaModPct || 0);
+      }
+
+      if ((d20 + effAcc) < targetEva) {
         return { dmg: 0, d20, isCrit: false, label: `EVADED! (${d20})` };
+      }
+    }
+
+    if ((d20 === 1 || d20 === 20) && attackerIsHero) {
+      if (mods.critDmgEncounters > 0) critMult += Number(mods.critDmgBonusPct || 0) / 100;
+      if (attackerUnit.id === "lambchop" && mods.lambchopEncounters > 0) {
+        critMult += Number(mods.lambchopCritDmgPct || 0);
+      }
+    }
+
+    // Status modifiers on offensive & defensive stats (Empower, Stone Guard, Null Ward, Void Hex)
+    let effAtk = Number(atkStat || 14);
+    if (hasStatus(attackerUnit, "sts_empower")) {
+      effAtk *= 1.20;
+      if (isSkill) mult *= 1.10;
+    }
+    if (attackerIsHero) {
+      if (mods.atkIntEncounters > 0) effAtk *= (1 + Number(mods.atkIntModPct || 0) / 100);
+      if (isMagical && mods.magicEncounters > 0) effAtk *= (1 + Number(mods.magicPowerPct || 0));
+    }
+
+    let effDef = Number(defStat || 8);
+    if (hasStatus(targetUnit, "sts_void_hex")) effDef *= 0.75;
+    if (!isMagical && hasStatus(targetUnit, "sts_stone_guard")) effDef *= 1.20;
+    if (isMagical && hasStatus(targetUnit, "sts_null_ward")) effDef *= 1.25;
+    if (targetIsHero) {
+      if (!isMagical && mods.pdefEncounters > 0) effDef *= (1 + Number(mods.pdefModPct || 0) / 100);
+      if (mods.frontlineEncounters > 0 && (targetUnit.id === "beefstew" || targetUnit.id === "mal")) {
+        effDef *= (1 + Number(mods.frontlineDefPct || 0));
       }
     }
 
     const elemMult = getElementMultiplier(atkElem, defElem);
     const fieldMult = getArenaFieldMultiplier(state.arena, atkElem);
     const resPct = getUnitElementalResistance(targetUnit, atkElem);
-    const freezeMult = (isMagical && targetUnit && (targetUnit.statuses || []).some(s => s.id === "sts_freeze")) ? 1.10 : 1.0;
+    const freezeMult = (isMagical && hasStatus(targetUnit, "sts_freeze")) ? 1.10 : 1.0;
+
+    let eventElemMult = 1.0;
+    if (attackerIsHero && atkElem) {
+      if (mods.fireHolyEncounters > 0 && ["Fire", "Holy", "Radiation"].includes(atkElem)) {
+        eventElemMult += Number(mods.fireHolyBonusPct || 0);
+      }
+      if (mods.waterWindEncounters > 0 && ["Water", "Wind", "Ice"].includes(atkElem)) {
+        eventElemMult += Number(mods.waterWindBonusPct || 0);
+      }
+      if (attackerUnit.id === "lambchop" && mods.lambchopEncounters > 0 && ["Dark", "Void"].includes(atkElem)) {
+        eventElemMult += Number(mods.lambchopBonusPct || 0);
+      }
+      if (mods.voidDarkRadEncounters > 0 && ["Void", "Dark", "Radiation"].includes(atkElem)) {
+        eventElemMult += Number(mods.voidDarkRadBonusPct || 0) / 100;
+      }
+      if (mods.recklessEncounters > 0) {
+        eventElemMult += Number(mods.dmgDealtModPct || 0) / 100;
+      }
+    }
+    if (targetIsHero && mods.recklessEncounters > 0) {
+      eventElemMult *= (1 + Number(mods.dmgTakenModPct || 0) / 100);
+    }
 
     let primerBonus = 1.0;
     let primerTriggered = null;
@@ -515,6 +771,9 @@ const CombatEngine = (() => {
         }) || primers.find(p => String(p.synergy_id || "") === "SYN_10");
 
         primerBonus = match ? Number(match.bonus_damage_mult || 1.35) : 1.35;
+        if (attackerIsHero && mods.synergyEncounters > 0) {
+          primerBonus += Number(mods.synergyBonusPct || 0);
+        }
         primerTriggered = match ? `${match.combo_name}!` : "ELEMENTAL DETONATION!";
         if (match && match.bonus_status_id && match.bonus_status_id !== "none") {
           bonusStatusId = match.bonus_status_id;
@@ -526,8 +785,8 @@ const CombatEngine = (() => {
       }
     }
 
-    const raw = Math.max(1, (atkStat * mult) - (defStat * 0.5));
-    const dmg = Math.max(1, Math.round(raw * elemMult * fieldMult * freezeMult * (1 - resPct) * critMult * primerBonus));
+    const raw = Math.max(1, (effAtk * mult) - (effDef * 0.5));
+    const dmg = Math.max(1, Math.round(raw * elemMult * fieldMult * freezeMult * eventElemMult * (1 - resPct) * critMult * primerBonus));
     return {
       dmg,
       d20,
@@ -541,8 +800,22 @@ const CombatEngine = (() => {
     };
   }
 
+  function absorbWithShield(unit, incomingDmg) {
+    let rem = incomingDmg;
+    if (unit && (unit.shieldHp || 0) > 0 && rem > 0) {
+      const absorbed = Math.min(unit.shieldHp, rem);
+      unit.shieldHp -= absorbed;
+      rem -= absorbed;
+      if (unit.shieldHp <= 0 && Array.isArray(unit.statuses)) {
+        unit.statuses = unit.statuses.filter(s => s.id !== "sts_stone_guard");
+      }
+    }
+    return rem;
+  }
+
   function applyDamageToEnemy(enemy, result, casterAtk = 18) {
-    enemy.hp = Math.max(0, enemy.hp - result.dmg);
+    const netDmg = absorbWithShield(enemy, result.dmg);
+    enemy.hp = Math.max(0, enemy.hp - netDmg);
     if (result.bonusStatusId) {
       applyStatus(enemy, result.bonusStatusId, result.bonusStatusDur, casterAtk);
     }
@@ -555,7 +828,7 @@ const CombatEngine = (() => {
       spawnPopup(card, tag, result.isCrit ? "#ff6b6b" : "#ffd166");
     }
 
-    // Board 5 Malakor Phase 2 transition at 50% HP using canonical boss_b5_malakor_p2 row
+    // Board 5 Malakor Phase 2 transition at 50% HP using canonical boss_b5_malakor_p2 row & boss_b5_100_p2.png sprite
     if (
       state.type === "BOSS" &&
       state.boardIndex === 5 &&
@@ -569,13 +842,15 @@ const CombatEngine = (() => {
       const hpMult = 1 + 0.14 * lvDelta + 0.008 * lvDelta * lvDelta;
       const atkMult = 1 + 0.11 * lvDelta + 0.004 * lvDelta * lvDelta;
       enemy.entity_id = "boss_b5_malakor_p2";
+      enemy.canonical_key = "BOSS_B5_100_P2";
       enemy.name = p2Row ? p2Row.enemy_name : "Malakor, Ascendant Singularity (Phase 2)";
-      enemy.maxHp = p2Row ? Math.round(Number(p2Row.hp_base) * hpMult * 1.35) : Math.round(enemy.maxHp * 1.35);
+      enemy.maxHp = p2Row ? Math.round(Number(p2Row.hp_base) * hpMult) : Math.round(enemy.maxHp * 1.35);
       enemy.hp = enemy.maxHp;
-      enemy.atk = p2Row ? Math.round(Number(p2Row.str) * atkMult * 1.35) : Math.round(enemy.atk * 1.25);
-      enemy.matk = p2Row ? Math.round(Number(p2Row.int) * atkMult * 1.35) : Math.round(enemy.matk * 1.25);
-      enemy.sprite = "assets/enemies/boss_b5_malakor_p2.png";
-      enemy.abilities = getAbilitiesForEnemy(enemy, 5, 0, true);
+      enemy.atk = p2Row ? Math.round(Number(p2Row.str) * atkMult) : Math.round(enemy.atk * 1.2);
+      enemy.matk = p2Row ? Math.round(Number(p2Row.int) * atkMult) : Math.round(enemy.matk * 1.2);
+      enemy.spriteCandidates = ["assets/enemies/boss_b5_100_p2.png", "assets/enemies/boss_b5_malakor_p2.png"];
+      enemy.sprite = enemy.spriteCandidates[0];
+      enemy.abilities = getAbilitiesForEnemy(enemy, "BOSS_B5_100_P2");
 
       if (typeof BoardEngine !== "undefined" && typeof BoardEngine.playTileCutin === "function") {
         BoardEngine.playTileCutin("BOSS_B5_P2", () => {
@@ -591,42 +866,54 @@ const CombatEngine = (() => {
     hero.lb = Math.min(300, Math.max(0, (hero.lb || 0) + amount));
   }
 
-  function heroBasicAttack(hero) {
+  function heroExecuteBasicAttack(hero, isAccurate = false) {
     const target = ensureValidTarget();
     if (!target) return;
 
+    setHeroStance(hero, "attack", 620);
+
     const elem = hero.primary_element || "Fire";
     const res = calculateDamage({
-      mult: 1.0,
+      mult: isAccurate ? 0.5 : 1.0,
       atkStat: Number(hero.atk || 18),
       defStat: Number(target.def || 8),
       atkElem: elem,
       defElem: target.element,
+      attackerUnit: hero,
       targetUnit: target,
       isMagical: false,
+      isSkill: false,
       synergyRole: "None",
+      accBonus: isAccurate ? 50 : 0,
       attackerAcc: Number(hero.acc || 2)
     });
 
-    addLimitGauge(hero, 15 + (res.isCrit ? 20 : 0) + (res.primerTriggered ? 5 : 0));
+    const baseLb = isAccurate ? 10 : 15;
+    addLimitGauge(hero, baseLb + (res.isCrit ? 20 : 0) + (res.primerTriggered ? 5 : 0));
     if (hero.id === "lambchop" && res.dmg > 0) {
-      // Lambchop passive: restores 4% Max MP on basic scythe hits
       hero.mp = Math.min(hero.maxMp, (hero.mp || 0) + Math.max(1, Math.round(hero.maxMp * 0.04)));
     }
 
     applyDamageToEnemy(target, res, hero.atk);
-    logCombat(`${hero.name} attacks ${target.name} for ${res.dmg} dmg! ${res.label} ${res.primerTriggered || ""}`);
+    const atkVerb = isAccurate ? "strikes precisely at" : "attacks";
+    logCombat(`${hero.name} ${atkVerb} ${target.name} for ${res.dmg} dmg! ${res.label} ${res.primerTriggered || ""}`);
     renderCombatScene();
     setTimeout(() => nextActor(hero), 650);
   }
 
   function normalizeSpell(s) {
+    const sd = getSave();
+    const mods = (sd && sd.pendingModifiers) || {};
+    let cost = Number(s.mp_cost ?? 0);
+    if (cost > 0 && mods.mpCostEncounters > 0) {
+      cost = Math.max(1, Math.round(cost * (1 + Number(mods.mpCostModPct || 0) / 100)));
+    }
     return {
       id: s.ability_id || s.spell_id || "SPL_CUSTOM",
       actionType: s.action_type || "Spell",
       name: s.ability_name || s.spell_name || "Elemental Strike",
       element: s.element || "Fire",
-      mpCost: Number(s.mp_cost ?? 0),
+      mpCost: cost,
       targetType: String(s.target_type || "Single_Enemy"),
       hitCount: Math.max(1, Number(s.hit_count || 1)),
       scalingStat: String(s.scaling_stat || "INT").toUpperCase(),
@@ -635,7 +922,8 @@ const CombatEngine = (() => {
       synergyRole: s.synergy_role || "None",
       statusId: (s.status_id && s.status_id !== "none") ? s.status_id : null,
       statusChance: Number(s.status_chance ?? 0.8),
-      statusDuration: Number(s.status_duration || 2)
+      statusDuration: Number(s.status_duration || 2),
+      stanceAnim: String(s.stance_anim || "Cast").toLowerCase() === "attack" ? "attack" : "cast"
     };
   }
 
@@ -648,26 +936,46 @@ const CombatEngine = (() => {
     hero.mp -= sp.mpCost;
     let totalLbGain = 15;
 
+    setHeroStance(hero, sp.stanceAnim, 680);
+
+    const sd = getSave();
+    const mods = (sd && sd.pendingModifiers) || {};
+    const healMod = mods.healRecvEncounters > 0 ? Math.max(0.2, 1 + Number(mods.healRecvModPct || 0) / 100) : 1.0;
+    const wisMult = mods.magicEncounters > 0 ? (1 + Number(mods.magicPowerPct || 0)) : 1.0;
+
     const tType = sp.targetType.toUpperCase();
     const isMagical = sp.scalingStat === "INT" || sp.scalingStat === "WIS";
-    const offStat = sp.scalingStat === "ATK" ? Number(hero.atk || 18) : (sp.scalingStat === "WIS" ? Number(hero.wis || 14) : Number(hero.matk || 18));
+    const offStat = sp.scalingStat === "ATK"
+      ? Number(hero.atk || 18)
+      : (sp.scalingStat === "WIS" ? Math.round(Number(hero.wis || 14) * wisMult) : Number(hero.matk || 18));
 
-    if (tType.includes("ALLY") || tType === "SELF") {
-      const sd = getSave();
-      const targets = tType === "SELF" ? [hero] : (sd.party || []);
-      const healAmt = sp.mult > 0 ? Math.max(10, Math.round(Number(hero.wis || 14) * sp.mult)) : 0;
+    if (tType.includes("ALLY") || tType.includes("ALLIES") || tType === "SELF") {
+      const targets = tType === "SELF"
+        ? [hero]
+        : (tType === "SINGLE_ALLY" ? [ensureValidAllyTarget(false)] : (sd.party || []));
+      const healAmt = sp.mult > 0 ? Math.max(10, Math.round(offStat * sp.mult * healMod)) : 0;
 
-      targets.forEach(ally => {
+      targets.filter(Boolean).forEach(ally => {
         if (sp.id === "spl_lmb_drk_04" && ally.hp <= 0) {
           ally.hp = Math.max(1, Math.round(ally.maxHp * 0.35));
+          ally.stance = "idle";
         }
         if (ally.hp > 0) {
-          if (healAmt > 0) ally.hp = Math.min(ally.maxHp, ally.hp + healAmt);
+          if (healAmt > 0) {
+            ally.hp = Math.min(ally.maxHp, ally.hp + healAmt);
+            const card = document.querySelector(`.hero-slot[data-hero-id="${ally.id}"]`);
+            spawnPopup(card, `+${healAmt}`, "#4ade80");
+          }
+          if (sp.id === "spl_lmb_drk_03" && Array.isArray(ally.statuses)) {
+            // Eclipse Purgation cleanses negative statuses
+            ally.statuses = ally.statuses.filter(st => ["sts_stone_guard", "sts_null_ward", "sts_empower", "sts_radiant_regen"].includes(st.id));
+          }
           if (sp.statusId) applyStatus(ally, sp.statusId, sp.statusDuration, hero.atk);
         }
       });
       addLimitGauge(hero, totalLbGain);
-      logCombat(`${hero.name} casts ${sp.name}!${healAmt > 0 ? ` Restores ${healAmt} HP!` : ""}`);
+      const targetDesc = tType === "SINGLE_ALLY" && targets[0] ? ` on ${targets[0].name}` : "";
+      logCombat(`${hero.name} casts ${sp.name}${targetDesc}!${healAmt > 0 ? ` Restores ${healAmt} HP!` : ""}`);
     } else if (tType.includes("ALL_ENEMIES")) {
       state.enemies.forEach(enm => {
         if (enm.hp > 0) {
@@ -679,8 +987,10 @@ const CombatEngine = (() => {
               defStat: isMagical ? Number(enm.mres || 8) : Number(enm.def || 8),
               atkElem: sp.element,
               defElem: enm.element,
+              attackerUnit: hero,
               targetUnit: enm,
               isMagical,
+              isSkill: true,
               synergyRole: sp.synergyRole,
               accBonus: sp.accBonus,
               attackerAcc: Number(hero.acc || 2)
@@ -695,6 +1005,9 @@ const CombatEngine = (() => {
           }
         }
       });
+      if (sp.id === "spl_lmb_vod_03") {
+        (sd.party || []).forEach(a => addLimitGauge(a, 10));
+      }
       addLimitGauge(hero, totalLbGain);
       logCombat(`${hero.name} unleashes ${sp.name} across all enemies!`);
     } else {
@@ -708,11 +1021,15 @@ const CombatEngine = (() => {
           const res = calculateDamage({
             mult: sp.mult,
             atkStat: offStat,
-            defStat: isMagical ? Number(target.mres || 8) : Number(target.def || 8),
+            defStat: isMagical
+              ? Number(target.mres || 8) * (sp.id === "spl_mal_rad_01" ? 0.70 : (sp.id === "spl_lmb_vod_04" ? 0.75 : 1.0))
+              : Number(target.def || 8),
             atkElem: sp.element,
             defElem: target.element,
+            attackerUnit: hero,
             targetUnit: target,
             isMagical,
+            isSkill: true,
             synergyRole: sp.synergyRole,
             accBonus: sp.accBonus,
             attackerAcc: Number(hero.acc || 2)
@@ -727,6 +1044,13 @@ const CombatEngine = (() => {
         if (totalDmg > 0 && sp.statusId && Math.random() < sp.statusChance) {
           applyStatus(target, sp.statusId, sp.statusDuration, hero.atk);
         }
+        if (sp.id === "spl_lmb_vod_01" && totalDmg > 0) {
+          const lowest = (sd.party || [])[findLowestHpAliveAllyIndex()];
+          if (lowest && lowest.hp > 0) lowest.hp = Math.min(lowest.maxHp, lowest.hp + Math.round(totalDmg * 0.5));
+        }
+        if (sp.id === "spl_lmb_vod_02" && totalDmg > 0) {
+          hero.mp = Math.min(hero.maxMp, (hero.mp || 0) + 12);
+        }
         addLimitGauge(hero, totalLbGain);
         logCombat(`${hero.name} casts ${sp.name} on ${target.name} for ${totalDmg} dmg! ${lastLabel} ${lastPrimer}`);
       }
@@ -740,7 +1064,8 @@ const CombatEngine = (() => {
     const lb = Number(hero.lb || 0);
     if (lb < 100) return;
 
-    // Determine highest unlocked Limit Break tier (100 Normal, 200 Super, 300 Hyper)
+    setHeroStance(hero, "attack", 820);
+
     const tier = lb >= 300 ? 3 : (lb >= 200 ? 2 : 1);
     const gaugeCost = tier * 100;
     hero.lb = Math.max(0, lb - gaugeCost);
@@ -772,8 +1097,10 @@ const CombatEngine = (() => {
         defStat: Number(enm.def || 8) * (ruleId === "LB_MAL_03" ? 0.5 : 1.0),
         atkElem: elem,
         defElem: enm.element,
+        attackerUnit: hero,
         targetUnit: enm,
         isMagical: true,
+        isSkill: true,
         synergyRole: "Detonate",
         accBonus: 25,
         attackerAcc: Number(hero.acc || 2)
@@ -800,52 +1127,58 @@ const CombatEngine = (() => {
     const bag = sd.inventory && sd.inventory.consumables;
     if (!bag || !bag[itemId] || bag[itemId] <= 0) return;
 
+    setHeroStance(hero, "cast", 560);
+
     const meta = (getTables().consumables || []).find(c => (c.item_id || c.id) === itemId) || {};
     const name = meta.item_name || meta.name || itemId;
 
     bag[itemId] = Math.max(0, bag[itemId] - 1);
     if (bag[itemId] === 0) delete bag[itemId];
 
-    // Canonical consumables from elementals_consumables_v6.2.csv
+    const ally = ensureValidAllyTarget(false) || hero;
+
     if (itemId === "itm_hp_01") {
-      hero.hp = Math.min(hero.maxHp, hero.hp + Math.round(hero.maxHp * 0.35));
+      ally.hp = Math.min(ally.maxHp, ally.hp + Math.round(ally.maxHp * 0.35));
     } else if (itemId === "itm_hp_02") {
-      hero.hp = Math.min(hero.maxHp, hero.hp + Math.round(hero.maxHp * 0.70));
+      ally.hp = Math.min(ally.maxHp, ally.hp + Math.round(ally.maxHp * 0.70));
     } else if (itemId === "itm_hp_03") {
-      hero.hp = hero.maxHp;
+      ally.hp = ally.maxHp;
     } else if (itemId === "itm_mp_01") {
-      hero.mp = Math.min(hero.maxMp, hero.mp + Math.round(hero.maxMp * 0.35));
+      ally.mp = Math.min(ally.maxMp, ally.mp + Math.round(ally.maxMp * 0.35));
     } else if (itemId === "itm_mp_02") {
-      hero.mp = Math.min(hero.maxMp, hero.mp + Math.round(hero.maxMp * 0.70));
+      ally.mp = Math.min(ally.maxMp, ally.mp + Math.round(ally.maxMp * 0.70));
     } else if (itemId === "itm_hybrid_01") {
-      hero.hp = Math.min(hero.maxHp, hero.hp + Math.round(hero.maxHp * 0.50));
-      hero.mp = Math.min(hero.maxMp, hero.mp + Math.round(hero.maxMp * 0.50));
+      ally.hp = Math.min(ally.maxHp, ally.hp + Math.round(ally.maxHp * 0.50));
+      ally.mp = Math.min(ally.maxMp, ally.mp + Math.round(ally.maxMp * 0.50));
     } else if (itemId === "itm_revive_01") {
-      const koAlly = (sd.party || []).find(a => a.hp <= 0) || hero;
+      const koAlly = (sd.party || []).find(a => a.hp <= 0) || ally;
       koAlly.hp = Math.max(1, Math.round(koAlly.maxHp * 0.50));
       koAlly.mp = Math.max(koAlly.mp, Math.round(koAlly.maxMp * 0.25));
+      koAlly.stance = "idle";
     } else if (itemId === "itm_revive_02") {
       (sd.party || []).forEach(a => {
         a.hp = a.maxHp;
         a.mp = a.maxMp;
+        a.stance = "idle";
       });
     } else if (itemId === "itm_cure_01") {
-      hero.statuses = [];
+      ally.statuses = [];
     } else if (itemId === "itm_cure_02") {
       (sd.party || []).forEach(a => { a.statuses = []; });
     } else if (itemId === "itm_tact_01") {
-      addLimitGauge(hero, 50);
+      addLimitGauge(ally, 50);
     } else if (itemId === "itm_tact_03" && state.type !== "BOSS") {
       state.active = false;
+      decrementPendingEncounterModifiers();
       window.showToast("💨 Shadow Smoke Bomb! 100% Escape!");
       if (typeof window.setScreen === "function") window.setScreen("BOARD");
       if (typeof state.onDefeat === "function") state.onDefeat();
       return;
     } else {
-      hero.hp = Math.min(hero.maxHp, hero.hp + Math.round(hero.maxHp * 0.35));
+      ally.hp = Math.min(ally.maxHp, ally.hp + Math.round(ally.maxHp * 0.35));
     }
 
-    logCombat(`${hero.name} uses ${name}!`);
+    logCombat(`${hero.name} uses ${name} on ${ally.name}!`);
     renderCombatScene();
     setTimeout(() => nextActor(hero), 600);
   }
@@ -862,13 +1195,12 @@ const CombatEngine = (() => {
       return;
     }
 
-    // Tick enemy cooldowns
     Object.keys(enemy.cooldowns || {}).forEach(k => {
       if (enemy.cooldowns[k] > 0) enemy.cooldowns[k]--;
     });
 
-    // Pick weighted ready ability from enemy_abilities.csv
-    const readyAbilities = (enemy.abilities || []).filter(a =>
+    const silenced = hasStatus(enemy, "sts_silence");
+    const readyAbilities = silenced ? [] : (enemy.abilities || []).filter(a =>
       a.slot_type !== "Boss_Limit_Break" && (!enemy.cooldowns[a.ability_id] || enemy.cooldowns[a.ability_id] <= 0)
     );
     let chosenAbility = null;
@@ -892,9 +1224,15 @@ const CombatEngine = (() => {
     const hits = chosenAbility ? Math.max(1, Number(chosenAbility.hit_count || 1)) : 1;
 
     if (targetType === "Self" || targetType === "All_Enemies") {
-      if (chosenAbility && chosenAbility.status_id && chosenAbility.status_id !== "none") {
-        applyStatus(enemy, chosenAbility.status_id, Number(chosenAbility.status_duration || 2), enemy.atk);
-      }
+      const recipients = targetType === "Self" ? [enemy] : state.enemies.filter(e => e.hp > 0);
+      recipients.forEach(rec => {
+        if (chosenAbility && String(chosenAbility.bonus_effect || "").toLowerCase().includes("restores")) {
+          rec.hp = Math.min(rec.maxHp, rec.hp + Math.round(rec.maxHp * 0.12));
+        }
+        if (chosenAbility && chosenAbility.status_id && chosenAbility.status_id !== "none") {
+          applyStatus(rec, chosenAbility.status_id, Number(chosenAbility.status_duration || 2), enemy.atk);
+        }
+      });
       logCombat(`${enemy.name} uses ${abName}!`);
       renderCombatScene();
       setTimeout(() => nextActor(enemy), 700);
@@ -916,18 +1254,35 @@ const CombatEngine = (() => {
           defStat: isMagical ? Number(target.mres || 10) : Number(target.def || 10),
           atkElem: abElem,
           defElem: target.primary_element,
+          attackerUnit: enemy,
           targetUnit: target,
           isMagical,
+          isSkill: Boolean(chosenAbility),
           synergyRole: "None",
           accBonus: Number((chosenAbility && chosenAbility.accuracy_bonus) || 0),
           attackerAcc: Number(enemy.acc || 8)
         });
         totalDmg += res.dmg;
-        target.hp = Math.max(0, (target.hp || 0) - res.dmg);
+        const net = absorbWithShield(target, res.dmg);
+        target.hp = Math.max(0, (target.hp || 0) - net);
         addLimitGauge(target, res.isCrit ? 20 : 10);
       }
 
-      if (totalDmg > 0 && chosenAbility && chosenAbility.status_id && chosenAbility.status_id !== "none") {
+      if (target.hp <= 0) {
+        const mods = (sd && sd.pendingModifiers) || {};
+        if (mods.autoReviveNextBattle) {
+          mods.autoReviveNextBattle = false;
+          target.hp = Math.max(1, Math.round(target.maxHp * 0.50));
+          target.stance = "idle";
+          logCombat(`🔥 Phoenix Spark revives ${target.name} at 50% HP!`);
+        } else {
+          target.stance = "ko";
+        }
+      } else if (totalDmg > 0) {
+        setHeroStance(target, "hurt", 520);
+      }
+
+      if (totalDmg > 0 && target.hp > 0 && chosenAbility && chosenAbility.status_id && chosenAbility.status_id !== "none") {
         const sChance = Number(chosenAbility.status_chance ?? 0.5);
         if (Math.random() < sChance) {
           applyStatus(target, chosenAbility.status_id, Number(chosenAbility.status_duration || 2), enemy.atk);
@@ -947,20 +1302,27 @@ const CombatEngine = (() => {
     state.active = false;
     state.phase = "VICTORY";
     const sd = getSave();
+    decrementPendingEncounterModifiers();
 
     // WIPE_01 (Single-Hero KO): Fallen heroes revive at 1 HP after victory with full XP earned
     if (sd && Array.isArray(sd.party)) {
       sd.party.forEach(h => {
         if ((h.hp || 0) <= 0) h.hp = 1;
         h.statuses = [];
+        h.shieldHp = 0;
+        h.stance = "victory";
       });
     }
+    renderCombatScene();
 
     const totalXp = state.enemies.reduce((sum, e) => sum + Number(e.xp_reward || 20), 0);
     const totalGold = state.enemies.reduce((sum, e) => sum + Number(e.gold_reward || 15), 0);
 
     const primaryLootTable = state.enemies[0] ? state.enemies[0].loot_table_id : `DROP_B${state.boardIndex}_MOB`;
     const finishAndExit = () => {
+      if (sd && Array.isArray(sd.party)) {
+        sd.party.forEach(h => { h.stance = "idle"; });
+      }
       if (typeof window.writeLocalSave === "function") window.writeLocalSave(sd);
       if (typeof window.setScreen === "function") window.setScreen("BOARD");
       if (typeof state.onVictory === "function") state.onVictory();
@@ -983,12 +1345,11 @@ const CombatEngine = (() => {
     }
   }
 
-  // Canonical GDD Vol 1 Section 1.4 WIPE_02 & WIPE_03:
-  // Retreat to Tile 1 of current board at 100% HP and 100% MP; retain 100% Rubies, Levels, XP, Consumables, Armory & Tempers.
   function handleDefeat() {
     state.active = false;
     state.phase = "DEFEAT";
     const sd = getSave();
+    decrementPendingEncounterModifiers();
 
     if (sd) {
       sd.tileIndex = 1;
@@ -996,6 +1357,8 @@ const CombatEngine = (() => {
         h.hp = Number(h.maxHp || 100);
         h.mp = Number(h.maxMp || 50);
         h.statuses = [];
+        h.shieldHp = 0;
+        h.stance = "idle";
       });
       if (typeof window.writeLocalSave === "function") window.writeLocalSave(sd);
     }
@@ -1007,14 +1370,18 @@ const CombatEngine = (() => {
 
   function showHeroActionMenu(hero) {
     const turnBanner = document.getElementById("combat-turn-banner");
-    if (turnBanner) turnBanner.textContent = `Round ${state.round} • ${hero.name}'s Turn`;
+    const sd = getSave();
+    const allyTarget = (sd && sd.party && sd.party[state.selectedAllyIdx]) || hero;
+    if (turnBanner) {
+      turnBanner.textContent = `Round ${state.round} • ${hero.name}'s Turn (Ally Target: ${allyTarget.name})`;
+    }
 
     const dock = document.getElementById("combat-commands");
     if (!dock) return;
 
     const lb = Number(hero.lb || 0);
     const lbTierLabel = lb >= 300 ? "HYPER LB (300)" : (lb >= 200 ? "SUPER LB (200)" : `LIMIT BREAK (${lb}/100)`);
-    const silenced = (hero.statuses || []).some(s => s.id === "sts_silence");
+    const silenced = hasStatus(hero, "sts_silence");
 
     dock.innerHTML = `
       <button type="button" id="btn-combat-attack" class="cmd-btn atk">⚔️ ATTACK</button>
@@ -1023,7 +1390,27 @@ const CombatEngine = (() => {
       <button type="button" id="btn-combat-lb" class="cmd-btn limit" ${lb < 100 ? "disabled" : ""}>⚡ ${lbTierLabel}</button>
     `;
 
-    document.getElementById("btn-combat-attack").onclick = () => heroBasicAttack(hero);
+    // Attack opens Regular Attack (100% DMG, +15 LB) vs Accurate Attack (50% DMG, +50 ACC, +10 LB) from hero_spells.csv
+    document.getElementById("btn-combat-attack").onclick = () => {
+      const shortId = String(hero.id || "").toLowerCase().replace(/^hero_/, "");
+      const canonicalId = `hero_${shortId}`;
+      const rows = (getTables().hero_spells || []).filter(s => String(s.hero_id || "").toLowerCase() === canonicalId);
+      const regRow = rows.find(s => s.action_type === "Basic_Attack");
+      const accRow = rows.find(s => s.action_type === "Accurate_Attack");
+
+      const regName = regRow ? regRow.ability_name : "Standard Strike";
+      const accName = accRow ? accRow.ability_name : "Accurate Strike";
+
+      dock.innerHTML = `
+        <button type="button" id="btn-atk-reg" class="cmd-btn atk">⚔️ ${regName} (100%)</button>
+        <button type="button" id="btn-atk-acc" class="cmd-btn atk">🎯 ${accName} (+50 ACC)</button>
+        <button type="button" class="cmd-btn cancel" id="btn-cancel-sub">◀ BACK</button>
+      `;
+      document.getElementById("btn-atk-reg").onclick = () => heroExecuteBasicAttack(hero, false);
+      document.getElementById("btn-atk-acc").onclick = () => heroExecuteBasicAttack(hero, true);
+      document.getElementById("btn-cancel-sub").onclick = () => showHeroActionMenu(hero);
+    };
+
     document.getElementById("btn-combat-lb").onclick = () => heroLimitBreak(hero);
 
     document.getElementById("btn-combat-skills").onclick = () => {
@@ -1049,11 +1436,10 @@ const CombatEngine = (() => {
       }];
 
       dock.innerHTML = usable.map((sp, i) => {
-        const cost = Number(sp.mp_cost || 0);
-        const name = sp.ability_name || sp.spell_name;
+        const norm = normalizeSpell(sp);
         return `
-          <button type="button" class="cmd-btn skill combat-sub-spell" data-sidx="${i}" ${(hero.mp || 0) < cost ? "disabled" : ""}>
-            ${name} (${cost} MP)
+          <button type="button" class="cmd-btn skill combat-sub-spell" data-sidx="${i}" ${(hero.mp || 0) < norm.mpCost ? "disabled" : ""}>
+            ${norm.name} (${norm.mpCost} MP)
           </button>
         `;
       }).join("") + `<button type="button" class="cmd-btn cancel" id="btn-cancel-sub">◀ BACK</button>`;
@@ -1065,7 +1451,6 @@ const CombatEngine = (() => {
     };
 
     document.getElementById("btn-combat-items").onclick = () => {
-      const sd = getSave();
       const bag = (sd && sd.inventory && sd.inventory.consumables) || {};
       const entries = Object.entries(bag).filter(([id, qty]) => {
         if (Number(qty) <= 0) return false;
@@ -1093,6 +1478,21 @@ const CombatEngine = (() => {
     };
   }
 
+  function attachSpriteFallbackChain(imgEl, candidates, svgFallbackText = "⚔️") {
+    if (!imgEl || !Array.isArray(candidates) || candidates.length === 0) return;
+    let idx = 1;
+    imgEl.onerror = () => {
+      if (idx < candidates.length) {
+        imgEl.src = candidates[idx++];
+      } else {
+        imgEl.onerror = null;
+        imgEl.src = "data:image/svg+xml;utf8," + encodeURIComponent(
+          `<svg xmlns="http://www.w3.org/2000/svg" width="84" height="84" viewBox="0 0 84 84"><circle cx="42" cy="42" r="34" fill="#1e293b" stroke="#f59e0b" stroke-width="2.5"/><text x="42" y="48" font-size="26" text-anchor="middle" fill="#fde047">${svgFallbackText}</text></svg>`
+        );
+      }
+    };
+  }
+
   function renderCombatScene() {
     const enemyZone = document.getElementById("combat-enemies");
     const partyZone = document.getElementById("combat-party");
@@ -1111,12 +1511,17 @@ const CombatEngine = (() => {
               <span class="enemy-el-tag">${enm.element}${enm.primer ? ` ⚡${enm.primer}` : ""}</span>
             </div>
             <div class="enemy-hp-wrap"><div class="enemy-hp-fill" style="width:${hpPct}%"></div></div>
-            <div class="enemy-hp-text">${enm.hp}/${enm.maxHp} (Lv.${enm.level})</div>
-            <img class="enemy-sprite" src="${enm.sprite}" alt="${enm.name}" onerror="this.onerror=null;this.src='data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'84\' height=\'84\' viewBox=\'0 0 84 84\'><circle cx=\'42\' cy=\'42\' r=\'34\' fill=\'%231e293b\' stroke=\'%23f59e0b\' stroke-width=\'2.5\'/><text x=\'42\' y=\'48\' font-size=\'26\' text-anchor=\'middle\' fill=\'%23fde047\'>⚔️</text></svg>');" />
+            <div class="enemy-hp-text">${enm.hp}/${enm.maxHp}${enm.shieldHp > 0 ? ` (+${enm.shieldHp}🛡️)` : ""} • Lv.${enm.level}</div>
+            <img class="enemy-sprite" data-eidx="${idx}" src="${enm.sprite}" alt="${enm.name}" />
             <div class="status-row">${statusTags}</div>
           </div>
         `;
       }).join("");
+
+      enemyZone.querySelectorAll(".enemy-sprite").forEach(img => {
+        const enm = state.enemies[Number(img.dataset.eidx)];
+        if (enm) attachSpriteFallbackChain(img, enm.spriteCandidates || [enm.sprite], "👹");
+      });
 
       enemyZone.querySelectorAll(".enemy-slot").forEach(el => {
         el.onclick = () => {
@@ -1136,28 +1541,59 @@ const CombatEngine = (() => {
         const mpPct = Math.max(0, Math.min(100, Math.round(((h.mp || 0) / Math.max(1, h.maxMp || 1)) * 100)));
         const lbPct = Math.max(0, Math.min(100, Math.round(((h.lb || 0) / 300) * 100)));
         const isTurn = activeActor && activeActor.side === "HERO" && activeActor.index === idx;
-        const portraitSrc = typeof window.getHeroPortraitPath === "function"
-          ? window.getHeroPortraitPath(h.id)
-          : `assets/heroes/portraits/portrait_${h.id}.png`;
+        const isAllyTarget = idx === state.selectedAllyIdx;
+        const stance = (h.hp || 0) <= 0 ? "ko" : (h.stance || "idle");
+        const candidates = typeof window.getHeroStanceFallbackPaths === "function"
+          ? window.getHeroStanceFallbackPaths(h, stance)
+          : [`assets/heroes/${h.id}_t01_${stance}.png`, `assets/heroes/portraits/portrait_${h.id}.png`];
         const statusTags = (h.statuses || []).map(s => `<span class="status-pill">${s.name}</span>`).join("");
 
         return `
-          <div class="hero-slot ${isTurn ? "active-turn" : ""} ${h.hp <= 0 ? "ko" : ""}" data-hero-id="${h.id}">
-            <div class="hero-card-top">
-              <img class="combat-hero-avatar" src="${portraitSrc}" alt="${h.name}" />
-              <div class="hero-card-header-meta">
+          <div class="hero-slot ${isTurn ? "active-turn" : ""} ${isAllyTarget ? "ally-targeted" : ""} ${h.hp <= 0 ? "ko" : ""}" data-hero-id="${h.id}" data-hidx="${idx}">
+            <div class="hero-sprite-wrap">
+              <img class="combat-hero-sprite" data-hidx="${idx}" src="${candidates[0]}" alt="${h.name}" />
+            </div>
+            <div class="hero-card-stats">
+              <div class="hero-card-top">
                 <span class="hero-card-name">${h.name}</span>
                 <span class="hero-card-el">${h.primary_element}/${h.secondary_element}</span>
               </div>
+              <div class="bar-mini hp"><div style="width:${hpPct}%"></div></div>
+              <div class="bar-label">HP ${h.hp}/${h.maxHp}${h.shieldHp > 0 ? ` (+${h.shieldHp}🛡️)` : ""} • MP ${h.mp}</div>
+              <div class="bar-mini mp"><div style="width:${mpPct}%"></div></div>
+              <div class="bar-mini lb"><div style="width:${lbPct}%"></div></div>
+              <div class="status-row">${statusTags}</div>
             </div>
-            <div class="bar-mini hp"><div style="width:${hpPct}%"></div></div>
-            <div class="bar-label">${h.hp}/${h.maxHp}</div>
-            <div class="bar-mini mp"><div style="width:${mpPct}%"></div></div>
-            <div class="bar-mini lb"><div style="width:${lbPct}%"></div></div>
-            <div class="status-row">${statusTags}</div>
           </div>
         `;
       }).join("");
+
+      partyZone.querySelectorAll(".combat-hero-sprite").forEach(img => {
+        const h = sd.party[Number(img.dataset.hidx)];
+        if (h) {
+          const stance = (h.hp || 0) <= 0 ? "ko" : (h.stance || "idle");
+          const candidates = typeof window.getHeroStanceFallbackPaths === "function"
+            ? window.getHeroStanceFallbackPaths(h, stance)
+            : [`assets/heroes/${h.id}_t01_${stance}.png`, `assets/heroes/portraits/portrait_${h.id}.png`];
+          attachSpriteFallbackChain(img, candidates, "🛡️");
+        }
+      });
+
+      partyZone.querySelectorAll(".hero-slot").forEach(el => {
+        el.onclick = () => {
+          state.selectedAllyIdx = Number(el.dataset.hidx);
+          renderCombatScene();
+          const active = getActiveActor();
+          if (active && active.side === "HERO" && state.phase === "HERO_INPUT") {
+            const turnHero = sd.party[active.index];
+            const turnBanner = document.getElementById("combat-turn-banner");
+            const ally = sd.party[state.selectedAllyIdx] || turnHero;
+            if (turnBanner && turnHero) {
+              turnBanner.textContent = `Round ${state.round} • ${turnHero.name}'s Turn (Ally Target: ${ally.name})`;
+            }
+          }
+        };
+      });
     }
   }
 

@@ -28,6 +28,32 @@ window.getHeroPortraitPath = function (heroId) {
   return PORTRAIT_MAP[key] || "assets/heroes/portraits/portrait_mal.png";
 };
 
+window.getHeroStanceSpritePath = function (hero, stance = "idle") {
+  const key = String((hero && hero.id) || hero || "mal").toLowerCase().replace(/^hero_/, "");
+  const wpnId = String((hero && hero.weaponId) || "T01");
+  const tierMatch = wpnId.match(/T(\d{1,2})/i);
+  const tierDigits = tierMatch ? String(tierMatch[1]).padStart(2, "0") : "01";
+  const cleanStance = String(stance || "idle").toLowerCase();
+  return `assets/heroes/${key}_t${tierDigits}_${cleanStance}.png`;
+};
+
+window.getHeroStanceFallbackPaths = function (hero, stance = "idle") {
+  const key = String((hero && hero.id) || hero || "mal").toLowerCase().replace(/^hero_/, "");
+  const wpnId = String((hero && hero.weaponId) || "T01");
+  const tierMatch = wpnId.match(/T(\d{1,2})/i);
+  const tierDigits = tierMatch ? String(tierMatch[1]).padStart(2, "0") : "01";
+  const s = String(stance || "idle").toLowerCase();
+  return [
+    `assets/heroes/${key}_t${tierDigits}_${s}.png`,
+    `assets/heroes/${key}_t01_${s}.png`,
+    `assets/heroes/${key}_t${tierDigits}_idle.png`,
+    `assets/heroes/${key}_t01_idle.png`,
+    `assets/heroes/hero_${key}_t${tierDigits}_${s}.png`,
+    `assets/heroes/hero_${key}_w${tierDigits}_${s}.png`,
+    window.getHeroPortraitPath(key)
+  ];
+};
+
 function createDefaultSave() {
   return {
     version: "6.8",

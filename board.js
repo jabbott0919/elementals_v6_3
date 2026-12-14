@@ -1,4 +1,4 @@
-// board.js — 100-Tile Normalized Graph Board Engine, Split-Path Fork Selector, Camera & Cut-ins (Patched)
+// board.js — 100-Tile Normalized Graph Board Engine, 8 Medallions, Split-Path Fork Selector, Touch Pan/Zoom & Cut-ins (Patched v6.8.4)
 
 const BoardEngine = (() => {
   const BOARD_COUNT = 5;
@@ -7,6 +7,7 @@ const BoardEngine = (() => {
   const TILE_COLORS = {
     START: "#10b981",
     NORMAL: "#3b82f6",
+    SAFE: "#3b82f6",
     EMPTY: "#3b82f6",
     BATTLE: "#ef4444",
     ELITE: "#f97316",
@@ -19,6 +20,23 @@ const BoardEngine = (() => {
     EVENT: "#a855f7"
   };
 
+  // GDD Vol 1 §1.2: 8 Visual Medallions (MINIBOSS -> tile_elite.png, NORMAL/START -> tile_safe.png)
+  const MEDALLION_MAP = {
+    START: "tile_safe.png",
+    NORMAL: "tile_safe.png",
+    SAFE: "tile_safe.png",
+    EMPTY: "tile_safe.png",
+    BATTLE: "tile_battle.png",
+    ELITE: "tile_elite.png",
+    MINIBOSS: "tile_elite.png",
+    BOSS: "tile_boss.png",
+    SHOP: "tile_shop.png",
+    MERCHANT: "tile_shop.png",
+    REST: "tile_rest.png",
+    CHEST: "tile_chest.png",
+    EVENT: "tile_event.png"
+  };
+
   let currentBoardId = 1;
   let currentTileId = 1;
   let remainingMoves = 0;
@@ -27,24 +45,112 @@ const BoardEngine = (() => {
   let movingTo = null;
   let isMoving = false;
   let waitingForBranchChoice = false;
+  let activeBranchOptions = [];
+  let activeBranchCallback = null;
   let diceRolling = false;
   let lastDiceRoll = null;
   let lastTime = 0;
 
-  const cam = { x: 0, y: 0, zoom: 1.0, targetZoom: 1.0, initialized: false, manualPan: false };
+  // GDD Vol 1 §1.2 Camera spec: width-locked MIN_ZOOM = w/bw (1.0x factor), MAX_ZOOM = 4.5x, default = 3.5x
+  const cam = {
+    x: 0,
+    y: 0,
+    zoom: 1.0,
+    targetZoom: 3.5,
+    initialized: false,
+    manualPan: false
+  };
+
+  let lastClampedX = 540;
+  let lastClampedY = 960;
+
   const boardImages = {};
+  const tileMedallions = {};
   let partyTokenImg = null;
   let partyTokenLoaded = false;
 
-  // Cut-in Video Registry
+  // Cut-in Video Registry with ordered fallback candidates (GDD Vol 1 §1.2 & Vol 4 §4.3)
   const CUTIN_CONFIG = {
-    BATTLE: { src: "assets/videos/battle_cutin.mp4", label: "BATTLE!" },
-    ELITE: { src: "assets/videos/elite_cutin.mp4", label: "ELITE FOE!" },
-    MINIBOSS: { src: "assets/videos/elite_cutin.mp4", label: "ELITE FOE!" },
-    BOSS: { src: "assets/videos/boss_cutin.mp4", label: "BOSS ENCOUNTER!" },
-    BOSS_B5: { src: "assets/videos/boss_b5_malakor.mp4", label: "MALAKOR AWAKENS!" },
-    BOSS_B5_P2: { src: "assets/videos/boss_b5_malakor_p2.mp4", label: "MALAKOR — PHASE II!" },
-    BOSS_B5_VICTORY: { src: "assets/videos/boss_b5_malakor_victory.mp4", label: "MALAKOR VANQUISHED!" }
+    BATTLE: {
+      srcs: ["assets/vfx/tile_animation_battle.mp4", "assets/videos/battle_cutin.mp4"],
+      label: "BATTLE!"
+    },
+    ELITE: {
+      srcs: ["assets/vfx/tile_animation_elite.mp4", "assets/videos/elite_cutin.mp4"],
+      label: "ELITE FOE!"
+    },
+    MINIBOSS: {
+      srcs: ["assets/vfx/tile_animation_elite.mp4", "assets/videos/elite_cutin.mp4"],
+      label: "ELITE FOE!"
+    },
+    CHEST: {
+      srcs: ["assets/vfx/tile_animation_chest.mp4", "assets/videos/chest_cutin.mp4"],
+      label: "TREASURE CHEST!"
+    },
+    REST: {
+      srcs: ["assets/vfx/tile_animation_rest.mp4", "assets/videos/rest_cutin.mp4"],
+      label: "CAMPFIRE REST"
+    },
+    EVENT: {
+      srcs: ["assets/vfx/tile_animation_event.mp4", "assets/videos/event_cutin.mp4"],
+      label: "ASTRAL EVENT!"
+    },
+    SHOP: {
+      srcs: ["assets/vfx/tile_animation_shop.mp4", "assets/videos/shop_cutin.mp4"],
+      label: "ASTRAL MERCHANT"
+    },
+    PEDDLER: {
+      srcs: ["assets/videos/peddler_cutin.mp4", "assets/vfx/peddler_cutin.mp4"],
+      label: "MYSTERIOUS PEDDLER"
+    },
+    BOSS: {
+      srcs: ["assets/vfx/tile_animation_boss.mp4", "assets/videos/boss_cutin.mp4"],
+      label: "BOSS ENCOUNTER!"
+    },
+    BOSS_B1: {
+      srcs: ["assets/videos/boss_b1_treant_intro.mp4", "assets/videos/boss_b1_100.mp4"],
+      label: "ELDER THORNBARK!"
+    },
+    BOSS_B1_VICTORY: {
+      srcs: ["assets/videos/boss_b1_victory.mp4"],
+      label: "REALM CLEARED!"
+    },
+    BOSS_B2: {
+      srcs: ["assets/videos/boss_b2_wyrm_intro.mp4", "assets/videos/boss_b2_100.mp4"],
+      label: "FROSTSCALE WYRM!"
+    },
+    BOSS_B2_VICTORY: {
+      srcs: ["assets/videos/boss_b2_victory.mp4"],
+      label: "REALM CLEARED!"
+    },
+    BOSS_B3: {
+      srcs: ["assets/videos/boss_b3_magma_intro.mp4", "assets/videos/boss_b3_100.mp4"],
+      label: "MAGMA CORE COLOSSUS!"
+    },
+    BOSS_B3_VICTORY: {
+      srcs: ["assets/videos/boss_b3_victory.mp4"],
+      label: "REALM CLEARED!"
+    },
+    BOSS_B4: {
+      srcs: ["assets/videos/boss_b4_gryphon_intro.mp4", "assets/videos/boss_b4_100.mp4"],
+      label: "STORM SOVEREIGN GRYPHON!"
+    },
+    BOSS_B4_VICTORY: {
+      srcs: ["assets/videos/boss_b4_victory.mp4"],
+      label: "REALM CLEARED!"
+    },
+    BOSS_B5: {
+      srcs: ["assets/videos/boss_b5_malakor_p1_intro.mp4", "assets/videos/boss_b5_malakor.mp4"],
+      label: "MALAKOR AWAKENS!"
+    },
+    BOSS_B5_P2: {
+      srcs: ["assets/videos/boss_b5_malakor_p2.mp4", "assets/videos/boss_b5_malakor_p2_intro.mp4"],
+      label: "MALAKOR — PHASE II!"
+    },
+    BOSS_B5_VICTORY: {
+      srcs: ["assets/videos/boss_b5_malakor_victory.mp4", "assets/videos/boss_b5_victory.mp4"],
+      label: "MALAKOR VANQUISHED!"
+    }
   };
 
   function getBoardsMap() {
@@ -80,8 +186,24 @@ const BoardEngine = (() => {
     }
     return {
       bw: Number((boardData && boardData.width) || 1080),
-      bh: Number((boardData && boardData.height) || 1920)
+      bh: Number((boardData && boardData.height) || 3840)
     };
+  }
+
+  function loadImageWithFallbacks(candidates, onLoaded) {
+    const img = new Image();
+    let idx = 0;
+    const tryNext = () => {
+      if (idx >= candidates.length) return;
+      img.src = candidates[idx++];
+    };
+    img.onload = () => {
+      img._loaded = true;
+      if (typeof onLoaded === "function") onLoaded(img);
+    };
+    img.onerror = tryNext;
+    tryNext();
+    return img;
   }
 
   function initAssets() {
@@ -97,12 +219,28 @@ const BoardEngine = (() => {
         boardImages[b] = img;
       }
     }
+
+    // Preload 8 carved stone tile medallions across common asset subfolders
+    const uniqueMedallions = Array.from(new Set(Object.values(MEDALLION_MAP)));
+    uniqueMedallions.forEach(fname => {
+      if (!tileMedallions[fname]) {
+        tileMedallions[fname] = loadImageWithFallbacks([
+          `assets/tiles/${fname}`,
+          `assets/boards/${fname}`,
+          `assets/ui/${fname}`
+        ]);
+      }
+    });
+
     if (!partyTokenImg) {
-      partyTokenImg = new Image();
-      partyTokenImg.src = "assets/tokens/token_shared_party.png";
-      partyTokenImg.onload = () => { partyTokenLoaded = true; };
+      partyTokenImg = loadImageWithFallbacks([
+        "assets/tokens/token_shared_party.png",
+        "assets/tokens/party_token.png",
+        "assets/ui/token_shared_party.png"
+      ], () => { partyTokenLoaded = true; });
     }
     bindCameraButtons();
+    bindCanvasInteractions();
   }
 
   function bindCameraButtons() {
@@ -113,23 +251,136 @@ const BoardEngine = (() => {
     if (btnIn && !btnIn._bound) {
       btnIn._bound = true;
       btnIn.addEventListener("click", () => {
-        cam.targetZoom = Math.min(2.2, +(cam.targetZoom + 0.2).toFixed(2));
+        cam.targetZoom = Math.min(4.5, +(cam.targetZoom + 0.4).toFixed(2));
       });
     }
     if (btnOut && !btnOut._bound) {
       btnOut._bound = true;
       btnOut.addEventListener("click", () => {
-        cam.targetZoom = Math.max(0.55, +(cam.targetZoom - 0.2).toFixed(2));
+        cam.targetZoom = Math.max(1.0, +(cam.targetZoom - 0.4).toFixed(2));
       });
     }
     if (btnRecenter && !btnRecenter._bound) {
       btnRecenter._bound = true;
       btnRecenter.addEventListener("click", () => {
-        cam.targetZoom = 1.0;
+        cam.targetZoom = 3.5;
         cam.manualPan = false;
         cam.initialized = false;
       });
     }
+  }
+
+  // 1-finger drag scouting, 2-finger pinch-to-zoom, wheel zoom, and direct canvas tap on pulsing split-path nodes
+  function bindCanvasInteractions() {
+    const canvas = document.getElementById("stage");
+    if (!canvas || canvas._boardInteractiveBound) return;
+    canvas._boardInteractiveBound = true;
+
+    const pointers = new Map();
+    let lastPanCenter = null;
+    let lastPinchDist = null;
+    let tapStart = null;
+    let draggedDist = 0;
+
+    function screenToWorld(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      const sx = (clientX - rect.left) * (canvas.width / Math.max(1, rect.width));
+      const sy = (clientY - rect.top) * (canvas.height / Math.max(1, rect.height));
+      return {
+        wx: (sx - canvas.width / 2) / cam.zoom + lastClampedX,
+        wy: (sy - canvas.height / 2) / cam.zoom + lastClampedY,
+        sx,
+        sy
+      };
+    }
+
+    canvas.addEventListener("pointerdown", (e) => {
+      if (window.currentState && window.currentState !== "BOARD") return;
+      canvas.setPointerCapture(e.pointerId);
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pointers.size === 1) {
+        lastPanCenter = { x: e.clientX, y: e.clientY };
+        tapStart = { x: e.clientX, y: e.clientY };
+        draggedDist = 0;
+      } else if (pointers.size === 2) {
+        const pts = Array.from(pointers.values());
+        lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        lastPanCenter = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
+      }
+    });
+
+    canvas.addEventListener("pointermove", (e) => {
+      if (!pointers.has(e.pointerId)) return;
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      const rect = canvas.getBoundingClientRect();
+      const scaleToCanvas = canvas.width / Math.max(1, rect.width);
+
+      if (pointers.size === 1 && lastPanCenter) {
+        const dx = e.clientX - lastPanCenter.x;
+        const dy = e.clientY - lastPanCenter.y;
+        draggedDist += Math.hypot(dx, dy);
+        if (draggedDist > 6) {
+          cam.manualPan = true;
+          cam.x -= (dx * scaleToCanvas) / cam.zoom;
+          cam.y -= (dy * scaleToCanvas) / cam.zoom;
+        }
+        lastPanCenter = { x: e.clientX, y: e.clientY };
+      } else if (pointers.size === 2) {
+        const pts = Array.from(pointers.values());
+        const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        const center = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
+        if (lastPinchDist && lastPinchDist > 10) {
+          const ratio = dist / lastPinchDist;
+          cam.targetZoom = Math.min(4.5, Math.max(1.0, cam.targetZoom * ratio));
+        }
+        if (lastPanCenter) {
+          cam.manualPan = true;
+          cam.x -= ((center.x - lastPanCenter.x) * scaleToCanvas) / cam.zoom;
+          cam.y -= ((center.y - lastPanCenter.y) * scaleToCanvas) / cam.zoom;
+        }
+        lastPinchDist = dist;
+        lastPanCenter = center;
+      }
+    });
+
+    const endPointer = (e) => {
+      if (pointers.size === 1 && draggedDist <= 8 && tapStart && waitingForBranchChoice && activeBranchOptions.length > 1) {
+        // Check if player tapped directly on a blue pulsing split-path tile on the board
+        const boardData = getCurrentBoardData();
+        const { bw, bh } = getBoardDimensions(boardData);
+        const { wx, wy } = screenToWorld(e.clientX, e.clientY);
+        const hitRadius = 42;
+        for (const optId of activeBranchOptions) {
+          const optTile = getTileById(boardData, optId);
+          if (!optTile) continue;
+          const pos = getTilePixelPos(optTile, bw, bh);
+          if (Math.hypot(wx - pos.x, wy - pos.y) <= hitRadius) {
+            if (typeof window.playUiTap === "function") window.playUiTap();
+            resolveBranchSelection(optId);
+            break;
+          }
+        }
+      }
+      pointers.delete(e.pointerId);
+      if (pointers.size === 1) {
+        const remaining = Array.from(pointers.values())[0];
+        lastPanCenter = { x: remaining.x, y: remaining.y };
+        lastPinchDist = null;
+      } else if (pointers.size === 0) {
+        lastPanCenter = null;
+        lastPinchDist = null;
+      }
+    };
+
+    canvas.addEventListener("pointerup", endPointer);
+    canvas.addEventListener("pointercancel", endPointer);
+
+    canvas.addEventListener("wheel", (e) => {
+      if (window.currentState && window.currentState !== "BOARD") return;
+      e.preventDefault();
+      const delta = e.deltaY < 0 ? 0.25 : -0.25;
+      cam.targetZoom = Math.min(4.5, Math.max(1.0, +(cam.targetZoom + delta).toFixed(2)));
+    }, { passive: false });
   }
 
   function syncFromSave() {
@@ -139,10 +390,13 @@ const BoardEngine = (() => {
     currentTileId = Math.min(TILES_PER_BOARD, Math.max(1, Number(sd.tileIndex || 1)));
     isMoving = false;
     waitingForBranchChoice = false;
+    activeBranchOptions = [];
+    activeBranchCallback = null;
     remainingMoves = 0;
     stepProgress = 0;
     movingFrom = null;
     movingTo = null;
+    cam.manualPan = false;
     cam.initialized = false;
   }
 
@@ -162,6 +416,7 @@ const BoardEngine = (() => {
     if (next > BOARD_COUNT) next = 1;
     currentBoardId = next;
     currentTileId = 1;
+    cam.manualPan = false;
     cam.initialized = false;
     savePosition();
     if (typeof window.updateBoardHud === "function") window.updateBoardHud();
@@ -176,6 +431,7 @@ const BoardEngine = (() => {
     if (isMoving || diceRolling || waitingForBranchChoice) return;
     if (window.currentState && window.currentState !== "BOARD") return;
 
+    cam.manualPan = false; // Auto-follow party when rolling
     diceRolling = true;
     setRollButtonEnabled(false);
 
@@ -228,8 +484,24 @@ const BoardEngine = (() => {
     advanceOneStep();
   }
 
+  function resolveBranchSelection(chosenId) {
+    const overlay = document.getElementById("branch-choice-overlay");
+    if (overlay) {
+      overlay.classList.add("hidden");
+      overlay.style.display = "none";
+    }
+    const cb = activeBranchCallback;
+    waitingForBranchChoice = false;
+    activeBranchOptions = [];
+    activeBranchCallback = null;
+    cam.manualPan = false;
+    if (typeof cb === "function") cb(Number(chosenId));
+  }
+
   function showBranchChoicePrompt(fromTile, nextOptions, onSelectNextId) {
     waitingForBranchChoice = true;
+    activeBranchOptions = nextOptions.slice();
+    activeBranchCallback = onSelectNextId;
     const boardData = getCurrentBoardData();
 
     let overlay = document.getElementById("branch-choice-overlay");
@@ -237,7 +509,8 @@ const BoardEngine = (() => {
       overlay = document.createElement("div");
       overlay.id = "branch-choice-overlay";
       overlay.className = "modal-backdrop";
-      overlay.style.zIndex = "85";
+      // Position card docked cleanly at top/bottom without obscuring the pulsing blue canvas nodes
+      overlay.style.cssText = "z-index:85;background:rgba(3,7,18,0.38);align-items:flex-end;padding-bottom:130px;pointer-events:none;";
       const shell = document.getElementById("game-shell") || document.body;
       shell.appendChild(overlay);
     }
@@ -254,13 +527,13 @@ const BoardEngine = (() => {
     }).join("");
 
     overlay.innerHTML = `
-      <div class="modal-card">
+      <div class="modal-card" style="pointer-events:auto;">
         <div class="modal-header">
           <span>🔱 SPLIT PATH AT TILE #${fromTile.id}</span>
           <span class="shop-ruby-badge">${remainingMoves} step${remainingMoves === 1 ? "" : "s"} left</span>
         </div>
         <div class="modal-body">
-          <p class="modal-desc">The path forks ahead! Choose which route the party will take:</p>
+          <p class="modal-desc">Tap a pulsing blue tile on the map (or choose below):</p>
           <div class="modal-btn-col">${buttonsHtml}</div>
         </div>
       </div>
@@ -270,13 +543,7 @@ const BoardEngine = (() => {
     overlay.style.display = "flex";
 
     overlay.querySelectorAll(".branch-opt-btn").forEach(btn => {
-      btn.onclick = () => {
-        const chosenId = Number(btn.dataset.nextId);
-        overlay.classList.add("hidden");
-        overlay.style.display = "none";
-        waitingForBranchChoice = false;
-        onSelectNextId(chosenId);
-      };
+      btn.onclick = () => resolveBranchSelection(Number(btn.dataset.nextId));
     });
   }
 
@@ -301,7 +568,13 @@ const BoardEngine = (() => {
       } else if (nextList.length === 1) {
         nextId = nextList[0];
       } else {
-        nextId = currentTileId >= TILES_PER_BOARD ? 1 : currentTileId + 1;
+        if (currentTileId >= TILES_PER_BOARD) {
+          isMoving = false;
+          remainingMoves = 0;
+          onLandedOnTile(fromTile);
+          return;
+        }
+        nextId = currentTileId + 1;
       }
     }
 
@@ -319,29 +592,13 @@ const BoardEngine = (() => {
     isMoving = true;
   }
 
-  function onPassedStep(tile) {
+  function onPassedStep() {
     // Canonical GDD Vol 1 Section 1.3 & forge_and_economy.csv TILE_STEP_XP: +6 XP per tile moved
     const stepXp = typeof window.getEconParam === "function"
       ? window.getEconParam("TILE_STEP_XP", 6)
       : 6;
     if (typeof window.grantPartyXp === "function") {
       window.grantPartyXp(stepXp);
-    }
-
-    if (Number(tile.id) === 1 || String(tile.type || "").toUpperCase() === "START") {
-      const lapGold = typeof window.getEconParam === "function"
-        ? window.getEconParam("START_PASS_GOLD", 500)
-        : 500;
-      if (window.saveData) {
-        window.saveData.rubies = (window.saveData.rubies || 0) + lapGold;
-        window.saveData.lap = (window.saveData.lap || 1) + 1;
-      }
-      if (typeof window.syncPartyMaxStats === "function") {
-        window.syncPartyMaxStats(true);
-      }
-      if (typeof window.showToast === "function") {
-        window.showToast(`🏁 Passed START! +${lapGold} Rubies & Party Full Heal!`);
-      }
     }
   }
 
@@ -352,15 +609,20 @@ const BoardEngine = (() => {
     const label = document.getElementById("cutin-label");
     const skipBtn = document.getElementById("btn-skip-cutin");
 
-    if (!cfg || !overlay || !video) {
+    const candidates = cfg ? (Array.isArray(cfg.srcs) ? cfg.srcs : (cfg.src ? [cfg.src] : [])) : [];
+    if (!cfg || candidates.length === 0 || !overlay || !video) {
       if (typeof onFinished === "function") onFinished();
       return;
     }
 
     let finished = false;
+    let srcIdx = 0;
+
     const cleanupAndFinish = () => {
       if (finished) return;
       finished = true;
+      video.onended = null;
+      video.onerror = null;
       video.pause();
       video.removeAttribute("src");
       video.load();
@@ -370,21 +632,34 @@ const BoardEngine = (() => {
       if (typeof onFinished === "function") onFinished();
     };
 
+    const tryPlayCandidate = () => {
+      if (finished) return;
+      if (srcIdx >= candidates.length) {
+        cleanupAndFinish();
+        return;
+      }
+      const nextSrc = candidates[srcIdx++];
+      video.src = nextSrc;
+      video.currentTime = 0;
+      const playPromise = video.play();
+      if (playPromise && typeof playPromise.catch === "function") {
+        playPromise.catch(() => {
+          tryPlayCandidate();
+        });
+      }
+    };
+
     if (label) label.textContent = cfg.label || "";
     overlay.classList.remove("hidden");
     overlay.style.display = "flex";
     overlay.style.opacity = "1";
 
     video.onended = cleanupAndFinish;
-    video.onerror = cleanupAndFinish;
+    video.onerror = tryPlayCandidate;
     overlay.onclick = cleanupAndFinish;
     if (skipBtn) skipBtn.onclick = cleanupAndFinish;
 
-    video.src = cfg.src;
-    video.currentTime = 0;
-    video.play().catch(() => {
-      setTimeout(cleanupAndFinish, 600);
-    });
+    tryPlayCandidate();
   }
 
   function triggerBoard5MalakorVictoryChain(onDone) {
@@ -397,7 +672,11 @@ const BoardEngine = (() => {
     savePosition();
     if (typeof window.updateBoardHud === "function") window.updateBoardHud();
 
-    const tType = String(tile && tile.type ? tile.type : "NORMAL").toUpperCase();
+    // GDD Vol 1 §1.2: Split-path fork junctions (next.length > 1) resolve strictly as a SAFE tile
+    const isForkJunction = tile && Array.isArray(tile.next) && tile.next.length > 1;
+    const tType = isForkJunction
+      ? "SAFE"
+      : String(tile && tile.type ? tile.type : "NORMAL").toUpperCase();
     const bNum = Number(currentBoardId);
     const tNum = Number(tile ? tile.id : currentTileId);
 
@@ -452,19 +731,20 @@ const BoardEngine = (() => {
               if (window.saveData && window.saveData.bossesDefeated) {
                 window.saveData.bossesDefeated[`B${bNum}`] = true;
               }
-              if (bNum === 5) {
-                triggerBoard5MalakorVictoryChain(finishTurn);
-              } else {
+              const victoryCutinKey = `BOSS_B${bNum}_VICTORY`;
+              const advanceRealm = () => {
                 if (bNum < BOARD_COUNT) {
                   currentBoardId = bNum + 1;
                   currentTileId = 1;
+                  cam.manualPan = false;
                   cam.initialized = false;
                   if (typeof window.showToast === "function") {
                     window.showToast(`🌟 Realm Cleared! Advancing to Board ${currentBoardId}!`);
                   }
                 }
                 finishTurn();
-              }
+              };
+              playTileCutin(victoryCutinKey, advanceRealm);
             },
             onDefeat: finishTurn
           });
@@ -474,56 +754,60 @@ const BoardEngine = (() => {
       };
 
       playTileCutin("BOSS", () => {
-        if (bNum === 5) {
-          playTileCutin("BOSS_B5", startBossFight);
-        } else {
-          startBossFight();
-        }
+        playTileCutin(`BOSS_B${bNum}`, startBossFight);
       });
       return;
     }
 
     if (tType === "SHOP" || tType === "MERCHANT") {
-      if (window.ShopModal && typeof window.ShopModal.open === "function") {
-        window.ShopModal.open({ boardIndex: bNum, onClose: finishTurn });
-      } else {
-        finishTurn();
-      }
+      playTileCutin("SHOP", () => {
+        if (window.ShopModal && typeof window.ShopModal.open === "function") {
+          window.ShopModal.open({ boardIndex: bNum, onClose: finishTurn });
+        } else {
+          finishTurn();
+        }
+      });
       return;
     }
 
     if (tType === "REST") {
-      if (window.RestModal && typeof window.RestModal.open === "function") {
-        window.RestModal.open({ boardIndex: bNum, tileId: tNum, onClose: finishTurn });
-      } else {
-        if (typeof window.syncPartyMaxStats === "function") window.syncPartyMaxStats(true);
-        if (typeof window.showToast === "function") window.showToast("⛺ Campfire Rest: Party HP & MP restored!");
-        finishTurn();
-      }
+      playTileCutin("REST", () => {
+        if (window.RestModal && typeof window.RestModal.open === "function") {
+          window.RestModal.open({ boardIndex: bNum, tileId: tNum, onClose: finishTurn });
+        } else {
+          if (typeof window.syncPartyMaxStats === "function") window.syncPartyMaxStats(true);
+          if (typeof window.showToast === "function") window.showToast("⛺ Campfire Rest: Party HP & MP restored!");
+          finishTurn();
+        }
+      });
       return;
     }
 
     if (tType === "CHEST") {
-      if (window.LootSystem && typeof window.LootSystem.triggerChestTile === "function") {
-        window.LootSystem.triggerChestTile(bNum, tNum, finishTurn);
-      } else if (window.LootSystem && typeof window.LootSystem.openChest === "function") {
-        window.LootSystem.openChest({ boardIndex: bNum, tileId: tNum, onClose: finishTurn });
-      } else {
-        finishTurn();
-      }
+      playTileCutin("CHEST", () => {
+        if (window.LootSystem && typeof window.LootSystem.triggerChestTile === "function") {
+          window.LootSystem.triggerChestTile(bNum, tNum, finishTurn);
+        } else if (window.LootSystem && typeof window.LootSystem.openChest === "function") {
+          window.LootSystem.openChest({ boardIndex: bNum, tileId: tNum, onClose: finishTurn });
+        } else {
+          finishTurn();
+        }
+      });
       return;
     }
 
     if (tType === "EVENT") {
-      if (window.EventSystem && typeof window.EventSystem.trigger === "function") {
-        window.EventSystem.trigger({ boardIndex: bNum, tileId: tNum, onComplete: finishTurn });
-      } else {
-        finishTurn();
-      }
+      playTileCutin("EVENT", () => {
+        if (window.EventSystem && typeof window.EventSystem.trigger === "function") {
+          window.EventSystem.trigger({ boardIndex: bNum, tileId: tNum, onComplete: finishTurn });
+        } else {
+          finishTurn();
+        }
+      });
       return;
     }
 
-    // START or NORMAL/EMPTY tile
+    // START or NORMAL/SAFE/EMPTY tile
     finishTurn();
   }
 
@@ -543,9 +827,9 @@ const BoardEngine = (() => {
 
         onPassedStep(movingTo);
 
-        // Mandatory hard-stop on BOSS or SHOP tiles even mid-roll
+        // Mandatory hard-stop on BOSS or SHOP tiles even mid-roll (GDD Vol 1 §1.2)
         const landedType = String(movingTo.type || "").toUpperCase();
-        if (landedType === "BOSS" || landedType === "SHOP" || landedType === "MERCHANT") {
+        if (Number(movingTo.id) === 100 || landedType === "BOSS" || landedType === "SHOP" || landedType === "MERCHANT") {
           remainingMoves = 0;
         }
 
@@ -587,8 +871,10 @@ const BoardEngine = (() => {
     const { bw, bh } = getBoardDimensions(boardData);
 
     const target = getPartyWorldCoords(boardData, bw, bh);
-    const baseFitScale = Math.max(w / bw, h / bh);
-    const desiredZoom = baseFitScale * cam.targetZoom;
+    // GDD Vol 1 §1.2: Width-locked MIN_ZOOM = w / bw so map width fills 540px with zero sidebars
+    const minWidthFitZoom = w / bw;
+    const clampedFactor = Math.min(4.5, Math.max(1.0, cam.targetZoom));
+    const desiredZoom = minWidthFitZoom * clampedFactor;
 
     if (!cam.initialized) {
       cam.x = target.x;
@@ -596,9 +882,11 @@ const BoardEngine = (() => {
       cam.zoom = desiredZoom;
       cam.initialized = true;
     } else {
-      cam.x += (target.x - cam.x) * 0.14;
-      cam.y += (target.y - cam.y) * 0.14;
-      cam.zoom += (desiredZoom - cam.zoom) * 0.14;
+      if (!cam.manualPan) {
+        cam.x += (target.x - cam.x) * 0.14;
+        cam.y += (target.y - cam.y) * 0.14;
+      }
+      cam.zoom += (desiredZoom - cam.zoom) * 0.16;
     }
 
     const halfViewW = (w / 2) / cam.zoom;
@@ -609,6 +897,13 @@ const BoardEngine = (() => {
     const clampedY = bh <= halfViewH * 2
       ? bh / 2
       : Math.max(halfViewH, Math.min(bh - halfViewH, cam.y));
+
+    if (cam.manualPan) {
+      cam.x = clampedX;
+      cam.y = clampedY;
+    }
+    lastClampedX = clampedX;
+    lastClampedY = clampedY;
 
     ctx.save();
     ctx.translate(w / 2, h / 2);
@@ -624,6 +919,8 @@ const BoardEngine = (() => {
 
     // Draw plotted tile graph edges & nodes from boards_data.js
     const tiles = Array.isArray(boardData.tiles) ? boardData.tiles : [];
+    const pulsePhase = (Math.sin(performance.now() * 0.007) + 1) * 0.5;
+
     if (tiles.length > 0) {
       // 1. Path edges
       tiles.forEach(t => {
@@ -634,35 +931,64 @@ const BoardEngine = (() => {
           const nt = getTileById(boardData, nid);
           if (!nt) return;
           const p2 = getTilePixelPos(nt, bw, bh);
+          const isActiveChoiceEdge = waitingForBranchChoice && Number(t.id) === Number(currentTileId) && activeBranchOptions.includes(Number(nid));
           ctx.beginPath();
           ctx.moveTo(p1.x, p1.y);
           ctx.lineTo(p2.x, p2.y);
-          ctx.lineWidth = isFork ? 4 : 3;
-          ctx.strokeStyle = isFork ? "rgba(250, 204, 21, 0.78)" : "rgba(255, 255, 255, 0.45)";
+          ctx.lineWidth = isActiveChoiceEdge ? 6 : (isFork ? 4 : 3);
+          ctx.strokeStyle = isActiveChoiceEdge
+            ? `rgba(56, 189, 248, ${0.7 + pulsePhase * 0.3})`
+            : (isFork ? "rgba(250, 204, 21, 0.78)" : "rgba(255, 255, 255, 0.45)");
           ctx.stroke();
         });
       });
 
-      // 2. Tile markers
+      // 2. Tile medallions (with vector fallback) + blue pulsing fork choice rings
       tiles.forEach(t => {
         const pos = getTilePixelPos(t, bw, bh);
-        const tType = Number(t.id) === 1 ? "START" : String(t.type || "NORMAL").toUpperCase();
+        const isForkNode = Array.isArray(t.next) && t.next.length > 1;
+        const rawType = Number(t.id) === 1 ? "START" : (isForkNode ? "SAFE" : String(t.type || "NORMAL").toUpperCase());
         const isCurrent = Number(t.id) === Number(currentTileId);
-        const radius = tType === "BOSS" ? 16 : (isCurrent ? 13 : 10);
+        const isBranchChoice = waitingForBranchChoice && activeBranchOptions.includes(Number(t.id));
 
-        ctx.beginPath();
-        ctx.arc(pos.x, pos.y, radius, 0, Math.PI * 2);
-        ctx.fillStyle = TILE_COLORS[tType] || "#3b82f6";
-        ctx.fill();
-        ctx.lineWidth = isCurrent ? 3 : 2;
-        ctx.strokeStyle = isCurrent ? "#ffffff" : "#090d16";
-        ctx.stroke();
+        const medFile = MEDALLION_MAP[rawType] || "tile_safe.png";
+        const medImg = tileMedallions[medFile];
+        const size = rawType === "BOSS" ? 42 : (isCurrent ? 34 : 28);
+
+        if (medImg && medImg._loaded) {
+          ctx.drawImage(medImg, pos.x - size / 2, pos.y - size / 2, size, size);
+        } else {
+          const radius = rawType === "BOSS" ? 16 : (isCurrent ? 13 : 10);
+          ctx.beginPath();
+          ctx.arc(pos.x, pos.y, radius, 0, Math.PI * 2);
+          ctx.fillStyle = TILE_COLORS[rawType] || "#3b82f6";
+          ctx.fill();
+          ctx.lineWidth = isCurrent ? 3 : 2;
+          ctx.strokeStyle = isCurrent ? "#ffffff" : "#090d16";
+          ctx.stroke();
+        }
+
+        // GDD Vol 1 §1.2: Blue pulsing rings on valid split-path next nodes
+        if (isBranchChoice) {
+          const ringR = 20 + pulsePhase * 8;
+          ctx.beginPath();
+          ctx.arc(pos.x, pos.y, ringR, 0, Math.PI * 2);
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = `rgba(56, 189, 248, ${0.55 + pulsePhase * 0.45})`;
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(pos.x, pos.y, 15, 0, Math.PI * 2);
+          ctx.lineWidth = 2.5;
+          ctx.strokeStyle = "#e0f2fe";
+          ctx.stroke();
+        }
       });
     }
 
     // Draw shared party token
     const tokenSize = 54;
-    if (partyTokenLoaded && partyTokenImg) {
+    if (partyTokenLoaded && partyTokenImg && partyTokenImg._loaded) {
       ctx.drawImage(
         partyTokenImg,
         target.x - tokenSize / 2,
@@ -672,7 +998,7 @@ const BoardEngine = (() => {
       );
     } else {
       ctx.beginPath();
-      ctx.arc(target.x, target.y, 20, 0, Math.PI * 2);
+      ctx.arc(target.x, target.y, 18, 0, Math.PI * 2);
       ctx.fillStyle = "#ffd166";
       ctx.fill();
       ctx.lineWidth = 3;
