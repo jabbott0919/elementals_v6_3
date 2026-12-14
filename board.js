@@ -1,4 +1,4 @@
-// board.js — 100-Tile Normalized Graph Board Engine, 8 Medallions, Split-Path Fork Selector, Touch Pan/Zoom & Cut-ins (Patched v6.8.12 — Exact Repo Cut-In MP4s (peddler_cutin, mimic_pry, mimic_fight))
+// board.js — 100-Tile Normalized Graph Board Engine, 8 Medallions, Split-Path Fork Selector, Touch Pan/Zoom & Cut-ins (Patched v6.8.14 — Exact VFX & Video Cut-In Routing (tile_animation_shop_b1..b5, tile_animation_chest, Event-only mimic_pry/mimic_fight, Rest peddler_cutin))
 
 const BoardEngine = (() => {
   const BOARD_COUNT = 5;
@@ -84,31 +84,29 @@ const BoardEngine = (() => {
       label: "ELITE FOE!"
     },
     CHEST: {
-      srcs: ["assets/videos/mimic_pry.mp4", "assets/vfx/tile_animation_chest.mp4", "assets/videos/chest_cutin.mp4"],
+      srcs: ["assets/vfx/tile_animation_chest.mp4"],
       label: "TREASURE CHEST!"
     },
-    CHEST_GOLD: {
-      srcs: ["assets/videos/mimic_pry.mp4", "assets/vfx/tile_animation_chest.mp4"],
-      label: "TREASURE UNLOCKED!"
+    MIMIC_PRY: {
+      srcs: ["assets/videos/mimic_pry.mp4"],
+      label: "MIMIC PRIED OPEN!"
     },
-    MIMIC_REVEAL: {
-      srcs: ["assets/videos/mimic_fight.mp4", "assets/vfx/mimic_fight.mp4"],
+    MIMIC_FIGHT: {
+      srcs: ["assets/videos/mimic_fight.mp4"],
       label: "IT'S A MIMIC!"
     },
     REST: {
-      srcs: ["assets/vfx/tile_animation_rest.mp4", "assets/videos/rest_cutin.mp4"],
+      srcs: ["assets/vfx/tile_animation_rest.mp4"],
       label: "CAMPFIRE REST"
     },
     EVENT: {
-      srcs: ["assets/vfx/tile_animation_event.mp4", "assets/videos/event_cutin.mp4"],
+      srcs: ["assets/vfx/tile_animation_event.mp4"],
       label: "ASTRAL EVENT!"
     },
     SHOP: {
+      // Dynamic per-board Barnaby animations: assets/vfx/tile_animation_shop_b1.mp4 .. b5.mp4
       srcs: [
-        "assets/videos/peddler_cutin.mp4",
-        "assets/vfx/tile_animation_shop.mp4",
-        "assets/videos/barnaby_cutin.mp4",
-        "assets/videos/shop_cutin.mp4"
+        "assets/vfx/tile_animation_shop_b1.mp4"
       ],
       npcPortraits: [
         "assets/npcs/npc_01_wandering_peddler.png",
@@ -119,10 +117,9 @@ const BoardEngine = (() => {
       label: "BARNABY'S EMPORIUM"
     },
     PEDDLER: {
+      // Mysterious Peddler 25% Rest Encounter cut-in
       srcs: [
-        "assets/videos/peddler_cutin.mp4",
-        "assets/vfx/peddler_cutin.mp4",
-        "assets/vfx/tile_animation_peddler.mp4"
+        "assets/videos/peddler_cutin.mp4"
       ],
       npcPortraits: [
         "assets/npcs/npc_10_rift_walker.png",
@@ -729,7 +726,14 @@ const BoardEngine = (() => {
     const label = document.getElementById("cutin-label");
     const skipBtn = document.getElementById("btn-skip-cutin");
 
-    const candidates = cfg ? (Array.isArray(cfg.srcs) ? cfg.srcs : (cfg.src ? [cfg.src] : [])) : [];
+    const bNum = Math.min(5, Math.max(1, Number(opts.boardIndex || currentBoardId || 1)));
+    let candidates = cfg ? (Array.isArray(cfg.srcs) ? cfg.srcs.slice() : (cfg.src ? [cfg.src] : [])) : [];
+    if (cutinKey === "SHOP") {
+      candidates = [
+        `assets/vfx/tile_animation_shop_b${bNum}.mp4`,
+        "assets/vfx/tile_animation_shop_b1.mp4"
+      ];
+    }
     const hasNpcFallback = Boolean(cfg && Array.isArray(cfg.npcPortraits) && cfg.npcPortraits.length > 0);
 
     if (!cfg || (candidates.length === 0 && !hasNpcFallback) || !overlay || !video) {
@@ -738,7 +742,6 @@ const BoardEngine = (() => {
     }
 
     const { npcStage, npcImg, dlgCard, speakerEl, barkEl } = ensureCutinSubElements(overlay);
-    const bNum = Number(opts.boardIndex || currentBoardId || 1);
 
     // Determine rotating dialogue bark for Barnaby (SHOP) or Mysterious Peddler (PEDDLER)
     let barkLine = "";
@@ -985,13 +988,13 @@ const BoardEngine = (() => {
     }
 
     if (tType === "CHEST") {
-      if (window.LootSystem && typeof window.LootSystem.triggerChestTile === "function") {
-        window.LootSystem.triggerChestTile(bNum, tNum, finishTurn);
-      } else if (window.LootSystem && typeof window.LootSystem.openChest === "function") {
-        window.LootSystem.openChest({ boardIndex: bNum, tileId: tNum, onClose: finishTurn });
-      } else {
-        playTileCutin("CHEST_GOLD", finishTurn);
-      }
+      playTileCutin("CHEST", () => {
+        if (window.LootSystem && typeof window.LootSystem.openChest === "function") {
+          window.LootSystem.openChest({ boardIndex: bNum, tileId: tNum, skipMimic: true, onClose: finishTurn });
+        } else {
+          finishTurn();
+        }
+      });
       return;
     }
 

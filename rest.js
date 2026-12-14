@@ -1,4 +1,4 @@
-// rest.js — GDD v6.8 Campfire Rest & Astral Peddler Encounter (forge_and_economy.csv REST_CAMPFIRE + PEDDLER) (Patched)
+// rest.js — GDD v6.8 Campfire Rest Sanctuary (forge_and_economy.csv REST_CAMPFIRE — Peddler moved exclusively to Event Deck) (Patched v6.8.15)
 
 const RestModal = (() => {
   let onCloseCallback = null;
@@ -46,78 +46,21 @@ const RestModal = (() => {
     return true;
   }
 
-  function buildPeddlerDeals(boardIndex) {
-    const sd = getSave();
-    const bIdx = Math.max(1, Number(boardIndex || 1));
-    const crateCost = 150 * bIdx; // PEDDLER_CRATE: 150 x board_index
-
-    return [
-      {
-        id: "PEDDLER_CRATE",
-        name: "Mystery Astral Crate",
-        desc: `Unowned Board ${bIdx}..${Math.min(5, bIdx + 1)} Armor/Accessory + Rare Tonic`,
-        price: crateCost,
-        onAccept: () => {
-          if (window.LootSystem) {
-            const tMin = Math.max(1, (bIdx - 1) * 3 + 1);
-            const tMax = Math.min(13, (bIdx + 1) * 3);
-            const res = window.LootSystem.rollSmartArmorDrop(tMin, tMax, 50);
-            if (!res.item && res.bonusRubies > 0 && sd) {
-              sd.rubies = (sd.rubies || 0) + res.bonusRubies;
-            }
-            window.LootSystem.grantItemToSave("itm_hybrid_01", 1);
-          }
-        }
-      },
-      {
-        id: "PEDDLER_SHADOW",
-        name: "The Shadow Bargain",
-        desc: "Drops living party to 1 HP in exchange for 1 random unowned Mastery Relic",
-        price: 0,
-        onAccept: () => {
-          if (sd && Array.isArray(sd.party)) {
-            sd.party.forEach(h => {
-              if ((h.hp || 0) > 0) h.hp = 1;
-            });
-          }
-          if (window.LootSystem) {
-            const rel = window.LootSystem.rollSmartRelicDrop(50);
-            if (!rel.item && rel.bonusRubies > 0 && sd) {
-              sd.rubies = (sd.rubies || 0) + rel.bonusRubies;
-            }
-          }
-        }
-      }
-    ];
-  }
-
   function open(opts = {}) {
     const sd = getSave();
     const bIdx = Number(opts.boardIndex || (sd && sd.boardIndex) || 1);
     onCloseCallback = typeof opts.onClose === "function" ? opts.onClose : null;
 
     const fullRestCost = bIdx === 1 ? 0 : (typeof window.getEconParam === "function" ? window.getEconParam("REST_FULL_COST", 50) : 50);
-    const peddlerChance = typeof window.getEconParam === "function" ? window.getEconParam("PEDDLER_SPAWN_CHANCE", 0.25) : 0.25;
-    const peddlerArrives = Math.random() < (peddlerChance > 1 ? peddlerChance / 100 : peddlerChance);
 
     const finishRest = () => {
-      if (peddlerArrives && typeof window.openPeddlerModal === "function") {
-        const deals = buildPeddlerDeals(bIdx);
-        window.openPeddlerModal(deals, () => {
-          if (typeof onCloseCallback === "function") {
-            const cb = onCloseCallback;
-            onCloseCallback = null;
-            cb();
-          }
-        });
-      } else if (typeof onCloseCallback === "function") {
+      if (typeof onCloseCallback === "function") {
         const cb = onCloseCallback;
         onCloseCallback = null;
         cb();
       }
     };
 
-    // index.html defines #modal-rest with #rest-choices
     const modal = document.getElementById("modal-rest");
     const choicesEl = document.getElementById("rest-choices");
 

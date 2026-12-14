@@ -783,7 +783,57 @@ window.showToast = function (msg) {
   }, 2400);
 };
 
+window.buildPeddlerDeals = function (boardIndex, opts = {}) {
+  const sd = saveData;
+  const bIdx = Math.max(1, Number(boardIndex || (sd && sd.boardIndex) || 1));
+  const crateBase = typeof window.getEconParam === "function" ? window.getEconParam("PEDDLER_CRATE", 150) : 150;
+  const discountMult = opts.discountPct ? Math.max(0.25, 1 - Number(opts.discountPct) / 100) : 1.0;
+  const crateCost = Math.max(10, Math.round(crateBase * bIdx * discountMult)); // PEDDLER_CRATE: 150 x board_index
+
+  return [
+    {
+      id: "PEDDLER_CRATE",
+      name: "Mystery Astral Crate",
+      desc: `Unowned Board ${bIdx}..${Math.min(5, bIdx + 1)} Armor/Accessory + Rare Tonic`,
+      price: crateCost,
+      onAccept: () => {
+        if (window.LootSystem) {
+          const tMin = Math.max(1, (bIdx - 1) * 3 + 1);
+          const tMax = Math.min(13, (bIdx + 1) * 3);
+          const res = window.LootSystem.rollSmartArmorDrop(tMin, tMax, 50);
+          if (!res.item && res.bonusRubies > 0 && sd) {
+            sd.rubies = (sd.rubies || 0) + res.bonusRubies;
+          }
+          window.LootSystem.grantItemToSave("itm_hybrid_01", 1);
+        }
+      }
+    },
+    {
+      id: "PEDDLER_SHADOW",
+      name: "The Shadow Bargain",
+      desc: "Drops living party to 1 HP in exchange for 1 random unowned Mastery Relic",
+      price: 0,
+      onAccept: () => {
+        if (sd && Array.isArray(sd.party)) {
+          sd.party.forEach(h => {
+            if ((h.hp || 0) > 0) h.hp = 1;
+          });
+        }
+        if (window.LootSystem) {
+          const rel = window.LootSystem.rollSmartRelicDrop(50);
+          if (!rel.item && rel.bonusRubies > 0 && sd) {
+            sd.rubies = (sd.rubies || 0) + rel.bonusRubies;
+          }
+        }
+      }
+    }
+  ];
+};
+
 window.openPeddlerModal = function (deals, onComplete) {
+  if (!Array.isArray(deals) || deals.length === 0) {
+    deals = window.buildPeddlerDeals(saveData && saveData.boardIndex);
+  }
   const modal = document.getElementById("modal-peddler");
   const list = document.getElementById("peddler-deals-list");
   const rubyVal = document.getElementById("peddler-ruby-val");

@@ -308,7 +308,7 @@ const EventSystem = (() => {
               });
             };
             if (typeof BoardEngine !== "undefined" && typeof BoardEngine.playTileCutin === "function") {
-              BoardEngine.playTileCutin("MIMIC_REVEAL", startMimicBattle);
+              BoardEngine.playTileCutin("MIMIC_FIGHT", startMimicBattle);
             } else {
               startMimicBattle();
             }
@@ -389,14 +389,22 @@ const EventSystem = (() => {
         return `${rollPrefix}Volatile Aether backfires for 15% Max HP damage!`;
       }
       case "WILD_04": {
+        if (typeof window.openPeddlerModal === "function") {
+          const deals = typeof window.buildPeddlerDeals === "function"
+            ? window.buildPeddlerDeals(bIdx, { discountPct: high ? 25 : 0 })
+            : null;
+          setPostAction((done) => {
+            window.openPeddlerModal(deals, done);
+          }, "🧳 VISIT MYSTERIOUS PEDDLER");
+        }
         if (high && window.LootSystem) {
           const res = Math.random() < 0.5
             ? window.LootSystem.rollSmartRelicDrop(50)
             : window.LootSystem.rollSmartArmorDrop(1, Math.min(13, bIdx * 3), 50);
-          if (res.item) return `${rollPrefix}Mystery Box yielded ${res.item.name}!`;
+          if (res.item) return `${rollPrefix}Mystery Box yielded ${res.item.name} — and the Mysterious Peddler opens his Rift Wares (-25% Crate)!`;
         }
         sd.rubies = (sd.rubies || 0) + 10;
-        return `${rollPrefix}Found 10 Rubies inside the Mystery Box.`;
+        return `${rollPrefix}Found 10 Rubies inside the Mystery Box — and the Mysterious Peddler emerges from the Rift!`;
       }
       case "WILD_05": {
         const cur = sd.rubies || 0;
@@ -482,14 +490,21 @@ const EventSystem = (() => {
         return `${rollPrefix}Harmless prismatic sparks crackle in the air.`;
       case "WILD_13":
         if (high && window.LootSystem) {
-          // 11-20 roll: LootSystem.openChest({ skipMimic: true }) automatically plays mimic_pry.mp4 (CHEST_GOLD) then opens Vault Chest loot!
+          // 11-20 roll on Mimic Event Card: play mimic_pry.mp4 (MIMIC_PRY) then open Vault Chest loot!
           setPostAction((done) => {
-            window.LootSystem.openChest({ boardIndex: bIdx, tileId: tId, skipMimic: true, onClose: done });
+            const openRewardChest = () => {
+              window.LootSystem.openChest({ boardIndex: bIdx, tileId: tId, skipMimic: true, onClose: done });
+            };
+            if (typeof BoardEngine !== "undefined" && typeof BoardEngine.playTileCutin === "function") {
+              BoardEngine.playTileCutin("MIMIC_PRY", openRewardChest);
+            } else {
+              openRewardChest();
+            }
           }, "OPEN VAULT CHEST");
           return `${rollPrefix}Pried open safely! Free Armory Vault Chest unlocked!`;
         }
         if (typeof window.startCombatEncounter === "function") {
-          // 1-10 roll: plays mimic_fight.mp4 (MIMIC_REVEAL) right before entering Mimic combat!
+          // 1-10 roll on Mimic Event Card: play mimic_fight.mp4 (MIMIC_FIGHT) right before entering Mimic combat!
           setPostAction((done) => {
             const startMimicBattle = () => {
               window.startCombatEncounter({
@@ -502,7 +517,7 @@ const EventSystem = (() => {
               });
             };
             if (typeof BoardEngine !== "undefined" && typeof BoardEngine.playTileCutin === "function") {
-              BoardEngine.playTileCutin("MIMIC_REVEAL", startMimicBattle);
+              BoardEngine.playTileCutin("MIMIC_FIGHT", startMimicBattle);
             } else {
               startMimicBattle();
             }
@@ -573,6 +588,17 @@ const EventSystem = (() => {
         }
         applyPartyLimitDelta(sd, -25);
         return `${rollPrefix}Nexus Drain! -25 Limit Gauge across the party.`;
+      }
+      case "EVT_PEDDLER": {
+        if (typeof window.openPeddlerModal === "function") {
+          const deals = typeof window.buildPeddlerDeals === "function"
+            ? window.buildPeddlerDeals(bIdx)
+            : null;
+          setPostAction((done) => {
+            window.openPeddlerModal(deals, done);
+          }, "🧳 BROWSE RIFT BARGAINS");
+        }
+        return "A rift tears open! The Mysterious Peddler offers 2 forbidden bargains from beyond the Astral Veil.";
       }
       default: {
         const fallbackRubies = 40 * bIdx;
@@ -1186,9 +1212,29 @@ const EventSystem = (() => {
     }
 ];
 
+  const PEDDLER_EVENT_CARD = {
+    card_id: "EVT_PEDDLER",
+    card_name: "The Mysterious Peddler",
+    category: "Wild Magic",
+    board_min: 1,
+    board_max: 5,
+    trigger_type: "Auto",
+    roll_mechanic: "None",
+    effect_summary: "A masked planar smuggler slips through a crack in the Astral Veil, offering his Mystery Astral Crate and The Shadow Bargain."
+  };
+
   function getEventCardImageCandidates(cardId) {
     const lower = String(cardId || "bless_01").trim().toLowerCase();
     const upper = lower.toUpperCase();
+    if (upper === "EVT_PEDDLER") {
+      return [
+        "assets/events/evt_peddler.png",
+        "assets/events/peddler.png",
+        "assets/npcs/npc_10_rift_walker.png",
+        "assets/events/wild_04.png",
+        "assets/npcs/npc_01_wandering_peddler.png"
+      ];
+    }
     return [
       `assets/events/${lower}.png`,
       `assets/events/${upper}.png`,
@@ -1213,7 +1259,11 @@ const EventSystem = (() => {
     };
 
     const loadedEvents = getTables().events || [];
-    const sourceDeck = loadedEvents.length >= 60 ? loadedEvents : CANONICAL_EVENT_DECK;
+    const baseDeck = loadedEvents.length >= 60 ? loadedEvents.slice() : CANONICAL_EVENT_DECK.slice();
+    if (!baseDeck.some(c => String(c.card_id || "").toUpperCase() === "EVT_PEDDLER")) {
+      baseDeck.push(PEDDLER_EVENT_CARD);
+    }
+    const sourceDeck = baseDeck;
     const deck = sourceDeck.filter(c => {
       const bMin = Number(c.board_min || 1);
       const bMax = Number(c.board_max || 5);

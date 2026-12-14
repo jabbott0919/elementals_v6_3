@@ -402,72 +402,34 @@ const LootSystem = (() => {
     });
   }
 
-  function playChestCutinHelper(cutinKey, afterFn) {
-    if (typeof BoardEngine !== "undefined" && typeof BoardEngine.playTileCutin === "function") {
-      BoardEngine.playTileCutin(cutinKey, afterFn);
-    } else if (typeof afterFn === "function") {
-      afterFn();
-    }
-  }
-
   function openChest(opts = {}) {
     const sd = getSave();
     const bIdx = Number(opts.boardIndex || (sd && sd.boardIndex) || 1);
     const tId = Number(opts.tileId || (sd && sd.tileIndex) || 1);
     const chestKey = `B${bIdx}_T${tId}`;
 
-    // GDD Vol 1 / Vol 2: 20% Mimic Ambush chance on Chest tiles
-    const mimicChance = typeof window.getEconParam === "function"
-      ? window.getEconParam("CHEST_MIMIC_CHANCE", 0.20)
-      : 0.20;
-    const isMimic = !opts.skipMimic && (Math.random() < (mimicChance > 1 ? mimicChance / 100 : mimicChance));
-
-    if (isMimic && typeof window.startCombatEncounter === "function") {
-      // Failed chest roll -> play mimic_fight.mp4 (chest bursts open revealing Mimic) right before combat!
-      playChestCutinHelper("MIMIC_REVEAL", () => {
-        if (typeof window.showToast === "function") {
-          window.showToast("👹 IT'S A MIMIC! Ambush!");
-        }
-        window.startCombatEncounter({
-          type: "MIMIC",
-          boardId: bIdx,
-          tileId: tId,
-          ambush: true,
-          onVictory: () => {
-            if (sd && sd.lootedChests) sd.lootedChests[chestKey] = true;
-            if (typeof opts.onClose === "function") opts.onClose();
-          },
-          onDefeat: opts.onClose
-        });
-      });
-      return;
+    if (sd && sd.lootedChests) {
+      sd.lootedChests[chestKey] = true;
     }
 
-    // Successful chest roll -> play mimic_pry.mp4 (chest pops open overflowing with gold) before loot modal!
-    playChestCutinHelper("CHEST_GOLD", () => {
-      if (sd && sd.lootedChests) {
-        sd.lootedChests[chestKey] = true;
-      }
+    // DROP_CHEST: 40 * board_index Rubies (55% roll) + 30% consumable + 15% top-tier gear
+    const milestone = getArmoryMilestoneBonuses();
+    const rolledRubies = Math.random() < 0.55 ? (40 * bIdx) : 0;
+    const dropRoll = rollTableDrops("DROP_CHEST", bIdx, "CHEST");
+    const totalRubies = Math.round((rolledRubies + dropRoll.extraRubies) * (1 + milestone.rubyDropBonusPct));
 
-      // DROP_CHEST: 40 * board_index Rubies (55% roll) + 30% consumable + 15% top-tier gear
-      const milestone = getArmoryMilestoneBonuses();
-      const rolledRubies = Math.random() < 0.55 ? (40 * bIdx) : 0;
-      const dropRoll = rollTableDrops("DROP_CHEST", bIdx, "CHEST");
-      const totalRubies = Math.round((rolledRubies + dropRoll.extraRubies) * (1 + milestone.rubyDropBonusPct));
+    if (sd && totalRubies > 0) sd.rubies = (sd.rubies || 0) + totalRubies;
 
-      if (sd && totalRubies > 0) sd.rubies = (sd.rubies || 0) + totalRubies;
+    if (typeof window.writeLocalSave === "function") window.writeLocalSave(sd);
+    if (typeof window.updateBoardHud === "function") window.updateBoardHud();
 
-      if (typeof window.writeLocalSave === "function") window.writeLocalSave(sd);
-      if (typeof window.updateBoardHud === "function") window.updateBoardHud();
-
-      showLootModal({
-        title: "🧰 Treasure Chest Opened!",
-        subtitle: `Board ${bIdx} • Tile ${tId}`,
-        rubies: totalRubies,
-        xp: 0,
-        items: dropRoll.items,
-        onClose: opts.onClose
-      });
+    showLootModal({
+      title: "🧰 Treasure Chest Opened!",
+      subtitle: `Board ${bIdx} • Tile ${tId}`,
+      rubies: totalRubies,
+      xp: 0,
+      items: dropRoll.items,
+      onClose: opts.onClose
     });
   }
 
