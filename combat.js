@@ -1,4 +1,4 @@
-// combat.js — GDD v6.8 Turn-Based Combat Engine (540x960 Portrait, 2x2 Weapon-Baked Hero Sprites, Canonical Enemy Sprites, 1d20 Dual-Crit, Arenas, Primers & Wipe Rules) (Patched v6.8.11 — Canonical 51-Enemy Sprite/Name/Ability Sync + Dedicated Mimic)
+// combat.js — Elementals v7.0 Turn-Based Combat Engine (540x960 Portrait, Canonical 51-Enemy Roster, 1d20 Dual-Crit, Arenas, Primers & Wipe Rules)
 
 const CombatEngine = (() => {
   // GDD Vol 2 & combat_and_limit_breaks.csv CMB_04: 1.5x Strong / 1.0x Neutral / 0.5x Resistant
@@ -597,13 +597,23 @@ const CombatEngine = (() => {
     const mods = sd.pendingModifiers || {};
     const shieldPct = mods.shieldEncounters > 0 ? Number(mods.shieldPct || 0) : 0;
 
-    // Reset transient combat statuses & set initial stance + event shields on heroes
+    // Reset transient combat statuses & apply any pending Event Deck startStatuses / shields
+    const hasStartStatuses = mods.startStatusEncounters > 0 && Array.isArray(mods.startStatuses) && mods.startStatuses.length > 0;
     (sd.party || []).forEach(h => {
       h.side = "HERO";
       h.statuses = [];
       h.stance = (h.hp || 0) <= 0 ? "ko" : "idle";
       h.shieldHp = (h.hp || 0) > 0 && shieldPct > 0 ? Math.round((h.maxHp || 100) * shieldPct) : 0;
+      if ((h.hp || 0) > 0 && hasStartStatuses) {
+        mods.startStatuses.forEach(st => {
+          h.statuses.push({ id: st.id, name: st.name || st.id, turns: Number(st.turns || 1), casterAtk: 16 });
+        });
+      }
     });
+    if (mods.startStatusEncounters > 0) {
+      mods.startStatusEncounters--;
+      if (mods.startStatusEncounters <= 0) mods.startStatuses = [];
+    }
 
     if (mods.autoPrimeEnemiesNext) {
       const elems = ["Fire", "Water", "Earth", "Wind", "Lightning", "Holy", "Dark", "Void"];
@@ -1370,8 +1380,22 @@ const CombatEngine = (() => {
       ally.statuses = [];
     } else if (itemId === "itm_cure_02") {
       (sd.party || []).forEach(a => { a.statuses = []; });
+    } else if (itemId === "itm_buff_01") {
+      applyStatus(ally, "sts_empower", 3, hero.atk);
+    } else if (itemId === "itm_buff_02") {
+      applyStatus(ally, "sts_stone_guard", 3, hero.atk);
+      applyStatus(ally, "sts_null_ward", 3, hero.atk);
     } else if (itemId === "itm_tact_01") {
-      addLimitGauge(ally, 50);
+      addLimitGauge(ally, 150);
+    } else if (itemId === "itm_tact_02") {
+      const target = ensureValidTarget();
+      if (target) {
+        target.primer = hero.primary_element || "Fire";
+        logCombat(`💎 ${hero.name} primes ${target.name} with [${target.primer}]!`);
+      }
+    } else if (itemId === "itm_tact_04") {
+      if (sd && sd.pendingModifiers) sd.pendingModifiers.forcedNat20NextAttack = true;
+      logCombat(`⏳ Chronos Hourglass! Next hero attack is a guaranteed Natural 20!`);
     } else if (itemId === "itm_tact_03" && state.type !== "BOSS") {
       state.active = false;
       decrementPendingEncounterModifiers();

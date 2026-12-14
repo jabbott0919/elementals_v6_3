@@ -1,4 +1,4 @@
-// board.js — 100-Tile Normalized Graph Board Engine, 8 Medallions, Split-Path Fork Selector, Touch Pan/Zoom & Cut-ins (Patched v6.8.14 — Exact VFX & Video Cut-In Routing (tile_animation_shop_b1..b5, tile_animation_chest, Event-only mimic_pry/mimic_fight, Rest peddler_cutin))
+// board.js — Elementals v7.0 100-Tile Normalized Graph Board Engine, 8 Retina Medallions, Split-Path Fork Selector, Touch Pan/Zoom & Cut-ins
 
 const BoardEngine = (() => {
   const BOARD_COUNT = 5;
@@ -466,8 +466,13 @@ const BoardEngine = (() => {
     diceRolling = true;
     setRollButtonEnabled(false);
 
-    let roll = Math.floor(Math.random() * 6) + 1;
     const mods = window.saveData && window.saveData.pendingModifiers;
+    let roll = (mods && Number(mods.forcedNextDiceRoll || 0) >= 1 && Number(mods.forcedNextDiceRoll || 0) <= 6)
+      ? Number(mods.forcedNextDiceRoll)
+      : (Math.floor(Math.random() * 6) + 1);
+    if (mods && mods.forcedNextDiceRoll) {
+      mods.forcedNextDiceRoll = 0;
+    }
     if (mods) {
       if (mods.halfNextMove) {
         roll = Math.max(1, Math.ceil(roll / 2));
@@ -937,6 +942,10 @@ const BoardEngine = (() => {
               }
               const victoryCutinKey = `BOSS_B${bNum}_VICTORY`;
               const advanceRealm = () => {
+                // LBG_01: Limit Gauge persists across battles on the same board and resets on board clear
+                if (window.saveData && Array.isArray(window.saveData.party)) {
+                  window.saveData.party.forEach(h => { h.lb = 0; });
+                }
                 if (bNum < BOARD_COUNT) {
                   currentBoardId = bNum + 1;
                   currentTileId = 1;
@@ -944,6 +953,13 @@ const BoardEngine = (() => {
                   cam.initialized = false;
                   if (typeof window.showToast === "function") {
                     window.showToast(`🌟 Realm Cleared! Advancing to Board ${currentBoardId}!`);
+                  }
+                } else {
+                  if (window.saveData) {
+                    window.saveData.clearCount = Number(window.saveData.clearCount || 0) + 1;
+                  }
+                  if (typeof window.showToast === "function") {
+                    window.showToast("👑 Malakor Vanquished! Campaign Complete!");
                   }
                 }
                 finishTurn();

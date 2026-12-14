@@ -1,4 +1,4 @@
-// events.js — GDD v6.8 60-Card Event Deck Engine (elementals_events_v6.2.csv + BLESS_08 & WILD_08) (Patched v6.8.8 — Interactive Player-Tapped 1d20 Roll Stage + 60 Framed Cards)
+// events.js — Elementals v7.0 60-Card Event Deck Engine (Interactive 1d20 Roll Stage, 60 Framed Cards & Event-Only Peddler/Mimic)
 
 const EventSystem = (() => {
   let onCompleteCallback = null;
@@ -143,6 +143,11 @@ const EventSystem = (() => {
     const high = roll !== null && roll >= 11;
     const superHigh = roll !== null && roll >= 18;
 
+    if (id.startsWith("HAZ_") && sd.pendingModifiers && sd.pendingModifiers.wardOfPassageActive) {
+      sd.pendingModifiers.wardOfPassageActive = false;
+      return "🛡️ Ward of Passage shattered to completely negate this Hazard!";
+    }
+
     switch (id) {
       // ===== BLESSINGS (BLESS_01 .. BLESS_20) =====
       case "BLESS_01":
@@ -247,7 +252,9 @@ const EventSystem = (() => {
       case "HAZ_01":
         if (high) return `${rollPrefix}Resisted the venomous spore cloud!`;
         applyPartyHpDeltaPct(sd, -0.15);
-        return `${rollPrefix}Party inhales spores, taking 15% Max HP damage!`;
+        sd.pendingModifiers.startStatuses = [{ id: "sts_burn", name: "Poison", turns: 2 }];
+        sd.pendingModifiers.startStatusEncounters = 1;
+        return `${rollPrefix}Party inhales spores, taking 15% Max HP damage and [Poison] next fight!`;
       case "HAZ_02":
         if (high) return `${rollPrefix}Leapt cleanly across the crumbling bridge!`;
         sd.tileIndex = Math.max(1, Number(sd.tileIndex || 1) - 3);
@@ -321,11 +328,25 @@ const EventSystem = (() => {
         sd.pendingModifiers.halfNextMove = true;
         return `${rollPrefix}Pinned by gravity! Next movement roll is halved.`;
       case "HAZ_12":
-        return "Blighted Idol curses the party with Void Hex (-15% M.RES) for 2 encounters.";
-      case "HAZ_13":
+        sd.pendingModifiers.startStatuses = [{ id: "sts_void_hex", name: "Void Hex", turns: 2 }];
+        sd.pendingModifiers.startStatusEncounters = 2;
+        return "Blighted Idol curses the party with [Void Hex] for 2 encounters.";
+      case "HAZ_13": {
         if (high) return `${rollPrefix}Kept steady footing across shattered ground!`;
         applyPartyHpDeltaPct(sd, -0.10);
-        return `${rollPrefix}Stumbled on shattered ground for 10% Max HP damage!`;
+        let lostText = "";
+        const bag = sd.inventory && sd.inventory.consumables;
+        if (bag && typeof bag === "object") {
+          const keys = Object.keys(bag).filter(k => Number(bag[k]) > 0);
+          if (keys.length > 0) {
+            const pickKey = keys[Math.floor(Math.random() * keys.length)];
+            bag[pickKey] = Math.max(0, Number(bag[pickKey]) - 1);
+            if (bag[pickKey] === 0) delete bag[pickKey];
+            lostText = ` and dropped 1 ${pickKey}`;
+          }
+        }
+        return `${rollPrefix}Stumbled on shattered ground for 10% Max HP damage${lostText}!`;
+      }
       case "HAZ_14":
         sd.pendingModifiers.mpCostModPct = 25;
         sd.pendingModifiers.mpCostEncounters = 2;
@@ -342,7 +363,9 @@ const EventSystem = (() => {
       }
       case "HAZ_16":
         if (high) return `${rollPrefix}Shielded eyes from the blinding flare!`;
-        return `${rollPrefix}Party is Blinded for Round 1 of the next encounter!`;
+        sd.pendingModifiers.startStatuses = [{ id: "sts_blind", name: "Blind", turns: 1 }];
+        sd.pendingModifiers.startStatusEncounters = 1;
+        return `${rollPrefix}Party starts Round 1 of the next encounter afflicted with [Blind]!`;
       case "HAZ_17":
         sd.tileIndex = Math.max(1, Number(sd.tileIndex || 1) - 4);
         return "Rift Distortion teleports the party backward 4 tiles!";
@@ -455,7 +478,13 @@ const EventSystem = (() => {
       case "WILD_09":
         if (high) {
           sd.pendingModifiers.nextMoveBonus = 2;
-          return `${rollPrefix}Time Loop! Your next board movement roll gains +2 tiles!`;
+          setPostAction((done) => {
+            done();
+            if (typeof BoardEngine !== "undefined" && typeof BoardEngine.rollDice === "function") {
+              setTimeout(() => BoardEngine.rollDice(), 120);
+            }
+          }, "🎲 BONUS ROLL (+2 TILES)");
+          return `${rollPrefix}Time Loop! Immediately roll movement again with +2 bonus tiles!`;
         }
         applyPartyMpDeltaPct(sd, -0.15);
         return `${rollPrefix}Caught in temporal stasis—lost 15% Max MP.`;

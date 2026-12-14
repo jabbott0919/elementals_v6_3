@@ -1,4 +1,4 @@
-// shop.js — GDD v6.8 Fixed 4-Tab Shop Engine (Weapons, Armor, Relics, Consumables) (Patched)
+// shop.js — Elementals v7.0 Fixed 4-Tab Shop Engine (Weapons, Armor, Relics, Consumables) (Patched)
 
 const ShopModal = (() => {
   let activeTab = "weapons";
@@ -63,8 +63,12 @@ const ShopModal = (() => {
     }
 
     if (tab === "relics") {
-      // Stock unowned Elemental Mastery Relics (and currently owned ones marked OWNED)
-      return list.slice(0, 12);
+      // Stock all 32 Elemental Mastery Relics, prioritizing unowned relics at the top
+      return list.slice().sort((a, b) => {
+        const aOwned = isOwned(getItemId(a), "relics") ? 1 : 0;
+        const bOwned = isOwned(getItemId(b), "relics") ? 1 : 0;
+        return aOwned - bOwned;
+      });
     }
 
     if (tab === "consumables") {

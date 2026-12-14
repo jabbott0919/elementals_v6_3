@@ -1,4 +1,4 @@
-// loot.js — GDD v6.8 Loot Engine, Chests, Mimics, Armory Milestones & Combat Spoils Bridge (Patched)
+// loot.js — Elementals v7.0 Loot Engine, Chests, Mimics, Armory Milestones & Combat Spoils Bridge (Patched)
 
 const LootSystem = (() => {
   function getTables() {
@@ -359,17 +359,35 @@ const LootSystem = (() => {
     const bIdx = Number(opts.boardIndex || (sd && sd.boardIndex) || 1);
     const encType = String(opts.encounterType || opts.type || "BATTLE").toUpperCase();
     const dropRoll = rollTableDrops(opts.lootTableId, bIdx, encType);
+    const tRow = dropRoll.tableRow;
+    const isBoardScaledRow = tRow && Number(tRow.board_index || 0) === 0;
+    const scaleFactor = isBoardScaledRow ? bIdx : 1;
 
+    // Canonical loot_drops.csv Ruby & XP Payouts (DROP_B1..B5_BOSS = 200/400/650/950/1500; DROP_ELITE & DROP_MIMIC scale by board_index)
     let baseRubies = Math.max(0, Math.round(Number(opts.goldGained ?? opts.gold ?? opts.rubies ?? 0)));
-    if (baseRubies === 0 && dropRoll.tableRow) {
-      const rMin = Number(dropRoll.tableRow.rubies_min || 15);
-      const rMax = Number(dropRoll.tableRow.rubies_max || rMin);
-      baseRubies = rMin + Math.floor(Math.random() * (rMax - rMin + 1));
+    if (tRow && (encType === "BOSS" || encType === "ELITE" || encType === "MIMIC" || baseRubies === 0)) {
+      const rMin = Number(tRow.rubies_min || 15) * scaleFactor;
+      const rMax = Number(tRow.rubies_max || tRow.rubies_min || 15) * scaleFactor;
+      const tableRubies = rMin + Math.floor(Math.random() * Math.max(1, rMax - rMin + 1));
+      baseRubies = Math.max(baseRubies, Math.round(tableRubies));
+    }
+
+    let rawXp = Math.max(0, Math.round(Number(opts.xpGained ?? opts.xp ?? 0)));
+    if (tRow && (encType === "BOSS" || encType === "ELITE" || encType === "MIMIC" || rawXp === 0)) {
+      const tableXp = Math.round(Number(tRow.xp_base || 0) * scaleFactor);
+      rawXp = Math.max(rawXp, tableXp);
+    }
+
+    // Consume Fortune's Magnet (itm_board_04) 2x Ruby tile bonus if active
+    let magnetMult = 1;
+    if (sd && sd.pendingModifiers && Number(sd.pendingModifiers.doubleRubyTilesRemaining || 0) > 0) {
+      magnetMult = 2;
+      sd.pendingModifiers.doubleRubyTilesRemaining--;
     }
 
     const milestone = getArmoryMilestoneBonuses();
-    const totalRubies = Math.round((baseRubies + dropRoll.extraRubies) * (1 + milestone.rubyDropBonusPct));
-    const xp = Math.max(0, Math.round(Number(opts.xpGained ?? opts.xp ?? (dropRoll.tableRow ? dropRoll.tableRow.xp_base : 0) ?? 0)));
+    const totalRubies = Math.round((baseRubies + dropRoll.extraRubies) * (1 + milestone.rubyDropBonusPct) * magnetMult);
+    const xp = rawXp;
 
     if (sd && totalRubies > 0 && !opts.alreadyAwarded) {
       sd.rubies = (sd.rubies || 0) + totalRubies;
@@ -416,7 +434,12 @@ const LootSystem = (() => {
     const milestone = getArmoryMilestoneBonuses();
     const rolledRubies = Math.random() < 0.55 ? (40 * bIdx) : 0;
     const dropRoll = rollTableDrops("DROP_CHEST", bIdx, "CHEST");
-    const totalRubies = Math.round((rolledRubies + dropRoll.extraRubies) * (1 + milestone.rubyDropBonusPct));
+    let magnetMult = 1;
+    if (sd && sd.pendingModifiers && Number(sd.pendingModifiers.doubleRubyTilesRemaining || 0) > 0) {
+      magnetMult = 2;
+      sd.pendingModifiers.doubleRubyTilesRemaining--;
+    }
+    const totalRubies = Math.round((rolledRubies + dropRoll.extraRubies) * (1 + milestone.rubyDropBonusPct) * magnetMult);
 
     if (sd && totalRubies > 0) sd.rubies = (sd.rubies || 0) + totalRubies;
 

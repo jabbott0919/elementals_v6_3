@@ -1,4 +1,4 @@
-// rest.js — GDD v6.8 Campfire Rest Sanctuary (forge_and_economy.csv REST_CAMPFIRE — Peddler moved exclusively to Event Deck) (Patched v6.8.15)
+// rest.js — Elementals v7.0 Campfire Rest Sanctuary (forge_and_economy.csv REST_CAMPFIRE)
 
 const RestModal = (() => {
   let onCloseCallback = null;

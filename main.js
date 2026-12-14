@@ -1,4 +1,4 @@
-// main.js — Core State, CSV Loader, Save System, Framed Portraits & BoardEngine Loop (Patched GDD v6.8)
+// main.js — Elementals v7.0 Core State, 16-CSV Loader, Persistent Save/Armory System, Hero Stances & BoardEngine Loop
 
 const SAVE_KEY = "elementals_v6_save";
 
@@ -57,7 +57,7 @@ window.getHeroStanceFallbackPaths = function (hero, stance = "idle") {
 
 function createDefaultSave() {
   return {
-    version: "6.8",
+    version: "7.0",
     boardIndex: 1,
     tileIndex: 1,
     level: 1,
@@ -112,8 +112,12 @@ function createDefaultSave() {
       dmgTakenModPct: 0,
       recklessEncounters: 0,
       voidDarkRadBonusPct: 0,
-      voidDarkRadEncounters: 0
+      voidDarkRadEncounters: 0,
+      forcedNextDiceRoll: 0,
+      wardOfPassageActive: false,
+      doubleRubyTilesRemaining: 0
     },
+    clearCount: 0,
     party: [
       {
         id: "mal",
@@ -598,10 +602,58 @@ window.getHeroComputedStats = function (hero) {
 
       const sRank = Math.min(5, Math.max(0, Number((saveData.slotTemper && saveData.slotTemper[`${canonicalId}_${slotName}`]) || 0)));
       if (sRank > 0) {
-        stats.def += sRank * 2;
-        stats.mres += sRank * 2;
+        const tRow = (window.GameData.economy || []).find(
+          r => String(r.rule_id || "").toUpperCase() === `TEMPER_0${sRank}`
+        );
+        const flatPri = tRow ? Number(tRow.flat_primary_bonus || sRank * 4) : sRank * 4;
+        const flatSec = tRow ? Number(tRow.flat_secondary_bonus || sRank * 2) : sRank * 2;
+        const pctSlot = tRow ? Number(tRow.pct_slot_bonus || sRank * 3) / 100 : (sRank * 0.03);
+        applyStat(eq.primary_stat, Math.round(flatPri + Number(eq.primary_val || 0) * pctSlot));
+        applyStat(eq.secondary_stat, Math.round(flatSec + Number(eq.secondary_val || 0) * pctSlot));
       }
     });
+
+    // 2-Piece Set Bonus (+6% Primary Stats per elementals_equipment_v6.3.csv)
+    const setCounts = {};
+    Object.values(hero.armor).forEach(eqId => {
+      if (!eqId) return;
+      const eq = (window.GameData.armor || []).find(a => (a.item_id || a.armor_id) === eqId);
+      if (eq && eq.set_name) setCounts[eq.set_name] = (setCounts[eq.set_name] || 0) + 1;
+    });
+    const maxSetPieces = Math.max(0, ...Object.values(setCounts));
+    if (maxSetPieces >= 2) {
+      if (shortId === "mal") {
+        stats.atk = Math.round(stats.atk * 1.06);
+        stats.def = Math.round(stats.def * 1.04);
+      } else if (shortId === "gen") {
+        stats.matk = Math.round(stats.matk * 1.06);
+        stats.acc += 2;
+      } else if (shortId === "beefstew") {
+        stats.maxHp = Math.round(stats.maxHp * 1.08);
+        stats.def = Math.round(stats.def * 1.06);
+      } else if (shortId === "lambchop") {
+        stats.matk = Math.round(stats.matk * 1.06);
+        stats.wis = Math.round(stats.wis * 1.06);
+      }
+    }
+  }
+
+  // Persistent Astral Armory Meta Milestones (ARMORY_META_01: +5% Max HP/MP at 117 pcs; ARMORY_META_04: +20% All Stats at 468 pcs)
+  if (window.LootSystem && typeof window.LootSystem.getArmoryMilestoneBonuses === "function") {
+    const meta = window.LootSystem.getArmoryMilestoneBonuses();
+    if (meta.tierReached >= 4) {
+      stats.maxHp = Math.round(stats.maxHp * 1.20);
+      stats.maxMp = Math.round(stats.maxMp * 1.20);
+      stats.atk = Math.round(stats.atk * 1.20);
+      stats.matk = Math.round(stats.matk * 1.20);
+      stats.wis = Math.round(stats.wis * 1.20);
+      stats.def = Math.round(stats.def * 1.20);
+      stats.mres = Math.round(stats.mres * 1.20);
+      stats.spd = Math.round(stats.spd * 1.20);
+    } else if (meta.tierReached >= 1) {
+      stats.maxHp = Math.round(stats.maxHp * 1.05);
+      stats.maxMp = Math.round(stats.maxMp * 1.05);
+    }
   }
 
   return stats;
@@ -1012,7 +1064,39 @@ document.addEventListener("DOMContentLoaded", async () => {
   const btnNewGame = document.getElementById("btn-new-game");
   if (btnNewGame) {
     btnNewGame.addEventListener("click", () => {
-      bindSaveGlobals(createDefaultSave());
+      const prior = readLocalSave();
+      const fresh = createDefaultSave();
+      // GDD Vol 3 §3.2-3.4: Preserve Persistent Astral Armory unlocks, Slot Tempers & Clear Count across runs
+      if (prior) {
+        fresh.armoryUnlocked = Object.assign({}, fresh.armoryUnlocked, prior.armoryUnlocked || {});
+        fresh.slotTemper = Object.assign({}, prior.slotTemper || {});
+        fresh.clearCount = Number(prior.clearCount || 0);
+        if (prior.inventory) {
+          fresh.inventory.weapons = Array.from(new Set([...(fresh.inventory.weapons || []), ...(prior.inventory.weapons || [])]));
+          fresh.inventory.armor = Array.from(new Set([...(prior.inventory.armor || [])]));
+          fresh.inventory.relics = Array.from(new Set([...(prior.inventory.relics || [])]));
+        }
+      }
+      bindSaveGlobals(fresh);
+
+      // Apply ARMORY_META_01..04 new-run starting bonuses (forge_and_economy.csv)
+      if (window.LootSystem && typeof window.LootSystem.getArmoryMilestoneBonuses === "function") {
+        const meta = window.LootSystem.getArmoryMilestoneBonuses();
+        if (meta.tierReached >= 1) saveData.rubies += 100;
+        if (meta.tierReached >= 2) {
+          saveData.inventory.consumables.itm_board_01 = (saveData.inventory.consumables.itm_board_01 || 0) + 1;
+          saveData.inventory.consumables.itm_tact_01 = (saveData.inventory.consumables.itm_tact_01 || 0) + 1;
+        }
+        if (meta.tierReached >= 3) {
+          saveData.party.forEach(h => { h.lb = 75; });
+        }
+        if (meta.tierReached >= 4) {
+          ["hero_mal_weapon", "hero_gen_weapon", "hero_beefstew_weapon", "hero_lambchop_weapon"].forEach(k => {
+            saveData.slotTemper[k] = Math.min(5, Math.max(1, Number(saveData.slotTemper[k] || 0)));
+          });
+        }
+      }
+
       window.syncPartyMaxStats(true);
       writeLocalSave(saveData);
       if (bgm) bgm.pause();
