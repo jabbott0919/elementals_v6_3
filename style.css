@@ -370,6 +370,244 @@ html, body {
   box-shadow: 0 6px 18px rgba(245, 158, 11, 0.45);
 }
 
+
+/* ==========================================================================
+   TABLETOP DICE CUP & HOLLOW DRAGON-CAGE 3D DIE OVERLAY (Live Board Visible)
+   ========================================================================== */
+
+.tabletop-dice-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: auto;
+  background: transparent;
+  overflow: hidden;
+  perspective: 920px;
+  z-index: 35;
+}
+
+/* Darkened Pewter & Teal-Rune Shaker Cup to match the Dragon-Cage Metal Die */
+.tabletop-cup-wrap {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 102px;
+  height: 120px;
+  margin-left: -51px;
+  margin-top: -60px;
+  transform-origin: 50% 80%;
+  will-change: transform, opacity;
+  pointer-events: none;
+}
+
+.tabletop-cup-shadow {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: -14px;
+  height: 28px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(2, 6, 23, 0.78) 0%, rgba(2, 6, 23, 0.35) 48%, rgba(2, 6, 23, 0) 76%);
+  filter: blur(2.5px);
+}
+
+.tabletop-cup-body {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 18px 18px 30px 30px;
+  background:
+    radial-gradient(120% 90% at 30% 24%, rgba(45, 212, 191, 0.25) 0%, rgba(15, 118, 110, 0) 56%),
+    linear-gradient(95deg, #0f172a 0%, #334155 26%, #475569 44%, #1e293b 76%, #090d16 100%);
+  border: 2.5px solid #94a3b8;
+  clip-path: polygon(12% 0%, 88% 0%, 100% 100%, 0% 100%);
+  box-shadow: inset 0 8px 16px rgba(226, 232, 240, 0.25), inset 0 -14px 22px rgba(0, 0, 0, 0.82);
+  filter: drop-shadow(0 12px 20px rgba(0, 0, 0, 0.78));
+}
+
+.tabletop-cup-band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 44%;
+  height: 15px;
+  background: linear-gradient(90deg, #0f766e 0%, #2dd4bf 32%, #ccfbf1 50%, #14b8a6 68%, #115e59 100%);
+  border-top: 1.5px solid #e2e8f0;
+  border-bottom: 1.5px solid #042f2e;
+  box-shadow: 0 0 12px rgba(45, 212, 191, 0.45), 0 2px 6px rgba(0, 0, 0, 0.65);
+}
+
+.tabletop-cup-rim {
+  position: absolute;
+  left: -2px;
+  right: -2px;
+  bottom: 0;
+  height: 16px;
+  border-radius: 0 0 18px 18px;
+  background: linear-gradient(90deg, #475569 0%, #cbd5e1 28%, #f8fafc 50%, #94a3b8 74%, #1e293b 100%);
+  border-top: 1.5px solid #5eead4;
+  box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.65);
+}
+
+/* Realistic Two-Layer Tabletop Contact & Cast Shadow Directly Beneath the Die */
+.tabletop-die-shadow {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 92px;
+  height: 46px;
+  margin-left: -46px;
+  margin-top: -23px;
+  will-change: transform, opacity;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.die-shadow-ambient {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(2, 6, 23, 0.62) 0%,
+    rgba(6, 24, 38, 0.36) 46%,
+    rgba(2, 6, 23, 0) 76%
+  );
+  filter: blur(4px);
+}
+
+.die-shadow-core {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  top: 8px;
+  bottom: 8px;
+  border-radius: 14px;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(2, 6, 23, 0.92) 0%,
+    rgba(9, 13, 22, 0.72) 54%,
+    rgba(2, 6, 23, 0) 86%
+  );
+  filter: blur(1.8px);
+  will-change: transform, opacity;
+}
+
+/* 3D Hollow Brushed-Pewter & Cyan-Scale Dragon-Cage Die (68x68x68 cube -> translateZ = 34px) */
+.tabletop-die-mover {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 68px;
+  height: 68px;
+  margin-left: -34px;
+  margin-top: -34px;
+  transform-style: preserve-3d;
+  will-change: transform, opacity;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.tabletop-die-cube {
+  width: 68px;
+  height: 68px;
+  position: relative;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.die-face {
+  position: absolute;
+  inset: 0;
+  width: 68px;
+  height: 68px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  /* Keep backfaces visible so you see the rear cage bars & inner 3D dragon through the hollow windows! */
+  backface-visibility: visible;
+  -webkit-backface-visibility: visible;
+  transform-style: preserve-3d;
+}
+
+/* Standard Right-Handed Opposite-Faces-Sum-To-7 Cube Orientation (half-size = 34px) */
+.die-face.face-1 { transform: rotateY(0deg) translateZ(34px); }
+.die-face.face-6 { transform: rotateY(180deg) translateZ(34px); }
+.die-face.face-2 { transform: rotateX(-90deg) translateZ(34px); }
+.die-face.face-5 { transform: rotateX(90deg) translateZ(34px); }
+.die-face.face-3 { transform: rotateY(90deg) translateZ(34px); }
+.die-face.face-4 { transform: rotateY(-90deg) translateZ(34px); }
+
+.die-cage-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+  filter: drop-shadow(0 1.5px 2px rgba(0, 0, 0, 0.85));
+}
+
+/* Intersecting 3D Sculpted Pewter & Verdigris Dragon Core Suspended Inside the Cage */
+.die-dragon-plane {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  width: 52px;
+  height: 52px;
+  pointer-events: none;
+  backface-visibility: visible;
+  -webkit-backface-visibility: visible;
+}
+
+.die-dragon-plane.plane-a {
+  transform: translateZ(0px) rotateY(0deg);
+}
+
+.die-dragon-plane.plane-b {
+  transform: translateZ(0px) rotateY(90deg);
+}
+
+.die-dragon-plane.plane-c {
+  transform: translateZ(0px) rotateX(90deg);
+}
+
+.die-dragon-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  filter: drop-shadow(0 0 5px rgba(45, 212, 191, 0.55)) drop-shadow(0 2px 3px rgba(0, 0, 0, 0.9));
+}
+
+.tabletop-die-cube.landed-glow .die-cage-svg {
+  filter: drop-shadow(0 0 10px rgba(45, 212, 191, 0.85)) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.9));
+}
+
+/* Floating Result Callout Pill next to the Landed Dragon-Cage Die */
+.tabletop-roll-badge {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -76px) scale(0.85);
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: rgba(9, 15, 28, 0.94);
+  border: 1.5px solid #2dd4bf;
+  color: #ccfbf1;
+  font-size: 0.86rem;
+  font-weight: 900;
+  letter-spacing: 0.4px;
+  white-space: nowrap;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.85), 0 0 16px rgba(45, 212, 191, 0.45);
+  pointer-events: none;
+  opacity: 0;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
+}
+
+.tabletop-roll-badge.show {
+  opacity: 1;
+  transform: translate(-50%, -82px) scale(1);
+}
+
 /* ==========================================================================
    SCREEN 3: COMBAT ARENA HUD (#ui-combat) — PORTRAIT 540x960 LAYOUT
    ========================================================================== */

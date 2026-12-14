@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Elementals v7.0</title>
-  <link rel="stylesheet" href="style.css?v=7.0.0" />
+  <link rel="stylesheet" href="style.css?v=7.0.2" />
 </head>
 <body>
   <div id="game-shell">
@@ -49,6 +49,25 @@
         <button id="btn-zoom-out" type="button" class="cam-btn" title="Zoom Out">－</button>
         <button id="btn-recenter" type="button" class="cam-btn" title="Center Camera">◎</button>
         <button id="btn-test-battle" type="button" class="cam-btn" title="Test Battle">⚔️</button>
+      </div>
+
+      <!-- Transparent Tabletop Cup-Shake & Hollow Dragon-Cage 3D Die Overlay (board stays 100% visible) -->
+      <div id="tabletop-dice-layer" class="tabletop-dice-layer hidden" aria-hidden="true">
+        <div id="tabletop-cup-wrap" class="tabletop-cup-wrap">
+          <div class="tabletop-cup-shadow"></div>
+          <div class="tabletop-cup-body">
+            <div class="tabletop-cup-band"></div>
+            <div class="tabletop-cup-rim"></div>
+          </div>
+        </div>
+        <div id="tabletop-die-shadow" class="tabletop-die-shadow">
+          <div class="die-shadow-ambient"></div>
+          <div class="die-shadow-core"></div>
+        </div>
+        <div id="tabletop-die-mover" class="tabletop-die-mover">
+          <div id="tabletop-die-cube" class="tabletop-die-cube"></div>
+        </div>
+        <div id="tabletop-roll-badge" class="tabletop-roll-badge hidden"></div>
       </div>
 
       <div class="board-bottom-hud">
@@ -219,13 +238,13 @@
     <div id="toast-container"></div>
   </div>
 
-  <script src="boards_data.js?v=7.0.0"></script>
-  <script src="board.js?v=7.0.0"></script>
-  <script src="main.js?v=7.0.0"></script>
-  <script src="loot.js?v=7.0.0"></script>
-  <script src="shop.js?v=7.0.0"></script>
-  <script src="events.js?v=7.0.0"></script>
-  <script src="rest.js?v=7.0.0"></script>
-  <script src="combat.js?v=7.0.0"></script>
+  <script src="boards_data.js?v=7.0.2"></script>
+  <script src="board.js?v=7.0.2"></script>
+  <script src="main.js?v=7.0.2"></script>
+  <script src="loot.js?v=7.0.2"></script>
+  <script src="shop.js?v=7.0.2"></script>
+  <script src="events.js?v=7.0.2"></script>
+  <script src="rest.js?v=7.0.2"></script>
+  <script src="combat.js?v=7.0.2"></script>
 </body>
 </html>
