@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Elementals v6.8</title>
-  <link rel="stylesheet" href="style.css?v=6.8.7" />
+  <link rel="stylesheet" href="style.css?v=6.8.10" />
 </head>
 <body>
   <div id="game-shell">
@@ -77,9 +77,17 @@
       <div id="combat-commands" class="combat-command-dock"></div>
     </div>
 
-    <!-- TILE / BOSS CUTIN OVERLAY (used by board.js playTileCutin) -->
-    <div id="cutinOverlay" style="display:none;position:fixed;inset:0;z-index:110;background:#000;opacity:0;transition:opacity 0.35s ease;align-items:center;justify-content:center;">
+    <!-- TILE / BOSS / BARNABY CUTIN OVERLAY (used by board.js playTileCutin) -->
+    <div id="cutinOverlay" class="cutin-overlay" style="display:none;position:fixed;inset:0;z-index:110;background:#050811;opacity:0;transition:opacity 0.35s ease;align-items:center;justify-content:center;">
       <video id="cutinVideo" muted playsinline webkit-playsinline preload="auto" style="width:100%;height:100%;object-fit:contain;"></video>
+      <div id="cutin-npc-stage" class="cutin-npc-stage hidden">
+        <div class="cutin-npc-halo"></div>
+        <img id="cutin-npc-img" class="cutin-npc-img" src="" alt="NPC Cut-in" />
+      </div>
+      <div id="cutin-dialogue-card" class="cutin-dialogue-card hidden">
+        <div id="cutin-speaker-badge" class="cutin-speaker-badge">BARNABY THE WANDERING PEDDLER</div>
+        <p id="cutin-bark-text" class="cutin-bark-text">"Step right up, travelers!"</p>
+      </div>
       <div class="cutscene-skip-hint">Tap anywhere to skip</div>
     </div>
 
@@ -121,9 +129,16 @@
     <div id="modal-shop" class="modal-backdrop hidden" style="display:none;">
       <div class="modal-card shop-modal-card">
         <div class="modal-header">
-          <span>🛒 ASTRAL MERCHANT</span>
+          <span>🛒 BARNABY'S EMPORIUM</span>
           <span class="shop-ruby-badge">◆ <span id="shop-ruby-val">0</span></span>
           <button id="btn-close-shop" type="button" class="modal-close-btn">✕</button>
+        </div>
+        <div id="shop-barnaby-banner" class="shop-barnaby-banner">
+          <img id="shop-barnaby-avatar" class="shop-barnaby-avatar" src="assets/npcs/npc_01_wandering_peddler.png" alt="Barnaby" />
+          <div class="shop-barnaby-quote-wrap">
+            <div class="shop-barnaby-name">Barnaby the Wandering Peddler</div>
+            <div id="shop-barnaby-quote" class="shop-barnaby-quote">"Fresh astral steel and curios—spend your Rubies wisely!"</div>
+          </div>
         </div>
         <div class="shop-tabs">
           <button type="button" class="shop-tab-btn active" data-tab="weapons">Weapons</button>
@@ -204,13 +219,13 @@
     <div id="toast-container"></div>
   </div>
 
-  <script src="boards_data.js?v=6.8.7"></script>
-  <script src="board.js?v=6.8.7"></script>
-  <script src="main.js?v=6.8.7"></script>
-  <script src="loot.js?v=6.8.7"></script>
-  <script src="shop.js?v=6.8.7"></script>
-  <script src="events.js?v=6.8.7"></script>
-  <script src="rest.js?v=6.8.7"></script>
-  <script src="combat.js?v=6.8.7"></script>
+  <script src="boards_data.js?v=6.8.10"></script>
+  <script src="board.js?v=6.8.10"></script>
+  <script src="main.js?v=6.8.10"></script>
+  <script src="loot.js?v=6.8.10"></script>
+  <script src="shop.js?v=6.8.10"></script>
+  <script src="events.js?v=6.8.10"></script>
+  <script src="rest.js?v=6.8.10"></script>
+  <script src="combat.js?v=6.8.10"></script>
 </body>
 </html>

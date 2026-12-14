@@ -1,4 +1,4 @@
-// board.js — 100-Tile Normalized Graph Board Engine, 8 Medallions, Split-Path Fork Selector, Touch Pan/Zoom & Cut-ins (Patched v6.8.5 — Retina HiDPI & Larger Crisp Medallions)
+// board.js — 100-Tile Normalized Graph Board Engine, 8 Medallions, Split-Path Fork Selector, Touch Pan/Zoom & Cut-ins (Patched v6.8.10 — Top-Docked Barnaby Cut-In Bark + Clean Quote Escaping)
 
 const BoardEngine = (() => {
   const BOARD_COUNT = 5;
@@ -96,11 +96,33 @@ const BoardEngine = (() => {
       label: "ASTRAL EVENT!"
     },
     SHOP: {
-      srcs: ["assets/vfx/tile_animation_shop.mp4", "assets/videos/shop_cutin.mp4"],
-      label: "ASTRAL MERCHANT"
+      srcs: [
+        "assets/videos/barnaby_cutin.mp4",
+        "assets/videos/shop_barnaby.mp4",
+        "assets/videos/barnaby_shop.mp4",
+        "assets/vfx/tile_animation_shop.mp4",
+        "assets/videos/shop_cutin.mp4",
+        "assets/vfx/barnaby_cutin.mp4"
+      ],
+      npcPortraits: [
+        "assets/npcs/npc_01_wandering_peddler.png",
+        "assets/npcs/barnaby.png",
+        "assets/ui/npc_01_wandering_peddler.png"
+      ],
+      speaker: "BARNABY THE WANDERING PEDDLER",
+      label: "BARNABY'S EMPORIUM"
     },
     PEDDLER: {
-      srcs: ["assets/videos/peddler_cutin.mp4", "assets/vfx/peddler_cutin.mp4"],
+      srcs: [
+        "assets/videos/peddler_cutin.mp4",
+        "assets/vfx/peddler_cutin.mp4",
+        "assets/vfx/tile_animation_peddler.mp4"
+      ],
+      npcPortraits: [
+        "assets/npcs/npc_10_rift_walker.png",
+        "assets/npcs/npc_01_wandering_peddler.png"
+      ],
+      speaker: "THE MYSTERIOUS PEDDLER",
       label: "MYSTERIOUS PEDDLER"
     },
     BOSS: {
@@ -608,7 +630,93 @@ const BoardEngine = (() => {
     }
   }
 
-  function playTileCutin(cutinKey, onFinished) {
+  // GDD Vol 4 §4.5: Barnaby's Rotating Realm & Emporium Barks + Mysterious Peddler's 5 Rotating Rift Lines
+  const BARNABY_BARKS = {
+    general: [
+      '"Step right up! Freshly liberated astral steel—barely even haunted!"',
+      '"Rubies burning a hole in your pouch? Barnaby\'s got the cure right here!"',
+      '"Finest blades and warded plate across five realms! No refunds if eaten by a Mimic!"',
+      '"Ah, my favorite big spenders! Take a peek before the Void taxes us both!"',
+      '"Polished these relics myself! Don\'t ask where I found \'em, just admire the shine!"'
+    ],
+    1: [
+      '"Verdant Wilds got pollen in my velvet coat—buy a sword so I can afford a brush!"',
+      '"Elder Thornbark hates sharp Fire steel, friends. Lucky for you, I brought plenty!"'
+    ],
+    2: [
+      '"Brrr! Even my rubies are shivering in these Crystalline Caverns—warm up with new gear!"',
+      '"Watch your step around the Frostscale Wyrm! Thick armor keeps the frostbite out!"'
+    ],
+    3: [
+      '"Ashen Caldera! Great for forging, terrible for my eyebrows—grab some heat-proof plate!"',
+      '"Smells like sulfur and profit! Stock up before the Magma Colossus spots you!"'
+    ],
+    4: [
+      '"Thin air up here in the Celestial Skylands, thinner margins on my Mythic stock!"',
+      '"Grounded boots, lightning wards, sky-forged steel—everything a gryphon-slayer needs!"'
+    ],
+    5: [
+      '"Dragging this cart into the Void Citadel was madness... make it worth my while, heroes!"',
+      '"Malakor\'s doorstep! Spend every last Ruby—you can\'t take \'em into singularity!"'
+    ]
+  };
+
+  const PEDDLER_RIFT_BARKS = [
+    '"Shh... slipped through a crack in the Astral Veil. Two bargains, take them or leave."',
+    '"Rubies or lifeblood—every relic demands a toll beyond the Rift."',
+    '"Barnaby sells what is legal in the realms. I smuggle what survives the Void."',
+    '"A sealed Astral Crate, or a Shadow Bargain at 1 HP... how bold is your party?"',
+    '"The rift closes in moments, travelers. Choose before the veil snaps shut."'
+  ];
+
+  let barnabyBarkCursor = -1;
+  let peddlerBarkCursor = -1;
+
+  function getNextBarnabyBark(boardNum = 1) {
+    const realmLines = BARNABY_BARKS[boardNum] || [];
+    const pool = realmLines.concat(BARNABY_BARKS.general);
+    barnabyBarkCursor = (barnabyBarkCursor + 1) % pool.length;
+    const line = pool[barnabyBarkCursor];
+    window.lastBarnabyBark = line;
+    return line;
+  }
+
+  function getNextPeddlerBark() {
+    peddlerBarkCursor = (peddlerBarkCursor + 1) % PEDDLER_RIFT_BARKS.length;
+    return PEDDLER_RIFT_BARKS[peddlerBarkCursor];
+  }
+
+  window.getNextBarnabyBark = getNextBarnabyBark;
+
+  function ensureCutinSubElements(overlay) {
+    if (!overlay) return {};
+    let npcStage = document.getElementById("cutin-npc-stage");
+    if (!npcStage) {
+      npcStage = document.createElement("div");
+      npcStage.id = "cutin-npc-stage";
+      npcStage.className = "cutin-npc-stage hidden";
+      npcStage.innerHTML = `<div class="cutin-npc-halo"></div><img id="cutin-npc-img" class="cutin-npc-img" src="" alt="NPC Cut-in" />`;
+      overlay.appendChild(npcStage);
+    }
+    let dlgCard = document.getElementById("cutin-dialogue-card");
+    if (!dlgCard) {
+      dlgCard = document.createElement("div");
+      dlgCard.id = "cutin-dialogue-card";
+      dlgCard.className = "cutin-dialogue-card hidden";
+      dlgCard.style.cssText = "position:absolute;left:50%;top:calc(18px + env(safe-area-inset-top));bottom:auto;transform:translateX(-50%);width:92%;max-width:460px;z-index:8;pointer-events:none;";
+      dlgCard.innerHTML = `<div id="cutin-speaker-badge" class="cutin-speaker-badge"></div><p id="cutin-bark-text" class="cutin-bark-text"></p>`;
+      overlay.appendChild(dlgCard);
+    }
+    return {
+      npcStage,
+      npcImg: document.getElementById("cutin-npc-img"),
+      dlgCard,
+      speakerEl: document.getElementById("cutin-speaker-badge"),
+      barkEl: document.getElementById("cutin-bark-text")
+    };
+  }
+
+  function playTileCutin(cutinKey, onFinished, opts = {}) {
     const cfg = CUTIN_CONFIG[cutinKey];
     const overlay = document.getElementById("cutinOverlay") || document.getElementById("cutin-overlay");
     const video = document.getElementById("cutinVideo") || document.getElementById("cutin-video");
@@ -616,32 +724,104 @@ const BoardEngine = (() => {
     const skipBtn = document.getElementById("btn-skip-cutin");
 
     const candidates = cfg ? (Array.isArray(cfg.srcs) ? cfg.srcs : (cfg.src ? [cfg.src] : [])) : [];
-    if (!cfg || candidates.length === 0 || !overlay || !video) {
+    const hasNpcFallback = Boolean(cfg && Array.isArray(cfg.npcPortraits) && cfg.npcPortraits.length > 0);
+
+    if (!cfg || (candidates.length === 0 && !hasNpcFallback) || !overlay || !video) {
       if (typeof onFinished === "function") onFinished();
       return;
     }
 
+    const { npcStage, npcImg, dlgCard, speakerEl, barkEl } = ensureCutinSubElements(overlay);
+    const bNum = Number(opts.boardIndex || currentBoardId || 1);
+
+    // Determine rotating dialogue bark for Barnaby (SHOP) or Mysterious Peddler (PEDDLER)
+    let barkLine = "";
+    if (cutinKey === "SHOP") {
+      barkLine = getNextBarnabyBark(bNum);
+    } else if (cutinKey === "PEDDLER") {
+      barkLine = getNextPeddlerBark();
+    }
+
+    if (dlgCard) {
+      if (barkLine) {
+        if (speakerEl) speakerEl.textContent = cfg.speaker || cfg.label || "MERCHANT";
+        if (barkEl) barkEl.textContent = barkLine;
+        dlgCard.classList.remove("hidden");
+        dlgCard.style.display = "block";
+      } else {
+        dlgCard.classList.add("hidden");
+        dlgCard.style.display = "none";
+      }
+    }
+
+    if (npcStage) {
+      npcStage.classList.add("hidden");
+      npcStage.style.display = "none";
+    }
+    video.style.display = "block";
+
     let finished = false;
     let srcIdx = 0;
+    let fallbackTimer = null;
 
     const cleanupAndFinish = () => {
       if (finished) return;
       finished = true;
+      if (fallbackTimer) clearTimeout(fallbackTimer);
       video.onended = null;
       video.onerror = null;
       video.pause();
       video.removeAttribute("src");
       video.load();
+      if (npcStage) {
+        npcStage.classList.add("hidden");
+        npcStage.style.display = "none";
+      }
+      if (dlgCard) {
+        dlgCard.classList.add("hidden");
+        dlgCard.style.display = "none";
+      }
       overlay.style.opacity = "0";
-      overlay.classList.add("hidden");
-      overlay.style.display = "none";
-      if (typeof onFinished === "function") onFinished();
+      setTimeout(() => {
+        overlay.classList.add("hidden");
+        overlay.style.display = "none";
+        if (typeof onFinished === "function") onFinished();
+      }, 180);
+    };
+
+    const showAnimatedNpcCutinFallback = () => {
+      if (finished) return;
+      if (!hasNpcFallback || !npcStage || !npcImg) {
+        cleanupAndFinish();
+        return;
+      }
+      video.pause();
+      video.style.display = "none";
+      npcStage.classList.remove("hidden");
+      npcStage.style.display = "flex";
+
+      const pList = cfg.npcPortraits.slice();
+      let pIdx = 1;
+      npcImg.onerror = () => {
+        if (pIdx < pList.length) {
+          npcImg.src = pList[pIdx++];
+        } else {
+          npcImg.onerror = null;
+          npcImg.src = "data:image/svg+xml;utf8," + encodeURIComponent(
+            `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200"><rect width="200" height="200" rx="24" fill="#0f172a" stroke="#fbbf24" stroke-width="6"/><text x="100" y="118" font-size="78" text-anchor="middle">🛒</text></svg>`
+          );
+        }
+      };
+      npcImg.src = pList[0];
+
+      // Hold Barnaby's animated cut-in & rotating bark on screen for 2.5s (or until tapped)
+      fallbackTimer = setTimeout(cleanupAndFinish, 2500);
     };
 
     const tryPlayCandidate = () => {
       if (finished) return;
       if (srcIdx >= candidates.length) {
-        cleanupAndFinish();
+        showAnimatedNpcCutinFallback();
         return;
       }
       const nextSrc = candidates[srcIdx++];
@@ -768,11 +948,11 @@ const BoardEngine = (() => {
     if (tType === "SHOP" || tType === "MERCHANT") {
       playTileCutin("SHOP", () => {
         if (window.ShopModal && typeof window.ShopModal.open === "function") {
-          window.ShopModal.open({ boardIndex: bNum, onClose: finishTurn });
+          window.ShopModal.open({ boardIndex: bNum, keepCutinBark: true, onClose: finishTurn });
         } else {
           finishTurn();
         }
-      });
+      }, { boardIndex: bNum });
       return;
     }
 

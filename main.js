@@ -827,8 +827,15 @@ window.openPeddlerModal = function (deals, onComplete) {
   };
 
   refreshDeals();
-  modal.classList.remove("hidden");
-  modal.style.display = "flex";
+  const showModalNow = () => {
+    modal.classList.remove("hidden");
+    modal.style.display = "flex";
+  };
+  if (typeof BoardEngine !== "undefined" && typeof BoardEngine.playTileCutin === "function") {
+    BoardEngine.playTileCutin("PEDDLER", showModalNow, { boardIndex: Number(saveData.boardIndex || 1) });
+  } else {
+    showModalNow();
+  }
 
   if (leaveBtn) {
     leaveBtn.onclick = () => {
@@ -1067,8 +1074,16 @@ document.addEventListener("DOMContentLoaded", async () => {
   const btnOpenShop = document.getElementById("btn-open-shop");
   if (btnOpenShop) {
     btnOpenShop.addEventListener("click", () => {
-      if (window.ShopModal && typeof window.ShopModal.open === "function") {
-        window.ShopModal.open({ boardIndex: Number(saveData.boardIndex || 1) });
+      const bNum = Number(saveData.boardIndex || 1);
+      const launchShop = () => {
+        if (window.ShopModal && typeof window.ShopModal.open === "function") {
+          window.ShopModal.open({ boardIndex: bNum, keepCutinBark: true });
+        }
+      };
+      if (typeof BoardEngine !== "undefined" && typeof BoardEngine.playTileCutin === "function") {
+        BoardEngine.playTileCutin("SHOP", launchShop, { boardIndex: bNum });
+      } else {
+        launchShop();
       }
     });
   }

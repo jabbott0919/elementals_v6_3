@@ -250,6 +250,32 @@ const ShopModal = (() => {
       closeBtn.onclick = () => close();
     }
 
+    const quoteEl = document.getElementById("shop-barnaby-quote");
+    if (quoteEl) {
+      const bark = opts.keepCutinBark && window.lastBarnabyBark
+        ? window.lastBarnabyBark
+        : (typeof window.getNextBarnabyBark === "function" ? window.getNextBarnabyBark(currentBoardIndex) : '"Fresh astral steel and curios—spend your Rubies wisely!"');
+      quoteEl.textContent = bark;
+    }
+    const avatarEl = document.getElementById("shop-barnaby-avatar");
+    if (avatarEl && !avatarEl._fallbackBound) {
+      avatarEl._fallbackBound = true;
+      const fallbacks = [
+        "assets/npcs/npc_01_wandering_peddler.png",
+        "assets/npcs/barnaby.png",
+        "assets/ui/npc_01_wandering_peddler.png"
+      ];
+      let fIdx = 1;
+      avatarEl.onerror = () => {
+        if (fIdx < fallbacks.length) {
+          avatarEl.src = fallbacks[fIdx++];
+        } else {
+          avatarEl.onerror = null;
+          avatarEl.style.display = "none";
+        }
+      };
+    }
+
     render();
     modal.classList.remove("hidden");
     modal.style.display = "flex";

@@ -1,4 +1,4 @@
-// events.js — GDD v6.8 60-Card Event Deck Engine (elementals_events_v6.2.csv + BLESS_08 & WILD_08) (Patched v6.8.7 — Interactive Player-Tapped 1d20 Roll Stage + 60 Framed Cards)
+// events.js — GDD v6.8 60-Card Event Deck Engine (elementals_events_v6.2.csv + BLESS_08 & WILD_08) (Patched v6.8.8 — Interactive Player-Tapped 1d20 Roll Stage + 60 Framed Cards)
 
 const EventSystem = (() => {
   let onCompleteCallback = null;
@@ -94,11 +94,50 @@ const EventSystem = (() => {
     } catch (e) {}
   }
 
+  // Explicit set of all 31 canonical 1d20 cards + flexible schema check so CSV header variations never skip player roll
+  const D20_CARD_IDS = new Set([
+    "BLESS_02",
+    "HAZ_01", "HAZ_02", "HAZ_04", "HAZ_05", "HAZ_07", "HAZ_09", "HAZ_11", "HAZ_13", "HAZ_15", "HAZ_16", "HAZ_20",
+    "WILD_01", "WILD_02", "WILD_03", "WILD_04", "WILD_05", "WILD_06", "WILD_07", "WILD_08", "WILD_09", "WILD_10",
+    "WILD_11", "WILD_12", "WILD_13", "WILD_14", "WILD_15", "WILD_16", "WILD_17", "WILD_18", "WILD_19", "WILD_20"
+  ]);
+
+  function cardRequiresD20Roll(card) {
+    if (!card) return false;
+    const cid = String(card.card_id || "").trim().toUpperCase();
+    if (D20_CARD_IDS.has(cid)) return true;
+    const trig = String(card.trigger_type || card.roll_type || "").trim().toLowerCase();
+    if (trig.includes("d20") || trig === "roll") return true;
+    const mech = String(card.roll_mechanic || "").trim().toLowerCase();
+    if (mech && mech !== "none" && /\d+\s*-\s*\d+/.test(mech)) return true;
+    const summary = String(card.effect_summary || "").toLowerCase();
+    return summary.includes("on 11-20") || summary.includes("on 1-10") || summary.includes("on 18-20");
+  }
+
+  function ensureD20StageDom() {
+    let stage = document.getElementById("event-d20-stage");
+    if (!stage) {
+      const effectBox = document.getElementById("event-card-effect");
+      if (effectBox && effectBox.parentNode) {
+        stage = document.createElement("div");
+        stage.id = "event-d20-stage";
+        stage.className = "event-d20-stage hidden";
+        stage.style.cssText = "display:none;align-items:center;justify-content:center;gap:10px;padding:6px 10px;border-radius:10px;background:rgba(9,13,22,0.75);border:1px solid rgba(148,163,184,0.35);";
+        stage.innerHTML = `
+          <div id="event-d20-die" class="event-d20-die" style="width:44px;height:44px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:1.05rem;font-weight:900;color:#fde047;background:#1e293b;border:2px solid #f59e0b;border-radius:10px;">d20</div>
+          <div id="event-d20-stakes" class="event-d20-stakes" style="font-size:0.74rem;font-weight:800;color:#cbd5e1;line-height:1.3;text-align:left;">11–20: Success • 1–10: Hazard</div>
+        `;
+        effectBox.parentNode.insertBefore(stage, effectBox);
+      }
+    }
+    return stage;
+  }
+
   function resolveCardEffect(card, bIdx, tId, setPostAction, forcedRoll = null) {
     const sd = getSave();
     if (!sd) return "Nothing happened.";
     const id = String(card.card_id || "").toUpperCase();
-    const needsRoll = String(card.trigger_type || "").toLowerCase() === "1d20";
+    const needsRoll = cardRequiresD20Roll(card);
     const roll = needsRoll ? (forcedRoll !== null ? Number(forcedRoll) : roll1d20()) : null;
     const rollPrefix = roll !== null ? `[1d20 Rolled: ${roll}] ` : "";
     const high = roll !== null && roll >= 11;
@@ -1181,13 +1220,13 @@ const EventSystem = (() => {
     const imgEl = document.getElementById("event-card-img");
     const titleEl = document.getElementById("event-card-title");
     const descEl = document.getElementById("event-card-desc");
-    const d20StageEl = document.getElementById("event-d20-stage");
+    const d20StageEl = ensureD20StageDom();
     const d20DieEl = document.getElementById("event-d20-die");
     const d20StakesEl = document.getElementById("event-d20-stakes");
     const effectEl = document.getElementById("event-card-effect");
     const contBtn = document.getElementById("btn-event-continue");
 
-    const needsRoll = String(card.trigger_type || "").toLowerCase() === "1d20";
+    const needsRoll = cardRequiresD20Roll(card);
 
     if (!modal || !contBtn) {
       const outcome = resolveCardEffect(card, bIdx, tId, setPostAction);
@@ -1275,8 +1314,12 @@ const EventSystem = (() => {
       applyAndRenderOutcome(null);
     } else {
       // Interactive 1d20 roll card: wait for player to tap ROLL D20!
-      const stakesText = (card.roll_mechanic && card.roll_mechanic !== "None")
-        ? String(card.roll_mechanic).replace(/\|/g, "•")
+      const canonicalCard = CANONICAL_EVENT_DECK.find(c => c.card_id === String(card.card_id || "").toUpperCase());
+      const rawMech = (card.roll_mechanic && card.roll_mechanic !== "None")
+        ? card.roll_mechanic
+        : (canonicalCard && canonicalCard.roll_mechanic !== "None" ? canonicalCard.roll_mechanic : "");
+      const stakesText = rawMech
+        ? String(rawMech).replace(/\|/g, "•")
         : "11–20: Favorable • 1–10: Backlash";
 
       if (d20StageEl) {
