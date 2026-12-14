@@ -1,11 +1,11 @@
-# Elementals v7.0.5
+# Elementals v7.0.8
 
 **Elementals: Astral Board & Elemental RPG — Official v7.0.3 Build**
 
 Zero-build HTML5 Canvas + Vanilla JavaScript portrait RPG (`540x960` mobile-first layout, 3x Retina HiDPI board rendering) powered by a 16-table external CSV balance engine.
 
 ## Core Modules (v7.0)
-- `index.html` — Portrait SPA shell (`#ui-title`, `#ui-board`, `#ui-combat`, `#cutinOverlay`, and modals) with `?v=7.0.5` cache busting and transparent `#tabletop-dice-layer`.
+- `index.html` — Portrait SPA shell (`#ui-title`, `#ui-board`, `#ui-combat`, `#cutinOverlay`, and modals) with `?v=7.0.8` cache busting and transparent `#tabletop-dice-layer`.
 - `style.css` — Mobile-first portrait styling, floating custom title buttons, framed 60-card Event Deck UI, 10-facet liquid-core Dragon-Eye `1d20` stage, hollow pewter Dragon-Cage `1d6` & two-layer ground shadow, top-docked cut-in dialogue banner, open-arena #ui-combat with overhead status bars, Primer pulse, Bestiary & Character Sheet modals, staggered left-side 2x2 heroes & right-side enemy formations, and streamlined Action menu.
 - `main.js` — 16-CSV runtime loader, Level 1–25 stat & XP progression (`4,575` cumulative XP cap), Persistent Astral Armory & Slot Temper save persistence across runs, Web Audio UI tap SFX, and Mysterious Peddler modal bridge.
 - `boards_data.js` — Five 100-tile normalized coordinate & split-path realm graphs (`500` mapped tiles total; exact GDD quotas per board).

@@ -1,9 +1,23 @@
 # Elementals — Official v7.0.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.5` (`?v=7.0.5`)  
+**Current Published Version:** `v7.0.8` (`?v=7.0.8`)  
 **Last Updated:** December 14, 2026
 
 ---
+
+## v7.0.8 — Relative Hero Sprite Sizing (`combat.js`, `style.css`, `index.html`, `main.js`)
+**Published:** December 14, 2026 (`?v=7.0.8`)
+- **Hero Size Hierarchy:** Sized **Beefstew** largest (`80px`), **Lambchop** smallest (`54px`), and **Mal** and **Gen** equally (`66px`) on the combat battlefield with matching overhead bar widths.
+
+## v7.0.7 — Boss Size Scaling & Elite +30% Scale with Red Glow (`combat.js`, `style.css`, `index.html`, `main.js`)
+**Published:** December 14, 2026 (`?v=7.0.7`)
+- **Enlarged Boss Sprites (`is-boss` / `enc-boss`):** Scaled Boss sprites up to `126px` with a wider `136px` slot and `86px` overhead HP bar so realm bosses stand out as noticeably larger centerpiece threats on the right side of the arena.
+- **30% Enlarged Elites + Battlefield Red Glow (`is-elite` / `enc-elite`):** Scaled Elite sprites up by `30%` from the `72px` base size (`94px`) and added an animated crimson-red glow (`eliteRedGlow`) on the battlefield.
+
+## v7.0.6 — Lower-Arena Sprite Orientation & Minimal Icon/Bar Overhead HUD (`combat.js`, `style.css`, `index.html`, `main.js`)
+**Published:** December 14, 2026 (`?v=7.0.6`)
+- **Lower-Arena Placement for Tall Scenery:** Anchored `.combat-battlefield-stage` toward the lower half of `#ui-combat` so the tall upper arena background stays open while 2x2 heroes on the left and 1/2/3 enemies on the right stand cleanly in the lower half.
+- **Number-Free Compact Overhead Bars & Element Icons:** Removed hero/enemy names, levels, HP/MP numbers, and spelled-out element text from overhead HUDs—leaving short, slim HP/MP/3-tier Limit bars and element icons (`🔥💧❄️🌍💨⚡✨☢️🌑🌀`) above sprites, with full stats, MP, matchups, synergies, and movesets accessible by tapping any sprite.
 
 ## v7.0.5 — Left/Right Battlefield Formation Layout (`combat.js`, `style.css`, `index.html`, `main.js`)
 **Published:** December 14, 2026 (`?v=7.0.5`)

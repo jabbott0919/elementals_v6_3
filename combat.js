@@ -1,4 +1,4 @@
-// combat.js — Elementals v7.0.5 Open-Arena Turn-Based Combat Engine (540x960 Portrait, Action Menu Tree, Overhead Bars, Primer Pulse, Bestiary & Character Sheet Modals)
+// combat.js — Elementals v7.0.8 Open-Arena Turn-Based Combat Engine (540x960 Portrait, Action Menu Tree, Overhead Bars, Primer Pulse, Bestiary & Character Sheet Modals)
 
 const CombatEngine = (() => {
   const ELEMENT_MATRIX = {
@@ -568,6 +568,7 @@ const CombatEngine = (() => {
         defending: false,
         xp_reward: Number(raw.xp_reward || raw.base_xp || 20),
         gold_reward: Number(raw.ruby_drop || raw.base_rubies || 15),
+        isElite: encType === "ELITE",
         loot_table_id: isBoss ? `DROP_B${boardNum}_BOSS` : (encType === "MIMIC" ? "DROP_MIMIC" : (isElite ? "DROP_ELITE" : `DROP_B${boardNum}_MOB`)),
         sprite: spriteCandidates[0],
         spriteCandidates,
@@ -2469,6 +2470,23 @@ const CombatEngine = (() => {
     }
   }
 
+  const ELEMENT_ICON_MAP = {
+    Fire: "🔥",
+    Water: "💧",
+    Ice: "❄️",
+    Earth: "🌍",
+    Wind: "💨",
+    Lightning: "⚡",
+    Holy: "✨",
+    Radiation: "☢️",
+    Dark: "🌑",
+    Void: "🌀"
+  };
+
+  function getElementIcon(elemName) {
+    return ELEMENT_ICON_MAP[String(elemName || "").trim()] || "✦";
+  }
+
   function renderCombatScene() {
     ensureCombatUtilityUi();
     const uiCombat = document.getElementById("ui-combat");
@@ -2492,27 +2510,33 @@ const CombatEngine = (() => {
 
     if (enemyZone) {
       const eCount = Math.min(3, Math.max(1, state.enemies.length));
-      enemyZone.className = `combat-enemies-zone enm-count-${eCount}`;
+      const encScaleClass = state.type === "BOSS" ? "enc-boss" : (state.type === "ELITE" ? "enc-elite" : "enc-mob");
+      enemyZone.className = `combat-enemies-zone enm-count-${eCount} ${encScaleClass}`;
       enemyZone.innerHTML = state.enemies.map((enm, idx) => {
         const hpPct = Math.max(0, Math.min(100, Math.round((enm.hp / Math.max(1, enm.maxHp)) * 100)));
         const shPct = Math.max(0, Math.min(100, Math.round(((enm.shieldHp || 0) / Math.max(1, enm.maxHp)) * 100)));
         const selected = idx === state.selectedTargetIdx && enm.hp > 0 ? "targeted" : "";
         const dead = enm.hp <= 0 ? "defeated" : "";
         const primed = enm.hp > 0 && enm.primer ? `primed primer-${String(enm.primer).toLowerCase()}` : "";
+        const rankClass = enm.isBoss ? "is-boss" : (enm.isElite ? "is-elite" : "is-mob");
         const statusTags = (enm.statuses || []).map(s => `<span class="status-pill">${s.name}</span>`).join("");
 
+        const elIcon = getElementIcon(enm.element);
+        const secIcon = enm.secondaryElement && enm.secondaryElement !== "None" ? getElementIcon(enm.secondaryElement) : "";
+        const primerBadge = enm.primer ? `<span class="enemy-primer-icon">${getElementIcon(enm.primer)}⚡</span>` : "";
+
         return `
-          <div class="enemy-slot open-unit enm-slot-${idx} ${selected} ${dead} ${primed}" data-uid="${enm.uid}" data-eidx="${idx}">
+          <div class="enemy-slot open-unit enm-slot-${idx} ${rankClass} ${selected} ${dead} ${primed}" data-uid="${enm.uid}" data-eidx="${idx}">
             <div class="overhead-hud enemy-overhead">
-              <div class="overhead-title-row">
-                <span class="overhead-name">${enm.name}</span>
-                <span class="enemy-el-tag">${enm.element}${enm.primer ? ` ⚡${enm.primer}` : ""}</span>
+              <div class="overhead-icons-row">
+                <span class="enemy-el-icon" title="${enm.element}">${elIcon}</span>
+                ${secIcon ? `<span class="enemy-el-icon sub" title="${enm.secondaryElement}">${secIcon}</span>` : ""}
+                ${primerBadge}
               </div>
-              <div class="overhead-bar-wrap hp">
+              <div class="overhead-bar-wrap hp compact-bar">
                 <div class="overhead-bar-fill hp" style="width:${hpPct}%"></div>
                 ${shPct > 0 ? `<div class="overhead-bar-shield" style="width:${shPct}%"></div>` : ""}
               </div>
-              <div class="overhead-val-txt">${enm.hp}/${enm.maxHp} • Lv.${enm.level}</div>
               ${statusTags ? `<div class="status-row">${statusTags}</div>` : ""}
             </div>
             <img class="enemy-sprite" data-eidx="${idx}" src="${enm.sprite}" alt="${enm.name}" />
@@ -2573,20 +2597,17 @@ const CombatEngine = (() => {
         const statusTags = (h.statuses || []).map(s => `<span class="status-pill">${s.name}</span>`).join("");
 
         return `
-          <div class="hero-slot open-unit hero-pos-${formSlot} ${isTurn ? "active-turn" : ""} ${isAllyTarget ? "ally-targeted" : ""} ${isAllyTargetContext && (h.hp || 0) > 0 ? "ally-selectable" : ""} ${h.hp <= 0 ? "ko" : ""}" data-hero-id="${h.id}" data-hidx="${idx}">
+          <div class="hero-slot open-unit hero-pos-${formSlot} hero-size-${String(h.id || "").toLowerCase()} ${isTurn ? "active-turn" : ""} ${isAllyTarget ? "ally-targeted" : ""} ${isAllyTargetContext && (h.hp || 0) > 0 ? "ally-selectable" : ""} ${h.hp <= 0 ? "ko" : ""}" data-hero-id="${h.id}" data-hidx="${idx}">
             <div class="overhead-hud hero-overhead">
-              <div class="overhead-title-row">
-                <span class="overhead-name">${h.name}${h.defending ? " 🛡️" : ""}</span>
-                <span class="overhead-val-txt">HP ${h.hp}/${h.maxHp} • MP ${h.mp}</span>
-              </div>
-              <div class="overhead-bar-wrap hp">
+              ${h.defending ? `<div class="overhead-icons-row"><span class="enemy-el-icon">🛡️</span></div>` : ""}
+              <div class="overhead-bar-wrap hp compact-bar">
                 <div class="overhead-bar-fill hp" style="width:${hpPct}%"></div>
                 ${shPct > 0 ? `<div class="overhead-bar-shield" style="width:${shPct}%"></div>` : ""}
               </div>
-              <div class="overhead-bar-wrap mp">
+              <div class="overhead-bar-wrap mp compact-bar">
                 <div class="overhead-bar-fill mp" style="width:${mpPct}%"></div>
               </div>
-              <div class="overhead-lb-segs" title="Limit Gauge ${lbVal}/300">
+              <div class="overhead-lb-segs compact-lb">
                 <div class="lb-seg ${lbVal >= 100 ? "ready" : ""}"><div style="width:${t1Pct}%"></div></div>
                 <div class="lb-seg locked-tier ${lbVal >= 200 ? "ready" : ""}"><div style="width:${t2Pct}%"></div></div>
                 <div class="lb-seg locked-tier ${lbVal >= 300 ? "ready" : ""}"><div style="width:${t3Pct}%"></div></div>
