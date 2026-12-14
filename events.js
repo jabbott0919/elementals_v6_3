@@ -1,4 +1,4 @@
-// events.js — GDD v6.8 60-Card Event Deck Engine (elementals_events_v6.2.csv + BLESS_08 & WILD_08) (Patched v6.8.6 — 60 Framed Card Images + Full Embedded Deck)
+// events.js — GDD v6.8 60-Card Event Deck Engine (elementals_events_v6.2.csv + BLESS_08 & WILD_08) (Patched v6.8.7 — Interactive Player-Tapped 1d20 Roll Stage + 60 Framed Cards)
 
 const EventSystem = (() => {
   let onCompleteCallback = null;
@@ -49,12 +49,57 @@ const EventSystem = (() => {
     });
   }
 
-  function resolveCardEffect(card, bIdx, tId, setPostAction) {
+  let d20AudioCtx = null;
+  function playD20Sound(kind = "tick") {
+    const sd = getSave();
+    if (sd && sd.audioMuted) return;
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!d20AudioCtx) d20AudioCtx = new Ctx();
+      if (d20AudioCtx.state === "suspended") d20AudioCtx.resume();
+      const now = d20AudioCtx.currentTime;
+      const osc = d20AudioCtx.createOscillator();
+      const gain = d20AudioCtx.createGain();
+      if (kind === "tick") {
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(520 + Math.random() * 240, now);
+        gain.gain.setValueAtTime(0.07, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
+        osc.connect(gain);
+        gain.connect(d20AudioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.04);
+      } else if (kind === "win") {
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(587.33, now);
+        osc.frequency.setValueAtTime(880, now + 0.07);
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        osc.connect(gain);
+        gain.connect(d20AudioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.23);
+      } else {
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(260, now);
+        osc.frequency.exponentialRampToValueAtTime(150, now + 0.18);
+        gain.gain.setValueAtTime(0.11, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.20);
+        osc.connect(gain);
+        gain.connect(d20AudioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.21);
+      }
+    } catch (e) {}
+  }
+
+  function resolveCardEffect(card, bIdx, tId, setPostAction, forcedRoll = null) {
     const sd = getSave();
     if (!sd) return "Nothing happened.";
     const id = String(card.card_id || "").toUpperCase();
     const needsRoll = String(card.trigger_type || "").toLowerCase() === "1d20";
-    const roll = needsRoll ? roll1d20() : null;
+    const roll = needsRoll ? (forcedRoll !== null ? Number(forcedRoll) : roll1d20()) : null;
     const rollPrefix = roll !== null ? `[1d20 Rolled: ${roll}] ` : "";
     const high = roll !== null && roll >= 11;
     const superHigh = roll !== null && roll >= 18;
@@ -1130,23 +1175,25 @@ const EventSystem = (() => {
       if (btnLabel) customBtnLabel = btnLabel;
     };
 
-    const outcome = resolveCardEffect(card, bIdx, tId, setPostAction);
-
-    // Sync board token immediately if card warped tileIndex forward/backward
-    if (typeof BoardEngine !== "undefined" && typeof BoardEngine.syncFromSave === "function" && sd && Number(sd.tileIndex) !== tId) {
-      BoardEngine.syncFromSave();
-    }
-
     const modal = document.getElementById("modal-event");
     const badgeEl = document.getElementById("event-deck-badge");
     const artFrameEl = document.getElementById("event-card-art-frame");
     const imgEl = document.getElementById("event-card-img");
     const titleEl = document.getElementById("event-card-title");
     const descEl = document.getElementById("event-card-desc");
+    const d20StageEl = document.getElementById("event-d20-stage");
+    const d20DieEl = document.getElementById("event-d20-die");
+    const d20StakesEl = document.getElementById("event-d20-stakes");
     const effectEl = document.getElementById("event-card-effect");
     const contBtn = document.getElementById("btn-event-continue");
 
+    const needsRoll = String(card.trigger_type || "").toLowerCase() === "1d20";
+
     if (!modal || !contBtn) {
+      const outcome = resolveCardEffect(card, bIdx, tId, setPostAction);
+      if (typeof BoardEngine !== "undefined" && typeof BoardEngine.syncFromSave === "function" && sd && Number(sd.tileIndex) !== tId) {
+        BoardEngine.syncFromSave();
+      }
       if (typeof window.showToast === "function") window.showToast(outcome);
       if (typeof postActionFn === "function") postActionFn(finishEvent);
       else finishEvent();
@@ -1159,8 +1206,6 @@ const EventSystem = (() => {
     if (badgeEl) badgeEl.textContent = `✨ ${catUpper} CARD • ${card.card_id || ""}`;
     if (titleEl) titleEl.textContent = card.card_name || card.card_title || "Astral Event";
     if (descEl) descEl.textContent = card.effect_summary || "";
-    if (effectEl) effectEl.textContent = outcome;
-    contBtn.textContent = customBtnLabel;
 
     if (artFrameEl) {
       artFrameEl.classList.remove("cat-blessing", "cat-hazard", "cat-wild", "hidden");
@@ -1183,15 +1228,121 @@ const EventSystem = (() => {
       imgEl.src = candidates[0];
     }
 
-    contBtn.onclick = () => {
-      modal.classList.add("hidden");
-      modal.style.display = "none";
-      if (typeof postActionFn === "function") {
-        postActionFn(finishEvent);
-      } else {
-        finishEvent();
-      }
+    if (effectEl) {
+      effectEl.classList.remove("awaiting-roll", "roll-win", "roll-fail");
+    }
+
+    const bindContinueClose = () => {
+      contBtn.disabled = false;
+      contBtn.classList.remove("primary");
+      contBtn.classList.add("gold");
+      contBtn.textContent = customBtnLabel;
+      contBtn.onclick = () => {
+        modal.classList.add("hidden");
+        modal.style.display = "none";
+        if (typeof postActionFn === "function") {
+          postActionFn(finishEvent);
+        } else {
+          finishEvent();
+        }
+      };
     };
+
+    const applyAndRenderOutcome = (rolledVal = null) => {
+      const outcome = resolveCardEffect(card, bIdx, tId, setPostAction, rolledVal);
+      if (typeof BoardEngine !== "undefined" && typeof BoardEngine.syncFromSave === "function" && sd && Number(sd.tileIndex) !== tId) {
+        BoardEngine.syncFromSave();
+      }
+      if (typeof window.writeLocalSave === "function") window.writeLocalSave(sd);
+      if (typeof window.updateBoardHud === "function") window.updateBoardHud();
+
+      if (effectEl) {
+        effectEl.classList.remove("awaiting-roll", "roll-win", "roll-fail");
+        if (rolledVal !== null) {
+          effectEl.classList.add(rolledVal >= 11 ? "roll-win" : "roll-fail");
+        }
+        effectEl.textContent = outcome;
+      }
+      bindContinueClose();
+    };
+
+    if (!needsRoll) {
+      // Auto-triggered card: hide 1d20 stage and show effect immediately
+      if (d20StageEl) {
+        d20StageEl.classList.add("hidden");
+        d20StageEl.style.display = "none";
+      }
+      applyAndRenderOutcome(null);
+    } else {
+      // Interactive 1d20 roll card: wait for player to tap ROLL D20!
+      const stakesText = (card.roll_mechanic && card.roll_mechanic !== "None")
+        ? String(card.roll_mechanic).replace(/\|/g, "•")
+        : "11–20: Favorable • 1–10: Backlash";
+
+      if (d20StageEl) {
+        d20StageEl.classList.remove("hidden");
+        d20StageEl.style.display = "flex";
+      }
+      if (d20DieEl) {
+        d20DieEl.classList.remove("rolling", "roll-win", "roll-jackpot", "roll-fail");
+        d20DieEl.textContent = "d20";
+      }
+      if (d20StakesEl) {
+        d20StakesEl.textContent = stakesText;
+      }
+      if (effectEl) {
+        effectEl.classList.add("awaiting-roll");
+        effectEl.textContent = "🎲 Fate awaits — tap ROLL D20 below!";
+      }
+
+      contBtn.disabled = false;
+      contBtn.classList.remove("gold");
+      contBtn.classList.add("primary");
+      contBtn.textContent = "🎲 ROLL D20";
+
+      let isRolling = false;
+      contBtn.onclick = () => {
+        if (isRolling) return;
+        isRolling = true;
+        contBtn.disabled = true;
+        contBtn.textContent = "🎲 ROLLING...";
+
+        if (d20DieEl) {
+          d20DieEl.classList.remove("roll-win", "roll-jackpot", "roll-fail");
+          d20DieEl.classList.add("rolling");
+        }
+
+        const totalTicks = 10;
+        let tick = 0;
+        const finalRoll = roll1d20();
+
+        const stepRoll = () => {
+          tick++;
+          if (tick < totalTicks) {
+            const preview = Math.floor(Math.random() * 20) + 1;
+            if (d20DieEl) d20DieEl.textContent = String(preview);
+            playD20Sound("tick");
+            setTimeout(stepRoll, 55 + tick * 6);
+          } else {
+            if (d20DieEl) {
+              d20DieEl.classList.remove("rolling");
+              d20DieEl.textContent = String(finalRoll);
+              if (finalRoll >= 18) d20DieEl.classList.add("roll-jackpot");
+              else if (finalRoll >= 11) d20DieEl.classList.add("roll-win");
+              else d20DieEl.classList.add("roll-fail");
+            }
+            if (d20StakesEl) {
+              const tierTag = finalRoll === 20 ? "NAT 20!" : (finalRoll >= 11 ? "SUCCESS!" : "FAILED ROLL");
+              d20StakesEl.textContent = `Rolled ${finalRoll} (${tierTag}) • ${stakesText}`;
+            }
+            playD20Sound(finalRoll >= 11 ? "win" : "fail");
+            applyAndRenderOutcome(finalRoll);
+          }
+        };
+
+        stepRoll();
+      };
+    }
 
     modal.classList.remove("hidden");
     modal.style.display = "flex";
