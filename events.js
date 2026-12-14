@@ -114,6 +114,149 @@ const EventSystem = (() => {
     return summary.includes("on 11-20") || summary.includes("on 1-10") || summary.includes("on 18-20");
   }
 
+  const D20_EYE_INNER_HTML = `<svg class="d20-eye-svg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <defs>
+    <clipPath id="d20HexClip">
+      <polygon points="50,3 91,26.5 91,73.5 50,97 9,73.5 9,26.5"/>
+    </clipPath>
+    <clipPath id="d20EyeOrbClip">
+      <circle cx="50" cy="50" r="37"/>
+    </clipPath>
+    <!-- Default / Blessing: Teal-Emerald & Gold Dragon Eye (Top-Right / Mid-Left Reference) -->
+    <radialGradient id="d20IrisTeal" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="22%" stop-color="#f59e0b"/>
+      <stop offset="46%" stop-color="#10b981"/>
+      <stop offset="74%" stop-color="#0284c7"/>
+      <stop offset="92%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#020617"/>
+    </radialGradient>
+    <!-- Hazard: Fiery Crimson-Amber Dragon Eye (Top-Left / Bottom-Right Reference) -->
+    <radialGradient id="d20IrisCrimson" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="24%" stop-color="#f97316"/>
+      <stop offset="56%" stop-color="#dc2626"/>
+      <stop offset="82%" stop-color="#7f1d1d"/>
+      <stop offset="95%" stop-color="#1e0505"/>
+      <stop offset="100%" stop-color="#020617"/>
+    </radialGradient>
+    <!-- Wild Magic: Astral Violet-Magenta Dragon Eye (Top-Center / Bottom-Left Reference) -->
+    <radialGradient id="d20IrisViolet" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#f5d0fe"/>
+      <stop offset="26%" stop-color="#e879f9"/>
+      <stop offset="55%" stop-color="#9333ea"/>
+      <stop offset="80%" stop-color="#3b0764"/>
+      <stop offset="95%" stop-color="#0f0524"/>
+      <stop offset="100%" stop-color="#020617"/>
+    </radialGradient>
+    <!-- Clear Resin Specular Sheen -->
+    <linearGradient id="d20GlassSheen" x1="12%" y1="6%" x2="86%" y2="92%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.46"/>
+      <stop offset="28%" stop-color="#ffffff" stop-opacity="0.10"/>
+      <stop offset="65%" stop-color="#000000" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.42"/>
+    </linearGradient>
+    <linearGradient id="d20TopLeftFacet" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.03"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Outer Dark Resin Body -->
+  <g clip-path="url(#d20HexClip)">
+    <rect x="0" y="0" width="100" height="100" fill="#050914"/>
+
+    <!-- Suspended Liquid-Core Dragon Eyeball -->
+    <g clip-path="url(#d20EyeOrbClip)">
+      <circle class="d20-iris-fill" cx="50" cy="50" r="37" fill="url(#d20IrisTeal)"/>
+      <!-- Fibrous Dragon Iris Striations -->
+      <g class="d20-iris-fibers" stroke="#e0f2fe" stroke-opacity="0.32" stroke-width="1.05" stroke-linecap="round">
+        <line x1="50" y1="15" x2="50" y2="27"/><line x1="50" y1="73" x2="50" y2="85"/>
+        <line x1="15" y1="50" x2="29" y2="50"/><line x1="71" y1="50" x2="85" y2="50"/>
+        <line x1="25" y1="25" x2="36" y2="36"/><line x1="75" y1="75" x2="64" y2="64"/>
+        <line x1="75" y1="25" x2="64" y2="36"/><line x1="25" y1="75" x2="36" y2="64"/>
+        <line x1="36" y1="18" x2="42" y2="31"/><line x1="64" y1="82" x2="58" y2="69"/>
+        <line x1="64" y1="18" x2="58" y2="31"/><line x1="36" y1="82" x2="42" y2="69"/>
+        <line x1="18" y1="36" x2="31" y2="42"/><line x1="82" y1="64" x2="69" y2="58"/>
+        <line x1="82" y1="36" x2="69" y2="42"/><line x1="18" y1="64" x2="31" y2="58"/>
+      </g>
+      <!-- Stardust Glitter Flecks Inside Resin Core -->
+      <g fill="#ffffff" opacity="0.65">
+        <circle cx="37" cy="34" r="0.9"/><circle cx="63" cy="37" r="1.0"/>
+        <circle cx="34" cy="58" r="0.8"/><circle cx="65" cy="60" r="0.9"/>
+        <circle cx="44" cy="67" r="0.7"/><circle cx="57" cy="29" r="0.8"/>
+      </g>
+      <!-- Vertical Reptilian Slit Pupil + Wet Catchlight -->
+      <path d="M50,21 C56.2,33 56.8,43 56.8,50 C56.8,57 56.2,67 50,79 C43.8,67 43.2,57 43.2,50 C43.2,43 43.8,33 50,21 Z" fill="#020617"/>
+      <path d="M50,23 C54.5,34 55,43 55,50 C55,57 54.5,66 50,77" fill="none" stroke="#fef08a" stroke-opacity="0.38" stroke-width="0.9"/>
+      <ellipse cx="42" cy="35" rx="4.2" ry="2.2" transform="rotate(-32 42 35)" fill="#ffffff" opacity="0.62"/>
+      <circle cx="45.5" cy="40" r="1.2" fill="#ffffff" opacity="0.48"/>
+      <!-- Spherical Depth Vignette -->
+      <circle cx="50" cy="50" r="37" fill="none" stroke="#020617" stroke-width="6" opacity="0.72"/>
+    </g>
+
+    <!-- 10 Crystal-Clear Icosahedron Facet Shading Planes -->
+    <polygon points="50,3 50,21 9,26.5" fill="url(#d20TopLeftFacet)"/>
+    <polygon points="9,26.5 50,21 25,64.5" fill="#ffffff" fill-opacity="0.13"/>
+    <polygon points="50,3 91,26.5 50,21" fill="#ffffff" fill-opacity="0.16"/>
+    <polygon points="91,26.5 75,64.5 50,21" fill="#000000" fill-opacity="0.08"/>
+    <polygon points="91,26.5 91,73.5 75,64.5" fill="#000000" fill-opacity="0.24"/>
+    <polygon points="91,73.5 50,97 75,64.5" fill="#000000" fill-opacity="0.34"/>
+    <polygon points="50,97 25,64.5 75,64.5" fill="#000000" fill-opacity="0.18"/>
+    <polygon points="50,97 9,73.5 25,64.5" fill="#000000" fill-opacity="0.28"/>
+    <polygon points="9,73.5 9,26.5 25,64.5" fill="#ffffff" fill-opacity="0.05"/>
+    <!-- Front Center Equilateral Facet Glass Tint -->
+    <polygon points="50,21 75,64.5 25,64.5" fill="url(#d20GlassSheen)" fill-opacity="0.35"/>
+
+    <!-- Angled Peripheral Facet Inlaid Numbers (just like real macro resin d20) -->
+    <g class="d20-side-nums" font-family="Georgia, 'Times New Roman', serif" font-weight="900" font-size="10.5" text-anchor="middle">
+      <text x="32" y="38" transform="rotate(-55 32 38)">14</text>
+      <text x="68" y="38" transform="rotate(55 68 38)">2</text>
+      <text x="50" y="79">8</text>
+      <text x="35" y="16" font-size="8.5" transform="rotate(-22 35 16)">18</text>
+      <text x="65" y="16" font-size="8.5" transform="rotate(22 65 16)">4</text>
+      <text x="16" y="53" font-size="8.5" transform="rotate(-78 16 53)">12</text>
+      <text x="84" y="53" font-size="8.5" transform="rotate(78 84 53)">16</text>
+      <text x="27" y="79" font-size="8.5" transform="rotate(34 27 79)">10</text>
+      <text x="73" y="79" font-size="8.5" transform="rotate(-34 73 79)">6</text>
+    </g>
+
+    <!-- Sharp Glass-Resin Bevel Ridges (10 Facet Edges) -->
+    <g fill="none" stroke="#e2e8f0" stroke-opacity="0.62" stroke-width="1.15" stroke-linejoin="round">
+      <!-- Center Equilateral Triangle -->
+      <polygon points="50,21 75,64.5 25,64.5" stroke="#ffffff" stroke-opacity="0.86" stroke-width="1.35"/>
+      <!-- 9 Radial Facet Ridges to Outer Vertices -->
+      <line x1="50" y1="3" x2="50" y2="21"/>
+      <line x1="9" y1="26.5" x2="50" y2="21"/>
+      <line x1="91" y1="26.5" x2="50" y2="21"/>
+      <line x1="9" y1="26.5" x2="25" y2="64.5"/>
+      <line x1="9" y1="73.5" x2="25" y2="64.5"/>
+      <line x1="50" y1="97" x2="25" y2="64.5"/>
+      <line x1="50" y1="97" x2="75" y2="64.5"/>
+      <line x1="91" y1="73.5" x2="75" y2="64.5"/>
+      <line x1="91" y1="26.5" x2="75" y2="64.5"/>
+    </g>
+  </g>
+
+  <!-- Crisp Outer Hexagonal Crystal Rim -->
+  <polygon class="d20-outer-rim" points="50,3 91,26.5 91,73.5 50,97 9,73.5 9,26.5" fill="none" stroke="#cbd5e1" stroke-opacity="0.82" stroke-width="2.1" stroke-linejoin="round"/>
+</svg><span id="event-d20-num" class="event-d20-num">20</span>`;
+
+  function ensureD20EyeSvg(dieEl) {
+    if (!dieEl) return null;
+    let numSpan = dieEl.querySelector("#event-d20-num") || dieEl.querySelector(".event-d20-num");
+    if (!numSpan || !dieEl.querySelector(".d20-eye-svg")) {
+      dieEl.innerHTML = D20_EYE_INNER_HTML;
+      numSpan = dieEl.querySelector("#event-d20-num");
+    }
+    return numSpan;
+  }
+
+  function setD20FaceText(dieEl, val) {
+    const numSpan = ensureD20EyeSvg(dieEl);
+    if (numSpan) numSpan.textContent = String(val);
+  }
+
   function ensureD20StageDom() {
     let stage = document.getElementById("event-d20-stage");
     if (!stage) {
@@ -122,13 +265,14 @@ const EventSystem = (() => {
         stage = document.createElement("div");
         stage.id = "event-d20-stage";
         stage.className = "event-d20-stage hidden";
-        stage.style.cssText = "display:none;align-items:center;justify-content:center;gap:10px;padding:6px 10px;border-radius:10px;background:rgba(9,13,22,0.75);border:1px solid rgba(148,163,184,0.35);";
         stage.innerHTML = `
-          <div id="event-d20-die" class="event-d20-die" style="width:44px;height:44px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:1.05rem;font-weight:900;color:#fde047;background:#1e293b;border:2px solid #f59e0b;border-radius:10px;">d20</div>
-          <div id="event-d20-stakes" class="event-d20-stakes" style="font-size:0.74rem;font-weight:800;color:#cbd5e1;line-height:1.3;text-align:left;">11–20: Success • 1–10: Hazard</div>
+          <div id="event-d20-die" class="event-d20-die">${D20_EYE_INNER_HTML}</div>
+          <div id="event-d20-stakes" class="event-d20-stakes">11–20: Success • 1–10: Hazard</div>
         `;
         effectBox.parentNode.insertBefore(stage, effectBox);
       }
+    } else {
+      ensureD20EyeSvg(document.getElementById("event-d20-die"));
     }
     return stage;
   }
@@ -1422,8 +1566,10 @@ const EventSystem = (() => {
         d20StageEl.style.display = "flex";
       }
       if (d20DieEl) {
-        d20DieEl.classList.remove("rolling", "roll-win", "roll-jackpot", "roll-fail");
-        d20DieEl.textContent = "d20";
+        d20DieEl.classList.remove("rolling", "roll-win", "roll-jackpot", "roll-fail", "eye-teal", "eye-crimson", "eye-violet");
+        const eyeTheme = catUpper.includes("HAZ") ? "eye-crimson" : (catUpper.includes("WILD") ? "eye-violet" : "eye-teal");
+        d20DieEl.classList.add(eyeTheme);
+        setD20FaceText(d20DieEl, "20");
       }
       if (d20StakesEl) {
         d20StakesEl.textContent = stakesText;
@@ -1458,13 +1604,13 @@ const EventSystem = (() => {
           tick++;
           if (tick < totalTicks) {
             const preview = Math.floor(Math.random() * 20) + 1;
-            if (d20DieEl) d20DieEl.textContent = String(preview);
+            if (d20DieEl) setD20FaceText(d20DieEl, preview);
             playD20Sound("tick");
             setTimeout(stepRoll, 55 + tick * 6);
           } else {
             if (d20DieEl) {
               d20DieEl.classList.remove("rolling");
-              d20DieEl.textContent = String(finalRoll);
+              setD20FaceText(d20DieEl, finalRoll);
               if (finalRoll >= 18) d20DieEl.classList.add("roll-jackpot");
               else if (finalRoll >= 11) d20DieEl.classList.add("roll-win");
               else d20DieEl.classList.add("roll-fail");
