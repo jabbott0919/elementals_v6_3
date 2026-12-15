@@ -16,7 +16,7 @@ html,body{width:100%;height:100dvh;overflow:hidden;background:#090d16;color:#f8f
 .arena-canvas-frame{position:relative;width:100%;height:100%;max-width:540px;max-height:840px;overflow:hidden;background:radial-gradient(circle at 50% 35%,#1e293b 0%,#090d16 90%)}
 .arena-bg-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
 .arena-grid-guide{position:absolute;inset:0;background-image:linear-gradient(to right,rgba(255,255,255,0.06) 1px,transparent 1px),linear-gradient(to bottom,rgba(255,255,255,0.06) 1px,transparent 1px);background-size:10% 10%;pointer-events:none}
-.slot-marker{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;cursor:grab;touch-action:none;z-index:10}
+.slot-marker{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;cursor:grab;touch-action:none;z-index:10;will-change:left,top}
 .slot-marker:active{cursor:grabbing;z-index:18}
 .slot-marker.selected .sprite-box{outline:2px dashed #38bdf8;outline-offset:3px;border-radius:10px}
 .mini-bars{width:54px;display:flex;flex-direction:column;gap:2px;margin-bottom:2px;pointer-events:none}
@@ -27,19 +27,21 @@ html,body{width:100%;height:100dvh;overflow:hidden;background:#090d16;color:#f8f
 .mini-lb{display:grid;grid-template-columns:repeat(3,1fr);gap:1.5px;height:3px}
 .mini-lb>span{background:#f59e0b;border-radius:2px}
 .mini-lb>span.lk{opacity:0.35}
-.sprite-box{display:flex;align-items:flex-end;justify-content:center;pointer-events:none;border-radius:8px;padding:1px;transition:width 0.08s ease,height 0.08s ease}
-.sprite-box img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 4px 8px rgba(0,0,0,0.88))}
+.sprite-box{display:flex;align-items:flex-end;justify-content:center;pointer-events:none;border-radius:8px;padding:1px}
+.sprite-box img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 4px 8px rgba(0,0,0,0.88));pointer-events:none}
 .enemy-marker.rank-elite .sprite-box img{filter:drop-shadow(0 0 12px rgba(239,68,68,0.95)) drop-shadow(0 6px 10px rgba(0,0,0,0.9))}
 .coord-tag{margin-top:2px;padding:1px 5px;border-radius:999px;background:rgba(9,13,22,0.88);border:1px solid rgba(251,191,36,0.55);color:#fde047;font-size:0.56rem;font-weight:800;white-space:nowrap;pointer-events:none}
 .bottom-drawer{width:100%;max-width:540px;background:#111827;border-top:1px solid #334155;padding:6px 8px;display:flex;flex-direction:column;gap:5px;z-index:20}
-.size-row{display:flex;flex-wrap:wrap;gap:4px;align-items:center;justify-content:space-between;background:#0b1120;border:1px solid #1e293b;border-radius:8px;padding:4px 6px}
+.size-panel{display:flex;flex-direction:column;gap:4px;background:#0b1120;border:1px solid #334155;border-radius:8px;padding:5px 7px}
+.size-top-line{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.active-target-badge{font-size:0.68rem;font-weight:900;color:#38bdf8}
+.scale-controls{display:flex;align-items:center;gap:4px;font-size:0.68rem;font-weight:800;color:#fde047}
+.scale-slider{width:84px;accent-color:#fbbf24;cursor:pointer}
 .slot-pick-pills{display:flex;gap:3px;flex-wrap:wrap}
 .slot-pill-btn{padding:3px 6px;border-radius:6px;border:1px solid #475569;background:#1e293b;color:#e2e8f0;font-size:0.64rem;font-weight:800;cursor:pointer}
 .slot-pill-btn.active{border-color:#38bdf8;background:#0369a1;color:#f0f9ff}
 .slot-pill-btn.mob-pill.active{border-color:#f87171;background:#991b1b;color:#fef2f2}
-.scale-controls{display:flex;align-items:center;gap:4px;font-size:0.66rem;font-weight:800;color:#fde047}
-.scale-slider{width:76px;accent-color:#fbbf24;cursor:pointer}
-.out-area{width:100%;height:62px;background:#020617;color:#a7f3d0;border:1px solid #334155;border-radius:7px;padding:6px;font-family:monospace;font-size:0.65rem;user-select:text}
+.out-area{width:100%;height:58px;background:#020617;color:#a7f3d0;border:1px solid #334155;border-radius:7px;padding:6px;font-family:monospace;font-size:0.65rem;user-select:text}
 </style>
 </head>
 <body>
@@ -62,18 +64,21 @@ html,body{width:100%;height:100dvh;overflow:hidden;background:#090d16;color:#f8f
     </div>
   </div>
   <div class="bottom-drawer">
-    <div class="size-row">
-      <div id="slot-pick-pills" class="slot-pick-pills"></div>
-      <div class="scale-controls">
-        <button type="button" id="btn-scale-down" class="tool-btn" style="padding:2px 6px">－</button>
-        <input type="range" id="slot-scale-slider" class="scale-slider" min="0.50" max="1.80" step="0.05" value="1.00" />
-        <button type="button" id="btn-scale-up" class="tool-btn" style="padding:2px 6px">＋</button>
-        <span id="slot-scale-val">1.00x</span>
-        <button type="button" id="btn-scale-reset" class="tool-btn" style="padding:2px 6px">1x</button>
+    <div class="size-panel">
+      <div class="size-top-line">
+        <span id="active-target-label" class="active-target-badge">SIZE: Lambchop</span>
+        <div class="scale-controls">
+          <button type="button" id="btn-scale-down" class="tool-btn" style="padding:3px 8px">－ Size</button>
+          <input type="range" id="slot-scale-slider" class="scale-slider" min="0.50" max="1.80" step="0.05" value="1.00" />
+          <button type="button" id="btn-scale-up" class="tool-btn" style="padding:3px 8px">＋ Size</button>
+          <span id="slot-scale-val">1.00x</span>
+          <button type="button" id="btn-scale-reset" class="tool-btn" style="padding:3px 7px">1x</button>
+        </div>
       </div>
+      <div id="slot-pick-pills" class="slot-pick-pills"></div>
     </div>
     <div style="display:flex;gap:6px;align-items:center;justify-content:space-between">
-      <span id="status-readout" style="font-size:0.66rem;color:#cbd5e1">Drag any hero or mob, or adjust its individual size.</span>
+      <span id="status-readout" style="font-size:0.66rem;color:#cbd5e1">Drag any hero or mob sprite smoothly.</span>
       <div style="display:flex;gap:5px">
         <button id="btn-reset-pos" class="tool-btn" type="button">Reset</button>
         <button id="btn-copy-js" class="tool-btn gold" type="button">Copy JS</button>
@@ -112,7 +117,7 @@ const DEFAULT_SLOTS = {
 const placements = { arena_b1_01: JSON.parse(JSON.stringify(DEFAULT_SLOTS)) };
 let enemyCount = 1;
 let rankMode = "mob";
-let activeTarget = { kind: "hero", id: "lambchop" };
+let activeTarget = { kind: "hero", id: "lambchop", label: "Lambchop" };
 let selectedKey = "h:lambchop";
 let dragging = null;
 
@@ -123,6 +128,7 @@ const bgFileInput = document.getElementById("bg-file-input");
 const arenaIdInput = document.getElementById("arena-id-input");
 const markersLayer = document.getElementById("markers-layer");
 const slotPillsEl = document.getElementById("slot-pick-pills");
+const targetLabelEl = document.getElementById("active-target-label");
 const outJsEl = document.getElementById("out-js");
 const statusReadout = document.getElementById("status-readout");
 const scaleSlider = document.getElementById("slot-scale-slider");
@@ -176,27 +182,32 @@ function setTargetScale(newScale) {
   obj.scale = clamped;
   scaleSlider.value = clamped.toFixed(2);
   scaleValLabel.textContent = clamped.toFixed(2) + "x";
-  const label = activeTarget.kind === "enemy" ? `Foe ${Number(activeTarget.idx || 0) + 1}` : activeTarget.id;
-  statusReadout.textContent = `${label} size set to ${clamped.toFixed(2)}x.`;
+  statusReadout.textContent = `${activeTarget.label} size set to ${clamped.toFixed(2)}x.`;
   renderMarkers();
 }
 
 function renderSlotPills() {
-  const entry = getCurrentArenaEntry();
   const c = getActiveEnemyCount();
   if (activeTarget.kind === "enemy" && Number(activeTarget.idx || 0) >= c) {
-    activeTarget = { kind: "hero", id: "lambchop" };
+    activeTarget = { kind: "hero", id: "lambchop", label: "Lambchop" };
     selectedKey = "h:lambchop";
   }
 
-  const heroPills = ["lambchop", "mal", "gen", "beefstew"].map(hid => {
-    const isAct = activeTarget.kind === "hero" && activeTarget.id === hid;
-    return `<button type="button" class="slot-pill-btn ${isAct ? "active" : ""}" data-tk="hero" data-tid="${hid}">${hid[0].toUpperCase() + hid.slice(1)}</button>`;
+  const heroDefs = [
+    { id: "lambchop", label: "Lambchop" },
+    { id: "mal",      label: "Mal" },
+    { id: "gen",      label: "Gen" },
+    { id: "beefstew", label: "Beefstew" }
+  ];
+
+  const heroPills = heroDefs.map(h => {
+    const isAct = activeTarget.kind === "hero" && activeTarget.id === h.id;
+    return `<button type="button" class="slot-pill-btn ${isAct ? "active" : ""}" data-tk="hero" data-tid="${h.id}" data-tlab="${h.label}">${h.label}</button>`;
   }).join("");
 
   const mobPills = Array.from({ length: c }, (_, idx) => {
     const isAct = activeTarget.kind === "enemy" && Number(activeTarget.idx) === idx;
-    return `<button type="button" class="slot-pill-btn mob-pill ${isAct ? "active" : ""}" data-tk="enemy" data-tidx="${idx}">Foe ${idx + 1}</button>`;
+    return `<button type="button" class="slot-pill-btn mob-pill ${isAct ? "active" : ""}" data-tk="enemy" data-tidx="${idx}" data-tlab="Foe ${idx + 1}">Foe ${idx + 1}</button>`;
   }).join("");
 
   slotPillsEl.innerHTML = heroPills + mobPills;
@@ -204,11 +215,11 @@ function renderSlotPills() {
     btn.onclick = () => {
       if (btn.dataset.tk === "enemy") {
         const i = Number(btn.dataset.tidx);
-        activeTarget = { kind: "enemy", idx: i };
+        activeTarget = { kind: "enemy", idx: i, label: btn.dataset.tlab };
         selectedKey = "e:" + i;
       } else {
         const hid = btn.dataset.tid;
-        activeTarget = { kind: "hero", id: hid };
+        activeTarget = { kind: "hero", id: hid, label: btn.dataset.tlab };
         selectedKey = "h:" + hid;
       }
       syncScaleUi();
@@ -222,6 +233,7 @@ function syncScaleUi() {
   const entry = getCurrentArenaEntry();
   const obj = getTargetScaleObj(entry);
   const sc = Number((obj && obj.scale) || 1.0);
+  targetLabelEl.textContent = "SIZE: " + activeTarget.label;
   scaleSlider.value = sc.toFixed(2);
   scaleValLabel.textContent = sc.toFixed(2) + "x";
 }
@@ -317,13 +329,20 @@ function renderMarkers() {
       <div class="sprite-box" style="width:${px}px;height:${px}px"><img src="${h.src}" alt="${h.label}" onerror="this.style.opacity='0.25'"/></div>
       <div class="coord-tag">${h.label} ${sc.toFixed(2)}x (${pos.x.toFixed(2)}, ${pos.y.toFixed(2)})</div>
     `;
-    bindDrag(el, (nx, ny) => {
-      entry.heroes[h.id].x = nx;
-      entry.heroes[h.id].y = ny;
-    }, "h:" + h.id, () => {
-      activeTarget = { kind: "hero", id: h.id };
-      syncScaleUi();
-    });
+    bindDrag(
+      el,
+      (nx, ny) => {
+        entry.heroes[h.id].x = nx;
+        entry.heroes[h.id].y = ny;
+        const tagEl = el.querySelector(".coord-tag");
+        if (tagEl) tagEl.textContent = `${h.label} ${sc.toFixed(2)}x (${nx.toFixed(2)}, ${ny.toFixed(2)})`;
+      },
+      "h:" + h.id,
+      () => {
+        activeTarget = { kind: "hero", id: h.id, label: h.label };
+        syncScaleUi();
+      }
+    );
     markersLayer.appendChild(el);
   });
 
@@ -346,13 +365,20 @@ function renderMarkers() {
       <div class="sprite-box" style="width:${px}px;height:${px}px"><img src="assets/enemies/enemy_b1_01.png" alt="Enemy ${idx+1}" onerror="this.style.opacity='0.25'"/></div>
       <div class="coord-tag">Foe ${idx+1} ${sc.toFixed(2)}x (${pos.x.toFixed(2)}, ${pos.y.toFixed(2)})</div>
     `;
-    bindDrag(el, (nx, ny) => {
-      entry.enemies[activeCount][idx].x = nx;
-      entry.enemies[activeCount][idx].y = ny;
-    }, "e:" + idx, () => {
-      activeTarget = { kind: "enemy", idx };
-      syncScaleUi();
-    });
+    bindDrag(
+      el,
+      (nx, ny) => {
+        entry.enemies[activeCount][idx].x = nx;
+        entry.enemies[activeCount][idx].y = ny;
+        const tagEl = el.querySelector(".coord-tag");
+        if (tagEl) tagEl.textContent = `Foe ${idx+1} ${sc.toFixed(2)}x (${nx.toFixed(2)}, ${ny.toFixed(2)})`;
+      },
+      "e:" + idx,
+      () => {
+        activeTarget = { kind: "enemy", idx, label: `Foe ${idx + 1}` };
+        syncScaleUi();
+      }
+    );
     markersLayer.appendChild(el);
   });
 
@@ -364,22 +390,30 @@ function bindDrag(el, onMove, key, onSelect) {
     e.stopPropagation();
     selectedKey = key;
     if (typeof onSelect === "function") onSelect();
-    el.setPointerCapture(e.pointerId);
+    markersLayer.querySelectorAll(".slot-marker").forEach(m => m.classList.remove("selected"));
+    el.classList.add("selected");
+    try { el.setPointerCapture(e.pointerId); } catch (_) {}
     const rect = frameEl.getBoundingClientRect();
     dragging = { pointerId: e.pointerId, rect, onMove };
-    renderMarkers();
   });
   el.addEventListener("pointermove", (e) => {
     if (!dragging || dragging.pointerId !== e.pointerId) return;
+    e.preventDefault();
     const nx = Math.min(0.95, Math.max(0.05, +((e.clientX - dragging.rect.left) / dragging.rect.width).toFixed(3)));
-    const ny = Math.min(0.96, Math.max(0.18, +((e.clientY - dragging.rect.top) / dragging.rect.height).toFixed(3)));
-    dragging.onMove(nx, ny);
+    const ny = Math.min(0.95, Math.max(0.06, +((e.clientY - dragging.rect.top) / dragging.rect.height).toFixed(3)));
+    el.style.left = (nx * 100).toFixed(2) + "%";
+    el.style.top = (ny * 100).toFixed(2) + "%";
+    onMove(nx, ny);
     statusReadout.textContent = `Placed at x: ${nx.toFixed(3)}, y: ${ny.toFixed(3)}`;
-    renderMarkers();
   });
-  el.addEventListener("pointerup", (e) => {
-    if (dragging && dragging.pointerId === e.pointerId) dragging = null;
-  });
+  const endDrag = (e) => {
+    if (dragging && dragging.pointerId === e.pointerId) {
+      dragging = null;
+      updateOutput();
+    }
+  };
+  el.addEventListener("pointerup", endDrag);
+  el.addEventListener("pointercancel", endDrag);
 }
 
 syncScaleUi();

@@ -5,10 +5,10 @@
 
 ---
 
-## v7.0.12 — Per-Mob Size Controls in Arena Mapper (`arena_mapper.html`, `combat.js`, `index.html`, `main.js`)
+## v7.0.12 — Smooth Dragging & Visible Hero/Mob Size Controls in Arena Mapper (`arena_mapper.html`, `combat.js`, `index.html`, `main.js`)
 **Published:** December 15, 2026 (`?v=7.0.12`)
-- **Per-Mob Size Controls in `arena_mapper.html`:** Added per-enemy slot selector pills (`Foe 1`–`Foe 3` for the active enemy count) sharing the `0.50x–1.80x` slider, `－` / `＋` step buttons, and `1x` reset button so each mob slot can be sized individually per arena alongside each hero.
-- **Arena Mob Scale Support in `combat.js`:** Applied per-mob `scale` values from `window.ARENA_PLACEMENTS` when custom arena placements are rendered in combat, keeping the live game HUD free of mapper controls.
+- **Smooth Finger/Pointer Drag Without DOM Thrashing (`arena_mapper.html`):** Removed the upward `0.18` clamp that jerked sprites upward and updated `left`/`top`/coordinate labels directly during `pointermove` instead of rebuilding all markers mid-drag.
+- **Clear Hero & Mob Size Controls (`arena_mapper.html`, `combat.js`):** Added an explicit `SIZE` panel with selector pills for each hero (`Lambchop`, `Mal`, `Gen`, `Beefstew`) and active mob (`Foe 1`–`Foe 3`), paired with `－ Size` / `＋ Size` buttons, a `0.50x–1.80x` slider, `1x` reset, and per-mob `scale` support in `combat.js`.
 
 ## v7.0.11 — Per-Arena Hero Size Controls in Arena Mapper (`arena_mapper.html`, `combat.js`, `index.html`, `main.js`)
 **Published:** December 15, 2026 (`?v=7.0.11`)
