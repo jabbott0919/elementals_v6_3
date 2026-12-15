@@ -1,9 +1,14 @@
 # Elementals — Official v7.0.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.18` (`?v=7.0.18`)  
+**Current Published Version:** `v7.0.19` (`?v=7.0.19`)  
 **Last Updated:** December 15, 2026
 
 ---
+
+## v7.0.19 — New Game Intro Cutscene Playback (`index.html`, `main.js`, `CHANGELOG_v7.0.md`)
+**Published:** December 15, 2026 (`?v=7.0.19`)
+- **New Game Intro Cutscene (`main.js`):** Wired tapping **NEW GAME** to play `assets/videos/intro_cutscene.mp4` in the cutscene overlay (with tap-to-skip and fallback to Board 1) before transitioning to the board.
+- **Version Bump (`index.html`, `main.js`):** Incremented cache-busters and app version to `7.0.19` (`?v=7.0.19`).
 
 ## v7.0.18 — Removed Overhead Status Bars from Arena Mapper Sprites (`arena_mapper.html`, `index.html`, `main.js`, `combat.js`)
 **Published:** December 15, 2026 (`?v=7.0.18`)

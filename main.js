@@ -57,7 +57,7 @@ window.getHeroStanceFallbackPaths = function (hero, stance = "idle") {
 
 function createDefaultSave() {
   return {
-    version: "7.0.18",
+    version: "7.0.19",
     boardIndex: 1,
     tileIndex: 1,
     level: 1,
@@ -1100,7 +1100,57 @@ document.addEventListener("DOMContentLoaded", async () => {
       window.syncPartyMaxStats(true);
       writeLocalSave(saveData);
       if (bgm) bgm.pause();
-      setScreen(GAME_STATE.BOARD);
+
+      const enterBoardNow = () => {
+        setScreen(GAME_STATE.BOARD);
+      };
+
+      const overlay = document.getElementById("cutinOverlay") || document.getElementById("cutin-overlay");
+      const video = document.getElementById("cutinVideo") || document.getElementById("cutin-video");
+      const npcStage = document.getElementById("cutin-npc-stage");
+      const dlgCard = document.getElementById("cutin-dialogue-card");
+
+      if (overlay && video) {
+        let done = false;
+        const finishCutscene = () => {
+          if (done) return;
+          done = true;
+          video.pause();
+          video.removeAttribute("src");
+          video.load();
+          overlay.onclick = null;
+          overlay.style.opacity = "0";
+          setTimeout(() => {
+            overlay.style.display = "none";
+            overlay.classList.add("hidden");
+            if (npcStage) npcStage.classList.add("hidden");
+            if (dlgCard) dlgCard.classList.add("hidden");
+            enterBoardNow();
+          }, 220);
+        };
+
+        if (npcStage) npcStage.classList.add("hidden");
+        if (dlgCard) dlgCard.classList.add("hidden");
+        overlay.classList.remove("hidden");
+        overlay.style.display = "flex";
+        requestAnimationFrame(() => { overlay.style.opacity = "1"; });
+        overlay.onclick = finishCutscene;
+
+        video.muted = Boolean(saveData.audioMuted);
+        video.onended = finishCutscene;
+        video.onerror = finishCutscene;
+        video.src = "assets/videos/intro_cutscene.mp4";
+        video.load();
+        const p = video.play();
+        if (p && typeof p.catch === "function") {
+          p.catch(() => {
+            video.muted = true;
+            video.play().catch(finishCutscene);
+          });
+        }
+      } else {
+        enterBoardNow();
+      }
     });
   }
 
