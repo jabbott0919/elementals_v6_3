@@ -1,9 +1,13 @@
 # Elementals — Official v7.0.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.16` (`?v=7.0.16`)  
+**Current Published Version:** `v7.0.17` (`?v=7.0.17`)  
 **Last Updated:** December 15, 2026
 
 ---
+
+## v7.0.17 — Snug Encasing Blocks Around Side Status Bars (`style.css`, `index.html`, `main.js`, `combat.js`, `arena_mapper.html`)
+**Published:** December 15, 2026 (`?v=7.0.17`)
+- **Trimmed Status Row Blocks (`style.css`):** Changed `.hero-side-row` and `.enemy-side-row` to `width: fit-content` (`align-items: flex-start` on `.combat-hero-bars-col`) so each encasing block hugs only its portrait and status bars without stretching across the column.
 
 ## v7.0.16 — 50% Shorter Status Bars & +25% Side Portraits (`style.css`, `index.html`, `main.js`, `combat.js`, `arena_mapper.html`)
 **Published:** December 15, 2026 (`?v=7.0.16`)

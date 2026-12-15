@@ -799,14 +799,17 @@ html, body {
 .combat-hero-bars-col {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: 3px;
 }
 
 .hero-side-row {
-  display: flex;
+  display: inline-flex;
   align-items: center;
+  width: fit-content;
+  max-width: 100%;
   gap: 5px;
-  padding: 2px 4px;
+  padding: 2px 5px 2px 3px;
   border-radius: 7px;
   background: rgba(9, 13, 22, 0.72);
   border: 1px solid rgba(148, 163, 184, 0.25);
@@ -854,12 +857,13 @@ html, body {
 }
 
 .enemy-side-row {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: flex-end;
+  width: fit-content;
+  max-width: 100%;
   gap: 5px;
-  width: 100%;
-  padding: 2px 4px;
+  padding: 2px 3px 2px 5px;
   border-radius: 7px;
   background: rgba(9, 13, 22, 0.72);
   border: 1px solid rgba(148, 163, 184, 0.25);

@@ -57,7 +57,7 @@ window.getHeroStanceFallbackPaths = function (hero, stance = "idle") {
 
 function createDefaultSave() {
   return {
-    version: "7.0.16",
+    version: "7.0.17",
     boardIndex: 1,
     tileIndex: 1,
     level: 1,
