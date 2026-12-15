@@ -80,10 +80,11 @@ html,body{width:100%;height:100dvh;overflow:hidden;background:#090d16;color:#f8f
       <div id="slot-pick-pills" class="slot-pick-pills"></div>
     </div>
     <div style="display:flex;gap:6px;align-items:center;justify-content:space-between">
-      <span id="status-readout" style="font-size:0.66rem;color:#cbd5e1">Drag any hero or mob sprite smoothly.</span>
+      <span id="status-readout" style="font-size:0.66rem;color:#cbd5e1">Edit layout, then tap Save Arena.</span>
       <div style="display:flex;gap:5px">
         <button id="btn-reset-pos" class="tool-btn" type="button">Reset</button>
-        <button id="btn-copy-js" class="tool-btn gold" type="button">Copy JS</button>
+        <button id="btn-save-arena" class="tool-btn gold" type="button">Save Arena</button>
+        <button id="btn-copy-js" class="tool-btn" type="button">Copy JS</button>
       </div>
     </div>
     <textarea id="out-js" class="out-area" spellcheck="false"></textarea>
@@ -116,7 +117,8 @@ const DEFAULT_SLOTS = {
   }
 };
 
-const placements = { arena_b1_01: JSON.parse(JSON.stringify(DEFAULT_SLOTS)) };
+const savedPlacements = {};
+let draftEntry = JSON.parse(JSON.stringify(DEFAULT_SLOTS));
 let enemyCount = 1;
 let rankMode = "mob";
 let activeTarget = { kind: "hero", id: "lambchop", label: "Lambchop" };
@@ -136,35 +138,38 @@ const statusReadout = document.getElementById("status-readout");
 const scaleSlider = document.getElementById("slot-scale-slider");
 const scaleValLabel = document.getElementById("slot-scale-val");
 
+function normalizeEntryShape(raw) {
+  const base = JSON.parse(JSON.stringify(DEFAULT_SLOTS));
+  if (!raw || typeof raw !== "object") return base;
+  Object.keys(DEFAULT_SLOTS.heroes).forEach(hid => {
+    const cur = raw.heroes && raw.heroes[hid];
+    base.heroes[hid] = {
+      x: cur && typeof cur.x === "number" ? cur.x : DEFAULT_SLOTS.heroes[hid].x,
+      y: cur && typeof cur.y === "number" ? cur.y : DEFAULT_SLOTS.heroes[hid].y,
+      scale: cur && typeof cur.scale === "number" ? cur.scale : 1.0
+    };
+  });
+  [1, 2, 3].forEach(c => {
+    const list = raw.enemies && Array.isArray(raw.enemies[c]) ? raw.enemies[c] : DEFAULT_SLOTS.enemies[c];
+    base.enemies[c] = list.map((item, idx) => {
+      const def = DEFAULT_SLOTS.enemies[c][idx] || { x: 0.74, y: 0.74, scale: 1.0 };
+      return {
+        x: item && typeof item.x === "number" ? item.x : def.x,
+        y: item && typeof item.y === "number" ? item.y : def.y,
+        scale: item && typeof item.scale === "number" ? item.scale : 1.0
+      };
+    });
+  });
+  return base;
+}
+
 function getActiveEnemyCount() {
   return rankMode === "boss" ? 1 : enemyCount;
 }
 
 function getCurrentArenaEntry() {
-  const aid = (arenaIdInput.value || "arena_b1_01").trim();
-  if (!placements[aid]) {
-    placements[aid] = JSON.parse(JSON.stringify(DEFAULT_SLOTS));
-  }
-  if (!placements[aid].heroes) {
-    placements[aid].heroes = JSON.parse(JSON.stringify(DEFAULT_SLOTS.heroes));
-  }
-  Object.keys(DEFAULT_SLOTS.heroes).forEach(hid => {
-    const cur = placements[aid].heroes[hid] || DEFAULT_SLOTS.heroes[hid];
-    if (typeof cur.scale !== "number") cur.scale = 1.0;
-    placements[aid].heroes[hid] = cur;
-  });
-  if (!placements[aid].enemies) {
-    placements[aid].enemies = JSON.parse(JSON.stringify(DEFAULT_SLOTS.enemies));
-  }
-  [1, 2, 3].forEach(c => {
-    const list = placements[aid].enemies[c] || DEFAULT_SLOTS.enemies[c];
-    placements[aid].enemies[c] = list.map(item => ({
-      x: typeof item.x === "number" ? item.x : 0.74,
-      y: typeof item.y === "number" ? item.y : 0.74,
-      scale: typeof item.scale === "number" ? item.scale : 1.0
-    }));
-  });
-  return placements[aid];
+  draftEntry = normalizeEntryShape(draftEntry);
+  return draftEntry;
 }
 
 function getTargetScaleObj(entry) {
@@ -184,8 +189,8 @@ function setTargetScale(newScale) {
   obj.scale = clamped;
   scaleSlider.value = clamped.toFixed(2);
   scaleValLabel.textContent = clamped.toFixed(2) + "x";
-  statusReadout.textContent = `${activeTarget.label} size set to ${clamped.toFixed(2)}x.`;
-  renderMarkers();
+  statusReadout.textContent = `Draft: ${activeTarget.label} ${clamped.toFixed(2)}x (unsaved).`;
+  renderMarkers(true);
 }
 
 function renderSlotPills() {
@@ -225,7 +230,7 @@ function renderSlotPills() {
         selectedKey = "h:" + hid;
       }
       syncScaleUi();
-      renderMarkers();
+      renderMarkers(true);
     };
   });
 }
@@ -259,10 +264,17 @@ bgFileInput.addEventListener("change", (e) => {
   r.onload = () => setBgPath(r.result);
   r.readAsDataURL(f);
 });
+
 arenaIdInput.addEventListener("input", () => {
-  getCurrentArenaEntry();
+  const aid = (arenaIdInput.value || "").trim();
+  if (aid && savedPlacements[aid]) {
+    draftEntry = normalizeEntryShape(savedPlacements[aid]);
+    statusReadout.textContent = `Loaded saved "${aid}" into draft.`;
+  } else {
+    statusReadout.textContent = `Draft ID "${aid || "unnamed"}" — tap Save Arena to commit.`;
+  }
   syncScaleUi();
-  renderMarkers();
+  renderMarkers(true);
 });
 
 [1, 2, 3].forEach(c => {
@@ -270,7 +282,7 @@ arenaIdInput.addEventListener("input", () => {
     enemyCount = c;
     [1, 2, 3].forEach(k => document.getElementById("btn-c" + k).classList.toggle("active", k === c));
     syncScaleUi();
-    renderMarkers();
+    renderMarkers(true);
   };
 });
 [["mob", "btn-rk-mob"], ["elite", "btn-rk-elite"], ["boss", "btn-rk-boss"]].forEach(([rk, id]) => {
@@ -280,18 +292,16 @@ arenaIdInput.addEventListener("input", () => {
       document.getElementById(bId).classList.toggle("active", r === rk);
     });
     syncScaleUi();
-    renderMarkers();
+    renderMarkers(true);
   };
 });
 
 document.getElementById("btn-reset-pos").onclick = () => {
-  const aid = (arenaIdInput.value || "arena_b1_01").trim();
-  placements[aid] = JSON.parse(JSON.stringify(DEFAULT_SLOTS));
+  draftEntry = JSON.parse(JSON.stringify(DEFAULT_SLOTS));
   syncScaleUi();
-  renderMarkers();
+  renderMarkers(true);
+  statusReadout.textContent = "Draft reset to defaults (not saved yet).";
 };
-
-let manualOverrideActive = false;
 
 function tryParseManualPlacements(rawText) {
   const trimmed = String(rawText || "").trim();
@@ -308,16 +318,35 @@ function tryParseManualPlacements(rawText) {
   return parsed;
 }
 
+function commitCurrentDraftToSaved() {
+  const aid = (arenaIdInput.value || "").trim();
+  if (!aid) {
+    statusReadout.textContent = "Enter an arena ID before saving.";
+    return false;
+  }
+  savedPlacements[aid] = normalizeEntryShape(draftEntry);
+  outJsEl.value = "window.ARENA_PLACEMENTS = " + JSON.stringify(savedPlacements, null, 2) + ";";
+  statusReadout.textContent = `Saved "${aid}" (${Object.keys(savedPlacements).length} arena${Object.keys(savedPlacements).length === 1 ? "" : "s"} total).`;
+  return true;
+}
+
+document.getElementById("btn-save-arena").onclick = () => {
+  commitCurrentDraftToSaved();
+};
+
 outJsEl.addEventListener("input", () => {
-  manualOverrideActive = true;
   try {
     const parsed = tryParseManualPlacements(outJsEl.value);
     if (parsed) {
-      Object.keys(placements).forEach(k => delete placements[k]);
-      Object.assign(placements, parsed);
-      syncScaleUi();
-      renderMarkers(true);
-      statusReadout.textContent = "Edited JS applied — braces valid.";
+      Object.keys(savedPlacements).forEach(k => delete savedPlacements[k]);
+      Object.assign(savedPlacements, parsed);
+      const aid = (arenaIdInput.value || "").trim();
+      if (aid && savedPlacements[aid]) {
+        draftEntry = normalizeEntryShape(savedPlacements[aid]);
+        syncScaleUi();
+        renderMarkers(true);
+      }
+      statusReadout.textContent = "JS valid — saved entries updated.";
     }
   } catch (err) {
     statusReadout.textContent = "Editing JS... check commas & braces before copying.";
@@ -328,20 +357,17 @@ document.getElementById("btn-copy-js").onclick = () => {
   try {
     const parsed = tryParseManualPlacements(outJsEl.value);
     if (parsed) {
-      Object.keys(placements).forEach(k => delete placements[k]);
-      Object.assign(placements, parsed);
+      Object.keys(savedPlacements).forEach(k => delete savedPlacements[k]);
+      Object.assign(savedPlacements, parsed);
     }
   } catch (_) {}
+  if (!outJsEl.value.trim()) {
+    outJsEl.value = "window.ARENA_PLACEMENTS = " + JSON.stringify(savedPlacements, null, 2) + ";";
+  }
   outJsEl.select();
   navigator.clipboard?.writeText(outJsEl.value).catch(() => {});
-  statusReadout.textContent = "Copied JS placement + hero & mob sizes snippet!";
+  statusReadout.textContent = "Copied JS output!";
 };
-
-function updateOutput(skipTextSync = false) {
-  if (skipTextSync && manualOverrideActive) return;
-  manualOverrideActive = false;
-  outJsEl.value = "window.ARENA_PLACEMENTS = " + JSON.stringify(placements, null, 2) + ";";
-}
 
 function renderMarkers(skipTextSync = false) {
   const entry = getCurrentArenaEntry();
@@ -357,7 +383,6 @@ function renderMarkers(skipTextSync = false) {
     const pos = entry.heroes[h.id] || DEFAULT_SLOTS.heroes[h.id];
     const sc = Number(pos.scale || 1.0);
     const px = Math.round((BASE_HERO_PX[h.id] || 66) * sc);
-    const barW = Math.max(48, Math.round(62 * sc));
     const el = document.createElement("div");
     el.className = "slot-marker hero-marker" + (selectedKey === "h:" + h.id ? " selected" : "");
     el.dataset.hid = h.id;
@@ -388,7 +413,6 @@ function renderMarkers(skipTextSync = false) {
   eList.forEach((pos, idx) => {
     const sc = Number(pos.scale || 1.0);
     const px = Math.round(rankBase * sc);
-    const barW = Math.max(48, Math.round(62 * sc));
     const el = document.createElement("div");
     el.className = `slot-marker enemy-marker count-${activeCount} rank-${rankMode}` + (selectedKey === "e:" + idx ? " selected" : "");
     el.style.left = (pos.x * 100).toFixed(2) + "%";
@@ -411,7 +435,9 @@ function renderMarkers(skipTextSync = false) {
     markersLayer.appendChild(el);
   });
 
-  updateOutput(skipTextSync);
+  if (!skipTextSync && Object.keys(savedPlacements).length > 0) {
+    outJsEl.value = "window.ARENA_PLACEMENTS = " + JSON.stringify(savedPlacements, null, 2) + ";";
+  }
 }
 
 function bindDrag(el, onMove, key, onSelect) {
@@ -433,20 +459,20 @@ function bindDrag(el, onMove, key, onSelect) {
     el.style.left = (nx * 100).toFixed(2) + "%";
     el.style.top = (ny * 100).toFixed(2) + "%";
     onMove(nx, ny);
-    statusReadout.textContent = `Placed at x: ${nx.toFixed(3)}, y: ${ny.toFixed(3)}`;
+    statusReadout.textContent = `Draft x: ${nx.toFixed(3)}, y: ${ny.toFixed(3)} (unsaved)`;
   });
   const endDrag = (e) => {
     if (dragging && dragging.pointerId === e.pointerId) {
       dragging = null;
-      updateOutput();
     }
   };
   el.addEventListener("pointerup", endDrag);
   el.addEventListener("pointercancel", endDrag);
 }
 
+outJsEl.value = "window.ARENA_PLACEMENTS = {};";
 syncScaleUi();
-renderMarkers();
+renderMarkers(true);
 </script>
 </body>
 </html>

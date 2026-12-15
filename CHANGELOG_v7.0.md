@@ -1,9 +1,14 @@
 # Elementals — Official v7.0.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.27` (`?v=7.0.27`)  
+**Current Published Version:** `v7.0.28` (`?v=7.0.28`)  
 **Last Updated:** December 15, 2026
 
 ---
+
+## v7.0.28 — Explicit Save Arena Button & Draft-Only Typing in Arena Mapper (`arena_mapper.html`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
+**Published:** December 15, 2026 (`?v=7.0.28`)
+- **Explicit Save Arena Commit (`arena_mapper.html`):** Added a **Save Arena** button so dragging sprites, changing sizes, or typing an arena ID stays in a draft preview until you explicitly save it into `window.ARENA_PLACEMENTS`, stopping partial keystrokes (like `arena_b1_0`) from polluting the exported JS.
+- **Version Bump (`index.html`, `main.js`):** Incremented cache-busters and app version to `7.0.28` (`?v=7.0.28`).
 
 ## v7.0.27 — Gen-Matched Starting Hero Sizes, Snug Sprite Fit & Lower Drag Limit in Arena Mapper (`arena_mapper.html`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
 **Published:** December 15, 2026 (`?v=7.0.27`)
