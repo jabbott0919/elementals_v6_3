@@ -1,9 +1,14 @@
 # Elementals — Official v7.0.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.28` (`?v=7.0.28`)  
+**Current Published Version:** `v7.0.29` (`?v=7.0.29`)  
 **Last Updated:** December 15, 2026
 
 ---
+
+## v7.0.29 — In-Place Marker Selection Without Snap on Tap (`arena_mapper.html`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
+**Published:** December 15, 2026 (`?v=7.0.29`)
+- **Fixed Tap Snap in Arena Mapper (`arena_mapper.html`):** Updated marker selection and drag handling to update `.selected` classes and styles in place instead of wiping and rebuilding `markersLayer.innerHTML` during `pointerdown`, and added a 3px drag threshold so tapping an entity never shifts or snaps it upward.
+- **Version Bump (`index.html`, `main.js`):** Incremented cache-busters and app version to `7.0.29` (`?v=7.0.29`).
 
 ## v7.0.28 — Explicit Save Arena Button & Draft-Only Typing in Arena Mapper (`arena_mapper.html`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
 **Published:** December 15, 2026 (`?v=7.0.28`)
