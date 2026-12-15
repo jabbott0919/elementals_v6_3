@@ -1,9 +1,16 @@
 # Elementals — Official v7.0.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.26` (`?v=7.0.26`)  
+**Current Published Version:** `v7.0.27` (`?v=7.0.27`)  
 **Last Updated:** December 15, 2026
 
 ---
+
+## v7.0.27 — Gen-Matched Starting Hero Sizes, Snug Sprite Fit & Lower Drag Limit in Arena Mapper (`arena_mapper.html`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
+**Published:** December 15, 2026 (`?v=7.0.27`)
+- **Gen-Matched Starting Hero Sizes (`arena_mapper.html`):** Calibrated `BASE_HERO_PX` (`lambchop: 96`, `mal: 96`, `beefstew: 96`, `gen: 68`) so all four heroes visually match Gen's starting size at `1.00x`.
+- **Snug Sprite Fit & Glow Selection (`arena_mapper.html`):** Switched sprite sizing to `height:${px}px;width:auto` and used a contour drop-shadow selection highlight instead of a wide square outline so empty margin around sprites is minimized.
+- **Lower Arena Drag Limit (`arena_mapper.html`):** Raised the vertical drag ceiling from `0.95` to `0.995` so heroes can be positioned standing right above the bottom edge of the arena frame.
+- **Version Bump (`index.html`, `main.js`):** Incremented cache-busters and app version to `7.0.27` (`?v=7.0.27`).
 
 ## v7.0.26 — Editable Larger JS Export Box in Arena Mapper (`arena_mapper.html`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
 **Published:** December 15, 2026 (`?v=7.0.26`)
