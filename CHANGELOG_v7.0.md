@@ -1,9 +1,14 @@
 # Elementals — Official v7.0.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.21` (`?v=7.0.21`)  
+**Current Published Version:** `v7.0.22` (`?v=7.0.22`)  
 **Last Updated:** December 15, 2026
 
 ---
+
+## v7.0.22 — Removed Sprite Labels & Coordinates in Arena Mapper (`arena_mapper.html`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
+**Published:** December 15, 2026 (`?v=7.0.22`)
+- **Clean Sprite Markers (`arena_mapper.html`):** Removed the label and coordinate pills beneath each hero and enemy sprite on the arena canvas while keeping the live status readout and exported JS output below.
+- **Version Bump (`index.html`, `main.js`):** Incremented cache-busters and app version to `7.0.22` (`?v=7.0.22`).
 
 ## v7.0.21 — Centered Title Menu Stack Above Heroes (`style.css`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
 **Published:** December 15, 2026 (`?v=7.0.21`)
