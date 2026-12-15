@@ -112,7 +112,7 @@ html, body {
   display: flex;
   flex-direction: column;
   gap: 5px;
-  margin-bottom: 2px;
+  margin: auto 0 24dvh;
   z-index: 2;
 }
 

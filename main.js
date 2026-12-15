@@ -57,7 +57,7 @@ window.getHeroStanceFallbackPaths = function (hero, stance = "idle") {
 
 function createDefaultSave() {
   return {
-    version: "7.0.19",
+    version: "7.0.21",
     boardIndex: 1,
     tileIndex: 1,
     level: 1,
@@ -1112,9 +1112,19 @@ document.addEventListener("DOMContentLoaded", async () => {
 
       if (overlay && video) {
         let done = false;
+        let startedPlaying = false;
+        let fallbackTimer = setTimeout(() => {
+          if (!startedPlaying) finishCutscene();
+        }, 7000);
+
         const finishCutscene = () => {
           if (done) return;
           done = true;
+          clearTimeout(fallbackTimer);
+          video.oncanplay = null;
+          video.onplaying = null;
+          video.onended = null;
+          video.onerror = null;
           video.pause();
           video.removeAttribute("src");
           video.load();
@@ -1136,16 +1146,37 @@ document.addEventListener("DOMContentLoaded", async () => {
         requestAnimationFrame(() => { overlay.style.opacity = "1"; });
         overlay.onclick = finishCutscene;
 
+        video.preload = "auto";
         video.muted = Boolean(saveData.audioMuted);
+        video.oncanplay = () => {
+          startedPlaying = true;
+          clearTimeout(fallbackTimer);
+          const pr = video.play();
+          if (pr && typeof pr.catch === "function") {
+            pr.catch(() => {
+              video.muted = true;
+              video.play().catch(finishCutscene);
+            });
+          }
+        };
+        video.onplaying = () => {
+          startedPlaying = true;
+          clearTimeout(fallbackTimer);
+        };
         video.onended = finishCutscene;
-        video.onerror = finishCutscene;
+        video.onerror = () => {
+          if (!startedPlaying) {
+            clearTimeout(fallbackTimer);
+            finishCutscene();
+          }
+        };
         video.src = "assets/videos/intro_cutscene.mp4";
         video.load();
         const p = video.play();
         if (p && typeof p.catch === "function") {
           p.catch(() => {
             video.muted = true;
-            video.play().catch(finishCutscene);
+            video.play().catch(() => {});
           });
         }
       } else {

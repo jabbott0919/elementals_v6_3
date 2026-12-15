@@ -1,9 +1,19 @@
 # Elementals — Official v7.0.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.19` (`?v=7.0.19`)  
+**Current Published Version:** `v7.0.21` (`?v=7.0.21`)  
 **Last Updated:** December 15, 2026
 
 ---
+
+## v7.0.21 — Centered Title Menu Stack Above Heroes (`style.css`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
+**Published:** December 15, 2026 (`?v=7.0.21`)
+- **Centered Title Buttons (`style.css`):** Moved `.title-menu-stack` up into the open mid-screen landscape (`margin: auto 0 24dvh`) so the menu buttons sit cleanly in the open scenery without covering the heroes below.
+- **Version Bump (`index.html`, `main.js`):** Incremented cache-busters and app version to `7.0.21` (`?v=7.0.21`).
+
+## v7.0.20 — Resilient Intro Cutscene Buffering & Playback Guard (`main.js`, `index.html`, `CHANGELOG_v7.0.md`)
+**Published:** December 15, 2026 (`?v=7.0.20`)
+- **Resilient Intro Playback (`main.js`):** Added `canplay`/`playing` playback hooks and a 7-second load timeout so a 65 MB intro cutscene has time to buffer on mobile before falling back to Board 1, preventing premature black flashes.
+- **Version Bump (`index.html`, `main.js`):** Incremented cache-busters and app version to `7.0.20` (`?v=7.0.20`).
 
 ## v7.0.19 — New Game Intro Cutscene Playback (`index.html`, `main.js`, `CHANGELOG_v7.0.md`)
 **Published:** December 15, 2026 (`?v=7.0.19`)
