@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>Elementals — Standalone Arena Sprite Mapper (v7.0.17)</title>
+<title>Elementals — Standalone Arena Sprite Mapper (v7.0.18)</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none}
 html,body{width:100%;height:100dvh;overflow:hidden;background:#090d16;color:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;align-items:center}
@@ -323,11 +323,6 @@ function renderMarkers() {
     el.style.left = (pos.x * 100).toFixed(2) + "%";
     el.style.top = (pos.y * 100).toFixed(2) + "%";
     el.innerHTML = `
-      <div class="mini-bars" style="width:${barW}px">
-        <div class="mini-b hp"><div></div></div>
-        <div class="mini-b mp"><div></div></div>
-        <div class="mini-lb"><span></span><span class="lk"></span><span class="lk"></span></div>
-      </div>
       <div class="sprite-box"><img src="${h.src}" alt="${h.label}" style="width:${px}px;height:${px}px" onerror="this.style.opacity='0.25'"/></div>
       <div class="coord-tag">${h.label} ${sc.toFixed(2)}x (${pos.x.toFixed(2)}, ${pos.y.toFixed(2)})</div>
     `;
@@ -361,9 +356,6 @@ function renderMarkers() {
     el.style.left = (pos.x * 100).toFixed(2) + "%";
     el.style.top = (pos.y * 100).toFixed(2) + "%";
     el.innerHTML = `
-      <div class="mini-bars" style="width:${barW}px">
-        <div class="mini-b hp"><div></div></div>
-      </div>
       <div class="sprite-box"><img src="assets/enemies/enemy_b1_01.png" alt="Enemy ${idx+1}" style="width:${px}px;height:${px}px" onerror="this.style.opacity='0.25'"/></div>
       <div class="coord-tag">Foe ${idx+1} ${sc.toFixed(2)}x (${pos.x.toFixed(2)}, ${pos.y.toFixed(2)})</div>
     `;

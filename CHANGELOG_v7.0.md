@@ -1,9 +1,13 @@
 # Elementals — Official v7.0.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.17` (`?v=7.0.17`)  
+**Current Published Version:** `v7.0.18` (`?v=7.0.18`)  
 **Last Updated:** December 15, 2026
 
 ---
+
+## v7.0.18 — Removed Overhead Status Bars from Arena Mapper Sprites (`arena_mapper.html`, `index.html`, `main.js`, `combat.js`)
+**Published:** December 15, 2026 (`?v=7.0.18`)
+- **Clean Sprites in Arena Mapper (`arena_mapper.html`):** Removed the mini overhead HP/MP/Limit status bars from hero and enemy markers since status bars now live in the top side columns during combat.
 
 ## v7.0.17 — Snug Encasing Blocks Around Side Status Bars (`style.css`, `index.html`, `main.js`, `combat.js`, `arena_mapper.html`)
 **Published:** December 15, 2026 (`?v=7.0.17`)
