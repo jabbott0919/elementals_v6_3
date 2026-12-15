@@ -1,9 +1,19 @@
 # Elementals — Official v7.0.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.10` (`?v=7.0.10`)  
+**Current Published Version:** `v7.0.12` (`?v=7.0.12`)  
 **Last Updated:** December 15, 2026
 
 ---
+
+## v7.0.12 — Per-Mob Size Controls in Arena Mapper (`arena_mapper.html`, `combat.js`, `index.html`, `main.js`)
+**Published:** December 15, 2026 (`?v=7.0.12`)
+- **Per-Mob Size Controls in `arena_mapper.html`:** Added per-enemy slot selector pills (`Foe 1`–`Foe 3` for the active enemy count) sharing the `0.50x–1.80x` slider, `－` / `＋` step buttons, and `1x` reset button so each mob slot can be sized individually per arena alongside each hero.
+- **Arena Mob Scale Support in `combat.js`:** Applied per-mob `scale` values from `window.ARENA_PLACEMENTS` when custom arena placements are rendered in combat, keeping the live game HUD free of mapper controls.
+
+## v7.0.11 — Per-Arena Hero Size Controls in Arena Mapper (`arena_mapper.html`, `combat.js`, `index.html`, `main.js`)
+**Published:** December 15, 2026 (`?v=7.0.11`)
+- **Per-Hero Size Multiplier in `arena_mapper.html`:** Added hero selector pills (`Lambchop`, `Mal`, `Gen`, `Beefstew`), a `0.50x–1.80x` slider, `－` / `＋` step buttons, and a `1x` reset button saved per hero per arena (`scale` inside `window.ARENA_PLACEMENTS`) so you can size each hero individually to avoid overlap.
+- **Arena Hero Scale Support in `combat.js`:** Applied per-hero `scale` values from `window.ARENA_PLACEMENTS` when rendering custom arena placements in combat while keeping the live game HUD free of mapper controls.
 
 ## v7.0.10 — Standalone Arena Sprite Mapper & Optional Arena Placement Support (`arena_mapper.html`, `combat.js`, `index.html`, `main.js`)
 **Published:** December 15, 2026 (`?v=7.0.10`)

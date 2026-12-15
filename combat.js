@@ -1,4 +1,4 @@
-// combat.js — Elementals v7.0.10 Open-Arena Turn-Based Combat Engine (540x960 Portrait, Action Menu Tree, Overhead Bars, Primer Pulse, Bestiary & Character Sheet Modals)
+// combat.js — Elementals v7.0.12 Open-Arena Turn-Based Combat Engine (540x960 Portrait, Action Menu Tree, Overhead Bars, Primer Pulse, Bestiary & Character Sheet Modals)
 
 const CombatEngine = (() => {
   const ELEMENT_MATRIX = {
@@ -2568,13 +2568,21 @@ const CombatEngine = (() => {
       if (customPlace && customPlace.enemies) {
         const eCount = Math.min(3, Math.max(1, state.enemies.length));
         const eCoords = customPlace.enemies[eCount] || customPlace.enemies[String(eCount)] || [];
+        const mobScales = (customPlace.enemyScales && (customPlace.enemyScales[eCount] || customPlace.enemyScales[String(eCount)])) || [];
         enemyZone.querySelectorAll(".enemy-slot").forEach(el => {
-          const c = eCoords[Number(el.dataset.eidx)];
+          const idx = Number(el.dataset.eidx);
+          const c = eCoords[idx];
+          const rawSc = (c && typeof c.scale === "number")
+            ? c.scale
+            : (typeof mobScales[idx] === "number" ? mobScales[idx] : (mobScales[idx] && typeof mobScales[idx].scale === "number" ? mobScales[idx].scale : 1));
+          const sc = Math.min(2.0, Math.max(0.4, Number(rawSc || 1)));
           if (c && typeof c.x === "number" && typeof c.y === "number") {
             el.style.position = "absolute";
             el.style.left = `${(c.x * 100).toFixed(2)}%`;
             el.style.top = `${(c.y * 100).toFixed(2)}%`;
-            el.style.transform = "translate(-50%, -100%)";
+            el.style.transform = `translate(-50%, -100%) scale(${sc.toFixed(2)})`;
+          } else if (sc !== 1) {
+            el.style.transform = `scale(${sc.toFixed(2)})`;
           }
         });
       }
@@ -2663,14 +2671,21 @@ const CombatEngine = (() => {
       });
 
       if (customPlace && customPlace.heroes) {
+        const scalesMap = customPlace.heroScales || {};
         partyZone.querySelectorAll(".hero-slot").forEach(el => {
           const hid = String(el.dataset.heroId || "").toLowerCase();
           const c = customPlace.heroes[hid];
+          const rawScale = (c && typeof c.scale === "number")
+            ? c.scale
+            : (typeof scalesMap[hid] === "number" ? scalesMap[hid] : (scalesMap[hid] && typeof scalesMap[hid].scale === "number" ? scalesMap[hid].scale : 1));
+          const sc = Math.min(2.0, Math.max(0.4, Number(rawScale || 1)));
           if (c && typeof c.x === "number" && typeof c.y === "number") {
             el.style.position = "absolute";
             el.style.left = `${(c.x * 100).toFixed(2)}%`;
             el.style.top = `${(c.y * 100).toFixed(2)}%`;
-            el.style.transform = "translate(-50%, -100%)";
+            el.style.transform = `translate(-50%, -100%) scale(${sc.toFixed(2)})`;
+          } else if (sc !== 1) {
+            el.style.transform = `scale(${sc.toFixed(2)})`;
           }
         });
       }
