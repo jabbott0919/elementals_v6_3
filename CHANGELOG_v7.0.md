@@ -1,9 +1,16 @@
 # Elementals — Official v7.0.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.24` (`?v=7.0.24`)  
+**Current Published Version:** `v7.0.25` (`?v=7.0.25`)  
 **Last Updated:** December 15, 2026
 
 ---
+
+## v7.0.25 — Scrollable Full-Height Inspect Modals & Hero Sprite Tap Fix (`combat.js`, `style.css`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
+**Published:** December 15, 2026 (`?v=7.0.25`)
+- **Overlay Inspect Modals Without Shifting Arena Entities (`combat.js`, `style.css`):** Mounted `#combat-inspect-modal` (Character Sheet & Bestiary) and `#combat-log-modal` on `#game-shell` outside `#ui-combat`'s flex flow and excluded `.modal-backdrop` from `#ui-combat > *`, so opening inspect sheets never pushes arena sprites upward.
+- **Expanded Scrollable Sheet Container (`style.css`):** Sized `.combat-inspect-card` to `84dvh` (`94%` width, max `480px`) with a scrollable `#combat-inspect-body` so stats, matchups, abilities, and future beast lore never clip off the bottom of the screen.
+- **Hero Arena Sprite Tap Fix (`combat.js`, `style.css`):** Elevated `#combat-party` and `.hero-slot.open-unit` stacking/pointer priority and added delegated click handling so tapping any hero sprite on the arena opens their Character Sheet just like tapping their side portrait.
+- **Version Bump (`index.html`, `main.js`):** Incremented cache-busters and app version to `7.0.25` (`?v=7.0.25`).
 
 ## v7.0.24 — Equal Starting Hero Sizes & Higher Max Scale in Arena Mapper (`arena_mapper.html`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
 **Published:** December 15, 2026 (`?v=7.0.24`)

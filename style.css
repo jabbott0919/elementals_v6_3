@@ -637,9 +637,16 @@ html, body {
   z-index: 0;
 }
 
-#ui-combat > * {
+#ui-combat > :not(.modal-backdrop) {
   position: relative;
   z-index: 1;
+}
+
+#ui-combat > .modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  padding: calc(14px + env(safe-area-inset-top)) 12px calc(14px + env(safe-area-inset-bottom));
 }
 
 /* Top Turn-Order Ribbon + Arena Aura + Speed/Log Buttons */
@@ -1047,6 +1054,8 @@ html, body {
 
 .combat-party-grid {
   position: relative;
+  z-index: 6;
+  pointer-events: auto;
   width: 100%;
   min-height: 215px;
   display: grid;
@@ -1059,6 +1068,9 @@ html, body {
 }
 
 .hero-slot.open-unit {
+  position: relative;
+  z-index: 6;
+  pointer-events: auto;
   display: inline-flex;
   flex-direction: column;
   align-items: center;
@@ -1434,7 +1446,18 @@ html, body {
 
 /* Battle Log Drawer & Character Sheet / Bestiary Modal */
 .combat-inspect-card {
-  max-height: 82dvh;
+  width: 94%;
+  max-width: 480px;
+  height: 84dvh;
+  max-height: 84dvh;
+}
+
+#combat-inspect-body,
+.combat-inspect-card .modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .combat-log-drawer-list {

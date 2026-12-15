@@ -614,7 +614,9 @@ const CombatEngine = (() => {
       }
     }
 
-    // Ensure Log Drawer Modal exists
+    const modalHost = document.getElementById("game-shell") || document.body;
+
+    // Ensure Log Drawer Modal exists on top-level shell (outside #ui-combat flex flow)
     if (!document.getElementById("combat-log-modal")) {
       const logBox = document.getElementById("combat-log");
       if (logBox) logBox.classList.add("hidden");
@@ -633,14 +635,18 @@ const CombatEngine = (() => {
           </div>
         </div>
       `;
-      uiCombat.appendChild(modal);
-      document.getElementById("btn-close-combat-log").onclick = () => {
+      modalHost.appendChild(modal);
+      const closeLogModal = () => {
         modal.classList.add("hidden");
         modal.style.display = "none";
       };
+      document.getElementById("btn-close-combat-log").onclick = closeLogModal;
+      modal.addEventListener("click", (ev) => {
+        if (ev.target === modal) closeLogModal();
+      });
     }
 
-    // Ensure Inspect Modal (Bestiary + Hero Character Sheet) exists
+    // Ensure Inspect Modal (Bestiary + Hero Character Sheet) exists on top-level shell
     if (!document.getElementById("combat-inspect-modal")) {
       const modal = document.createElement("div");
       modal.id = "combat-inspect-modal";
@@ -655,11 +661,15 @@ const CombatEngine = (() => {
           <div id="combat-inspect-body" class="modal-body"></div>
         </div>
       `;
-      uiCombat.appendChild(modal);
-      document.getElementById("btn-close-combat-inspect").onclick = () => {
+      modalHost.appendChild(modal);
+      const closeInspectModal = () => {
         modal.classList.add("hidden");
         modal.style.display = "none";
       };
+      document.getElementById("btn-close-combat-inspect").onclick = closeInspectModal;
+      modal.addEventListener("click", (ev) => {
+        if (ev.target === modal) closeInspectModal();
+      });
     }
   }
 
@@ -2766,30 +2776,40 @@ const CombatEngine = (() => {
         });
       }
 
-      partyZone.querySelectorAll(".hero-slot").forEach(el => {
-        el.onclick = () => {
-          const idx = Number(el.dataset.hidx);
-          const ally = sd.party[idx];
-          if (!ally) return;
-
-          if (isAllyTargetContext && state.pendingAllyAction) {
-            state.selectedAllyIdx = idx;
-            const active = getActiveActor();
-            const actingHero = active && active.side === "HERO" && sd.party[active.index];
-            if (actingHero) {
-              if (state.pendingAllyAction.kind === "ITEM") {
-                applyConsumableToAlly(actingHero, state.pendingAllyAction.itemId, state.pendingAllyAction.itemName, ally);
-              } else if (state.pendingAllyAction.kind === "SPELL") {
-                actingHero.mp -= state.pendingAllyAction.spell.mpCost;
-                closeAllMenus();
-                setHeroStance(actingHero, state.pendingAllyAction.spell.stanceAnim, 680);
-                applyAllyHealOrBuff(actingHero, state.pendingAllyAction.spell, ally);
-              }
+      const handleHeroArenaSelect = (idx) => {
+        const ally = sd.party[idx];
+        if (!ally) return;
+        if (isAllyTargetContext && state.pendingAllyAction) {
+          state.selectedAllyIdx = idx;
+          const active = getActiveActor();
+          const actingHero = active && active.side === "HERO" && sd.party[active.index];
+          if (actingHero) {
+            if (state.pendingAllyAction.kind === "ITEM") {
+              applyConsumableToAlly(actingHero, state.pendingAllyAction.itemId, state.pendingAllyAction.itemName, ally);
+            } else if (state.pendingAllyAction.kind === "SPELL") {
+              actingHero.mp -= state.pendingAllyAction.spell.mpCost;
+              closeAllMenus();
+              setHeroStance(actingHero, state.pendingAllyAction.spell.stanceAnim, 680);
+              applyAllyHealOrBuff(actingHero, state.pendingAllyAction.spell, ally);
             }
-          } else {
-            state.selectedAllyIdx = idx;
-            openHeroCharacterSheet(idx);
           }
+        } else {
+          state.selectedAllyIdx = idx;
+          openHeroCharacterSheet(idx);
+        }
+      };
+
+      partyZone.onclick = (ev) => {
+        const slotEl = ev.target && ev.target.closest(".hero-slot");
+        if (!slotEl) return;
+        ev.stopPropagation();
+        handleHeroArenaSelect(Number(slotEl.dataset.hidx));
+      };
+
+      partyZone.querySelectorAll(".hero-slot").forEach(el => {
+        el.onclick = (ev) => {
+          ev.stopPropagation();
+          handleHeroArenaSelect(Number(el.dataset.hidx));
         };
       });
     }
