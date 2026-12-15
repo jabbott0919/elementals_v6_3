@@ -1,9 +1,15 @@
 # Elementals — Official v7.0.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.29` (`?v=7.0.29`)  
+**Current Published Version:** `v7.0.30` (`?v=7.0.30`)  
 **Last Updated:** December 15, 2026
 
 ---
+
+## v7.0.30 — 3-Enemy Fallback Layout & 2.5x Hero Scale Cap in Combat (`combat.js`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
+**Published:** December 15, 2026 (`?v=7.0.30`)
+- **3-Enemy Placement Fallback (`combat.js`):** When an arena defines `"3"` enemy coordinates but omits `"1"` or `"2"`, `CombatEngine` now falls back to `"3"` (picking the middle slot for 1 foe and the first two slots for 2 foes) while also supporting dedicated boss overrides if defined.
+- **2.5x Hero Scale Support (`combat.js`):** Raised the hero scale clamp cap from `2.0` to `2.5` so `2.50x` hero sizing from `arena_mapper.html` renders at full scale in battle.
+- **Version Bump (`index.html`, `main.js`):** Incremented cache-busters and app version to `7.0.30` (`?v=7.0.30`).
 
 ## v7.0.29 — In-Place Marker Selection Without Snap on Tap (`arena_mapper.html`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
 **Published:** December 15, 2026 (`?v=7.0.29`)

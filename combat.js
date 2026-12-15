@@ -2616,15 +2616,29 @@ const CombatEngine = (() => {
       const customPlace = getCustomArenaPlacement();
       if (customPlace && customPlace.enemies) {
         const eCount = Math.min(3, Math.max(1, state.enemies.length));
-        const eCoords = customPlace.enemies[eCount] || customPlace.enemies[String(eCount)] || [];
+        const directCoords = customPlace.enemies[eCount] || customPlace.enemies[String(eCount)];
+        const threeCoords = customPlace.enemies[3] || customPlace.enemies["3"];
+        let eCoords = [];
+        if (Array.isArray(directCoords) && directCoords.length > 0) {
+          eCoords = directCoords;
+        } else if (Array.isArray(threeCoords) && threeCoords.length > 0) {
+          if (eCount === 1) {
+            eCoords = [threeCoords[Math.min(1, threeCoords.length - 1)]];
+          } else {
+            eCoords = threeCoords.slice(0, eCount);
+          }
+        }
         const mobScales = (customPlace.enemyScales && (customPlace.enemyScales[eCount] || customPlace.enemyScales[String(eCount)])) || [];
         enemyZone.querySelectorAll(".enemy-slot").forEach(el => {
           const idx = Number(el.dataset.eidx);
-          const c = eCoords[idx];
+          const enmObj = state.enemies[idx];
+          const bossOverride = (enmObj && enmObj.isBoss && customPlace.bosses && (customPlace.bosses[enmObj.canonical_key] || customPlace.bosses[enmObj.entity_id]))
+            || (enmObj && enmObj.isBoss && customPlace.boss && (Array.isArray(customPlace.boss) ? customPlace.boss[idx] : customPlace.boss));
+          const c = bossOverride || eCoords[idx];
           const rawSc = (c && typeof c.scale === "number")
             ? c.scale
             : (typeof mobScales[idx] === "number" ? mobScales[idx] : (mobScales[idx] && typeof mobScales[idx].scale === "number" ? mobScales[idx].scale : 1));
-          const sc = Math.min(2.0, Math.max(0.4, Number(rawSc || 1)));
+          const sc = Math.min(2.5, Math.max(0.4, Number(rawSc || 1)));
           if (c && typeof c.x === "number" && typeof c.y === "number") {
             el.style.position = "absolute";
             el.style.left = `${(c.x * 100).toFixed(2)}%`;
@@ -2764,7 +2778,7 @@ const CombatEngine = (() => {
           const rawScale = (c && typeof c.scale === "number")
             ? c.scale
             : (typeof scalesMap[hid] === "number" ? scalesMap[hid] : (scalesMap[hid] && typeof scalesMap[hid].scale === "number" ? scalesMap[hid].scale : 1));
-          const sc = Math.min(2.0, Math.max(0.4, Number(rawScale || 1)));
+          const sc = Math.min(2.5, Math.max(0.4, Number(rawScale || 1)));
           if (c && typeof c.x === "number" && typeof c.y === "number") {
             el.style.position = "absolute";
             el.style.left = `${(c.x * 100).toFixed(2)}%`;
