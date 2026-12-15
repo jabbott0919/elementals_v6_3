@@ -1,9 +1,14 @@
 # Elementals — Official v7.0.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.12` (`?v=7.0.12`)  
+**Current Published Version:** `v7.0.13` (`?v=7.0.13`)  
 **Last Updated:** December 15, 2026
 
 ---
+
+## v7.0.13 — Tighter Sprite Boxes & Thicker Overhead Status Bars (`arena_mapper.html`, `style.css`, `combat.js`, `index.html`, `main.js`)
+**Published:** December 15, 2026 (`?v=7.0.13`)
+- **Snugger Sprite Boxes (`arena_mapper.html`, `style.css`):** Tightened sprite box padding/selection outlines and compact base sprite footprints so heroes and mobs can be positioned closer together with less empty bounding space around them.
+- **Thicker Overhead Status Bars (`arena_mapper.html`, `style.css`):** Increased HP, MP, and 3-segment Limit bar thickness and bar width overhead so status changes stand out clearly at a glance.
 
 ## v7.0.12 — Smooth Dragging & Visible Hero/Mob Size Controls in Arena Mapper (`arena_mapper.html`, `combat.js`, `index.html`, `main.js`)
 **Published:** December 15, 2026 (`?v=7.0.12`)

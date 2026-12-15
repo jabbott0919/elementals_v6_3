@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>Elementals — Standalone Arena Sprite Mapper (v7.0.12)</title>
+<title>Elementals — Standalone Arena Sprite Mapper (v7.0.13)</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none}
 html,body{width:100%;height:100dvh;overflow:hidden;background:#090d16;color:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;align-items:center}
@@ -18,16 +18,17 @@ html,body{width:100%;height:100dvh;overflow:hidden;background:#090d16;color:#f8f
 .arena-grid-guide{position:absolute;inset:0;background-image:linear-gradient(to right,rgba(255,255,255,0.06) 1px,transparent 1px),linear-gradient(to bottom,rgba(255,255,255,0.06) 1px,transparent 1px);background-size:10% 10%;pointer-events:none}
 .slot-marker{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;cursor:grab;touch-action:none;z-index:10;will-change:left,top}
 .slot-marker:active{cursor:grabbing;z-index:18}
-.slot-marker.selected .sprite-box{outline:2px dashed #38bdf8;outline-offset:3px;border-radius:10px}
-.mini-bars{width:54px;display:flex;flex-direction:column;gap:2px;margin-bottom:2px;pointer-events:none}
-.mini-b{height:3.5px;border-radius:999px;background:rgba(2,6,23,0.85);border:1px solid rgba(148,163,184,0.45);overflow:hidden}
-.mini-b.hp>div{width:82%;height:100%;background:#22c55e}
-.enemy-marker .mini-b.hp>div{background:#ef4444}
-.mini-b.mp>div{width:70%;height:100%;background:#38bdf8}
-.mini-lb{display:grid;grid-template-columns:repeat(3,1fr);gap:1.5px;height:3px}
+.slot-marker.selected .sprite-box{outline:2px solid #38bdf8;outline-offset:0px;border-radius:6px}
+.mini-bars{width:62px;display:flex;flex-direction:column;gap:2.5px;margin-bottom:2px;pointer-events:none}
+.mini-b{height:7px;border-radius:999px;background:rgba(2,6,23,0.9);border:1px solid rgba(203,213,225,0.65);overflow:hidden}
+.mini-b.hp>div{width:82%;height:100%;background:linear-gradient(90deg,#16a34a,#4ade80)}
+.enemy-marker .mini-b.hp>div{background:linear-gradient(90deg,#dc2626,#f97316)}
+.mini-b.mp{height:5.5px}
+.mini-b.mp>div{width:70%;height:100%;background:linear-gradient(90deg,#0284c7,#38bdf8)}
+.mini-lb{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;height:5.5px}
 .mini-lb>span{background:#f59e0b;border-radius:2px}
 .mini-lb>span.lk{opacity:0.35}
-.sprite-box{display:flex;align-items:flex-end;justify-content:center;pointer-events:none;border-radius:8px;padding:1px}
+.sprite-box{display:flex;align-items:flex-end;justify-content:center;pointer-events:none;border-radius:6px;padding:0px}
 .sprite-box img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 4px 8px rgba(0,0,0,0.88));pointer-events:none}
 .enemy-marker.rank-elite .sprite-box img{filter:drop-shadow(0 0 12px rgba(239,68,68,0.95)) drop-shadow(0 6px 10px rgba(0,0,0,0.9))}
 .coord-tag{margin-top:2px;padding:1px 5px;border-radius:999px;background:rgba(9,13,22,0.88);border:1px solid rgba(251,191,36,0.55);color:#fde047;font-size:0.56rem;font-weight:800;white-space:nowrap;pointer-events:none}
@@ -88,16 +89,16 @@ html,body{width:100%;height:100dvh;overflow:hidden;background:#090d16;color:#f8f
   </div>
 <script>
 const BASE_HERO_PX = {
-  lambchop: 52,
-  mal:      70,
-  gen:      70,
-  beefstew: 84
+  lambchop: 44,
+  mal:      56,
+  gen:      56,
+  beefstew: 68
 };
 
 const BASE_ENEMY_PX = {
-  1: 96,
-  2: 74,
-  3: 66
+  1: 80,
+  2: 60,
+  3: 54
 };
 
 const DEFAULT_SLOTS = {
@@ -314,7 +315,7 @@ function renderMarkers() {
     const pos = entry.heroes[h.id] || DEFAULT_SLOTS.heroes[h.id];
     const sc = Number(pos.scale || 1.0);
     const px = Math.round((BASE_HERO_PX[h.id] || 66) * sc);
-    const barW = Math.max(42, Math.round(54 * sc));
+    const barW = Math.max(48, Math.round(62 * sc));
     const el = document.createElement("div");
     el.className = "slot-marker hero-marker" + (selectedKey === "h:" + h.id ? " selected" : "");
     el.dataset.hid = h.id;
@@ -348,12 +349,12 @@ function renderMarkers() {
 
   const activeCount = getActiveEnemyCount();
   const eList = entry.enemies[activeCount] || DEFAULT_SLOTS.enemies[activeCount];
-  const rankBase = rankMode === "boss" ? 128 : (rankMode === "elite" ? 96 : (BASE_ENEMY_PX[activeCount] || 78));
+  const rankBase = rankMode === "boss" ? 106 : (rankMode === "elite" ? 78 : (BASE_ENEMY_PX[activeCount] || 64));
 
   eList.forEach((pos, idx) => {
     const sc = Number(pos.scale || 1.0);
     const px = Math.round(rankBase * sc);
-    const barW = Math.max(42, Math.round(54 * sc));
+    const barW = Math.max(48, Math.round(62 * sc));
     const el = document.createElement("div");
     el.className = `slot-marker enemy-marker count-${activeCount} rank-${rankMode}` + (selectedKey === "e:" + idx ? " selected" : "");
     el.style.left = (pos.x * 100).toFixed(2) + "%";

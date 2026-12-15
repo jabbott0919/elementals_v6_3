@@ -871,16 +871,16 @@ html, body {
 
 /* Default / Mal & Gen (~76px) */
 .hero-sprite-wrap {
-  width: 76px;
-  height: 76px;
+  width: 68px;
+  height: 68px;
   display: flex;
   align-items: flex-end;
   justify-content: center;
 }
 
 .combat-hero-sprite {
-  width: 76px;
-  height: 76px;
+  width: 68px;
+  height: 68px;
   object-fit: contain;
   filter: drop-shadow(0 5px 9px rgba(0, 0, 0, 0.88));
 }
@@ -888,8 +888,8 @@ html, body {
 /* Beefstew = Biggest (~92px), Mal & Gen = Medium (~76px), Lambchop = Smallest (~56px) */
 .hero-slot.open-unit.hero-size-beefstew .hero-sprite-wrap,
 .hero-slot.open-unit.hero-size-beefstew .combat-hero-sprite {
-  width: 92px;
-  height: 92px;
+  width: 84px;
+  height: 84px;
 }
 .hero-slot.open-unit.hero-size-beefstew .overhead-hud {
   width: 82px;
@@ -899,8 +899,8 @@ html, body {
 .hero-slot.open-unit.hero-size-mal .combat-hero-sprite,
 .hero-slot.open-unit.hero-size-gen .hero-sprite-wrap,
 .hero-slot.open-unit.hero-size-gen .combat-hero-sprite {
-  width: 76px;
-  height: 76px;
+  width: 68px;
+  height: 68px;
 }
 .hero-slot.open-unit.hero-size-mal .overhead-hud,
 .hero-slot.open-unit.hero-size-gen .overhead-hud {
@@ -909,8 +909,8 @@ html, body {
 
 .hero-slot.open-unit.hero-size-lambchop .hero-sprite-wrap,
 .hero-slot.open-unit.hero-size-lambchop .combat-hero-sprite {
-  width: 56px;
-  height: 56px;
+  width: 50px;
+  height: 50px;
 }
 .hero-slot.open-unit.hero-size-lambchop .overhead-hud {
   width: 58px;
@@ -961,8 +961,8 @@ html, body {
 }
 .enemy-slot.open-unit.is-boss .enemy-sprite,
 .combat-enemies-zone.enc-boss .enemy-sprite {
-  width: 138px;
-  height: 138px;
+  width: 126px;
+  height: 126px;
   filter: drop-shadow(0 0 12px rgba(250, 204, 21, 0.35)) drop-shadow(0 8px 14px rgba(0, 0, 0, 0.92));
 }
 .enemy-slot.open-unit.is-boss .overhead-hud {
@@ -992,8 +992,8 @@ html, body {
 }
 .enemy-slot.open-unit.is-elite .enemy-sprite,
 .combat-enemies-zone.enc-elite .enemy-sprite {
-  width: 101px;
-  height: 101px;
+  width: 91px;
+  height: 91px;
   animation: eliteRedGlow 1.5s ease-in-out infinite;
 }
 .enemy-slot.open-unit.is-elite .overhead-hud {
@@ -1017,8 +1017,8 @@ html, body {
   z-index: 4;
 }
 .combat-enemies-zone.enm-count-2 .enemy-sprite {
-  width: 78px;
-  height: 78px;
+  width: 62px;
+  height: 62px;
 }
 
 /* 3 Enemies: 1 in front (leftward toward center) and 2 in back (right) */
@@ -1049,8 +1049,8 @@ html, body {
   z-index: 4;
 }
 .combat-enemies-zone.enm-count-3 .enemy-sprite {
-  width: 70px;
-  height: 70px;
+  width: 62px;
+  height: 62px;
 }
 
 .enemy-slot.open-unit.targeted .enemy-sprite {
@@ -1091,12 +1091,12 @@ html, body {
 .enemy-slot.primer-dark,
 .enemy-slot.primer-void      { --primer-glow: rgba(192, 132, 252, 0.95); }
 
-/* Short, Number-Free Overhead Status Bars Above Sprites */
+/* Thicker, Number-Free Overhead Status Bars Above Sprites */
 .overhead-hud {
-  width: 70px;
+  width: 76px;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 2.5px;
   margin-bottom: 2px;
 }
 
@@ -1142,15 +1142,15 @@ html, body {
 .overhead-bar-wrap.compact-bar {
   position: relative;
   width: 100%;
-  height: 4px;
+  height: 7.5px;
   border-radius: 999px;
-  background: rgba(2, 6, 23, 0.82);
-  border: 1px solid rgba(148, 163, 184, 0.42);
+  background: rgba(2, 6, 23, 0.88);
+  border: 1px solid rgba(203, 213, 225, 0.62);
   overflow: hidden;
 }
 
 .overhead-bar-wrap.mp.compact-bar {
-  height: 3.5px;
+  height: 6px;
 }
 
 .overhead-bar-fill {
@@ -1183,9 +1183,9 @@ html, body {
 .overhead-lb-segs.compact-lb {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 1.5px;
+  gap: 2px;
   width: 100%;
-  height: 3.5px;
+  height: 6px;
 }
 
 .lb-seg {
@@ -1215,8 +1215,8 @@ html, body {
 }
 
 .enemy-sprite {
-  width: 78px;
-  height: 78px;
+  width: 62px;
+  height: 62px;
   object-fit: contain;
   filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.85));
 }
@@ -1411,8 +1411,8 @@ html, body {
 }
 
 .inspect-sprite-lg {
-  width: 78px;
-  height: 78px;
+  width: 62px;
+  height: 62px;
   border-radius: 12px;
   border: 1.5px solid #fbbf24;
   background: rgba(9, 13, 22, 0.85);

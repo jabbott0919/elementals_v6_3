@@ -1,4 +1,4 @@
-// combat.js — Elementals v7.0.12 Open-Arena Turn-Based Combat Engine (540x960 Portrait, Action Menu Tree, Overhead Bars, Primer Pulse, Bestiary & Character Sheet Modals)
+// combat.js — Elementals v7.0.13 Open-Arena Turn-Based Combat Engine (540x960 Portrait, Action Menu Tree, Overhead Bars, Primer Pulse, Bestiary & Character Sheet Modals)
 
 const CombatEngine = (() => {
   const ELEMENT_MATRIX = {
