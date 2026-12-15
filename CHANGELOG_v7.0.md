@@ -1,9 +1,20 @@
 # Elementals — Official v7.0.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.22` (`?v=7.0.22`)  
+**Current Published Version:** `v7.0.24` (`?v=7.0.24`)  
 **Last Updated:** December 15, 2026
 
 ---
+
+## v7.0.24 — Equal Starting Hero Sizes & Higher Max Scale in Arena Mapper (`arena_mapper.html`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
+**Published:** December 15, 2026 (`?v=7.0.24`)
+- **Equal Starting Hero Sizes (`arena_mapper.html`):** Set `BASE_HERO_PX` for `lambchop`, `mal`, `gen`, and `beefstew` to `68px` so all four heroes start at the same base size before individual scaling.
+- **Expanded Size Range (`arena_mapper.html`):** Raised the size slider and scale clamp cap from `1.80x` to `2.50x` so `lambchop` (and any other hero) can be enlarged further when needed.
+- **Version Bump (`index.html`, `main.js`):** Incremented cache-busters and app version to `7.0.24` (`?v=7.0.24`).
+
+## v7.0.23 — Verified Label-Free Arena Mapper Sprites (`arena_mapper.html`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
+**Published:** December 15, 2026 (`?v=7.0.23`)
+- **Label-Free Canvas Sprites (`arena_mapper.html`):** Confirmed all `.coord-tag` text labels and coordinate pills under hero and enemy markers remain removed on the arena canvas.
+- **Version Bump (`index.html`, `main.js`):** Incremented cache-busters and app version to `7.0.23` (`?v=7.0.23`).
 
 ## v7.0.22 — Removed Sprite Labels & Coordinates in Arena Mapper (`arena_mapper.html`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
 **Published:** December 15, 2026 (`?v=7.0.22`)
