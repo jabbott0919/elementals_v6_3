@@ -43,7 +43,7 @@ html,body{width:100%;height:100dvh;overflow:hidden;background:#090d16;color:#f8f
 .slot-pill-btn{padding:3px 6px;border-radius:6px;border:1px solid #475569;background:#1e293b;color:#e2e8f0;font-size:0.64rem;font-weight:800;cursor:pointer}
 .slot-pill-btn.active{border-color:#38bdf8;background:#0369a1;color:#f0f9ff}
 .slot-pill-btn.mob-pill.active{border-color:#f87171;background:#991b1b;color:#fef2f2}
-.out-area{width:100%;height:58px;background:#020617;color:#a7f3d0;border:1px solid #334155;border-radius:7px;padding:6px;font-family:monospace;font-size:0.65rem;user-select:text}
+.out-area{width:100%;height:118px;background:#020617;color:#a7f3d0;border:1px solid #334155;border-radius:7px;padding:6px;font-family:monospace;font-size:0.65rem;user-select:text}
 </style>
 </head>
 <body>
@@ -86,7 +86,7 @@ html,body{width:100%;height:100dvh;overflow:hidden;background:#090d16;color:#f8f
         <button id="btn-copy-js" class="tool-btn gold" type="button">Copy JS</button>
       </div>
     </div>
-    <textarea id="out-js" class="out-area" readonly></textarea>
+    <textarea id="out-js" class="out-area" spellcheck="false"></textarea>
   </div>
 <script>
 const BASE_HERO_PX = {
@@ -291,18 +291,59 @@ document.getElementById("btn-reset-pos").onclick = () => {
   renderMarkers();
 };
 
+let manualOverrideActive = false;
+
+function tryParseManualPlacements(rawText) {
+  const trimmed = String(rawText || "").trim();
+  const prefix = "window.ARENA_PLACEMENTS";
+  const idx = trimmed.indexOf(prefix);
+  let body = idx >= 0 ? trimmed.slice(idx + prefix.length).trim() : trimmed;
+  if (body.startsWith("=")) body = body.slice(1).trim();
+  if (body.endsWith(";")) body = body.slice(0, -1).trim();
+  if (!body) return null;
+  const parsed = JSON.parse(body);
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new Error("Expected an object");
+  }
+  return parsed;
+}
+
+outJsEl.addEventListener("input", () => {
+  manualOverrideActive = true;
+  try {
+    const parsed = tryParseManualPlacements(outJsEl.value);
+    if (parsed) {
+      Object.keys(placements).forEach(k => delete placements[k]);
+      Object.assign(placements, parsed);
+      syncScaleUi();
+      renderMarkers(true);
+      statusReadout.textContent = "Edited JS applied — braces valid.";
+    }
+  } catch (err) {
+    statusReadout.textContent = "Editing JS... check commas & braces before copying.";
+  }
+});
+
 document.getElementById("btn-copy-js").onclick = () => {
-  updateOutput();
+  try {
+    const parsed = tryParseManualPlacements(outJsEl.value);
+    if (parsed) {
+      Object.keys(placements).forEach(k => delete placements[k]);
+      Object.assign(placements, parsed);
+    }
+  } catch (_) {}
   outJsEl.select();
   navigator.clipboard?.writeText(outJsEl.value).catch(() => {});
   statusReadout.textContent = "Copied JS placement + hero & mob sizes snippet!";
 };
 
-function updateOutput() {
+function updateOutput(skipTextSync = false) {
+  if (skipTextSync && manualOverrideActive) return;
+  manualOverrideActive = false;
   outJsEl.value = "window.ARENA_PLACEMENTS = " + JSON.stringify(placements, null, 2) + ";";
 }
 
-function renderMarkers() {
+function renderMarkers(skipTextSync = false) {
   const entry = getCurrentArenaEntry();
   markersLayer.innerHTML = "";
   const heroDefs = [
@@ -370,7 +411,7 @@ function renderMarkers() {
     markersLayer.appendChild(el);
   });
 
-  updateOutput();
+  updateOutput(skipTextSync);
 }
 
 function bindDrag(el, onMove, key, onSelect) {

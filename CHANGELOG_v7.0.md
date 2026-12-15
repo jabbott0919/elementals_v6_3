@@ -1,9 +1,14 @@
 # Elementals — Official v7.0.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.25` (`?v=7.0.25`)  
+**Current Published Version:** `v7.0.26` (`?v=7.0.26`)  
 **Last Updated:** December 15, 2026
 
 ---
+
+## v7.0.26 — Editable Larger JS Export Box in Arena Mapper (`arena_mapper.html`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
+**Published:** December 15, 2026 (`?v=7.0.26`)
+- **Editable & Larger JS Box (`arena_mapper.html`):** Made `#out-js` directly editable in place with live placement sync and expanded its height (`58px` → `118px`) so multi-arena JS snippets are easier to inspect, clean up, and copy.
+- **Version Bump (`index.html`, `main.js`):** Incremented cache-busters and app version to `7.0.26` (`?v=7.0.26`).
 
 ## v7.0.25 — Scrollable Full-Height Inspect Modals & Hero Sprite Tap Fix (`combat.js`, `style.css`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
 **Published:** December 15, 2026 (`?v=7.0.25`)
