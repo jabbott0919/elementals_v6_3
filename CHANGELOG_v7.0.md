@@ -1,9 +1,14 @@
 # Elementals — Official v7.0.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.9` (`?v=7.0.9`)  
-**Last Updated:** December 14, 2026
+**Current Published Version:** `v7.0.10` (`?v=7.0.10`)  
+**Last Updated:** December 15, 2026
 
 ---
+
+## v7.0.10 — Standalone Arena Sprite Mapper & Optional Arena Placement Support (`arena_mapper.html`, `combat.js`, `index.html`, `main.js`)
+**Published:** December 15, 2026 (`?v=7.0.10`)
+- **Standalone Off-Game Arena Sprite Mapper (`arena_mapper.html`):** Created a standalone visual coordinate tool for dragging hero and 1/2/3 enemy slots over arena backgrounds with live Mob/Elite/Boss scaling previews and normalized `0–1` JS placement export—kept separate from the game HUD and script bundle.
+- **Optional `window.ARENA_PLACEMENTS` Hook (`combat.js`):** Added support for custom normalized arena coordinates when `window.ARENA_PLACEMENTS` is loaded, while keeping zero mapper UI or editor code inside the game.
 
 ## v7.0.9 — Mockup-Matched Hero Stagger & Battlefield Proportions (`combat.js`, `style.css`, `index.html`, `main.js`)
 **Published:** December 14, 2026 (`?v=7.0.9`)

@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Elementals — Standalone Arena Sprite Mapper</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{width:100%;height:100dvh;overflow:hidden;background:#090d16;color:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;align-items:center}
+.top-bar{width:100%;max-width:540px;padding:6px 8px;background:#111827;border-bottom:1px solid #334155;display:flex;flex-wrap:wrap;gap:5px;align-items:center;justify-content:space-between;z-index:20}
+.tool-btn{padding:5px 8px;border-radius:7px;border:1px solid #475569;background:#1e293b;color:#f8fafc;font-size:0.7rem;font-weight:800;cursor:pointer}
+.tool-btn.active{border-color:#fbbf24;background:#92400e;color:#fef08a}
+.tool-btn.gold{border-color:#fbbf24;background:#d97706;color:#090d16}
+.tool-input{flex:1;min-width:120px;padding:5px 7px;border-radius:7px;border:1px solid #475569;background:#020617;color:#e2e8f0;font-size:0.7rem}
+.stage-wrap{position:relative;flex:1 1 auto;width:100%;max-width:540px;overflow:hidden;background:#0b1120;display:flex;align-items:center;justify-content:center}
+.arena-canvas-frame{position:relative;width:100%;height:100%;max-width:540px;max-height:840px;overflow:hidden;background:radial-gradient(circle at 50% 35%,#1e293b 0%,#090d16 90%)}
+.arena-bg-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.arena-grid-guide{position:absolute;inset:0;background-image:linear-gradient(to right,rgba(255,255,255,0.06) 1px,transparent 1px),linear-gradient(to bottom,rgba(255,255,255,0.06) 1px,transparent 1px);background-size:10% 10%;pointer-events:none}
+.slot-marker{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;cursor:grab;touch-action:none;z-index:10}
+.slot-marker:active{cursor:grabbing;z-index:18}
+.slot-marker.selected .marker-ring{outline:2px dashed #38bdf8;outline-offset:3px;border-radius:10px}
+.mini-bars{width:54px;display:flex;flex-direction:column;gap:2px;margin-bottom:2px;pointer-events:none}
+.mini-b{height:3.5px;border-radius:999px;background:rgba(2,6,23,0.85);border:1px solid rgba(148,163,184,0.45);overflow:hidden}
+.mini-b.hp>div{width:82%;height:100%;background:#22c55e}
+.enemy-marker .mini-b.hp>div{background:#ef4444}
+.mini-b.mp>div{width:70%;height:100%;background:#38bdf8}
+.mini-lb{display:grid;grid-template-columns:repeat(3,1fr);gap:1.5px;height:3px}
+.mini-lb>span{background:#f59e0b;border-radius:2px}
+.mini-lb>span.lk{opacity:0.35}
+.sprite-box{display:flex;align-items:flex-end;justify-content:center;pointer-events:none;border-radius:8px;padding:1px}
+.sprite-box img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 4px 8px rgba(0,0,0,0.88))}
+.hero-marker[data-hid="beefstew"] .sprite-box{width:84px;height:84px}
+.hero-marker[data-hid="mal"] .sprite-box,.hero-marker[data-hid="gen"] .sprite-box{width:70px;height:70px}
+.hero-marker[data-hid="lambchop"] .sprite-box{width:52px;height:52px}
+.enemy-marker.count-1 .sprite-box{width:96px;height:96px}
+.enemy-marker.count-2 .sprite-box{width:74px;height:74px}
+.enemy-marker.count-3 .sprite-box{width:66px;height:66px}
+.enemy-marker.rank-elite .sprite-box{width:96px;height:96px}
+.enemy-marker.rank-elite .sprite-box img{filter:drop-shadow(0 0 12px rgba(239,68,68,0.95)) drop-shadow(0 6px 10px rgba(0,0,0,0.9))}
+.enemy-marker.rank-boss .sprite-box{width:128px;height:128px}
+.coord-tag{margin-top:2px;padding:1px 5px;border-radius:999px;background:rgba(9,13,22,0.88);border:1px solid rgba(251,191,36,0.55);color:#fde047;font-size:0.56rem;font-weight:800;white-space:nowrap;pointer-events:none}
+.bottom-drawer{width:100%;max-width:540px;background:#111827;border-top:1px solid #334155;padding:6px 8px;display:flex;flex-direction:column;gap:5px;z-index:20}
+.out-area{width:100%;height:68px;background:#020617;color:#a7f3d0;border:1px solid #334155;border-radius:7px;padding:6px;font-family:monospace;font-size:0.65rem;user-select:text}
+</style>
+</head>
+<body>
+  <div class="top-bar">
+    <input id="arena-id-input" class="tool-input" style="max-width:110px" value="arena_b1_01" placeholder="arena_id" />
+    <input id="bg-url-input" class="tool-input" placeholder="Arena image path or pick file..." />
+    <label class="tool-btn">📁 IMG<input id="bg-file-input" type="file" accept="image/*" hidden /></label>
+    <button id="btn-c1" class="tool-btn active" type="button">1 Mob</button>
+    <button id="btn-c2" class="tool-btn" type="button">2 Mobs</button>
+    <button id="btn-c3" class="tool-btn" type="button">3 Mobs</button>
+    <button id="btn-rk-mob" class="tool-btn active" type="button">Mob</button>
+    <button id="btn-rk-elite" class="tool-btn" type="button">Elite</button>
+    <button id="btn-rk-boss" class="tool-btn" type="button">Boss</button>
+  </div>
+  <div class="stage-wrap">
+    <div id="arena-frame" class="arena-canvas-frame">
+      <img id="arena-bg" class="arena-bg-img" alt="Arena Preview" />
+      <div class="arena-grid-guide"></div>
+      <div id="markers-layer"></div>
+    </div>
+  </div>
+  <div class="bottom-drawer">
+    <div style="display:flex;gap:6px;align-items:center;justify-content:space-between">
+      <span id="status-readout" style="font-size:0.68rem;color:#cbd5e1">Drag any hero or enemy sprite to set normalized (x, y) coords.</span>
+      <div style="display:flex;gap:5px">
+        <button id="btn-reset-pos" class="tool-btn" type="button">Reset</button>
+        <button id="btn-copy-js" class="tool-btn gold" type="button">Copy JS</button>
+      </div>
+    </div>
+    <textarea id="out-js" class="out-area" readonly></textarea>
+  </div>
+<script>
+const DEFAULT_SLOTS = {
+  heroes: {
+    lambchop: { x: 0.14, y: 0.64 },
+    mal:      { x: 0.36, y: 0.67 },
+    gen:      { x: 0.14, y: 0.80 },
+    beefstew: { x: 0.36, y: 0.84 }
+  },
+  enemies: {
+    1: [{ x: 0.74, y: 0.74 }],
+    2: [{ x: 0.64, y: 0.71 }, { x: 0.84, y: 0.77 }],
+    3: [{ x: 0.61, y: 0.76 }, { x: 0.81, y: 0.66 }, { x: 0.83, y: 0.84 }]
+  }
+};
+const placements = { arena_b1_01: JSON.parse(JSON.stringify(DEFAULT_SLOTS)) };
+let enemyCount = 1;
+let rankMode = "mob";
+let selectedKey = null;
+let dragging = null;
+
+const frameEl = document.getElementById("arena-frame");
+const bgImgEl = document.getElementById("arena-bg");
+const bgUrlInput = document.getElementById("bg-url-input");
+const bgFileInput = document.getElementById("bg-file-input");
+const arenaIdInput = document.getElementById("arena-id-input");
+const markersLayer = document.getElementById("markers-layer");
+const outJsEl = document.getElementById("out-js");
+const statusReadout = document.getElementById("status-readout");
+
+function getCurrentArenaEntry() {
+  const aid = (arenaIdInput.value || "arena_b1_01").trim();
+  if (!placements[aid]) {
+    placements[aid] = JSON.parse(JSON.stringify(DEFAULT_SLOTS));
+  }
+  return placements[aid];
+}
+
+function setBgPath(src) {
+  if (!src) return;
+  bgImgEl.onerror = () => { bgImgEl.removeAttribute("src"); };
+  bgImgEl.src = src;
+}
+
+bgUrlInput.addEventListener("change", () => setBgPath(bgUrlInput.value.trim()));
+bgFileInput.addEventListener("change", (e) => {
+  const f = e.target.files && e.target.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = () => setBgPath(r.result);
+  r.readAsDataURL(f);
+});
+arenaIdInput.addEventListener("input", () => { getCurrentArenaEntry(); renderMarkers(); });
+
+[1,2,3].forEach(c => {
+  document.getElementById("btn-c" + c).onclick = () => {
+    enemyCount = c;
+    [1,2,3].forEach(k => document.getElementById("btn-c" + k).classList.toggle("active", k === c));
+    renderMarkers();
+  };
+});
+[["mob","btn-rk-mob"],["elite","btn-rk-elite"],["boss","btn-rk-boss"]].forEach(([rk, id]) => {
+  document.getElementById(id).onclick = () => {
+    rankMode = rk;
+    [["mob","btn-rk-mob"],["elite","btn-rk-elite"],["boss","btn-rk-boss"]].forEach(([r, bId]) => {
+      document.getElementById(bId).classList.toggle("active", r === rk);
+    });
+    renderMarkers();
+  };
+});
+
+document.getElementById("btn-reset-pos").onclick = () => {
+  const aid = (arenaIdInput.value || "arena_b1_01").trim();
+  placements[aid] = JSON.parse(JSON.stringify(DEFAULT_SLOTS));
+  renderMarkers();
+};
+
+document.getElementById("btn-copy-js").onclick = () => {
+  updateOutput();
+  outJsEl.select();
+  navigator.clipboard?.writeText(outJsEl.value).catch(() => {});
+  statusReadout.textContent = "Copied JS placement snippet!";
+};
+
+function updateOutput() {
+  outJsEl.value = "window.ARENA_PLACEMENTS = " + JSON.stringify(placements, null, 2) + ";";
+}
+
+function renderMarkers() {
+  const entry = getCurrentArenaEntry();
+  markersLayer.innerHTML = "";
+  const heroDefs = [
+    { id: "lambchop", label: "Lambchop", src: "assets/heroes/lambchop/lambchop_t01_idle.png" },
+    { id: "mal",      label: "Mal",      src: "assets/heroes/mal/mal_t01_idle.png" },
+    { id: "gen",      label: "Gen",      src: "assets/heroes/gen/gen_t01_idle.png" },
+    { id: "beefstew", label: "Beefstew", src: "assets/heroes/beefstew/beefstew_t01_idle.png" }
+  ];
+
+  heroDefs.forEach(h => {
+    const pos = entry.heroes[h.id] || DEFAULT_SLOTS.heroes[h.id];
+    const el = document.createElement("div");
+    el.className = "slot-marker hero-marker" + (selectedKey === "h:" + h.id ? " selected" : "");
+    el.dataset.hid = h.id;
+    el.style.left = (pos.x * 100).toFixed(2) + "%";
+    el.style.top = (pos.y * 100).toFixed(2) + "%";
+    el.innerHTML = `
+      <div class="mini-bars">
+        <div class="mini-b hp"><div></div></div>
+        <div class="mini-b mp"><div></div></div>
+        <div class="mini-lb"><span></span><span class="lk"></span><span class="lk"></span></div>
+      </div>
+      <div class="sprite-box"><img src="${h.src}" alt="${h.label}" onerror="this.style.opacity='0.25'"/></div>
+      <div class="coord-tag">${h.label} (${pos.x.toFixed(2)}, ${pos.y.toFixed(2)})</div>
+    `;
+    bindDrag(el, (nx, ny) => {
+      entry.heroes[h.id] = { x: nx, y: ny };
+    }, "h:" + h.id);
+    markersLayer.appendChild(el);
+  });
+
+  const activeCount = rankMode === "boss" ? 1 : enemyCount;
+  const eList = entry.enemies[activeCount] || DEFAULT_SLOTS.enemies[activeCount];
+  eList.forEach((pos, idx) => {
+    const el = document.createElement("div");
+    el.className = `slot-marker enemy-marker count-${activeCount} rank-${rankMode}` + (selectedKey === "e:" + idx ? " selected" : "");
+    el.style.left = (pos.x * 100).toFixed(2) + "%";
+    el.style.top = (pos.y * 100).toFixed(2) + "%";
+    el.innerHTML = `
+      <div class="mini-bars">
+        <div class="mini-b hp"><div></div></div>
+      </div>
+      <div class="sprite-box"><img src="assets/enemies/enemy_b1_01.png" alt="Enemy ${idx+1}" onerror="this.style.opacity='0.25'"/></div>
+      <div class="coord-tag">Foe ${idx+1} (${pos.x.toFixed(2)}, ${pos.y.toFixed(2)})</div>
+    `;
+    bindDrag(el, (nx, ny) => {
+      entry.enemies[activeCount][idx] = { x: nx, y: ny };
+    }, "e:" + idx);
+    markersLayer.appendChild(el);
+  });
+
+  updateOutput();
+}
+
+function bindDrag(el, onMove, key) {
+  el.addEventListener("pointerdown", (e) => {
+    e.stopPropagation();
+    selectedKey = key;
+    el.setPointerCapture(e.pointerId);
+    const rect = frameEl.getBoundingClientRect();
+    dragging = { pointerId: e.pointerId, rect, onMove };
+    renderMarkers();
+  });
+  el.addEventListener("pointermove", (e) => {
+    if (!dragging || dragging.pointerId !== e.pointerId) return;
+    const nx = Math.min(0.95, Math.max(0.05, +((e.clientX - dragging.rect.left) / dragging.rect.width).toFixed(3)));
+    const ny = Math.min(0.96, Math.max(0.18, +((e.clientY - dragging.rect.top) / dragging.rect.height).toFixed(3)));
+    dragging.onMove(nx, ny);
+    statusReadout.textContent = `Placed at x: ${nx.toFixed(3)}, y: ${ny.toFixed(3)}`;
+    renderMarkers();
+  });
+  el.addEventListener("pointerup", (e) => {
+    if (dragging && dragging.pointerId === e.pointerId) dragging = null;
+  });
+}
+
+renderMarkers();
+</script>
+</body>
+</html>

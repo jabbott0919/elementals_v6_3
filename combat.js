@@ -1,4 +1,4 @@
-// combat.js — Elementals v7.0.9 Open-Arena Turn-Based Combat Engine (540x960 Portrait, Action Menu Tree, Overhead Bars, Primer Pulse, Bestiary & Character Sheet Modals)
+// combat.js — Elementals v7.0.10 Open-Arena Turn-Based Combat Engine (540x960 Portrait, Action Menu Tree, Overhead Bars, Primer Pulse, Bestiary & Character Sheet Modals)
 
 const CombatEngine = (() => {
   const ELEMENT_MATRIX = {
@@ -2487,6 +2487,21 @@ const CombatEngine = (() => {
     return ELEMENT_ICON_MAP[String(elemName || "").trim()] || "✦";
   }
 
+  function getCustomArenaPlacement() {
+    const map = window.ARENA_PLACEMENTS;
+    if (!map || typeof map !== "object") return null;
+    const candidates = [
+      state.arena && state.arena.arena_id,
+      state.arena && state.arena.realm_name,
+      `B${state.boardIndex}_T${state.tileId}`,
+      `board_${state.boardIndex}`
+    ].filter(Boolean);
+    for (const k of candidates) {
+      if (map[k]) return map[k];
+    }
+    return null;
+  }
+
   function renderCombatScene() {
     ensureCombatUtilityUi();
     const uiCombat = document.getElementById("ui-combat");
@@ -2548,6 +2563,21 @@ const CombatEngine = (() => {
         const enm = state.enemies[Number(img.dataset.eidx)];
         if (enm) attachSpriteFallbackChain(img, enm.spriteCandidates || [enm.sprite], "👹");
       });
+
+      const customPlace = getCustomArenaPlacement();
+      if (customPlace && customPlace.enemies) {
+        const eCount = Math.min(3, Math.max(1, state.enemies.length));
+        const eCoords = customPlace.enemies[eCount] || customPlace.enemies[String(eCount)] || [];
+        enemyZone.querySelectorAll(".enemy-slot").forEach(el => {
+          const c = eCoords[Number(el.dataset.eidx)];
+          if (c && typeof c.x === "number" && typeof c.y === "number") {
+            el.style.position = "absolute";
+            el.style.left = `${(c.x * 100).toFixed(2)}%`;
+            el.style.top = `${(c.y * 100).toFixed(2)}%`;
+            el.style.transform = "translate(-50%, -100%)";
+          }
+        });
+      }
 
       enemyZone.querySelectorAll(".enemy-slot").forEach(el => {
         el.onclick = () => {
@@ -2631,6 +2661,19 @@ const CombatEngine = (() => {
           attachSpriteFallbackChain(img, candidates, "🛡️");
         }
       });
+
+      if (customPlace && customPlace.heroes) {
+        partyZone.querySelectorAll(".hero-slot").forEach(el => {
+          const hid = String(el.dataset.heroId || "").toLowerCase();
+          const c = customPlace.heroes[hid];
+          if (c && typeof c.x === "number" && typeof c.y === "number") {
+            el.style.position = "absolute";
+            el.style.left = `${(c.x * 100).toFixed(2)}%`;
+            el.style.top = `${(c.y * 100).toFixed(2)}%`;
+            el.style.transform = "translate(-50%, -100%)";
+          }
+        });
+      }
 
       partyZone.querySelectorAll(".hero-slot").forEach(el => {
         el.onclick = () => {
