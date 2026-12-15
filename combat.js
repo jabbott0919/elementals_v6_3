@@ -1,4 +1,4 @@
-// combat.js — Elementals v7.0.13 Open-Arena Turn-Based Combat Engine (540x960 Portrait, Action Menu Tree, Overhead Bars, Primer Pulse, Bestiary & Character Sheet Modals)
+// combat.js — Elementals v7.0.14 Open-Arena Turn-Based Combat Engine (540x960 Portrait, Action Menu Tree, Overhead Bars, Primer Pulse, Bestiary & Character Sheet Modals)
 
 const CombatEngine = (() => {
   const ELEMENT_MATRIX = {
@@ -2508,6 +2508,8 @@ const CombatEngine = (() => {
     let stageEl = document.getElementById("combat-battlefield-stage");
     const enemyZone = document.getElementById("combat-enemies");
     const partyZone = document.getElementById("combat-party");
+    const heroBarsCol = document.getElementById("combat-hero-bars-col");
+    const enemyBarsCol = document.getElementById("combat-enemy-bars-col");
     if (uiCombat && enemyZone && partyZone && !stageEl) {
       stageEl = document.createElement("div");
       stageEl.id = "combat-battlefield-stage";
@@ -2523,37 +2525,74 @@ const CombatEngine = (() => {
     const isEnemyTargetContext = state.active && state.phase === "HERO_INPUT" && (state.menuMode === "ATTACK" || state.menuMode === "SPELLS" || state.menuMode === "LIMIT");
     const isAllyTargetContext = state.active && state.phase === "HERO_INPUT" && (state.menuMode === "ITEMS" || state.menuMode === "ALLY_TARGET");
 
+    if (enemyBarsCol) {
+      enemyBarsCol.innerHTML = state.enemies.map((enm, idx) => {
+        const hpPct = Math.max(0, Math.min(100, Math.round((enm.hp / Math.max(1, enm.maxHp)) * 100)));
+        const shPct = Math.max(0, Math.min(100, Math.round(((enm.shieldHp || 0) / Math.max(1, enm.maxHp)) * 100)));
+        const isTgt = idx === state.selectedTargetIdx && enm.hp > 0 ? "is-target" : "";
+        const dead = enm.hp <= 0 ? "ko" : "";
+        const primed = enm.hp > 0 && enm.primer ? "is-primed" : "";
+        const elIcon = getElementIcon(enm.element);
+        const secIcon = enm.secondaryElement && enm.secondaryElement !== "None" ? getElementIcon(enm.secondaryElement) : "";
+        const primerBadge = enm.primer ? `<span class="enemy-primer-icon">${getElementIcon(enm.primer)}⚡</span>` : "";
+        const statusTags = (enm.statuses || []).map(s => `<span class="status-pill">${s.name}</span>`).join("");
+
+        return `
+          <div class="enemy-side-row ${isTgt} ${dead} ${primed}" data-eidx="${idx}">
+            <div class="enemy-side-bars">
+              <div class="enemy-side-meta">
+                ${statusTags}
+                ${primerBadge}
+                ${secIcon ? `<span class="enemy-el-icon sub">${secIcon}</span>` : ""}
+                <span class="enemy-el-icon">${elIcon}</span>
+              </div>
+              <div class="side-bar-track hp">
+                <div class="side-bar-fill hp" style="width:${hpPct}%"></div>
+                ${shPct > 0 ? `<div class="side-bar-shield" style="width:${shPct}%"></div>` : ""}
+              </div>
+            </div>
+            <div class="enemy-side-portrait-wrap">
+              <img class="enemy-side-portrait-img" data-eidx="${idx}" src="${enm.sprite}" alt="${enm.name}" />
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      enemyBarsCol.querySelectorAll(".enemy-side-portrait-img").forEach(img => {
+        const enm = state.enemies[Number(img.dataset.eidx)];
+        if (enm) attachSpriteFallbackChain(img, enm.spriteCandidates || [enm.sprite], "👹");
+      });
+
+      enemyBarsCol.querySelectorAll(".enemy-side-row").forEach(row => {
+        row.onclick = () => {
+          const i = Number(row.dataset.eidx);
+          const enm = state.enemies[i];
+          if (!enm || enm.hp <= 0) return;
+          if (isEnemyTargetContext) {
+            state.selectedTargetIdx = i;
+            const active = getActiveActor();
+            const hero = active && active.side === "HERO" && sd && sd.party && sd.party[active.index];
+            updateTurnBanner(hero);
+            renderCombatScene();
+          } else {
+            openEnemyBestiaryModal(i);
+          }
+        };
+      });
+    }
+
     if (enemyZone) {
       const eCount = Math.min(3, Math.max(1, state.enemies.length));
       const encScaleClass = state.type === "BOSS" ? "enc-boss" : (state.type === "ELITE" ? "enc-elite" : "enc-mob");
       enemyZone.className = `combat-enemies-zone enm-count-${eCount} ${encScaleClass}`;
       enemyZone.innerHTML = state.enemies.map((enm, idx) => {
-        const hpPct = Math.max(0, Math.min(100, Math.round((enm.hp / Math.max(1, enm.maxHp)) * 100)));
-        const shPct = Math.max(0, Math.min(100, Math.round(((enm.shieldHp || 0) / Math.max(1, enm.maxHp)) * 100)));
         const selected = idx === state.selectedTargetIdx && enm.hp > 0 ? "targeted" : "";
         const dead = enm.hp <= 0 ? "defeated" : "";
         const primed = enm.hp > 0 && enm.primer ? `primed primer-${String(enm.primer).toLowerCase()}` : "";
         const rankClass = enm.isBoss ? "is-boss" : (enm.isElite ? "is-elite" : "is-mob");
-        const statusTags = (enm.statuses || []).map(s => `<span class="status-pill">${s.name}</span>`).join("");
-
-        const elIcon = getElementIcon(enm.element);
-        const secIcon = enm.secondaryElement && enm.secondaryElement !== "None" ? getElementIcon(enm.secondaryElement) : "";
-        const primerBadge = enm.primer ? `<span class="enemy-primer-icon">${getElementIcon(enm.primer)}⚡</span>` : "";
 
         return `
           <div class="enemy-slot open-unit enm-slot-${idx} ${rankClass} ${selected} ${dead} ${primed}" data-uid="${enm.uid}" data-eidx="${idx}">
-            <div class="overhead-hud enemy-overhead">
-              <div class="overhead-icons-row">
-                <span class="enemy-el-icon" title="${enm.element}">${elIcon}</span>
-                ${secIcon ? `<span class="enemy-el-icon sub" title="${enm.secondaryElement}">${secIcon}</span>` : ""}
-                ${primerBadge}
-              </div>
-              <div class="overhead-bar-wrap hp compact-bar">
-                <div class="overhead-bar-fill hp" style="width:${hpPct}%"></div>
-                ${shPct > 0 ? `<div class="overhead-bar-shield" style="width:${shPct}%"></div>` : ""}
-              </div>
-              ${statusTags ? `<div class="status-row">${statusTags}</div>` : ""}
-            </div>
             <img class="enemy-sprite" data-eidx="${idx}" src="${enm.sprite}" alt="${enm.name}" />
           </div>
         `;
@@ -2617,41 +2656,78 @@ const CombatEngine = (() => {
         const ib = formationOrder.indexOf(kb);
         return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
       });
-      partyZone.innerHTML = indexedParty.map(({ h, idx }, formSlot) => {
-        const hpPct = Math.max(0, Math.min(100, Math.round(((h.hp || 0) / Math.max(1, h.maxHp || 1)) * 100)));
-        const shPct = Math.max(0, Math.min(100, Math.round(((h.shieldHp || 0) / Math.max(1, h.maxHp || 1)) * 100)));
-        const mpPct = Math.max(0, Math.min(100, Math.round(((h.mp || 0) / Math.max(1, h.maxMp || 1)) * 100)));
-        const lbVal = Number(h.lb || 0);
-        const t1Pct = Math.max(0, Math.min(100, (lbVal / 100) * 100));
-        const t2Pct = Math.max(0, Math.min(100, ((lbVal - 100) / 100) * 100));
-        const t3Pct = Math.max(0, Math.min(100, ((lbVal - 200) / 100) * 100));
+      if (heroBarsCol) {
+        heroBarsCol.innerHTML = sd.party.map((h, idx) => {
+          const hpPct = Math.max(0, Math.min(100, Math.round(((h.hp || 0) / Math.max(1, h.maxHp || 1)) * 100)));
+          const shPct = Math.max(0, Math.min(100, Math.round(((h.shieldHp || 0) / Math.max(1, h.maxHp || 1)) * 100)));
+          const mpPct = Math.max(0, Math.min(100, Math.round(((h.mp || 0) / Math.max(1, h.maxMp || 1)) * 100)));
+          const lbVal = Number(h.lb || 0);
+          const t1Pct = Math.max(0, Math.min(100, (lbVal / 100) * 100));
+          const t2Pct = Math.max(0, Math.min(100, ((lbVal - 100) / 100) * 100));
+          const t3Pct = Math.max(0, Math.min(100, ((lbVal - 200) / 100) * 100));
+          const isTurn = activeActor && activeActor.side === "HERO" && activeActor.index === idx ? "is-turn" : "";
+          const allySel = isAllyTargetContext && (h.hp || 0) > 0 ? "ally-selectable" : "";
+          const isKo = (h.hp || 0) <= 0 ? "ko" : "";
+          const pSrc = typeof window.getHeroPortraitPath === "function" ? window.getHeroPortraitPath(h.id) : "";
 
+          return `
+            <div class="hero-side-row ${isTurn} ${allySel} ${isKo}" data-hidx="${idx}">
+              <img class="hero-side-portrait" src="${pSrc}" alt="${h.name}" />
+              <div class="hero-side-bars">
+                <div class="side-bar-track hp">
+                  <div class="side-bar-fill hp" style="width:${hpPct}%"></div>
+                  ${shPct > 0 ? `<div class="side-bar-shield" style="width:${shPct}%"></div>` : ""}
+                </div>
+                <div class="side-bar-track mp">
+                  <div class="side-bar-fill mp" style="width:${mpPct}%"></div>
+                </div>
+                <div class="side-lb-segs">
+                  <div class="lb-seg ${lbVal >= 100 ? "ready" : ""}"><div style="width:${t1Pct}%"></div></div>
+                  <div class="lb-seg locked-tier ${lbVal >= 200 ? "ready" : ""}"><div style="width:${t2Pct}%"></div></div>
+                  <div class="lb-seg locked-tier ${lbVal >= 300 ? "ready" : ""}"><div style="width:${t3Pct}%"></div></div>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join("");
+
+        heroBarsCol.querySelectorAll(".hero-side-row").forEach(row => {
+          row.onclick = () => {
+            const idx = Number(row.dataset.hidx);
+            const ally = sd.party[idx];
+            if (!ally) return;
+            if (isAllyTargetContext && state.pendingAllyAction) {
+              state.selectedAllyIdx = idx;
+              const active = getActiveActor();
+              const actingHero = active && active.side === "HERO" && sd.party[active.index];
+              if (actingHero) {
+                if (state.pendingAllyAction.kind === "ITEM") {
+                  applyConsumableToAlly(actingHero, state.pendingAllyAction.itemId, state.pendingAllyAction.itemName, ally);
+                } else if (state.pendingAllyAction.kind === "SPELL") {
+                  actingHero.mp -= state.pendingAllyAction.spell.mpCost;
+                  closeAllMenus();
+                  setHeroStance(actingHero, state.pendingAllyAction.spell.stanceAnim, 680);
+                  applyAllyHealOrBuff(actingHero, state.pendingAllyAction.spell, ally);
+                }
+              }
+            } else {
+              state.selectedAllyIdx = idx;
+              openHeroCharacterSheet(idx);
+            }
+          };
+        });
+      }
+
+      partyZone.innerHTML = indexedParty.map(({ h, idx }, formSlot) => {
         const isTurn = activeActor && activeActor.side === "HERO" && activeActor.index === idx;
         const isAllyTarget = isAllyTargetContext && idx === state.selectedAllyIdx;
         const stance = (h.hp || 0) <= 0 ? "ko" : (h.stance || "idle");
         const candidates = typeof window.getHeroStanceFallbackPaths === "function"
           ? window.getHeroStanceFallbackPaths(h, stance)
           : [`assets/heroes/${h.id}/${h.id}_t01_${stance}.png`, `assets/heroes/${h.id}/${h.id}_t00_${stance}.png`, `assets/heroes/portraits/portrait_${h.id}.png`];
-        const statusTags = (h.statuses || []).map(s => `<span class="status-pill">${s.name}</span>`).join("");
 
         return `
           <div class="hero-slot open-unit hero-pos-${formSlot} hero-size-${String(h.id || "").toLowerCase()} ${isTurn ? "active-turn" : ""} ${isAllyTarget ? "ally-targeted" : ""} ${isAllyTargetContext && (h.hp || 0) > 0 ? "ally-selectable" : ""} ${h.hp <= 0 ? "ko" : ""}" data-hero-id="${h.id}" data-hidx="${idx}">
-            <div class="overhead-hud hero-overhead">
-              ${h.defending ? `<div class="overhead-icons-row"><span class="enemy-el-icon">🛡️</span></div>` : ""}
-              <div class="overhead-bar-wrap hp compact-bar">
-                <div class="overhead-bar-fill hp" style="width:${hpPct}%"></div>
-                ${shPct > 0 ? `<div class="overhead-bar-shield" style="width:${shPct}%"></div>` : ""}
-              </div>
-              <div class="overhead-bar-wrap mp compact-bar">
-                <div class="overhead-bar-fill mp" style="width:${mpPct}%"></div>
-              </div>
-              <div class="overhead-lb-segs compact-lb">
-                <div class="lb-seg ${lbVal >= 100 ? "ready" : ""}"><div style="width:${t1Pct}%"></div></div>
-                <div class="lb-seg locked-tier ${lbVal >= 200 ? "ready" : ""}"><div style="width:${t2Pct}%"></div></div>
-                <div class="lb-seg locked-tier ${lbVal >= 300 ? "ready" : ""}"><div style="width:${t3Pct}%"></div></div>
-              </div>
-              ${statusTags ? `<div class="status-row">${statusTags}</div>` : ""}
-            </div>
             <div class="hero-sprite-wrap">
               <img class="combat-hero-sprite" data-hidx="${idx}" src="${candidates[0]}" alt="${h.name}" />
             </div>

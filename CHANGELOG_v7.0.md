@@ -1,9 +1,14 @@
 # Elementals — Official v7.0.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.13` (`?v=7.0.13`)  
+**Current Published Version:** `v7.0.14` (`?v=7.0.14`)  
 **Last Updated:** December 15, 2026
 
 ---
+
+## v7.0.14 — Side-Column Portrait Status Bars & 1px-Snug Sprite Boxes (`combat.js`, `style.css`, `index.html`, `arena_mapper.html`, `main.js`)
+**Published:** December 15, 2026 (`?v=7.0.14`)
+- **Side-Column Portrait Status Bars (`index.html`, `style.css`, `combat.js`):** Removed status bars from above sprites and added `#combat-side-status-strip` beneath the top status/turn bars and above the battle area—placing hero portraits on the left with HP/MP/3-segment Limit bars beside them, and enemy portrait crops on the right with HP/element/primer/status indicators to their left.
+- **~1px Sprite Box Fit (`arena_mapper.html`, `style.css`):** Tightened `.sprite-box` padding and selection outline spacing so boxes hug sprites closely with minimal empty margin.
 
 ## v7.0.13 — Tighter Sprite Boxes & Thicker Overhead Status Bars (`arena_mapper.html`, `style.css`, `combat.js`, `index.html`, `main.js`)
 **Published:** December 15, 2026 (`?v=7.0.13`)

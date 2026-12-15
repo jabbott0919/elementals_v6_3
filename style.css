@@ -786,391 +786,168 @@ html, body {
   opacity: 0;
 }
 
-/* Side-by-Side Open Battlefield Stage: Matched to IMG_4060.jpg Lower-Arena Proportions */
-.combat-battlefield-stage {
-  position: relative;
-  flex: 1 1 auto;
-  width: 100%;
+/* Side-Column Hero & Enemy Status Bars Above Open Battlefield Stage */
+.combat-side-status-strip {
   display: grid;
-  grid-template-columns: 50% 50%;
-  align-items: center;
-  align-content: end;
-  gap: 0;
-  padding: 230px 4px 18px;
-}
-
-/* Free-Standing Staggered 2x2 Heroes on Left Side (Lambchop & Gen Back, Mal & Beefstew Front) */
-.combat-party-grid {
-  position: relative;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
   width: 100%;
-  min-height: 245px;
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  grid-template-rows: repeat(2, 1fr);
-  gap: 18px 10px;
-  align-items: end;
-  justify-items: center;
-  padding-right: 4px;
-}
-
-.hero-slot.open-unit {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-  width: 100%;
-  max-width: 120px;
-  padding: 0;
-  background: transparent;
-  border: none;
-  box-shadow: none;
-  cursor: pointer;
-  transition: transform 0.14s ease, filter 0.14s ease;
-}
-
-/* Staggered depth matching IMG_4060.jpg:
-   pos-0: Lambchop (top-back)
-   pos-1: Mal (top-front, stepped right & slightly lower)
-   pos-2: Gen (bottom-back, stepped left)
-   pos-3: Beefstew (bottom-front, stepped right & lowest) */
-.hero-slot.open-unit.hero-pos-0 {
-  transform: translate3d(-4px, -12px, 0);
-  z-index: 2;
-}
-.hero-slot.open-unit.hero-pos-1 {
-  transform: translate3d(10px, -2px, 0);
-  z-index: 4;
-}
-.hero-slot.open-unit.hero-pos-2 {
-  transform: translate3d(-4px, 6px, 0);
+  padding: 2px 2px 0;
   z-index: 3;
 }
-.hero-slot.open-unit.hero-pos-3 {
-  transform: translate3d(10px, 16px, 0);
-  z-index: 5;
+
+.combat-hero-bars-col {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
 }
 
-.hero-slot.open-unit.active-turn .combat-hero-sprite {
-  transform: translateY(-2px) scale(1.05);
-  filter: drop-shadow(0 0 12px rgba(56, 189, 248, 0.92)) drop-shadow(0 6px 10px rgba(0, 0, 0, 0.88));
+.hero-side-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 4px;
+  border-radius: 7px;
+  background: rgba(9, 13, 22, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  cursor: pointer;
 }
 
-.hero-slot.open-unit.ally-selectable .combat-hero-sprite {
-  filter: drop-shadow(0 0 10px rgba(74, 222, 128, 0.82)) drop-shadow(0 6px 10px rgba(0, 0, 0, 0.88));
+.hero-side-row.is-turn {
+  border-color: #38bdf8;
+  background: rgba(14, 116, 144, 0.28);
 }
 
-.hero-slot.open-unit.ally-targeted .combat-hero-sprite {
-  transform: scale(1.07);
-  filter: drop-shadow(0 0 14px rgba(74, 222, 128, 1)) drop-shadow(0 6px 10px rgba(0, 0, 0, 0.9));
+.hero-side-row.ally-selectable {
+  border-color: #4ade80;
 }
 
-.hero-slot.open-unit.ko {
+.hero-side-row.ko {
   opacity: 0.42;
   filter: grayscale(1);
 }
 
-/* Default / Mal & Gen (~76px) */
-.hero-sprite-wrap {
-  width: 68px;
-  height: 68px;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
+.hero-side-portrait {
+  width: 24px;
+  height: 24px;
+  border-radius: 5px;
+  object-fit: cover;
+  border: 1px solid rgba(251, 191, 36, 0.65);
+  flex-shrink: 0;
 }
 
-.combat-hero-sprite {
-  width: 68px;
-  height: 68px;
-  object-fit: contain;
-  filter: drop-shadow(0 5px 9px rgba(0, 0, 0, 0.88));
-}
-
-/* Beefstew = Biggest (~92px), Mal & Gen = Medium (~76px), Lambchop = Smallest (~56px) */
-.hero-slot.open-unit.hero-size-beefstew .hero-sprite-wrap,
-.hero-slot.open-unit.hero-size-beefstew .combat-hero-sprite {
-  width: 84px;
-  height: 84px;
-}
-.hero-slot.open-unit.hero-size-beefstew .overhead-hud {
-  width: 82px;
-}
-
-.hero-slot.open-unit.hero-size-mal .hero-sprite-wrap,
-.hero-slot.open-unit.hero-size-mal .combat-hero-sprite,
-.hero-slot.open-unit.hero-size-gen .hero-sprite-wrap,
-.hero-slot.open-unit.hero-size-gen .combat-hero-sprite {
-  width: 68px;
-  height: 68px;
-}
-.hero-slot.open-unit.hero-size-mal .overhead-hud,
-.hero-slot.open-unit.hero-size-gen .overhead-hud {
-  width: 70px;
-}
-
-.hero-slot.open-unit.hero-size-lambchop .hero-sprite-wrap,
-.hero-slot.open-unit.hero-size-lambchop .combat-hero-sprite {
-  width: 50px;
-  height: 50px;
-}
-.hero-slot.open-unit.hero-size-lambchop .overhead-hud {
-  width: 58px;
-}
-
-/* Free-Standing Enemy Stage on Right Side (Already Facing Left) */
-.combat-enemies-zone {
-  position: relative;
-  width: 100%;
-  min-height: 245px;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  padding: 4px 4px 4px 8px;
-}
-
-.enemy-slot.open-unit {
+.hero-side-bars {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
+  gap: 2px;
+}
+
+.combat-enemy-bars-col {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  align-items: flex-end;
+}
+
+.enemy-side-row {
+  display: flex;
   align-items: center;
   justify-content: flex-end;
-  width: 112px;
-  max-width: 122px;
-  background: transparent;
-  border: none;
-  box-shadow: none;
-  padding: 0;
+  gap: 5px;
+  width: 100%;
+  padding: 2px 4px;
+  border-radius: 7px;
+  background: rgba(9, 13, 22, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.25);
   cursor: pointer;
-  transition: transform 0.14s ease, filter 0.14s ease;
 }
 
-/* 1 Enemy (or Boss): centered on right side in lower arena */
-.combat-enemies-zone.enm-count-1 .enm-slot-0 {
-  position: relative;
-  transform: translate3d(0, 6px, 0);
-  z-index: 4;
-}
-.combat-enemies-zone.enm-count-1 .enemy-sprite {
-  width: 104px;
-  height: 104px;
+.enemy-side-row.is-target {
+  border-color: #fde047;
+  background: rgba(120, 53, 15, 0.34);
 }
 
-/* Boss Scaling: Noticeably Larger Towering Presence on Battlefield */
-.enemy-slot.open-unit.is-boss,
-.combat-enemies-zone.enc-boss .enemy-slot.open-unit {
-  width: 146px;
-  max-width: 154px;
-}
-.enemy-slot.open-unit.is-boss .enemy-sprite,
-.combat-enemies-zone.enc-boss .enemy-sprite {
-  width: 126px;
-  height: 126px;
-  filter: drop-shadow(0 0 12px rgba(250, 204, 21, 0.35)) drop-shadow(0 8px 14px rgba(0, 0, 0, 0.92));
-}
-.enemy-slot.open-unit.is-boss .overhead-hud {
-  width: 90px;
+.enemy-side-row.is-primed {
+  border-color: #38bdf8;
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.45);
 }
 
-/* Elite Scaling (+30% Size: 78px -> 101px) + Battlefield Red Glow */
-@keyframes eliteRedGlow {
-  0%, 100% {
-    filter:
-      drop-shadow(0 0 9px rgba(239, 68, 68, 0.85))
-      drop-shadow(0 0 18px rgba(220, 38, 38, 0.55))
-      drop-shadow(0 6px 10px rgba(0, 0, 0, 0.9));
-  }
-  50% {
-    filter:
-      drop-shadow(0 0 15px rgba(248, 113, 113, 1))
-      drop-shadow(0 0 26px rgba(239, 68, 68, 0.8))
-      drop-shadow(0 7px 12px rgba(0, 0, 0, 0.95));
-  }
-}
-
-.enemy-slot.open-unit.is-elite,
-.combat-enemies-zone.enc-elite .enemy-slot.open-unit {
-  width: 130px;
-  max-width: 138px;
-}
-.enemy-slot.open-unit.is-elite .enemy-sprite,
-.combat-enemies-zone.enc-elite .enemy-sprite {
-  width: 91px;
-  height: 91px;
-  animation: eliteRedGlow 1.5s ease-in-out infinite;
-}
-.enemy-slot.open-unit.is-elite .overhead-hud {
-  width: 80px;
-}
-
-/* 2 Enemies: side-by-side on right side */
-.combat-enemies-zone.enm-count-2 {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 10px;
-  align-items: center;
-  justify-items: center;
-}
-.combat-enemies-zone.enm-count-2 .enm-slot-0 {
-  transform: translate3d(-4px, -10px, 0);
-  z-index: 3;
-}
-.combat-enemies-zone.enm-count-2 .enm-slot-1 {
-  transform: translate3d(4px, 10px, 0);
-  z-index: 4;
-}
-.combat-enemies-zone.enm-count-2 .enemy-sprite {
-  width: 62px;
-  height: 62px;
-}
-
-/* 3 Enemies: 1 in front (leftward toward center) and 2 in back (right) */
-.combat-enemies-zone.enm-count-3 {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  grid-template-rows: repeat(2, 1fr);
-  gap: 12px 8px;
-  align-items: center;
-  justify-items: center;
-}
-.combat-enemies-zone.enm-count-3 .enm-slot-0 {
-  grid-column: 1;
-  grid-row: 1 / span 2;
-  transform: translate3d(-8px, 4px, 0);
-  z-index: 5;
-}
-.combat-enemies-zone.enm-count-3 .enm-slot-1 {
-  grid-column: 2;
-  grid-row: 1;
-  transform: translate3d(4px, -10px, 0);
-  z-index: 3;
-}
-.combat-enemies-zone.enm-count-3 .enm-slot-2 {
-  grid-column: 2;
-  grid-row: 2;
-  transform: translate3d(4px, 10px, 0);
-  z-index: 4;
-}
-.combat-enemies-zone.enm-count-3 .enemy-sprite {
-  width: 62px;
-  height: 62px;
-}
-
-.enemy-slot.open-unit.targeted .enemy-sprite {
-  transform: scale(1.06);
-  filter: drop-shadow(0 0 12px rgba(250, 204, 21, 0.9)) drop-shadow(0 6px 12px rgba(0, 0, 0, 0.85));
-}
-
-.enemy-slot.open-unit.defeated {
-  opacity: 0.25;
+.enemy-side-row.ko {
+  opacity: 0.28;
   filter: grayscale(1);
   pointer-events: none;
 }
 
-/* Primer Detonation Pulse on Primed Enemies */
-@keyframes primerDetonatePulse {
-  0%, 100% {
-    transform: scale(1);
-    filter: drop-shadow(0 0 6px var(--primer-glow, rgba(56, 189, 248, 0.65))) drop-shadow(0 6px 10px rgba(0, 0, 0, 0.85));
-  }
-  50% {
-    transform: scale(1.055);
-    filter: drop-shadow(0 0 18px var(--primer-glow, rgba(56, 189, 248, 1))) drop-shadow(0 8px 14px rgba(0, 0, 0, 0.9));
-  }
-}
-
-.enemy-slot.open-unit.primed .enemy-sprite {
-  animation: primerDetonatePulse 1.15s ease-in-out infinite;
-}
-
-.enemy-slot.primer-fire      { --primer-glow: rgba(249, 115, 22, 0.92); }
-.enemy-slot.primer-water,
-.enemy-slot.primer-ice       { --primer-glow: rgba(56, 189, 248, 0.92); }
-.enemy-slot.primer-earth     { --primer-glow: rgba(217, 119, 6, 0.92); }
-.enemy-slot.primer-wind      { --primer-glow: rgba(74, 222, 128, 0.92); }
-.enemy-slot.primer-lightning { --primer-glow: rgba(250, 204, 21, 0.95); }
-.enemy-slot.primer-holy,
-.enemy-slot.primer-radiation { --primer-glow: rgba(254, 240, 138, 0.95); }
-.enemy-slot.primer-dark,
-.enemy-slot.primer-void      { --primer-glow: rgba(192, 132, 252, 0.95); }
-
-/* Thicker, Number-Free Overhead Status Bars Above Sprites */
-.overhead-hud {
-  width: 76px;
+.enemy-side-bars {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2.5px;
-  margin-bottom: 2px;
+  align-items: flex-end;
+  gap: 2px;
 }
 
-.overhead-icons-row {
+.enemy-side-meta {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 3px;
+  justify-content: flex-end;
+  gap: 2px;
   line-height: 1;
 }
 
-.enemy-el-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1px 3px;
+.enemy-side-portrait-wrap {
+  width: 24px;
+  height: 24px;
   border-radius: 5px;
-  background: rgba(9, 13, 22, 0.82);
-  border: 1px solid rgba(251, 191, 36, 0.45);
-  font-size: 0.64rem;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.7);
+  overflow: hidden;
+  border: 1px solid rgba(248, 113, 113, 0.72);
+  background: rgba(15, 23, 42, 0.9);
+  flex-shrink: 0;
 }
 
-.enemy-el-icon.sub {
-  opacity: 0.85;
-  border-color: rgba(148, 163, 184, 0.4);
+.enemy-side-portrait-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+  transform: scale(1.32);
+  transform-origin: top center;
 }
 
-.enemy-primer-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1px 4px;
-  border-radius: 5px;
-  background: rgba(2, 132, 199, 0.35);
-  border: 1px solid #38bdf8;
-  font-size: 0.6rem;
-  font-weight: 900;
-  color: #e0f2fe;
-  box-shadow: 0 0 8px rgba(56, 189, 248, 0.75);
-}
-
-.overhead-bar-wrap.compact-bar {
+.side-bar-track {
   position: relative;
   width: 100%;
-  height: 7.5px;
+  height: 6.5px;
   border-radius: 999px;
-  background: rgba(2, 6, 23, 0.88);
-  border: 1px solid rgba(203, 213, 225, 0.62);
+  background: rgba(2, 6, 23, 0.9);
+  border: 1px solid rgba(203, 213, 225, 0.55);
   overflow: hidden;
 }
 
-.overhead-bar-wrap.mp.compact-bar {
-  height: 6px;
+.side-bar-track.mp {
+  height: 5px;
 }
 
-.overhead-bar-fill {
+.side-bar-fill {
   height: 100%;
-  transition: width 0.22s ease;
+  transition: width 0.2s ease;
 }
 
-.overhead-bar-fill.hp {
-  background: linear-gradient(90deg, #22c55e, #4ade80);
+.side-bar-fill.hp {
+  background: linear-gradient(90deg, #16a34a, #4ade80);
 }
 
-.enemy-overhead .overhead-bar-fill.hp {
-  background: linear-gradient(90deg, #ef4444, #f97316);
+.enemy-side-row .side-bar-fill.hp {
+  background: linear-gradient(90deg, #dc2626, #f97316);
 }
 
-.overhead-bar-fill.mp {
+.side-bar-fill.mp {
   background: linear-gradient(90deg, #0284c7, #38bdf8);
 }
 
-.overhead-bar-shield {
+.side-bar-shield {
   position: absolute;
   top: 0;
   left: 0;
@@ -1179,13 +956,12 @@ html, body {
   pointer-events: none;
 }
 
-/* Short 3-Segment Limit Bar Above Hero Heads (Tiers 2 & 3 Greyed Until Reached) */
-.overhead-lb-segs.compact-lb {
+.side-lb-segs {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 2px;
+  gap: 1.5px;
   width: 100%;
-  height: 6px;
+  height: 5px;
 }
 
 .lb-seg {
@@ -1214,30 +990,293 @@ html, body {
   box-shadow: 0 0 6px rgba(250, 204, 21, 0.65);
 }
 
-.enemy-sprite {
-  width: 62px;
-  height: 62px;
-  object-fit: contain;
-  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.85));
+.enemy-el-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 2px;
+  border-radius: 4px;
+  background: rgba(9, 13, 22, 0.82);
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  font-size: 0.58rem;
 }
 
-.status-row {
-  display: flex;
-  flex-wrap: wrap;
+.enemy-primer-icon {
+  display: inline-flex;
+  align-items: center;
   justify-content: center;
-  gap: 2px;
-  margin-top: 1px;
+  padding: 0 3px;
+  border-radius: 4px;
+  background: rgba(2, 132, 199, 0.35);
+  border: 1px solid #38bdf8;
+  font-size: 0.56rem;
+  font-weight: 900;
+  color: #e0f2fe;
 }
 
 .status-pill {
-  padding: 0.5px 4px;
+  padding: 0 3px;
   border-radius: 4px;
   background: rgba(15, 23, 42, 0.86);
   border: 1px solid rgba(192, 132, 252, 0.65);
   color: #f3e8ff;
-  font-size: 0.5rem;
+  font-size: 0.48rem;
   font-weight: 700;
 }
+
+/* Open Battlefield Stage Without Status Bars Above Sprites */
+.combat-battlefield-stage {
+  position: relative;
+  flex: 1 1 auto;
+  width: 100%;
+  display: grid;
+  grid-template-columns: 50% 50%;
+  align-items: end;
+  align-content: end;
+  gap: 0;
+  padding: 135px 4px 14px;
+}
+
+.combat-party-grid {
+  position: relative;
+  width: 100%;
+  min-height: 215px;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+  gap: 14px 8px;
+  align-items: end;
+  justify-items: center;
+  padding-right: 4px;
+}
+
+.hero-slot.open-unit {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 1px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  cursor: pointer;
+  transition: transform 0.14s ease, filter 0.14s ease;
+}
+
+.hero-slot.open-unit.hero-pos-0 {
+  transform: translate3d(-4px, -10px, 0);
+  z-index: 2;
+}
+.hero-slot.open-unit.hero-pos-1 {
+  transform: translate3d(10px, -2px, 0);
+  z-index: 4;
+}
+.hero-slot.open-unit.hero-pos-2 {
+  transform: translate3d(-4px, 6px, 0);
+  z-index: 3;
+}
+.hero-slot.open-unit.hero-pos-3 {
+  transform: translate3d(10px, 14px, 0);
+  z-index: 5;
+}
+
+.hero-slot.open-unit.active-turn .combat-hero-sprite {
+  transform: translateY(-2px) scale(1.05);
+  filter: drop-shadow(0 0 12px rgba(56, 189, 248, 0.92)) drop-shadow(0 6px 10px rgba(0, 0, 0, 0.88));
+}
+
+.hero-slot.open-unit.ally-selectable .combat-hero-sprite {
+  filter: drop-shadow(0 0 10px rgba(74, 222, 128, 0.82)) drop-shadow(0 6px 10px rgba(0, 0, 0, 0.88));
+}
+
+.hero-slot.open-unit.ally-targeted .combat-hero-sprite {
+  transform: scale(1.07);
+  filter: drop-shadow(0 0 14px rgba(74, 222, 128, 1)) drop-shadow(0 6px 10px rgba(0, 0, 0, 0.9));
+}
+
+.hero-slot.open-unit.ko {
+  opacity: 0.42;
+  filter: grayscale(1);
+}
+
+.hero-sprite-wrap {
+  display: inline-flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.combat-hero-sprite {
+  width: 68px;
+  height: 68px;
+  object-fit: contain;
+  filter: drop-shadow(0 5px 9px rgba(0, 0, 0, 0.88));
+}
+
+.hero-slot.open-unit.hero-size-beefstew .combat-hero-sprite {
+  width: 84px;
+  height: 84px;
+}
+
+.hero-slot.open-unit.hero-size-mal .combat-hero-sprite,
+.hero-slot.open-unit.hero-size-gen .combat-hero-sprite {
+  width: 68px;
+  height: 68px;
+}
+
+.hero-slot.open-unit.hero-size-lambchop .combat-hero-sprite {
+  width: 50px;
+  height: 50px;
+}
+
+.combat-enemies-zone {
+  position: relative;
+  width: 100%;
+  min-height: 215px;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  padding: 2px 4px 2px 8px;
+}
+
+.enemy-slot.open-unit {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 1px;
+  cursor: pointer;
+  transition: transform 0.14s ease, filter 0.14s ease;
+}
+
+.combat-enemies-zone.enm-count-1 .enm-slot-0 {
+  position: relative;
+  transform: translate3d(0, 6px, 0);
+  z-index: 4;
+}
+.combat-enemies-zone.enm-count-1 .enemy-sprite {
+  width: 94px;
+  height: 94px;
+}
+
+.enemy-slot.open-unit.is-boss .enemy-sprite,
+.combat-enemies-zone.enc-boss .enemy-sprite {
+  width: 126px;
+  height: 126px;
+  filter: drop-shadow(0 0 12px rgba(250, 204, 21, 0.35)) drop-shadow(0 8px 14px rgba(0, 0, 0, 0.92));
+}
+
+@keyframes eliteRedGlow {
+  0%, 100% {
+    filter:
+      drop-shadow(0 0 9px rgba(239, 68, 68, 0.85))
+      drop-shadow(0 0 18px rgba(220, 38, 38, 0.55))
+      drop-shadow(0 6px 10px rgba(0, 0, 0, 0.9));
+  }
+  50% {
+    filter:
+      drop-shadow(0 0 15px rgba(248, 113, 113, 1))
+      drop-shadow(0 0 26px rgba(239, 68, 68, 0.8))
+      drop-shadow(0 7px 12px rgba(0, 0, 0, 0.95));
+  }
+}
+
+.enemy-slot.open-unit.is-elite .enemy-sprite,
+.combat-enemies-zone.enc-elite .enemy-sprite {
+  width: 91px;
+  height: 91px;
+  animation: eliteRedGlow 1.5s ease-in-out infinite;
+}
+
+.combat-enemies-zone.enm-count-2 {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  align-items: end;
+  justify-items: center;
+}
+.combat-enemies-zone.enm-count-2 .enm-slot-0 {
+  transform: translate3d(-4px, -8px, 0);
+  z-index: 3;
+}
+.combat-enemies-zone.enm-count-2 .enm-slot-1 {
+  transform: translate3d(4px, 8px, 0);
+  z-index: 4;
+}
+.combat-enemies-zone.enm-count-2 .enemy-sprite {
+  width: 70px;
+  height: 70px;
+}
+
+.combat-enemies-zone.enm-count-3 {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+  gap: 10px 6px;
+  align-items: end;
+  justify-items: center;
+}
+.combat-enemies-zone.enm-count-3 .enm-slot-0 {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  transform: translate3d(-8px, 4px, 0);
+  z-index: 5;
+}
+.combat-enemies-zone.enm-count-3 .enm-slot-1 {
+  grid-column: 2;
+  grid-row: 1;
+  transform: translate3d(4px, -8px, 0);
+  z-index: 3;
+}
+.combat-enemies-zone.enm-count-3 .enm-slot-2 {
+  grid-column: 2;
+  grid-row: 2;
+  transform: translate3d(4px, 8px, 0);
+  z-index: 4;
+}
+.combat-enemies-zone.enm-count-3 .enemy-sprite {
+  width: 62px;
+  height: 62px;
+}
+
+.enemy-slot.open-unit.targeted .enemy-sprite {
+  transform: scale(1.06);
+  filter: drop-shadow(0 0 12px rgba(250, 204, 21, 0.9)) drop-shadow(0 6px 12px rgba(0, 0, 0, 0.85));
+}
+
+.enemy-slot.open-unit.defeated {
+  opacity: 0.25;
+  filter: grayscale(1);
+  pointer-events: none;
+}
+
+@keyframes primerDetonatePulse {
+  0%, 100% {
+    transform: scale(1);
+    filter: drop-shadow(0 0 6px var(--primer-glow, rgba(56, 189, 248, 0.65))) drop-shadow(0 6px 10px rgba(0, 0, 0, 0.85));
+  }
+  50% {
+    transform: scale(1.055);
+    filter: drop-shadow(0 0 18px var(--primer-glow, rgba(56, 189, 248, 1))) drop-shadow(0 8px 14px rgba(0, 0, 0, 0.9));
+  }
+}
+
+.enemy-slot.open-unit.primed .enemy-sprite {
+  animation: primerDetonatePulse 1.15s ease-in-out infinite;
+}
+
+.enemy-slot.primer-fire      { --primer-glow: rgba(249, 115, 22, 0.92); }
+.enemy-slot.primer-water,
+.enemy-slot.primer-ice       { --primer-glow: rgba(56, 189, 248, 0.92); }
+.enemy-slot.primer-earth     { --primer-glow: rgba(217, 119, 6, 0.92); }
+.enemy-slot.primer-wind      { --primer-glow: rgba(74, 222, 128, 0.92); }
+.enemy-slot.primer-lightning { --primer-glow: rgba(250, 204, 21, 0.95); }
+.enemy-slot.primer-holy,
+.enemy-slot.primer-radiation { --primer-glow: rgba(254, 240, 138, 0.95); }
+.enemy-slot.primer-dark,
+.enemy-slot.primer-void      { --primer-glow: rgba(192, 132, 252, 0.95); }
 
 /* Streamlined Bottom Command Dock: Single ACTION Button at Root -> Expandable Sub-Menus */
 .combat-command-dock {
