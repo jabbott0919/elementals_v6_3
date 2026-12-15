@@ -1,9 +1,19 @@
 # Elementals — Official v7.0.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.14` (`?v=7.0.14`)  
+**Current Published Version:** `v7.0.16` (`?v=7.0.16`)  
 **Last Updated:** December 15, 2026
 
 ---
+
+## v7.0.16 — 50% Shorter Status Bars & +25% Side Portraits (`style.css`, `index.html`, `main.js`, `combat.js`, `arena_mapper.html`)
+**Published:** December 15, 2026 (`?v=7.0.16`)
+- **Shorter Side Status Bars (`style.css`):** Halved the width (`50%`, up to `72px`) of hero HP/MP/Limit bars and enemy HP bars in the side status strip so they stay compact and clean.
+- **25% Larger Side Portraits (`style.css`):** Enlarged hero and enemy side-column portraits by `25%` (`24px` → `30px`) for clearer visual identification in battle.
+
+## v7.0.15 — Side-Column Portrait Bars & 1px Sprite Outline in Arena Mapper (`combat.js`, `style.css`, `index.html`, `arena_mapper.html`, `main.js`)
+**Published:** December 15, 2026 (`?v=7.0.15`)
+- **Side-Column Portrait Status Strip (`combat.js`, `style.css`, `index.html`):** Kept sprites in the battle area completely free of overhead status bars, placing hero portraits with HP/MP/3-segment Limit bars in a left column and enemy portrait crops with HP/element/primer/status bars to their left in a right column below the top status bar and above the battle arena.
+- **1px Sprite-Hugging Outline (`arena_mapper.html`):** Removed outer box framing around sprites so selection outlines hug the sprite image closely with minimal edge gap.
 
 ## v7.0.14 — Side-Column Portrait Status Bars & 1px-Snug Sprite Boxes (`combat.js`, `style.css`, `index.html`, `arena_mapper.html`, `main.js`)
 **Published:** December 15, 2026 (`?v=7.0.14`)

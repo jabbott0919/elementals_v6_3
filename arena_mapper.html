@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>Elementals — Standalone Arena Sprite Mapper (v7.0.14)</title>
+<title>Elementals — Standalone Arena Sprite Mapper (v7.0.16)</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none}
 html,body{width:100%;height:100dvh;overflow:hidden;background:#090d16;color:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;align-items:center}
@@ -18,7 +18,8 @@ html,body{width:100%;height:100dvh;overflow:hidden;background:#090d16;color:#f8f
 .arena-grid-guide{position:absolute;inset:0;background-image:linear-gradient(to right,rgba(255,255,255,0.06) 1px,transparent 1px),linear-gradient(to bottom,rgba(255,255,255,0.06) 1px,transparent 1px);background-size:10% 10%;pointer-events:none}
 .slot-marker{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;cursor:grab;touch-action:none;z-index:10;will-change:left,top}
 .slot-marker:active{cursor:grabbing;z-index:18}
-.slot-marker.selected .sprite-box{outline:1.5px solid #38bdf8;outline-offset:1px;border-radius:3px}
+.slot-marker.selected .sprite-box{outline:none;border:none;background:none;padding:0}
+.slot-marker.selected .sprite-box img{outline:1px solid #38bdf8;outline-offset:0px;border-radius:2px}
 .mini-bars{width:62px;display:flex;flex-direction:column;gap:2.5px;margin-bottom:2px;pointer-events:none}
 .mini-b{height:7px;border-radius:999px;background:rgba(2,6,23,0.9);border:1px solid rgba(203,213,225,0.65);overflow:hidden}
 .mini-b.hp>div{width:82%;height:100%;background:linear-gradient(90deg,#16a34a,#4ade80)}
@@ -28,7 +29,7 @@ html,body{width:100%;height:100dvh;overflow:hidden;background:#090d16;color:#f8f
 .mini-lb{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;height:5.5px}
 .mini-lb>span{background:#f59e0b;border-radius:2px}
 .mini-lb>span.lk{opacity:0.35}
-.sprite-box{display:inline-flex;align-items:flex-end;justify-content:center;pointer-events:none;border-radius:3px;padding:1px;width:auto!important;height:auto!important}
+.sprite-box{display:inline-block;line-height:0;pointer-events:none;border:none;background:none;padding:0;margin:0;width:auto!important;height:auto!important}
 .sprite-box img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 4px 8px rgba(0,0,0,0.88));pointer-events:none}
 .enemy-marker.rank-elite .sprite-box img{filter:drop-shadow(0 0 12px rgba(239,68,68,0.95)) drop-shadow(0 6px 10px rgba(0,0,0,0.9))}
 .coord-tag{margin-top:2px;padding:1px 5px;border-radius:999px;background:rgba(9,13,22,0.88);border:1px solid rgba(251,191,36,0.55);color:#fde047;font-size:0.56rem;font-weight:800;white-space:nowrap;pointer-events:none}
