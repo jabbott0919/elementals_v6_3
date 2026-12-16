@@ -48,7 +48,7 @@ html,body{width:100%;height:100dvh;overflow:hidden;background:#090d16;color:#f8f
 </head>
 <body>
   <div class="top-bar">
-    <input id="arena-id-input" class="tool-input" style="max-width:96px" value="arena_b1_01" placeholder="arena_id" />
+    <input id="arena-id-input" class="tool-input" style="max-width:96px;text-transform:lowercase;" autocapitalize="none" autocorrect="off" spellcheck="false" value="arena_b1_01" placeholder="arena_id" />
     <select id="arena-preset-select" class="tool-input" style="max-width:92px;padding:5px 4px;" title="Pick arena_id from arenas.csv">
       <option value="">IDs…</option>
     </select>
@@ -284,6 +284,15 @@ function setBgPath(src) {
 }
 
 bgUrlInput.addEventListener("change", () => setBgPath(bgUrlInput.value.trim()));
+arenaIdInput.addEventListener("input", () => {
+  const pos = arenaIdInput.selectionStart;
+  const low = (arenaIdInput.value || "").toLowerCase();
+  if (arenaIdInput.value !== low) {
+    arenaIdInput.value = low;
+    try { arenaIdInput.setSelectionRange(pos, pos); } catch (_) {}
+  }
+});
+
 bgFileInput.addEventListener("change", (e) => {
   const f = e.target.files && e.target.files[0];
   if (!f) return;
@@ -293,7 +302,7 @@ bgFileInput.addEventListener("change", (e) => {
 });
 
 arenaIdInput.addEventListener("input", () => {
-  const aid = (arenaIdInput.value || "").trim();
+  const aid = (arenaIdInput.value || "").trim().toLowerCase();
   if (aid && savedPlacements[aid]) {
     draftEntry = normalizeEntryShape(savedPlacements[aid]);
     statusReadout.textContent = `Loaded saved "${aid}" into draft.`;
@@ -325,7 +334,7 @@ function applySelectedBoss(updateIdIfDefault = false) {
   if (updateIdIfDefault && suggestedId) {
     const curId = (arenaIdInput.value || "").trim();
     if (!curId || curId === "arena_b1_01" || /^arena_b\d+_boss(_p2)?$/i.test(curId)) {
-      arenaIdInput.value = suggestedId;
+      arenaIdInput.value = String(suggestedId || "").toLowerCase();
     }
   }
   renderMarkers(true);
@@ -364,7 +373,7 @@ document.getElementById("btn-scroll-floor").onclick = () => {
 };
 
 document.getElementById("btn-del-arena").onclick = () => {
-  const aid = (arenaIdInput.value || "").trim();
+  const aid = (arenaIdInput.value || "").trim().toLowerCase();
   if (!aid || !savedPlacements[aid]) {
     statusReadout.textContent = aid ? `"${aid}" is not in saved JS.` : "Enter an arena ID first.";
     return;
@@ -407,7 +416,7 @@ function populateArenaPresetsFromCsvText(csvText) {
 
 if (arenaPresetEl) {
   arenaPresetEl.addEventListener("change", () => {
-    const chosen = arenaPresetEl.value;
+    const chosen = (arenaPresetEl.value || "").trim().toLowerCase();
     if (!chosen) return;
     arenaIdInput.value = chosen;
     const opt = arenaPresetEl.selectedOptions && arenaPresetEl.selectedOptions[0];
@@ -449,7 +458,7 @@ function tryParseManualPlacements(rawText) {
 }
 
 function commitCurrentDraftToSaved() {
-  const aid = (arenaIdInput.value || "").trim();
+  const aid = (arenaIdInput.value || "").trim().toLowerCase();
   if (!aid) {
     statusReadout.textContent = "Enter an arena ID before saving.";
     return false;
@@ -470,7 +479,7 @@ outJsEl.addEventListener("input", () => {
     if (parsed) {
       Object.keys(savedPlacements).forEach(k => delete savedPlacements[k]);
       Object.assign(savedPlacements, parsed);
-      const aid = (arenaIdInput.value || "").trim();
+      const aid = (arenaIdInput.value || "").trim().toLowerCase();
       if (aid && savedPlacements[aid]) {
         draftEntry = normalizeEntryShape(savedPlacements[aid]);
         syncScaleUi();

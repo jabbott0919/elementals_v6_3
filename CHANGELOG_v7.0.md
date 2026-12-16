@@ -1,9 +1,14 @@
 # Elementals — Official v7.0.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.68` (`?v=7.0.68`)  
+**Current Published Version:** `v7.0.69` (`?v=7.0.69`)  
 **Last Updated:** December 15, 2026
 
 ---
+
+## v7.0.69 — Force Lowercase Arena IDs in Arena Mapper (`arena_mapper.html`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
+**Published:** December 16, 2026 (`?v=7.0.69`)
+- **Lowercase Normalization (`arena_mapper.html`):** Forced `#arena-id-input`, the `IDs…` preset picker, boss ID suggestions, and saved/exported `window.ARENA_PLACEMENTS` keys to always default to lowercase (with `autocapitalize="none"` and live lowercase conversion on input) to match the repository's lowercase naming convention.
+- **Version Bump (`index.html`, `main.js`):** Incremented cache-busters and app version to `7.0.69` (`?v=7.0.69`).
 
 ## v7.0.68 — Floating Action & Sub-Menu Window Without Shifting Battle Arena (`combat.js`, `style.css`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
 **Published:** December 16, 2026 (`?v=7.0.68`)
