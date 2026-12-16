@@ -3978,8 +3978,8 @@ const CombatEngine = (() => {
           const sc = Math.min(2.50, Math.max(0.5, Number(rawSc || 1)));
           const isBossEnm = Boolean(enmObj && enmObj.isBoss);
           const isEliteEnm = Boolean(enmObj && enmObj.isElite);
-          const mapperEnemyBase = isBossEnm ? 112 : (isEliteEnm ? 92 : 84);
-          const maxCapPx = isBossEnm ? 156 : 118;
+          const mapperEnemyBase = isBossEnm ? 108 : (isEliteEnm ? 88 : 82);
+          const maxCapPx = isBossEnm ? 144 : 112;
           const px = Math.min(maxCapPx, Math.max(36, Math.round(mapperEnemyBase * 0.88 * sc)));
           const spr = el.querySelector(".enemy-sprite");
           if (spr) {
@@ -4133,10 +4133,10 @@ const CombatEngine = (() => {
             ? c.scale
             : (typeof scalesMap[hid] === "number" ? scalesMap[hid] : (scalesMap[hid] && typeof scalesMap[hid].scale === "number" ? scalesMap[hid].scale : 1));
           const sc = Math.min(2.50, Math.max(0.5, Number(rawScale || 1)));
-          const refBaseMap = { lambchop: 46, gen: 58, mal: 62, beefstew: 82 };
-          const refMaxMap  = { lambchop: 104, gen: 108, mal: 114, beefstew: 124 };
-          const baseH = refBaseMap[hid] || 58;
-          const maxH = refMaxMap[hid] || 114;
+          const refBaseMap = { lambchop: 44, gen: 62, mal: 66, beefstew: 84 };
+          const refMaxMap  = { lambchop: 96, gen: 92, mal: 104, beefstew: 116 };
+          const baseH = refBaseMap[hid] || 62;
+          const maxH = refMaxMap[hid] || 104;
           const px = Math.min(maxH, Math.max(30, Math.round(baseH * sc)));
           const spr = el.querySelector(".combat-hero-sprite");
           if (spr) {

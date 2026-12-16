@@ -1,9 +1,15 @@
 # Elementals — Official v7.0.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.51` (`?v=7.0.51`)  
+**Current Published Version:** `v7.0.52` (`?v=7.0.52`)  
 **Last Updated:** December 15, 2026
 
 ---
+
+## v7.0.52 — Visual Comparison Calibration Against Still Mockup (`combat.js`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
+**Published:** December 16, 2026 (`?v=7.0.52`)
+- **Mockup-Matched Hero Heights (`combat.js`):** Calibrated base hero heights and caps (`lambchop: 44px` / max `96px`, `gen: 62px` / max `92px`, `mal: 66px` / max `104px`, `beefstew: 84px` / max `116px`) against the still mockup so Gen stays compact and proportional to Lambchop, Mal, and Beefstew.
+- **Mockup-Matched Enemy & Boss Heights (`combat.js`):** Set enemy/boss sizing (`82` mob, `88` elite, `108` boss; `112px` mob/elite cap, `144px` boss cap) to match the clearing scale in the mockup.
+- **Version Bump (`index.html`, `main.js`):** Incremented cache-busters and app version to `7.0.52` (`?v=7.0.52`).
 
 ## v7.0.51 — Balanced Hero Height Calibration & Cap Tuning (`combat.js`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
 **Published:** December 16, 2026 (`?v=7.0.51`)
