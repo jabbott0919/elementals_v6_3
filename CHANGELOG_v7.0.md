@@ -1,9 +1,15 @@
 # Elementals — Official v7.0.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.30` (`?v=7.0.30`)  
+**Current Published Version:** `v7.0.31` (`?v=7.0.31`)  
 **Last Updated:** December 15, 2026
 
 ---
+
+## v7.0.31 — Extended Vertical Drag Range for Bottom-Padded Hero Sprites (`arena_mapper.html`, `combat.js`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
+**Published:** December 15, 2026 (`?v=7.0.31`)
+- **Extended Vertical Drag Range (`arena_mapper.html`):** Raised the vertical drag limit from `0.995` to `1.12` (and horizontal `0.0` to `1.0`) so Lambchop, Mal, and Beefstew can be dragged all the way down until their visible feet stand right above the bottom arena line even when their PNG files include transparent bottom margin.
+- **Matching Combat Placement Bounds (`combat.js`):** Expanded custom placement coordinate bounds (`x` up to `1.02`, `y` up to `1.14`) so coordinates placed near or past the bottom edge render consistently in battle.
+- **Version Bump (`index.html`, `main.js`):** Incremented cache-busters and app version to `7.0.31` (`?v=7.0.31`).
 
 ## v7.0.30 — 3-Enemy Fallback Layout & 2.5x Hero Scale Cap in Combat (`combat.js`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
 **Published:** December 15, 2026 (`?v=7.0.30`)

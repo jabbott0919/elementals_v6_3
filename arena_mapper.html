@@ -480,8 +480,8 @@ function attachMarkerEvents(el, key, onSelect) {
     if (!dragging.moved && Math.hypot(dx, dy) < 3) return;
     dragging.moved = true;
     e.preventDefault();
-    const nx = Math.min(0.97, Math.max(0.03, +((e.clientX - dragging.rect.left) / dragging.rect.width).toFixed(3)));
-    const ny = Math.min(0.995, Math.max(0.04, +((e.clientY - dragging.rect.top) / dragging.rect.height).toFixed(3)));
+    const nx = Math.min(1.0, Math.max(0.0, +((e.clientX - dragging.rect.left) / dragging.rect.width).toFixed(3)));
+    const ny = Math.min(1.12, Math.max(-0.04, +((e.clientY - dragging.rect.top) / dragging.rect.height).toFixed(3)));
     el.style.left = (nx * 100).toFixed(2) + "%";
     el.style.top = (ny * 100).toFixed(2) + "%";
 

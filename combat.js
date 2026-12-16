@@ -2640,9 +2640,11 @@ const CombatEngine = (() => {
             : (typeof mobScales[idx] === "number" ? mobScales[idx] : (mobScales[idx] && typeof mobScales[idx].scale === "number" ? mobScales[idx].scale : 1));
           const sc = Math.min(2.5, Math.max(0.4, Number(rawSc || 1)));
           if (c && typeof c.x === "number" && typeof c.y === "number") {
+            const clampedX = Math.min(1.02, Math.max(-0.02, Number(c.x)));
+            const clampedY = Math.min(1.14, Math.max(-0.05, Number(c.y)));
             el.style.position = "absolute";
-            el.style.left = `${(c.x * 100).toFixed(2)}%`;
-            el.style.top = `${(c.y * 100).toFixed(2)}%`;
+            el.style.left = `${(clampedX * 100).toFixed(2)}%`;
+            el.style.top = `${(clampedY * 100).toFixed(2)}%`;
             el.style.transform = `translate(-50%, -100%) scale(${sc.toFixed(2)})`;
           } else if (sc !== 1) {
             el.style.transform = `scale(${sc.toFixed(2)})`;
