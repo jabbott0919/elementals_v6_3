@@ -2500,14 +2500,24 @@ const CombatEngine = (() => {
   function getCustomArenaPlacement() {
     const map = window.ARENA_PLACEMENTS;
     if (!map || typeof map !== "object") return null;
+    const rawAid = state.arena && state.arena.arena_id ? String(state.arena.arena_id) : "";
     const candidates = [
-      state.arena && state.arena.arena_id,
+      rawAid,
+      rawAid.toLowerCase(),
       state.arena && state.arena.realm_name,
+      state.type === "BOSS" ? `arena_b${state.boardIndex}_boss` : null,
+      `arena_b${state.boardIndex}_01`,
       `B${state.boardIndex}_T${state.tileId}`,
       `board_${state.boardIndex}`
     ].filter(Boolean);
     for (const k of candidates) {
       if (map[k]) return map[k];
+    }
+    const lowerMap = {};
+    Object.keys(map).forEach(k => { lowerMap[String(k).toLowerCase()] = map[k]; });
+    for (const k of candidates) {
+      const hit = lowerMap[String(k).toLowerCase()];
+      if (hit) return hit;
     }
     return null;
   }
@@ -2828,6 +2838,14 @@ const CombatEngine = (() => {
           handleHeroArenaSelect(Number(el.dataset.hidx));
         };
       });
+    }
+
+    if (state.active && state.phase === "HERO_INPUT" && state.menuMode === "ROOT") {
+      const active = getActiveActor();
+      const hero = active && active.side === "HERO" && sd && sd.party && sd.party[active.index];
+      if (hero) {
+        showHeroActionMenu(hero);
+      }
     }
   }
 

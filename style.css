@@ -1300,6 +1300,10 @@ html, body {
 
 /* Streamlined Bottom Command Dock: Single ACTION Button at Root -> Expandable Sub-Menus */
 .combat-command-dock {
+  position: relative;
+  z-index: 15;
+  flex-shrink: 0;
+  width: 100%;
   display: flex;
   flex-direction: column;
   gap: 6px;

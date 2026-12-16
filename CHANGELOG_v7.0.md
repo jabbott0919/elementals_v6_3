@@ -1,9 +1,19 @@
 # Elementals — Official v7.0.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.37` (`?v=7.0.37`)  
+**Current Published Version:** `v7.0.39` (`?v=7.0.39`)  
 **Last Updated:** December 15, 2026
 
 ---
+
+## v7.0.39 — Ensured Combat ACTION Button Always Renders on Hero Turn (`combat.js`, `style.css`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
+**Published:** December 15, 2026 (`?v=7.0.39`)
+- **Combat ACTION Button Visibility (`combat.js`, `style.css`):** Guaranteed `#combat-commands` renders `#btn-combat-action` (`⚡ ACTION`) whenever `HERO_INPUT` is active in `ROOT` menu mode and kept `#combat-commands` anchored at the bottom of the combat flex layout (`flex-shrink: 0; z-index: 15`).
+- **Version Bump (`index.html`, `main.js`):** Incremented cache-busters and app version to `7.0.39` (`?v=7.0.39`).
+
+## v7.0.38 — Case-Insensitive & Board Fallback Matching in getCustomArenaPlacement (`combat.js`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
+**Published:** December 15, 2026 (`?v=7.0.38`)
+- **Resilient Placement Key Lookup (`combat.js`):** Updated `getCustomArenaPlacement()` to match keys case-insensitively and fall back cleanly to `arena_b<board>_boss` / `arena_b<board>_01` if `arenas.csv` uses a different casing or ID format than `arena_placements.js`.
+- **Version Bump (`index.html`, `main.js`):** Incremented cache-busters and app version to `7.0.38` (`?v=7.0.38`).
 
 ## v7.0.37 — Loaded arena_placements.js in index.html Before combat.js (`index.html`, `main.js`, `CHANGELOG_v7.0.md`)
 **Published:** December 15, 2026 (`?v=7.0.37`)
