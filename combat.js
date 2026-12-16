@@ -3978,9 +3978,9 @@ const CombatEngine = (() => {
           const sc = Math.min(2.50, Math.max(0.5, Number(rawSc || 1)));
           const isBossEnm = Boolean(enmObj && enmObj.isBoss);
           const isEliteEnm = Boolean(enmObj && enmObj.isElite);
-          const mapperEnemyBase = isBossEnm ? 106 : (isEliteEnm ? 88 : 80);
-          const maxCapPx = isBossEnm ? 168 : 126;
-          const px = Math.min(maxCapPx, Math.max(36, Math.round(mapperEnemyBase * 0.78 * sc)));
+          const mapperEnemyBase = isBossEnm ? 112 : (isEliteEnm ? 92 : 84);
+          const maxCapPx = isBossEnm ? 156 : 118;
+          const px = Math.min(maxCapPx, Math.max(36, Math.round(mapperEnemyBase * 0.88 * sc)));
           const spr = el.querySelector(".enemy-sprite");
           if (spr) {
             spr.style.setProperty("width", `${px}px`, "important");
@@ -4133,14 +4133,17 @@ const CombatEngine = (() => {
             ? c.scale
             : (typeof scalesMap[hid] === "number" ? scalesMap[hid] : (scalesMap[hid] && typeof scalesMap[hid].scale === "number" ? scalesMap[hid].scale : 1));
           const sc = Math.min(2.50, Math.max(0.5, Number(rawScale || 1)));
-          const mapperBasePx = hid === "gen" ? 68 : 96;
-          const px = Math.min(112, Math.max(36, Math.round(mapperBasePx * 0.72 * sc)));
+          const refBaseMap = { lambchop: 50, gen: 68, mal: 72, beefstew: 96 };
+          const refMaxMap  = { lambchop: 110, gen: 118, mal: 122, beefstew: 136 };
+          const baseH = refBaseMap[hid] || 68;
+          const maxH = refMaxMap[hid] || 120;
+          const px = Math.min(maxH, Math.max(32, Math.round(baseH * sc)));
           const spr = el.querySelector(".combat-hero-sprite");
           if (spr) {
-            spr.style.setProperty("width", `${px}px`, "important");
             spr.style.setProperty("height", `${px}px`, "important");
-            spr.style.maxWidth = "112px";
-            spr.style.maxHeight = "112px";
+            spr.style.setProperty("width", "auto", "important");
+            spr.style.maxWidth = `${Math.round(maxH * 1.15)}px`;
+            spr.style.maxHeight = `${maxH}px`;
             spr.style.objectFit = "contain";
           }
           if (c && typeof c.x === "number" && typeof c.y === "number") {

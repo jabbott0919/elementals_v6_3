@@ -1,9 +1,20 @@
 # Elementals — Official v7.0.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.48` (`?v=7.0.48`)  
+**Current Published Version:** `v7.0.50` (`?v=7.0.50`)  
 **Last Updated:** December 15, 2026
 
 ---
+
+## v7.0.50 — Reference-Calibrated Hero & Enemy Proportions Matching IMG_4170.jpg (`combat.js`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
+**Published:** December 16, 2026 (`?v=7.0.50`)
+- **Reference-Calibrated Hero Proportions (`combat.js`):** Tuned base hero heights (`lambchop: 50px`, `gen: 68px`, `mal: 72px`, `beefstew: 96px`) with per-hero `scale` up to `2.50x` and per-hero height caps so hero proportions match the `IMG_4170.jpg` reference without Gen appearing oversized.
+- **Calibrated Enemy & Boss Proportions (`combat.js`):** Tuned enemy and boss heights (`156px` max boss cap, `118px` max mob/elite cap) for balanced clearing presence.
+- **Version Bump (`index.html`, `main.js`):** Incremented cache-busters and app version to `7.0.50` (`?v=7.0.50`).
+
+## v7.0.49 — Aspect-Preserving Height-Driven Hero Scaling Matching Arena Mapper (`combat.js`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
+**Published:** December 16, 2026 (`?v=7.0.49`)
+- **Aspect-Preserving Hero Scaling (`combat.js`):** Switched custom hero sprite sizing to `height: ${px}px !important` and `width: auto !important` (`max-height: 132px`, `max-width: 145px`) to match `arena_mapper.html`'s height-driven aspect ratio so heroes scale naturally without square-box distortion.
+- **Version Bump (`index.html`, `main.js`):** Incremented cache-busters and app version to `7.0.49` (`?v=7.0.49`).
 
 ## v7.0.48 — Enforced Mapper-Scaled Hero & Enemy Dimensions in CombatEngine (`combat.js`, `arena_mapper.html`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
 **Published:** December 16, 2026 (`?v=7.0.48`)
