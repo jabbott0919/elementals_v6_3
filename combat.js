@@ -705,9 +705,108 @@ const CombatEngine = (() => {
     });
   }
 
+  const HERO_SHEET_LORE = {
+    mal: {
+      themeClass: "crest-fire-holy",
+      blurb: "Radiant Vanguard who charges straight into the fray with blazing solar steel and sacred ward-fire—priming foes in flame or detonating elemental chains."
+    },
+    gen: {
+      themeClass: "crest-water-wind",
+      blurb: "Frostwind Ranger who strikes from the gale with razor-sharp precision, chilling and freezing threats while weaving swift water and wind combos."
+    },
+    beefstew: {
+      themeClass: "crest-earth-light",
+      blurb: "Thunderstone Sentinel built like a living fortress—anchoring the frontline with towering vitality, stone guard, and seismic lightning strikes."
+    },
+    lambchop: {
+      themeClass: "crest-dark-void",
+      blurb: "Voidweaver Cleric who commands shadow, void rift magic, and restorative rites—turning dark curses and astral combos in the party's favor."
+    }
+  };
+
+  function getHeroStatBreakdown(hero) {
+    const sd = getSave();
+    const lvl = Math.min(25, Math.max(1, Number((sd && sd.level) || 1)));
+    const shortId = String(hero.id || "").toLowerCase().replace(/^hero_/, "");
+    const canonicalId = "hero_" + shortId;
+    const row = (getTables().heroes || []).find(
+      r => String(r.hero_id || "").toLowerCase() === canonicalId || String(r.hero_name || "").toLowerCase() === shortId
+    );
+
+    const baseHp = row ? Number(row.base_hp || 120) : Number(hero.maxHp || 120);
+    const baseMp = row ? Number(row.base_mp || 55) : Number(hero.maxMp || 55);
+    const baseAtk = row ? Number(row.base_atk || 16) : Number(hero.atk || 16);
+    const baseInt = row ? Number(row.base_int || baseAtk) : Number(hero.matk || baseAtk);
+    const baseWis = row ? Number(row.base_wis || 12) : Number(hero.wis || 12);
+    const baseDef = row ? Number(row.base_def || 12) : Number(hero.def || 12);
+    const baseMres = row ? Number(row.base_mres || 12) : Number(hero.mres || 12);
+    const baseSpd = row ? Number(row.base_spd || 12) : Number(hero.spd || 12);
+    const baseEva = row ? Number(row.base_eva_pct || 6) : Number(hero.eva || 6);
+    const baseAcc = row ? Number(row.base_acc_bonus || 2) : Number(hero.acc || 2);
+
+    const hpPerLv = row && row.hp_per_lv !== "" ? Number(row.hp_per_lv) : 22;
+    const mpPerLv = row && row.mp_per_lv !== "" ? Number(row.mp_per_lv) : 8;
+    const atkPerLv = row && row.atk_per_lv !== "" ? Number(row.atk_per_lv) : 3.6;
+    const intPerLv = row && row.int_per_lv !== "" ? Number(row.int_per_lv) : 3.4;
+    const wisPerLv = row && row.wis_per_lv !== "" ? Number(row.wis_per_lv) : 3.0;
+    const defPerLv = row && row.def_per_lv !== "" ? Number(row.def_per_lv) : 2.8;
+    const mresPerLv = row && row.mres_per_lv !== "" ? Number(row.mres_per_lv) : 2.8;
+    const spdPerLv = row && row.spd_per_lv !== "" ? Number(row.spd_per_lv) : 1.5;
+
+    const baseStats = {
+      atk: Math.round(baseAtk + (lvl - 1) * atkPerLv),
+      matk: Math.round(baseInt + (lvl - 1) * intPerLv),
+      wis: Math.round(baseWis + (lvl - 1) * wisPerLv),
+      def: Math.round(baseDef + (lvl - 1) * defPerLv),
+      mres: Math.round(baseMres + (lvl - 1) * mresPerLv),
+      spd: Math.round(baseSpd + (lvl - 1) * spdPerLv),
+      acc: Math.round(baseAcc),
+      eva: Math.round(baseEva)
+    };
+
+    const totalStats = typeof window.getHeroComputedStats === "function"
+      ? window.getHeroComputedStats(hero)
+      : {
+          maxHp: Math.round(baseHp + (lvl - 1) * hpPerLv),
+          maxMp: Math.round(baseMp + (lvl - 1) * mpPerLv),
+          atk: hero.atk || baseStats.atk,
+          matk: hero.matk || baseStats.matk,
+          wis: hero.wis || baseStats.wis,
+          def: hero.def || baseStats.def,
+          mres: hero.mres || baseStats.mres,
+          spd: hero.spd || baseStats.spd,
+          acc: hero.acc || baseStats.acc,
+          eva: hero.eva || baseStats.eva
+        };
+
+    const items = [
+      { key: "atk", label: "ATK", base: baseStats.atk, total: totalStats.atk, suffix: "" },
+      { key: "matk", label: "INT", base: baseStats.matk, total: totalStats.matk, suffix: "" },
+      { key: "wis", label: "WIS", base: baseStats.wis, total: totalStats.wis, suffix: "" },
+      { key: "def", label: "P.DEF", base: baseStats.def, total: totalStats.def, suffix: "" },
+      { key: "mres", label: "M.RES", base: baseStats.mres, total: totalStats.mres, suffix: "" },
+      { key: "spd", label: "SPD", base: baseStats.spd, total: totalStats.spd, suffix: "" },
+      { key: "acc", label: "ACC", base: baseStats.acc, total: totalStats.acc, suffix: "" },
+      { key: "eva", label: "EVA", base: baseStats.eva, total: totalStats.eva, suffix: "%" }
+    ];
+
+    return {
+      items,
+      hpBase: Math.round(baseHp + (lvl - 1) * hpPerLv),
+      hpTotal: totalStats.maxHp,
+      mpBase: Math.round(baseMp + (lvl - 1) * mpPerLv),
+      mpTotal: totalStats.maxMp
+    };
+  }
+
+  let sheetActiveTab = "overview";
+  let sheetSelectedSlot = "Chest";
+
   function openHeroCharacterSheet(heroIdx) {
     const sd = getSave();
-    const hero = sd && sd.party && sd.party[heroIdx];
+    const party = (sd && sd.party) || [];
+    const safeIdx = Math.max(0, Math.min(party.length - 1, Number(heroIdx || 0)));
+    const hero = party[safeIdx];
     if (!hero) return;
     ensureCombatUtilityUi();
 
@@ -716,70 +815,327 @@ const CombatEngine = (() => {
     const bodyEl = document.getElementById("combat-inspect-body");
     if (!modal || !bodyEl) return;
 
+    const shortId = String(hero.id || "").toLowerCase().replace(/^hero_/, "");
+    const loreMeta = HERO_SHEET_LORE[shortId] || {
+      themeClass: "crest-fire-holy",
+      blurb: "An elemental champion bound to the Astral Board."
+    };
+
     const stance = (hero.hp || 0) <= 0 ? "ko" : (hero.stance || "idle");
     const spriteSrc = typeof window.getHeroStanceSpritePath === "function"
       ? window.getHeroStanceSpritePath(hero, stance)
       : window.getHeroPortraitPath(hero.id);
 
-    const matchups = getElementMatchups(hero.primary_element, hero.secondary_element);
-    const synergies = getSynergiesForHero(hero);
-    const statusesHtml = (hero.statuses && hero.statuses.length > 0)
-      ? hero.statuses.map(s => `<span class="status-pill">${s.name} (${s.turns}t)</span>`).join(" ")
-      : `<span class="inspect-muted">None</span>`;
+    const lvl = Number((sd && sd.level) || 1);
+    const xpVal = Number((sd && sd.xp) || 0);
+    const hpCur = Number(hero.hp ?? hero.maxHp ?? 100);
+    const hpMax = Math.max(1, Number(hero.maxHp || 100));
+    const mpCur = Number(hero.mp ?? hero.maxMp ?? 40);
+    const mpMax = Math.max(1, Number(hero.maxMp || 40));
+    const lbVal = Math.max(0, Math.min(300, Number(hero.lb || 0)));
 
-    const equippedArmorList = Object.entries(hero.armor || {})
-      .filter(([, id]) => Boolean(id))
-      .map(([slot, id]) => `${slot}: ${id}`);
+    const hpPct = Math.max(0, Math.min(100, Math.round((hpCur / hpMax) * 100)));
+    const mpPct = Math.max(0, Math.min(100, Math.round((mpCur / mpMax) * 100)));
+    const shPct = Math.max(0, Math.min(100, Math.round(((hero.shieldHp || 0) / hpMax) * 100)));
+    const t1Pct = Math.max(0, Math.min(100, (lbVal / 100) * 100));
+    const t2Pct = Math.max(0, Math.min(100, ((lbVal - 100) / 100) * 100));
+    const t3Pct = Math.max(0, Math.min(100, ((lbVal - 200) / 100) * 100));
 
-    const synHtml = synergies.length > 0
-      ? synergies.map(s => `
-          <div class="inspect-syn-row">
-            <div class="inspect-syn-name">⚡ ${s.combo_name} (${s.primer_element} + ${s.detonator_element})</div>
-            <div class="inspect-syn-sub">${s.bonus_damage_mult}x DMG • ${s.target_scope || "Target"}${s.bonus_status_id && s.bonus_status_id !== "none" ? ` • +${s.bonus_status_id.replace(/^sts_/, "")}` : ""}</div>
+    const switcherHtml = party.map((ally, i) => `
+      <button type="button" class="sheet-hero-pill ${i === safeIdx ? "active" : ""}" data-sidx="${i}">${ally.name}</button>
+    `).join("");
+
+    const tabBarHtml = `
+      <div class="sheet-subtabs">
+        <button type="button" class="sheet-subtab-btn ${sheetActiveTab === "overview" ? "active" : ""}" data-stab="overview">✨ Overview &amp; Spells</button>
+        <button type="button" class="sheet-subtab-btn ${sheetActiveTab === "armor" ? "active" : ""}" data-stab="armor">🛡️ Armor &amp; Body</button>
+      </div>
+    `;
+
+    const crestHeaderHtml = `
+      <div class="sheet-crest-card ${loreMeta.themeClass}">
+        <div class="sheet-portrait-frame">
+          <img class="sheet-hero-art" src="${spriteSrc}" alt="${hero.name}" onerror="this.onerror=null;this.src='${window.getHeroPortraitPath(hero.id)}';" />
+        </div>
+        <div class="sheet-crest-info">
+          <div class="sheet-name-row">
+            <span class="sheet-hero-name">${hero.name}</span>
+            <span class="sheet-lv-pill">Lv.${lvl} • ${xpVal} XP</span>
           </div>
-        `).join("")
-      : `<div class="inspect-muted">Primers & Detonators trigger 1.30x–1.50x elemental combos.</div>`;
+          <div class="sheet-hero-title">${hero.title || "Elemental Hero"}</div>
+          <div class="inspect-tags-row">
+            <span class="inspect-badge gold">${getElementIcon(hero.primary_element)} ${hero.primary_element}</span>
+            <span class="inspect-badge">${getElementIcon(hero.secondary_element)} ${hero.secondary_element}</span>
+            ${hero.sub_element && hero.sub_element !== "None" ? `<span class="inspect-badge cyan">${getElementIcon(hero.sub_element)} ${hero.sub_element}</span>` : ""}
+          </div>
+          <div class="sheet-gauges-stack">
+            <div class="sheet-gauge-row">
+              <span class="sg-label">HP</span>
+              <div class="side-bar-track hp sheet-bar">
+                <div class="side-bar-fill hp" style="width:${hpPct}%"></div>
+                ${shPct > 0 ? `<div class="side-bar-shield" style="width:${shPct}%"></div>` : ""}
+              </div>
+              <span class="sg-val">${hpCur}/${hpMax}${hero.shieldHp ? ` (+${hero.shieldHp})` : ""}</span>
+            </div>
+            <div class="sheet-gauge-row">
+              <span class="sg-label">MP</span>
+              <div class="side-bar-track mp sheet-bar">
+                <div class="side-bar-fill mp" style="width:${mpPct}%"></div>
+              </div>
+              <span class="sg-val">${mpCur}/${mpMax}</span>
+            </div>
+            <div class="sheet-gauge-row">
+              <span class="sg-label">LB</span>
+              <div class="side-lb-segs sheet-bar">
+                <div class="lb-seg ${lbVal >= 100 ? "ready" : ""}"><div style="width:${t1Pct}%"></div></div>
+                <div class="lb-seg locked-tier ${lbVal >= 200 ? "ready" : ""}"><div style="width:${t2Pct}%"></div></div>
+                <div class="lb-seg locked-tier ${lbVal >= 300 ? "ready" : ""}"><div style="width:${t3Pct}%"></div></div>
+              </div>
+              <span class="sg-val">${lbVal}/300</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="sheet-lore-blurb">"${loreMeta.blurb}"</div>
+    `;
+
+    let tabContentHtml = "";
+
+    if (sheetActiveTab === "armor") {
+      const armorSlots = [
+        { slot: "Head", icon: "👑" },
+        { slot: "Cloak", icon: "🧥" },
+        { slot: "Neck", icon: "📿" },
+        { slot: "Hands", icon: "🧤" },
+        { slot: "Chest", icon: "🛡️" },
+        { slot: "Ring 1", icon: "💍" },
+        { slot: "Legs", icon: "🦵" },
+        { slot: "Feet", icon: "🥾" },
+        { slot: "Ring 2", icon: "💎" }
+      ];
+
+      const armorCatalog = getTables().armor || [];
+      const equippedMap = (hero.armor && typeof hero.armor === "object") ? hero.armor : {};
+
+      const setCounts = {};
+      Object.values(equippedMap).forEach(eqId => {
+        if (!eqId) return;
+        const eq = armorCatalog.find(a => (a.item_id || a.armor_id) === eqId);
+        if (eq && eq.set_name) setCounts[eq.set_name] = (setCounts[eq.set_name] || 0) + 1;
+      });
+      const activeSets = Object.entries(setCounts).filter(([, cnt]) => cnt >= 2);
+
+      const slotsHtml = armorSlots.map(({ slot, icon }) => {
+        const eqId = equippedMap[slot];
+        const eqObj = eqId ? armorCatalog.find(a => (a.item_id || a.armor_id) === eqId) : null;
+        const tRank = Number((sd && sd.slotTemper && sd.slotTemper[`hero_${shortId}_${slot}`]) || 0);
+        const isSel = sheetSelectedSlot === slot ? "selected" : "";
+        const itemLabel = eqObj ? (eqObj.item_name || eqObj.armor_name || eqId) : (eqId || "Empty");
+        return `
+          <button type="button" class="body-slot-node ${eqObj ? "equipped" : "empty"} ${isSel}" data-bslot="${slot}">
+            <span class="bsn-icon">${icon}</span>
+            <span class="bsn-slot">${slot}</span>
+            <span class="bsn-item">${itemLabel}</span>
+            ${tRank > 0 ? `<span class="bsn-temper">+${tRank}</span>` : ""}
+          </button>
+        `;
+      }).join("");
+
+      const selId = equippedMap[sheetSelectedSlot];
+      const selEq = selId ? armorCatalog.find(a => (a.item_id || a.armor_id) === selId) : null;
+      const selTemper = Number((sd && sd.slotTemper && sd.slotTemper[`hero_${shortId}_${sheetSelectedSlot}`]) || 0);
+
+      const detailHtml = selEq
+        ? `
+          <div class="sheet-slot-inspector">
+            <div class="ssi-title">${selEq.item_name || selEq.armor_name || selId} ${selTemper > 0 ? `<span class="stat-bonus-pos">(Temper +${selTemper})</span>` : ""}</div>
+            <div class="ssi-meta">Slot: <strong>${sheetSelectedSlot}</strong> • Tier: <strong>T${selEq.tier || "—"}</strong> • Rarity: <strong>${selEq.rarity || "Standard"}</strong>${selEq.set_name ? ` • Set: <strong>${selEq.set_name}</strong>` : ""}</div>
+            <div class="ssi-stats">
+              ${selEq.primary_stat ? `<span>Primary: <strong>${selEq.primary_stat}</strong> <em class="stat-bonus-pos">+${selEq.primary_val}</em></span>` : ""}
+              ${selEq.secondary_stat ? `<span>Secondary: <strong>${selEq.secondary_stat}</strong> <em class="stat-bonus-pos">+${selEq.secondary_val}</em></span>` : ""}
+            </div>
+          </div>
+        `
+        : `
+          <div class="sheet-slot-inspector">
+            <div class="ssi-title">${sheetSelectedSlot} Slot — Unarmed / Empty</div>
+            <div class="ssi-meta">No armor piece equipped in <strong>${sheetSelectedSlot}</strong>${selTemper > 0 ? ` • Slot Temper: <strong class="stat-bonus-pos">+${selTemper}</strong>` : ""}.</div>
+          </div>
+        `;
+
+      tabContentHtml = `
+        <div class="sheet-set-banner">
+          ${activeSets.length > 0
+            ? `✨ Active 2-Piece Set Bonus: <strong>${activeSets.map(([n, c]) => `${n} (${c} pcs)`).join(", ")}</strong> <span class="stat-bonus-pos">(+Stats Active)</span>`
+            : `🛡️ Equip 2+ pieces of a matching Armor Set to activate Set Bonuses. Tap any slot around the body to inspect.`}
+        </div>
+        <div class="body-diagram-stage">
+          <div class="body-slots-col left">
+            ${slotsHtml.split("</button>").slice(0, 5).filter(Boolean).map(s => s + "</button>").join("")}
+          </div>
+          <div class="body-silhouette-center">
+            <div class="silhouette-aura"></div>
+            <img class="body-silhouette-img" src="${spriteSrc}" alt="${hero.name} Body" onerror="this.onerror=null;this.src='${window.getHeroPortraitPath(hero.id)}';" />
+            <div class="silhouette-tag">${sheetSelectedSlot.toUpperCase()}</div>
+          </div>
+          <div class="body-slots-col right">
+            ${slotsHtml.split("</button>").slice(5).filter(Boolean).map(s => s + "</button>").join("")}
+          </div>
+        </div>
+        ${detailHtml}
+      `;
+    } else {
+      const breakdown = getHeroStatBreakdown(hero);
+      const statsGridHtml = breakdown.items.map(st => {
+        const diff = Number(st.total || 0) - Number(st.base || 0);
+        let bonusBadge = "";
+        if (diff > 0) {
+          bonusBadge = `<span class="stat-bonus-pos">+${diff}${st.suffix}</span>`;
+        } else if (diff < 0) {
+          bonusBadge = `<span class="stat-bonus-neg">${diff}${st.suffix}</span>`;
+        } else {
+          bonusBadge = `<span class="stat-bonus-zero">+0${st.suffix}</span>`;
+        }
+        return `
+          <div class="sheet-stat-card">
+            <div class="ssc-top">
+              <span class="ssc-label">${st.label}</span>
+              <span class="ssc-total">${st.total}${st.suffix}</span>
+            </div>
+            <div class="ssc-sub">Base ${st.base}${st.suffix} ${bonusBadge}</div>
+          </div>
+        `;
+      }).join("");
+
+      const matchups = getElementMatchups(hero.primary_element, hero.secondary_element);
+      const synergies = getSynergiesForHero(hero);
+
+      const wpnId = hero.weaponId || "";
+      const wpnObj = wpnId ? (getTables().weapons || []).find(w => (w.item_id || w.weapon_id) === wpnId) : null;
+      const wpnTemper = Number((sd && sd.slotTemper && sd.slotTemper[`hero_${shortId}_weapon`]) || 0);
+      const wpnName = wpnObj ? (wpnObj.item_name || wpnObj.weapon_name || wpnId) : (wpnId || "Standard Elemental Armament");
+
+      const canonicalId = `hero_${shortId}`;
+      const allHeroRows = (getTables().hero_spells || []).filter(s => String(s.hero_id || "").toLowerCase() === canonicalId);
+      const regRow = allHeroRows.find(s => s.action_type === "Basic_Attack");
+      const accRow = allHeroRows.find(s => s.action_type === "Accurate_Attack");
+      const allSpells = allHeroRows.filter(s => String(s.action_type || "") === "Spell");
+
+      const spellbookHtml = allSpells.length > 0
+        ? allSpells.map(sp => {
+            const reqLv = Number(sp.unlock_level || 1);
+            const unlocked = lvl >= reqLv;
+            const roleTag = sp.synergy_role && sp.synergy_role !== "None" ? ` • ${sp.synergy_role}` : "";
+            return `
+              <div class="sheet-spell-row ${unlocked ? "unlocked" : "locked"}">
+                <div class="ssr-head">
+                  <span class="ssr-name">${unlocked ? getElementIcon(sp.element) : "🔒"} ${sp.ability_name}</span>
+                  <span class="ssr-meta">${unlocked ? `${sp.mp_cost || 0} MP • ${sp.element}${roleTag}` : `Unlocks Lv.${reqLv}`}</span>
+                </div>
+                <div class="ssr-desc">${sp.effect_summary || `${sp.element} ${sp.target_type || "Single_Enemy"} (${sp.skill_mult || 1}x ${sp.scaling_stat || "INT"}).`}</div>
+              </div>
+            `;
+          }).join("")
+        : `<div class="inspect-muted">No spells listed for this hero.</div>`;
+
+      const lbOptions = getHeroLimitOptions(hero);
+      const lbListHtml = lbOptions.map(o => `
+        <div class="sheet-lb-row ${o.unlocked ? "ready" : ""}">
+          <div class="slr-head">
+            <span>⚡ ${o.name}</span>
+            <span>${o.unlocked ? "AVAILABLE" : `${o.reqGauge} LB`}</span>
+          </div>
+          <div class="slr-desc">${o.desc}</div>
+        </div>
+      `).join("");
+
+      const synHtml = synergies.length > 0
+        ? synergies.map(s => `
+            <div class="inspect-syn-row">
+              <div class="inspect-syn-name">⚡ ${s.combo_name} (${getElementIcon(s.primer_element)} ${s.primer_element} + ${getElementIcon(s.detonator_element)} ${s.detonator_element})</div>
+              <div class="inspect-syn-sub">${s.bonus_damage_mult}x DMG • ${s.target_scope || "Target"}${s.bonus_status_id && s.bonus_status_id !== "none" ? ` • +${s.bonus_status_id.replace(/^sts_/, "")}` : ""}</div>
+            </div>
+          `).join("")
+        : `<div class="inspect-muted">Primers & Detonators trigger 1.30x–1.50x elemental combos.</div>`;
+
+      const statusesHtml = (hero.statuses && hero.statuses.length > 0)
+        ? hero.statuses.map(s => `<span class="status-pill">${s.name} (${s.turns}t)</span>`).join(" ")
+        : `<span class="inspect-muted">None active</span>`;
+
+      tabContentHtml = `
+        <div class="inspect-section">
+          <div class="inspect-section-title">Core Attributes (Base + Gear/Buff Bonus)</div>
+          <div class="sheet-stats-4grid">${statsGridHtml}</div>
+        </div>
+
+        <div class="inspect-section">
+          <div class="inspect-section-title">Elemental Affinity &amp; Combos</div>
+          <div class="inspect-kv-line">1.5x Strong vs: <strong>${matchups.strongAgainst.map(e => `${getElementIcon(e)} ${e}`).join(", ") || "—"}</strong></div>
+          <div class="inspect-kv-line">0.5x Resistant vs: <strong>${matchups.weakAgainst.map(e => `${getElementIcon(e)} ${e}`).join(", ") || "—"}</strong></div>
+          <div class="inspect-kv-line">Active Statuses: ${statusesHtml}</div>
+          <div class="sheet-syn-stack">${synHtml}</div>
+        </div>
+
+        <div class="inspect-section">
+          <div class="inspect-section-title">Equipped Weapon &amp; Basic Attacks</div>
+          <div class="sheet-weapon-banner">
+            <div>
+              <div class="swb-name">⚔️ ${wpnName} ${wpnTemper > 0 ? `<span class="stat-bonus-pos">+${wpnTemper} Temper</span>` : ""}</div>
+              <div class="swb-sub">${wpnObj ? `${wpnObj.element || hero.primary_element} • Tier T${wpnObj.tier || "01"}${wpnObj.atk_bonus ? ` • +${wpnObj.atk_bonus} ATK` : ""}${wpnObj.int_bonus ? ` • +${wpnObj.int_bonus} INT` : ""}` : `${hero.primary_element} • ${hero.secondary_element}`}</div>
+            </div>
+          </div>
+          <div class="sheet-atk-pair">
+            <div class="sheet-atk-box">
+              <div class="sab-title">${(regRow && regRow.ability_name) || "Regular Attack"}</div>
+              <div class="sab-sub">${(regRow && regRow.effect_summary) || `100% ${hero.primary_element} ATK • +15 LB`}</div>
+            </div>
+            <div class="sheet-atk-box">
+              <div class="sab-title">${(accRow && accRow.ability_name) || "Accuracy Attack"}</div>
+              <div class="sab-sub">${(accRow && accRow.effect_summary) || `50% ${hero.primary_element} ATK • +50 ACC`}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="inspect-section">
+          <div class="inspect-section-title">Spellbook (All Spells)</div>
+          <div class="sheet-spell-list">${spellbookHtml}</div>
+        </div>
+
+        <div class="inspect-section">
+          <div class="inspect-section-title">Limit Break Tiers (100 / 200 / 300)</div>
+          <div class="sheet-lb-list">${lbListHtml}</div>
+        </div>
+      `;
+    }
 
     if (titleEl) titleEl.textContent = `🛡️ ${hero.name.toUpperCase()} — CHARACTER SHEET`;
     bodyEl.innerHTML = `
-      <div class="inspect-top-profile">
-        <img class="inspect-sprite-lg" src="${spriteSrc}" alt="${hero.name}" onerror="this.onerror=null;this.src='${window.getHeroPortraitPath(hero.id)}';" />
-        <div class="inspect-profile-meta">
-          <div class="inspect-hero-title">${hero.name} • Lv.${sd.level || 1}</div>
-          <div class="inspect-hero-sub">${hero.title || "Elemental Hero"}</div>
-          <div class="inspect-tags-row">
-            <span class="inspect-badge gold">${hero.primary_element}</span>
-            <span class="inspect-badge">${hero.secondary_element}</span>
-            ${hero.sub_element && hero.sub_element !== "None" ? `<span class="inspect-badge cyan">${hero.sub_element}</span>` : ""}
-          </div>
-          <div class="inspect-kv-line">LB Gauge: <strong>${hero.lb || 0} / 300</strong></div>
-        </div>
-      </div>
-
-      <div class="inspect-stats-grid">
-        <div class="inspect-stat-cell"><span>HP</span><strong>${hero.hp}/${hero.maxHp}</strong></div>
-        <div class="inspect-stat-cell"><span>MP</span><strong>${hero.mp}/${hero.maxMp}</strong></div>
-        <div class="inspect-stat-cell"><span>ATK</span><strong>${hero.atk}</strong></div>
-        <div class="inspect-stat-cell"><span>INT</span><strong>${hero.matk}</strong></div>
-        <div class="inspect-stat-cell"><span>WIS</span><strong>${hero.wis || 12}</strong></div>
-        <div class="inspect-stat-cell"><span>P.DEF</span><strong>${hero.def}</strong></div>
-        <div class="inspect-stat-cell"><span>M.RES</span><strong>${hero.mres}</strong></div>
-        <div class="inspect-stat-cell"><span>SPD / ACC / EVA</span><strong>${hero.spd} / ${hero.acc} / ${hero.eva}%</strong></div>
-      </div>
-
-      <div class="inspect-section">
-        <div class="inspect-section-title">Elemental Matchups &amp; Active Effects</div>
-        <div class="inspect-kv-line">Strong vs: <strong>${matchups.strongAgainst.join(", ") || "—"}</strong></div>
-        <div class="inspect-kv-line">Weak vs: <strong>${matchups.weakAgainst.join(", ") || "—"}</strong></div>
-        <div class="inspect-kv-line">Weapon: <strong>${hero.weaponId || "Unarmed (T00)"}</strong> • Armor Pieces: <strong>${equippedArmorList.length}</strong></div>
-        <div class="inspect-kv-line">Statuses: ${statusesHtml}</div>
-      </div>
-
-      <div class="inspect-section">
-        <div class="inspect-section-title">Elemental Synergies (Primer → Detonator)</div>
-        ${synHtml}
-      </div>
+      <div class="sheet-hero-switcher">${switcherHtml}</div>
+      ${tabBarHtml}
+      ${crestHeaderHtml}
+      ${tabContentHtml}
     `;
+
+    bodyEl.querySelectorAll(".sheet-hero-pill").forEach(btn => {
+      btn.onclick = () => {
+        state.selectedAllyIdx = Number(btn.dataset.sidx);
+        openHeroCharacterSheet(Number(btn.dataset.sidx));
+      };
+    });
+
+    bodyEl.querySelectorAll(".sheet-subtab-btn").forEach(btn => {
+      btn.onclick = () => {
+        sheetActiveTab = btn.dataset.stab === "armor" ? "armor" : "overview";
+        openHeroCharacterSheet(safeIdx);
+      };
+    });
+
+    bodyEl.querySelectorAll(".body-slot-node").forEach(btn => {
+      btn.onclick = () => {
+        sheetSelectedSlot = btn.dataset.bslot || "Chest";
+        openHeroCharacterSheet(safeIdx);
+      };
+    });
 
     modal.classList.remove("hidden");
     modal.style.display = "flex";
@@ -4133,11 +4489,11 @@ const CombatEngine = (() => {
             ? c.scale
             : (typeof scalesMap[hid] === "number" ? scalesMap[hid] : (scalesMap[hid] && typeof scalesMap[hid].scale === "number" ? scalesMap[hid].scale : 1));
           const sc = Math.min(2.50, Math.max(0.5, Number(rawScale || 1)));
-          const refBaseMap = { lambchop: 40, gen: 46, mal: 60, beefstew: 86 };
-          const refMaxMap  = { lambchop: 92, gen: 84, mal: 104, beefstew: 124 };
-          const baseH = refBaseMap[hid] || 56;
-          const maxH = refMaxMap[hid] || 104;
-          const px = Math.min(maxH, Math.max(28, Math.round(baseH * sc)));
+          const refBaseMap = { lambchop: 34, gen: 28, mal: 52, beefstew: 76 };
+          const refMaxMap  = { lambchop: 84, gen: 54, mal: 96, beefstew: 112 };
+          const baseH = refBaseMap[hid] || 44;
+          const maxH = refMaxMap[hid] || 96;
+          const px = Math.min(maxH, Math.max(24, Math.round(baseH * sc)));
           const spr = el.querySelector(".combat-hero-sprite");
           if (spr) {
             spr.style.setProperty("height", `${px}px`, "important");
@@ -4211,6 +4567,7 @@ const CombatEngine = (() => {
   return {
     start,
     renderCombatScene,
+    openCharacterSheet: openHeroCharacterSheet,
     getState: () => state
   };
 })();

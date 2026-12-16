@@ -1,9 +1,22 @@
 # Elementals — Official v7.0.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.58` (`?v=7.0.58`)  
+**Current Published Version:** `v7.0.60` (`?v=7.0.60`)  
 **Last Updated:** December 15, 2026
 
 ---
+
+## v7.0.60 — Stylized 2-Tab Hero Character Sheet & 9-Slot Armor Body Diagram (`combat.js`, `style.css`, `main.js`, `index.html`, `CHANGELOG_v7.0.md`)
+**Published:** December 16, 2026 (`?v=7.0.60`)
+- **2-Tab Stylized Character Sheet (`combat.js`, `style.css`):** Added hero switcher pills (`Mal`, `Gen`, `Beefstew`, `Lambchop`), elemental crest themes, HP/MP/3-tier Limit gauges, character lore blurbs, Base + green/red Bonus stat breakdowns across all 8 core attributes, elemental strengths/resistances & Primer/Detonator combos, active status tags, equipped weapon + Regular/Accuracy attack cards, full spellbook (lighting unlocked spells and greying out locked spells), and Limit Break tier cards.
+- **9-Slot Armor & Body Diagram Sub-Tab (`combat.js`, `style.css`):** Added an **Armor & Body** sub-tab with a central hero body silhouette framed by all 9 equipment slots (`Head`, `Cloak`, `Neck`, `Hands`, `Chest`, `Ring 1`, `Legs`, `Feet`, `Ring 2`), active 2-piece set bonus display, and tap-to-inspect slot stats.
+- **Board Party Button Hook (`main.js`):** Wired `#btn-open-armory` to open the Character Sheet when `ArmoryModal` isn't present.
+- **Version Bump (`index.html`, `main.js`):** Incremented cache-busters and app version to `7.0.60` (`?v=7.0.60`).
+
+## v7.0.59 — Visual-Size Normalization Based on Box Audit & Removed Diagnostic Boxes (`combat.js`, `style.css`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
+**Published:** December 16, 2026 (`?v=7.0.59`)
+- **Visual-Size Normalization (`combat.js`):** Adjusted `refBaseMap` (`lambchop: 34px`, `gen: 28px`, `mal: 52px`, `beefstew: 76px`) and `refMaxMap` (`gen: 54px` max) after box inspection showed Gen's art fills her frame edge-to-edge while other heroes have more margin.
+- **Removed Diagnostic Outlines (`style.css`):** Removed the temporary v7.0.58 diagnostic bounding boxes.
+- **Version Bump (`index.html`, `main.js`):** Incremented cache-busters and app version to `7.0.59` (`?v=7.0.59`).
 
 ## v7.0.58 — Diagnostic Hero Bounding Boxes for Sprite Comparison (`style.css`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
 **Published:** December 16, 2026 (`?v=7.0.58`)

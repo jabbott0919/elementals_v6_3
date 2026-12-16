@@ -57,7 +57,7 @@ window.getHeroStanceFallbackPaths = function (hero, stance = "idle") {
 
 function createDefaultSave() {
   return {
-    version: "7.0.58",
+    version: "7.0.60",
     boardIndex: 1,
     tileIndex: 1,
     level: 1,
@@ -1320,8 +1320,10 @@ document.addEventListener("DOMContentLoaded", async () => {
     btnOpenArmory.addEventListener("click", () => {
       if (window.ArmoryModal && typeof window.ArmoryModal.open === "function") {
         window.ArmoryModal.open();
+      } else if (window.CombatEngine && typeof window.CombatEngine.openCharacterSheet === "function") {
+        window.CombatEngine.openCharacterSheet(0);
       } else {
-        window.showToast("🛡️ Astral Armory (Step 5) — Coming next!");
+        window.showToast("🛡️ Astral Armory — Coming next!");
       }
     });
   }

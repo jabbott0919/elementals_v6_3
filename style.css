@@ -2199,28 +2199,488 @@ html, body {
   opacity: 0;
 }
 
-/* Diagnostic hero bounding boxes (v7.0.58) */
-.hero-slot.open-unit {
-  outline: 1.5px dashed rgba(255, 255, 255, 0.75);
-  background: rgba(15, 23, 42, 0.18);
+/* ==========================================================================
+   STYLIZED 2-TAB HERO CHARACTER SHEET & 9-SLOT ARMOR BODY DIAGRAM (v7.0.60)
+   ========================================================================== */
+
+.sheet-hero-switcher {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
 }
-.hero-slot.open-unit .combat-hero-sprite {
-  outline: 1.5px solid #38bdf8;
-  background: rgba(56, 189, 248, 0.12);
+
+.sheet-hero-pill {
+  padding: 6px 4px;
+  border-radius: 8px;
+  border: 1px solid #475569;
+  background: rgba(15, 23, 42, 0.85);
+  color: #cbd5e1;
+  font-size: 0.72rem;
+  font-weight: 800;
+  cursor: pointer;
 }
-.hero-slot.hero-size-lambchop .combat-hero-sprite {
-  outline-color: #38bdf8;
-  background: rgba(56, 189, 248, 0.14);
+
+.sheet-hero-pill.active {
+  border-color: #fde047;
+  background: linear-gradient(180deg, rgba(245, 158, 11, 0.32), rgba(180, 83, 9, 0.25));
+  color: #fef08a;
 }
-.hero-slot.hero-size-mal .combat-hero-sprite {
-  outline-color: #fbbf24;
-  background: rgba(251, 191, 36, 0.14);
+
+.sheet-subtabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
 }
-.hero-slot.hero-size-gen .combat-hero-sprite {
-  outline-color: #f472b6;
-  background: rgba(244, 114, 182, 0.16);
+
+.sheet-subtab-btn {
+  padding: 7px 8px;
+  border-radius: 9px;
+  border: 1px solid #475569;
+  background: #1e293b;
+  color: #94a3b8;
+  font-size: 0.74rem;
+  font-weight: 800;
+  cursor: pointer;
 }
-.hero-slot.hero-size-beefstew .combat-hero-sprite {
-  outline-color: #4ade80;
-  background: rgba(74, 222, 128, 0.14);
+
+.sheet-subtab-btn.active {
+  border-color: #38bdf8;
+  background: rgba(2, 132, 199, 0.25);
+  color: #e0f2fe;
+}
+
+.sheet-crest-card {
+  display: flex;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(30, 41, 59, 0.92), rgba(9, 13, 22, 0.96));
+  border: 1.5px solid #fbbf24;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.6);
+}
+
+.sheet-crest-card.crest-fire-holy {
+  border-color: #f97316;
+  box-shadow: 0 0 16px rgba(249, 115, 22, 0.28);
+}
+
+.sheet-crest-card.crest-water-wind {
+  border-color: #38bdf8;
+  box-shadow: 0 0 16px rgba(56, 189, 248, 0.28);
+}
+
+.sheet-crest-card.crest-earth-light {
+  border-color: #4ade80;
+  box-shadow: 0 0 16px rgba(74, 222, 128, 0.25);
+}
+
+.sheet-crest-card.crest-dark-void {
+  border-color: #c084fc;
+  box-shadow: 0 0 16px rgba(192, 132, 252, 0.28);
+}
+
+.sheet-portrait-frame {
+  width: 78px;
+  height: 92px;
+  border-radius: 10px;
+  border: 1px solid rgba(251, 191, 36, 0.5);
+  background: rgba(2, 6, 23, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.sheet-hero-art {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.sheet-crest-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sheet-name-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.sheet-hero-name {
+  font-size: 0.96rem;
+  font-weight: 900;
+  color: #fde047;
+}
+
+.sheet-lv-pill {
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid #64748b;
+  font-size: 0.64rem;
+  font-weight: 800;
+  color: #e2e8f0;
+}
+
+.sheet-hero-title {
+  font-size: 0.72rem;
+  color: #94a3b8;
+  font-weight: 700;
+}
+
+.sheet-gauges-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.sheet-gauge-row {
+  display: grid;
+  grid-template-columns: 22px 1fr auto;
+  align-items: center;
+  gap: 6px;
+}
+
+.sg-label {
+  font-size: 0.64rem;
+  font-weight: 900;
+  color: #cbd5e1;
+}
+
+.sheet-bar {
+  width: 100%;
+  max-width: none !important;
+}
+
+.sg-val {
+  font-size: 0.64rem;
+  font-weight: 800;
+  color: #f8fafc;
+  white-space: nowrap;
+}
+
+.sheet-lore-blurb {
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: rgba(15, 23, 42, 0.78);
+  border-left: 3px solid #fbbf24;
+  font-size: 0.72rem;
+  font-style: italic;
+  line-height: 1.35;
+  color: #e2e8f0;
+}
+
+.sheet-stats-4grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+}
+
+.sheet-stat-card {
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(30, 41, 59, 0.78);
+  border: 1px solid #334155;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ssc-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.ssc-label {
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #94a3b8;
+}
+
+.ssc-total {
+  font-size: 0.84rem;
+  font-weight: 900;
+  color: #f8fafc;
+}
+
+.ssc-sub {
+  font-size: 0.64rem;
+  color: #cbd5e1;
+}
+
+.stat-bonus-pos {
+  color: #4ade80;
+  font-weight: 800;
+}
+
+.stat-bonus-neg {
+  color: #f87171;
+  font-weight: 800;
+}
+
+.stat-bonus-zero {
+  color: #94a3b8;
+}
+
+.sheet-syn-stack,
+.sheet-spell-list,
+.sheet-lb-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.sheet-weapon-banner {
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: rgba(30, 41, 59, 0.82);
+  border: 1px solid rgba(251, 191, 36, 0.45);
+}
+
+.swb-name {
+  font-size: 0.78rem;
+  font-weight: 900;
+  color: #fde047;
+}
+
+.swb-sub {
+  font-size: 0.66rem;
+  color: #cbd5e1;
+}
+
+.sheet-atk-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.sheet-atk-box {
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.8);
+  border: 1px solid #334155;
+}
+
+.sab-title {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #fca5a5;
+}
+
+.sab-sub {
+  font-size: 0.63rem;
+  color: #cbd5e1;
+  line-height: 1.25;
+}
+
+.sheet-spell-row {
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(30, 41, 59, 0.78);
+  border: 1px solid rgba(56, 189, 248, 0.4);
+}
+
+.sheet-spell-row.locked {
+  opacity: 0.48;
+  filter: grayscale(0.8);
+  border-color: #334155;
+  background: rgba(15, 23, 42, 0.65);
+}
+
+.ssr-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+
+.ssr-name {
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: #f8fafc;
+}
+
+.ssr-meta {
+  font-size: 0.62rem;
+  font-weight: 800;
+  color: #fde047;
+  white-space: nowrap;
+}
+
+.ssr-desc {
+  font-size: 0.64rem;
+  color: #cbd5e1;
+  line-height: 1.28;
+  margin-top: 2px;
+}
+
+.sheet-lb-row {
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid #334155;
+  opacity: 0.62;
+}
+
+.sheet-lb-row.ready {
+  opacity: 1;
+  border-color: #facc15;
+  background: rgba(120, 53, 15, 0.24);
+}
+
+.slr-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #fef08a;
+}
+
+.slr-desc {
+  font-size: 0.64rem;
+  color: #cbd5e1;
+  margin-top: 2px;
+}
+
+/* Tab 2: 9-Slot Armor-Over-Body Diagram */
+.sheet-set-banner {
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: rgba(30, 41, 59, 0.85);
+  border: 1px solid #475569;
+  font-size: 0.7rem;
+  color: #e2e8f0;
+  line-height: 1.3;
+}
+
+.body-diagram-stage {
+  display: grid;
+  grid-template-columns: 1fr 82px 1fr;
+  gap: 6px;
+  align-items: center;
+}
+
+.body-slots-col {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.body-slot-node {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 5px 7px;
+  border-radius: 8px;
+  border: 1px solid #334155;
+  background: rgba(15, 23, 42, 0.78);
+  color: #cbd5e1;
+  text-align: left;
+  cursor: pointer;
+}
+
+.body-slot-node.equipped {
+  border-color: rgba(251, 191, 36, 0.65);
+  background: rgba(30, 41, 59, 0.9);
+}
+
+.body-slot-node.selected {
+  border-color: #38bdf8;
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.55);
+}
+
+.bsn-icon {
+  font-size: 0.74rem;
+}
+
+.bsn-slot {
+  font-size: 0.58rem;
+  font-weight: 900;
+  color: #94a3b8;
+  text-transform: uppercase;
+}
+
+.bsn-item {
+  font-size: 0.66rem;
+  font-weight: 800;
+  color: #f8fafc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.bsn-temper {
+  position: absolute;
+  top: 4px;
+  right: 5px;
+  font-size: 0.6rem;
+  font-weight: 900;
+  color: #4ade80;
+}
+
+.body-silhouette-center {
+  position: relative;
+  height: 185px;
+  border-radius: 14px;
+  border: 1px dashed rgba(148, 163, 184, 0.45);
+  background: radial-gradient(circle at 50% 50%, rgba(56, 189, 248, 0.16), rgba(9, 13, 22, 0.85));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.body-silhouette-img {
+  width: 72px;
+  height: 120px;
+  object-fit: contain;
+  filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.35));
+}
+
+.silhouette-tag {
+  margin-top: 4px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid #38bdf8;
+  font-size: 0.58rem;
+  font-weight: 900;
+  color: #bae6fd;
+}
+
+.sheet-slot-inspector {
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: rgba(30, 41, 59, 0.85);
+  border: 1px solid #475569;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.ssi-title {
+  font-size: 0.78rem;
+  font-weight: 900;
+  color: #fde047;
+}
+
+.ssi-meta,
+.ssi-stats {
+  font-size: 0.68rem;
+  color: #cbd5e1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
