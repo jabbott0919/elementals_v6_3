@@ -1,9 +1,15 @@
 # Elementals — Official v7.0.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.35` (`?v=7.0.35`)  
+**Current Published Version:** `v7.0.36` (`?v=7.0.36`)  
 **Last Updated:** December 15, 2026
 
 ---
+
+## v7.0.36 — Quick-Jump Scroll, Saved Key Removal & Arena ID Preset Picker (`arena_mapper.html`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
+**Published:** December 15, 2026 (`?v=7.0.36`)
+- **Quick Scroll & Key Management (`arena_mapper.html`):** Added **↑ Top**, **↓ Floor**, and **Del Key** controls so you can jump to the top bar or lower platform quickly and delete a saved arena entry without hand-editing braces.
+- **Arena ID Picker (`arena_mapper.html`):** Added a quick-pick selector populated from `assets/data/arenas.csv` (and optional background auto-fill when blank) to prevent `arena_id` typos.
+- **Version Bump (`index.html`, `main.js`):** Incremented cache-busters and app version to `7.0.36` (`?v=7.0.36`).
 
 ## v7.0.35 — Scrollable Full-Height Arena Canvas in Mapper (`arena_mapper.html`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
 **Published:** December 15, 2026 (`?v=7.0.35`)

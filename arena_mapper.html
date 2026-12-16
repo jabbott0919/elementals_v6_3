@@ -48,7 +48,10 @@ html,body{width:100%;height:100dvh;overflow:hidden;background:#090d16;color:#f8f
 </head>
 <body>
   <div class="top-bar">
-    <input id="arena-id-input" class="tool-input" style="max-width:108px" value="arena_b1_01" placeholder="arena_id" />
+    <input id="arena-id-input" class="tool-input" style="max-width:96px" value="arena_b1_01" placeholder="arena_id" />
+    <select id="arena-preset-select" class="tool-input" style="max-width:92px;padding:5px 4px;" title="Pick arena_id from arenas.csv">
+      <option value="">IDs…</option>
+    </select>
     <input id="bg-url-input" class="tool-input" placeholder="Arena image path or pick file..." />
     <label class="tool-btn">📁 IMG<input id="bg-file-input" type="file" accept="image/*" hidden /></label>
     <button id="btn-c1" class="tool-btn active" type="button">1 Mob</button>
@@ -90,9 +93,12 @@ html,body{width:100%;height:100dvh;overflow:hidden;background:#090d16;color:#f8f
       </div>
       <div id="slot-pick-pills" class="slot-pick-pills"></div>
     </div>
-    <div style="display:flex;gap:6px;align-items:center;justify-content:space-between">
-      <span id="status-readout" style="font-size:0.66rem;color:#cbd5e1">Edit layout, then tap Save Arena.</span>
-      <div style="display:flex;gap:5px">
+    <div style="display:flex;gap:4px;align-items:center;justify-content:space-between;flex-wrap:wrap">
+      <span id="status-readout" style="font-size:0.64rem;color:#cbd5e1;flex:1;min-width:120px">Edit layout, then tap Save Arena.</span>
+      <div style="display:flex;gap:4px;flex-wrap:wrap">
+        <button id="btn-scroll-top" class="tool-btn" type="button" title="Scroll to top of arena">↑ Top</button>
+        <button id="btn-scroll-floor" class="tool-btn" type="button" title="Scroll to lower arena platform">↓ Floor</button>
+        <button id="btn-del-arena" class="tool-btn" type="button" title="Remove current arena ID from saved JS">Del Key</button>
         <button id="btn-reset-pos" class="tool-btn" type="button">Reset</button>
         <button id="btn-save-arena" class="tool-btn gold" type="button">Save Arena</button>
         <button id="btn-copy-js" class="tool-btn" type="button">Copy JS</button>
@@ -346,12 +352,86 @@ if (bossSelectEl) {
   };
 });
 
+const stageWrapEl = document.querySelector(".stage-wrap");
+const arenaPresetEl = document.getElementById("arena-preset-select");
+
+document.getElementById("btn-scroll-top").onclick = () => {
+  if (stageWrapEl) stageWrapEl.scrollTo({ top: 0, behavior: "smooth" });
+};
+
+document.getElementById("btn-scroll-floor").onclick = () => {
+  if (stageWrapEl) stageWrapEl.scrollTo({ top: stageWrapEl.scrollHeight, behavior: "smooth" });
+};
+
+document.getElementById("btn-del-arena").onclick = () => {
+  const aid = (arenaIdInput.value || "").trim();
+  if (!aid || !savedPlacements[aid]) {
+    statusReadout.textContent = aid ? `"${aid}" is not in saved JS.` : "Enter an arena ID first.";
+    return;
+  }
+  delete savedPlacements[aid];
+  outJsEl.value = "window.ARENA_PLACEMENTS = " + JSON.stringify(savedPlacements, null, 2) + ";";
+  statusReadout.textContent = `Removed "${aid}" (${Object.keys(savedPlacements).length} saved left).`;
+};
+
 document.getElementById("btn-reset-pos").onclick = () => {
   draftEntry = JSON.parse(JSON.stringify(DEFAULT_SLOTS));
   syncScaleUi();
   renderMarkers(true);
   statusReadout.textContent = "Draft reset to defaults (not saved yet).";
 };
+
+function populateArenaPresetsFromCsvText(csvText) {
+  if (!arenaPresetEl || !csvText) return;
+  const lines = csvText.split(/\r?\n/).filter(l => l.trim());
+  if (lines.length < 2) return;
+  const headers = lines[0].split(",").map(h => h.trim().replace(/^"|"$/g, ""));
+  const idCol = headers.indexOf("arena_id");
+  const bgCol = headers.indexOf("bg_asset");
+  if (idCol < 0) return;
+
+  const seen = new Set();
+  const optionsHtml = ['<option value="">IDs…</option>'];
+  for (let i = 1; i < lines.length; i++) {
+    const cols = lines[i].split(",").map(c => c.trim().replace(/^"|"$/g, ""));
+    const aid = cols[idCol];
+    if (!aid || seen.has(aid)) continue;
+    seen.add(aid);
+    const bg = bgCol >= 0 ? (cols[bgCol] || "") : "";
+    optionsHtml.push(`<option value="${aid}" data-bg="${bg}">${aid}</option>`);
+  }
+  if (seen.size > 0) {
+    arenaPresetEl.innerHTML = optionsHtml.join("");
+  }
+}
+
+if (arenaPresetEl) {
+  arenaPresetEl.addEventListener("change", () => {
+    const chosen = arenaPresetEl.value;
+    if (!chosen) return;
+    arenaIdInput.value = chosen;
+    const opt = arenaPresetEl.selectedOptions && arenaPresetEl.selectedOptions[0];
+    const bg = opt && opt.dataset ? opt.dataset.bg : "";
+    if (bg && !(bgUrlInput.value || "").trim()) {
+      bgUrlInput.value = bg;
+      setBgPath(bg);
+    }
+    if (savedPlacements[chosen]) {
+      draftEntry = normalizeEntryShape(savedPlacements[chosen]);
+      statusReadout.textContent = `Loaded saved "${chosen}" into draft.`;
+    } else {
+      statusReadout.textContent = `Selected "${chosen}" — tap Save Arena to commit.`;
+    }
+    syncScaleUi();
+    renderMarkers(true);
+    arenaPresetEl.value = "";
+  });
+
+  fetch("assets/data/arenas.csv")
+    .then(r => (r.ok ? r.text() : ""))
+    .then(txt => populateArenaPresetsFromCsvText(txt))
+    .catch(() => {});
+}
 
 function tryParseManualPlacements(rawText) {
   const trimmed = String(rawText || "").trim();
