@@ -3975,7 +3975,7 @@ const CombatEngine = (() => {
           const rawSc = (c && typeof c.scale === "number")
             ? c.scale
             : (typeof mobScales[idx] === "number" ? mobScales[idx] : (mobScales[idx] && typeof mobScales[idx].scale === "number" ? mobScales[idx].scale : 1));
-          const sc = Math.min(1.6, Math.max(0.5, Number(rawSc || 1)));
+          const sc = Math.min(1.35, Math.max(0.5, Number(rawSc || 1)));
           const basePx = enmObj && enmObj.isBoss ? 92 : (eCount === 1 ? 74 : (eCount === 2 ? 58 : 52));
           const px = Math.round(basePx * sc);
           const spr = el.querySelector(".enemy-sprite");
@@ -3988,8 +3988,8 @@ const CombatEngine = (() => {
           if (c && typeof c.x === "number" && typeof c.y === "number") {
             const clampedX = Math.min(0.96, Math.max(0.04, Number(c.x)));
             const clampedY = Math.min(0.92, Math.max(0.25, Number(c.y)));
-            if (el.parentNode !== uiCombat) {
-              uiCombat.appendChild(el);
+            if (stageEl && el.parentNode !== stageEl) {
+              stageEl.appendChild(el);
             }
             el.style.position = "absolute";
             el.style.zIndex = "8";
@@ -4128,7 +4128,7 @@ const CombatEngine = (() => {
           const rawScale = (c && typeof c.scale === "number")
             ? c.scale
             : (typeof scalesMap[hid] === "number" ? scalesMap[hid] : (scalesMap[hid] && typeof scalesMap[hid].scale === "number" ? scalesMap[hid].scale : 1));
-          const sc = Math.min(2.2, Math.max(0.5, Number(rawScale || 1)));
+          const sc = Math.min(2.50, Math.max(0.5, Number(rawScale || 1)));
           const basePx = hid === "beefstew" ? 64 : (hid === "lambchop" ? 48 : 56);
           const px = Math.round(basePx * sc);
           const spr = el.querySelector(".combat-hero-sprite");
@@ -4141,8 +4141,8 @@ const CombatEngine = (() => {
           if (c && typeof c.x === "number" && typeof c.y === "number") {
             const clampedX = Math.min(0.92, Math.max(0.06, Number(c.x)));
             const clampedY = Math.min(0.90, Math.max(0.28, Number(c.y)));
-            if (el.parentNode !== uiCombat) {
-              uiCombat.appendChild(el);
+            if (stageEl && el.parentNode !== stageEl) {
+              stageEl.appendChild(el);
             }
             el.style.position = "absolute";
             el.style.zIndex = "8";

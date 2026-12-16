@@ -1043,6 +1043,8 @@ html, body {
 .combat-battlefield-stage {
   position: relative;
   flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
   width: 100%;
   display: grid;
   grid-template-columns: 50% 50%;

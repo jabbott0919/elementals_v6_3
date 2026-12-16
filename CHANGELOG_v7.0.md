@@ -1,9 +1,20 @@
 # Elementals — Official v7.0.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.42` (`?v=7.0.42`)  
+**Current Published Version:** `v7.0.44` (`?v=7.0.44`)  
 **Last Updated:** December 15, 2026
 
 ---
+
+## v7.0.44 — Restored 2.50x Hero Scale Cap in CombatEngine (`combat.js`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
+**Published:** December 16, 2026 (`?v=7.0.44`)
+- **2.50x Hero Scale Cap (`combat.js`):** Restored custom hero placement scaling cap to `2.50x` while keeping sprite sizing bounded to prevent oversized layout overflow.
+- **Version Bump (`index.html`, `main.js`):** Incremented cache-busters and app version to `7.0.44` (`?v=7.0.44`).
+
+## v7.0.43 — Audited Archive Containment, Scale Caps & Action Dock Isolation (`combat.js`, `style.css`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
+**Published:** December 16, 2026 (`?v=7.0.43`)
+- **Stage Containment (`combat.js`, `style.css`):** Scoped custom-placed hero and enemy slots to `#combat-battlefield-stage` (`overflow: hidden; min-height: 0`) rather than appending directly to `#ui-combat`, keeping `#combat-commands` isolated and visible at the bottom.
+- **Safe Scale Caps (`combat.js`):** Capped custom enemy scale at `1.35x` and hero scale at `1.85x` on bounded sprite elements so no foe or hero sprite renders oversized.
+- **Version Bump (`index.html`, `main.js`):** Incremented cache-busters and app version to `7.0.43` (`?v=7.0.43`).
 
 ## v7.0.42 — Bounded Sprite Sizing & Embedded Placement Fallback in CombatEngine (`combat.js`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
 **Published:** December 16, 2026 (`?v=7.0.42`)
