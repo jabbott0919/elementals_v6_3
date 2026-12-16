@@ -1,9 +1,14 @@
 # Elementals — Official v7.0.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.36` (`?v=7.0.36`)  
+**Current Published Version:** `v7.0.37` (`?v=7.0.37`)  
 **Last Updated:** December 15, 2026
 
 ---
+
+## v7.0.37 — Loaded arena_placements.js in index.html Before combat.js (`index.html`, `main.js`, `CHANGELOG_v7.0.md`)
+**Published:** December 15, 2026 (`?v=7.0.37`)
+- **Loaded Arena Placements Script (`index.html`):** Added `<script src="arena_placements.js?v=7.0.37"></script>` immediately above `combat.js` so `window.ARENA_PLACEMENTS` is loaded before combat renders.
+- **Version Bump (`main.js`):** Incremented app version to `7.0.37` (`?v=7.0.37`).
 
 ## v7.0.36 — Quick-Jump Scroll, Saved Key Removal & Arena ID Preset Picker (`arena_mapper.html`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
 **Published:** December 15, 2026 (`?v=7.0.36`)
