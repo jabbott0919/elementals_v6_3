@@ -456,7 +456,7 @@ function commitCurrentDraftToSaved() {
   }
   savedPlacements[aid] = normalizeEntryShape(draftEntry);
   outJsEl.value = "window.ARENA_PLACEMENTS = " + JSON.stringify(savedPlacements, null, 2) + ";";
-  statusReadout.textContent = `Saved "${aid}" (${Object.keys(savedPlacements).length} arena${Object.keys(savedPlacements).length === 1 ? "" : "s"} total).`;
+  statusReadout.textContent = `Saved "${aid}" (coords + scales saved; ${Object.keys(savedPlacements).length} arena${Object.keys(savedPlacements).length === 1 ? "" : "s"} total).`;
   return true;
 }
 

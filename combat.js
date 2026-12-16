@@ -3983,8 +3983,8 @@ const CombatEngine = (() => {
           const px = Math.min(maxCapPx, Math.max(36, Math.round(mapperEnemyBase * 0.78 * sc)));
           const spr = el.querySelector(".enemy-sprite");
           if (spr) {
-            spr.style.width = `${px}px`;
-            spr.style.height = `${px}px`;
+            spr.style.setProperty("width", `${px}px`, "important");
+            spr.style.setProperty("height", `${px}px`, "important");
             spr.style.maxWidth = `${maxCapPx}px`;
             spr.style.maxHeight = `${maxCapPx}px`;
             spr.style.objectFit = "contain";
@@ -4137,8 +4137,8 @@ const CombatEngine = (() => {
           const px = Math.min(112, Math.max(36, Math.round(mapperBasePx * 0.72 * sc)));
           const spr = el.querySelector(".combat-hero-sprite");
           if (spr) {
-            spr.style.width = `${px}px`;
-            spr.style.height = `${px}px`;
+            spr.style.setProperty("width", `${px}px`, "important");
+            spr.style.setProperty("height", `${px}px`, "important");
             spr.style.maxWidth = "112px";
             spr.style.maxHeight = "112px";
             spr.style.objectFit = "contain";

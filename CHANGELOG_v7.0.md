@@ -1,9 +1,15 @@
 # Elementals — Official v7.0.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.47` (`?v=7.0.47`)  
+**Current Published Version:** `v7.0.48` (`?v=7.0.48`)  
 **Last Updated:** December 15, 2026
 
 ---
+
+## v7.0.48 — Enforced Mapper-Scaled Hero & Enemy Dimensions in CombatEngine (`combat.js`, `arena_mapper.html`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
+**Published:** December 16, 2026 (`?v=7.0.48`)
+- **Enforced Mapper Dimensions (`combat.js`):** Applied `!important` width and height from `arena_mapper.html` proportions and per-slot `scale` on `.combat-hero-sprite` and `.enemy-sprite` so stylesheet defaults never override custom hero or enemy sizes.
+- **Clearer Save Feedback (`arena_mapper.html`):** Confirmed coordinate + scale saving in the mapper status readout when **Save Arena** is clicked.
+- **Version Bump (`index.html`, `main.js`):** Incremented cache-busters and app version to `7.0.48` (`?v=7.0.48`).
 
 ## v7.0.47 — Consistent Full-Size Mobs Across 1, 2, or 3 Enemies (`combat.js`, `style.css`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
 **Published:** December 16, 2026 (`?v=7.0.47`)
