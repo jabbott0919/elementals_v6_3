@@ -2073,6 +2073,10 @@ const CombatEngine = (() => {
     updateTurnBanner(hero);
     const dock = document.getElementById("combat-commands");
     if (!dock) return;
+    dock.classList.remove("hidden");
+    dock.style.display = "flex";
+    dock.style.visibility = "visible";
+    dock.style.opacity = "1";
 
     if (state.menuMode === "ROOT") {
       dock.className = "combat-command-dock root-single";
@@ -2667,6 +2671,9 @@ const CombatEngine = (() => {
           if (c && typeof c.x === "number" && typeof c.y === "number") {
             const clampedX = Math.min(1.02, Math.max(-0.02, Number(c.x)));
             const clampedY = Math.min(1.14, Math.max(-0.05, Number(c.y)));
+            if (stageEl && el.parentNode !== stageEl) {
+              stageEl.appendChild(el);
+            }
             el.style.position = "absolute";
             el.style.left = `${(clampedX * 100).toFixed(2)}%`;
             el.style.top = `${(clampedY * 100).toFixed(2)}%`;
@@ -2797,7 +2804,7 @@ const CombatEngine = (() => {
         }
       });
 
-      if (customPlace && customPlace.heroes) {
+      if (customPlace && customPlace.heroes && stageEl) {
         const scalesMap = customPlace.heroScales || {};
         partyZone.querySelectorAll(".hero-slot").forEach(el => {
           const hid = String(el.dataset.heroId || "").toLowerCase();
@@ -2807,9 +2814,14 @@ const CombatEngine = (() => {
             : (typeof scalesMap[hid] === "number" ? scalesMap[hid] : (scalesMap[hid] && typeof scalesMap[hid].scale === "number" ? scalesMap[hid].scale : 1));
           const sc = Math.min(2.5, Math.max(0.4, Number(rawScale || 1)));
           if (c && typeof c.x === "number" && typeof c.y === "number") {
+            const clampedX = Math.min(1.02, Math.max(-0.02, Number(c.x)));
+            const clampedY = Math.min(1.14, Math.max(-0.05, Number(c.y)));
+            if (el.parentNode !== stageEl) {
+              stageEl.appendChild(el);
+            }
             el.style.position = "absolute";
-            el.style.left = `${(c.x * 100).toFixed(2)}%`;
-            el.style.top = `${(c.y * 100).toFixed(2)}%`;
+            el.style.left = `${(clampedX * 100).toFixed(2)}%`;
+            el.style.top = `${(clampedY * 100).toFixed(2)}%`;
             el.style.transform = `translate(-50%, -100%) scale(${sc.toFixed(2)})`;
           } else if (sc !== 1) {
             el.style.transform = `scale(${sc.toFixed(2)})`;

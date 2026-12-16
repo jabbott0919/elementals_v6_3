@@ -1,9 +1,15 @@
 # Elementals — Official v7.0.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.40` (`?v=7.0.40`)  
+**Current Published Version:** `v7.0.41` (`?v=7.0.41`)  
 **Last Updated:** December 15, 2026
 
 ---
+
+## v7.0.41 — Full-Stage Coordinate Space for Arena Placements & Forced Action Dock Visibility (`combat.js`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
+**Published:** December 16, 2026 (`?v=7.0.41`)
+- **Full-Stage Coordinate Mapping (`combat.js`):** Anchored custom-placed hero and enemy slots to `#combat-battlefield-stage` instead of the half-width sub-grid so `x` and `y` (`0..1`) match `#arena-frame` in `arena_mapper.html` 1-to-1.
+- **Forced Action Dock Visibility (`combat.js`):** Explicitly cleared any hidden/visibility override on `#combat-commands` when rendering a hero's action menu.
+- **Version Bump (`index.html`, `main.js`):** Incremented cache-busters and app version to `7.0.41` (`?v=7.0.41`).
 
 ## v7.0.40 — Fallback Arena Placements Loader & globalThis Lookup in CombatEngine (`combat.js`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
 **Published:** December 15, 2026 (`?v=7.0.40`)
