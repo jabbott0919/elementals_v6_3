@@ -1,9 +1,20 @@
 # Elementals — Official v7.0.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.63` (`?v=7.0.63`)  
+**Current Published Version:** `v7.0.65` (`?v=7.0.65`)  
 **Last Updated:** December 15, 2026
 
 ---
+
+## v7.0.65 — Direct Combat ACTION Button Hookup & Version Bump (`combat.js`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
+**Published:** December 16, 2026 (`?v=7.0.65`)
+- **Direct ACTION Button (`combat.js`):** Created and wired `#btn-combat-action-direct` (`⚡ ACTION`) directly inside `ensureCombatUtilityUi()` so it appears reliably at the bottom of `#ui-combat` during active battles and opens the action menu when tapped.
+- **Version Bump (`index.html`, `main.js`):** Incremented cache-busters and app version to `7.0.65` (`?v=7.0.65`).
+
+## v7.0.64 — Larger Hero & Enemy Clearing Scale + Guaranteed Direct ACTION Button (`combat.js`, `style.css`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
+**Published:** December 16, 2026 (`?v=7.0.64`)
+- **Larger Hero & Enemy Clearing Scale (`combat.js`):** Increased hero base heights (`lambchop: 88px`, `gen: 92px`, `mal: 108px`, `beefstew: 132px`) and enemy heights (`120px` base / `168px` max for mobs & elites, `156px` base / `215px` max for bosses) while keeping the 1:1 vs. 9:16 aspect compensation so sprites fill the open clearing properly.
+- **Guaranteed Direct ACTION Button (`combat.js`, `style.css`):** Added a guaranteed bottom-centered `⚡ ACTION` button (`#btn-combat-action-direct`) during active battles when at the root menu so you can always open combat actions and test fights.
+- **Version Bump (`index.html`, `main.js`):** Incremented cache-busters and app version to `7.0.64` (`?v=7.0.64`).
 
 ## v7.0.63 — Aspect-Ratio Aware Scaling for 1:1 vs 9:16 Hero Sprites (`combat.js`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
 **Published:** December 16, 2026 (`?v=7.0.63`)

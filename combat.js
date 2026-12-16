@@ -601,6 +601,33 @@ const CombatEngine = (() => {
     const uiCombat = document.getElementById("ui-combat");
     if (!uiCombat) return;
 
+    // Ensure guaranteed ACTION button exists on #ui-combat for testing combat
+    if (!document.getElementById("btn-combat-action-direct")) {
+      const actDir = document.createElement("button");
+      actDir.id = "btn-combat-action-direct";
+      actDir.type = "button";
+      actDir.className = "cmd-btn action-main combat-action-direct-btn";
+      actDir.textContent = "⚡ ACTION";
+      actDir.style.display = "none";
+      actDir.onclick = () => {
+        const sdCur = getSave();
+        const livingIdx = sdCur && Array.isArray(sdCur.party)
+          ? sdCur.party.findIndex(h => (h.hp || 0) > 0)
+          : 0;
+        const hIdx = livingIdx >= 0 ? livingIdx : 0;
+        state.active = true;
+        state.phase = "HERO_INPUT";
+        state.menuMode = "ACTION";
+        actDir.style.display = "none";
+        renderCombatScene();
+        const heroObj = sdCur && sdCur.party && sdCur.party[hIdx];
+        if (heroObj) {
+          showActionListMenu(heroObj);
+        }
+      };
+      uiCombat.appendChild(actDir);
+    }
+
     // Ensure action callout pill exists right beneath top HUD
     if (!document.getElementById("combat-callout-pill")) {
       const topHud = uiCombat.querySelector(".combat-top-hud");
@@ -2427,6 +2454,10 @@ const CombatEngine = (() => {
 
   function showHeroActionMenu(hero) {
     updateTurnBanner(hero);
+    const dirBtn = document.getElementById("btn-combat-action-direct");
+    if (dirBtn && state.menuMode && state.menuMode !== "ROOT") {
+      dirBtn.style.display = "none";
+    }
     const dock = document.getElementById("combat-commands");
     if (!dock) return;
     dock.classList.remove("hidden");
@@ -4355,9 +4386,9 @@ const CombatEngine = (() => {
           const sc = Math.min(2.50, Math.max(0.5, Number(rawSc || 1)));
           const isBossEnm = Boolean(enmObj && enmObj.isBoss);
           const isEliteEnm = Boolean(enmObj && enmObj.isElite);
-          const mapperEnemyBase = isBossEnm ? 108 : (isEliteEnm ? 88 : 82);
-          const maxCapPx = isBossEnm ? 144 : 112;
-          const px = Math.min(maxCapPx, Math.max(36, Math.round(mapperEnemyBase * 0.88 * sc)));
+          const mapperEnemyBase = isBossEnm ? 156 : (isEliteEnm ? 128 : 120);
+          const maxCapPx = isBossEnm ? 215 : 168;
+          const px = Math.min(maxCapPx, Math.max(56, Math.round(mapperEnemyBase * sc)));
           const spr = el.querySelector(".enemy-sprite");
           if (spr) {
             spr.style.setProperty("width", `${px}px`, "important");
@@ -4514,18 +4545,17 @@ const CombatEngine = (() => {
           let aspectMult = 1.0;
           if (sprCheck && sprCheck.naturalWidth > 0 && sprCheck.naturalHeight > 0) {
             const ratio = sprCheck.naturalWidth / sprCheck.naturalHeight;
-            // 9:16 is ~0.5625; 1:1 is 1.0. Scale 1:1 sprites down by 0.62x so they match 9:16 character scale.
             if (ratio >= 0.82) {
-              aspectMult = 0.62;
+              aspectMult = 0.65;
             }
           } else if (hid === "gen") {
-            aspectMult = 0.62;
+            aspectMult = 0.65;
           }
-          const refBaseMap = { lambchop: 56, gen: 56, mal: 68, beefstew: 84 };
-          const refMaxMap  = { lambchop: 112, gen: 104, mal: 124, beefstew: 140 };
-          const baseH = refBaseMap[hid] || 64;
-          const maxH = refMaxMap[hid] || 124;
-          const px = Math.min(maxH, Math.max(28, Math.round(baseH * sc * aspectMult)));
+          const refBaseMap = { lambchop: 88, gen: 92, mal: 108, beefstew: 132 };
+          const refMaxMap  = { lambchop: 168, gen: 156, mal: 184, beefstew: 210 };
+          const baseH = refBaseMap[hid] || 96;
+          const maxH = refMaxMap[hid] || 184;
+          const px = Math.min(maxH, Math.max(44, Math.round(baseH * sc * aspectMult)));
           const spr = el.querySelector(".combat-hero-sprite");
           if (spr) {
             spr.style.setProperty("height", `${px}px`, "important");
@@ -4587,40 +4617,57 @@ const CombatEngine = (() => {
       });
     }
 
+    const existingDirectBtn = document.getElementById("btn-combat-action-direct");
     if (state.active && sd && Array.isArray(sd.party)) {
       const active = getActiveActor();
       let hero = active && active.side === "HERO" && sd.party[active.index] && (sd.party[active.index].hp || 0) > 0
         ? sd.party[active.index]
         : null;
-      if (!hero && state.phase === "HERO_INPUT") {
+      if (!hero) {
         const fallbackIdx = sd.party.findIndex(h => (h.hp || 0) > 0);
         if (fallbackIdx >= 0) {
           hero = sd.party[fallbackIdx];
-          state.turnQueue.splice(state.turnIndex, 0, { side: "HERO", index: fallbackIdx, spd: 999, id: hero.id, name: hero.name });
         }
       }
       const dock = document.getElementById("combat-commands");
       if (hero && dock && (!state.menuMode || state.menuMode === "ROOT")) {
-        if (state.phase === "HERO_INPUT") {
-          showHeroActionMenu(hero);
-        } else if (!dock.querySelector("#btn-combat-action")) {
-          dock.classList.remove("hidden");
-          dock.style.display = "flex";
-          dock.style.visibility = "visible";
-          dock.style.opacity = "1";
-          dock.className = "combat-command-dock root-single";
-          dock.innerHTML = `<button type="button" id="btn-combat-action" class="cmd-btn action-main">⚡ ACTION</button>`;
-          const b = document.getElementById("btn-combat-action");
-          if (b) {
-            b.onclick = () => {
-              state.phase = "HERO_INPUT";
-              state.menuMode = "ACTION";
-              renderCombatScene();
-              showActionListMenu(hero);
-            };
-          }
+        state.menuMode = "ROOT";
+        dock.classList.remove("hidden");
+        dock.style.display = "flex";
+        dock.style.visibility = "visible";
+        dock.style.opacity = "1";
+        dock.className = "combat-command-dock root-single";
+        dock.innerHTML = `<button type="button" id="btn-combat-action" class="cmd-btn action-main">⚡ ACTION</button>`;
+        const b = document.getElementById("btn-combat-action");
+        if (b) {
+          b.onclick = () => {
+            state.phase = "HERO_INPUT";
+            state.menuMode = "ACTION";
+            renderCombatScene();
+            showActionListMenu(hero);
+          };
         }
       }
+      const dirBtnNow = document.getElementById("btn-combat-action-direct") || existingDirectBtn;
+      if (hero && uiCombat && (!state.menuMode || state.menuMode === "ROOT")) {
+        if (dirBtnNow) {
+          dirBtnNow.style.display = "block";
+          dirBtnNow.style.visibility = "visible";
+          dirBtnNow.style.opacity = "1";
+          dirBtnNow.onclick = () => {
+            state.active = true;
+            state.phase = "HERO_INPUT";
+            state.menuMode = "ACTION";
+            dirBtnNow.style.display = "none";
+            renderCombatScene();
+            showActionListMenu(hero);
+          };
+        }
+      } else if (dirBtnNow) {
+        existingDirectBtn.style.display = "none";
+      }
+    } else if (existingDirectBtn) {
+      existingDirectBtn.style.display = "none";
     }
   }
 
