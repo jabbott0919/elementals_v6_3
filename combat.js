@@ -2833,7 +2833,7 @@ const CombatEngine = (() => {
             const r = imgEl.naturalWidth / Math.max(1, imgEl.naturalHeight);
             if (r >= 0.82) {
               const curH = parseFloat(imgEl.style.height) || 56;
-              const nextH = Math.max(28, Math.round(curH * 0.62));
+              const nextH = Math.max(28, Math.round(curH * 0.78));
               imgEl.style.setProperty("height", `${nextH}px`, "important");
               imgEl.style.setProperty("width", "auto", "important");
             }
@@ -4546,16 +4546,16 @@ const CombatEngine = (() => {
           if (sprCheck && sprCheck.naturalWidth > 0 && sprCheck.naturalHeight > 0) {
             const ratio = sprCheck.naturalWidth / sprCheck.naturalHeight;
             if (ratio >= 0.82) {
-              aspectMult = 0.65;
+              aspectMult = 0.78;
             }
           } else if (hid === "gen") {
-            aspectMult = 0.65;
+            aspectMult = 0.78;
           }
-          const refBaseMap = { lambchop: 88, gen: 92, mal: 108, beefstew: 132 };
-          const refMaxMap  = { lambchop: 168, gen: 156, mal: 184, beefstew: 210 };
-          const baseH = refBaseMap[hid] || 96;
-          const maxH = refMaxMap[hid] || 184;
-          const px = Math.min(maxH, Math.max(44, Math.round(baseH * sc * aspectMult)));
+          const refBaseMap = { lambchop: 112, gen: 120, mal: 136, beefstew: 162 };
+          const refMaxMap  = { lambchop: 210, gen: 195, mal: 225, beefstew: 255 };
+          const baseH = refBaseMap[hid] || 124;
+          const maxH = refMaxMap[hid] || 225;
+          const px = Math.min(maxH, Math.max(56, Math.round(baseH * sc * aspectMult)));
           const spr = el.querySelector(".combat-hero-sprite");
           if (spr) {
             spr.style.setProperty("height", `${px}px`, "important");
@@ -4618,7 +4618,7 @@ const CombatEngine = (() => {
     }
 
     const existingDirectBtn = document.getElementById("btn-combat-action-direct");
-    if (state.active && sd && Array.isArray(sd.party)) {
+    if ((state.active || (uiCombat && uiCombat.style.display !== "none")) && sd && Array.isArray(sd.party)) {
       const active = getActiveActor();
       let hero = active && active.side === "HERO" && sd.party[active.index] && (sd.party[active.index].hp || 0) > 0
         ? sd.party[active.index]

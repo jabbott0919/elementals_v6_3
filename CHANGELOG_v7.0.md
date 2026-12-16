@@ -1,9 +1,15 @@
 # Elementals — Official v7.0.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.65` (`?v=7.0.65`)  
+**Current Published Version:** `v7.0.66` (`?v=7.0.66`)  
 **Last Updated:** December 15, 2026
 
 ---
+
+## v7.0.66 — Larger Hero Clearing Scale & Guaranteed ACTION Button Visibility (`combat.js`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
+**Published:** December 16, 2026 (`?v=7.0.66`)
+- **Larger Hero Clearing Scale (`combat.js`):** Increased hero base heights (`lambchop: 112px`, `gen: 120px`, `mal: 136px`, `beefstew: 162px`) with `0.78x` square-sprite compensation so all four heroes scale up clearly alongside the larger mobs.
+- **Always-Visible ACTION Button (`combat.js`):** Ensured `#btn-combat-action-direct` (`⚡ ACTION`) appears whenever `#ui-combat` is shown and no sub-menu is open so you can tap it to open combat actions right away.
+- **Version Bump (`index.html`, `main.js`):** Incremented cache-busters and app version to `7.0.66` (`?v=7.0.66`).
 
 ## v7.0.65 — Direct Combat ACTION Button Hookup & Version Bump (`combat.js`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
 **Published:** December 16, 2026 (`?v=7.0.65`)
