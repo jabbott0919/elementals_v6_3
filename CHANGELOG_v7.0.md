@@ -1,9 +1,16 @@
 # Elementals — Official v7.0.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.66` (`?v=7.0.66`)  
+**Current Published Version:** `v7.0.67` (`?v=7.0.67`)  
 **Last Updated:** December 15, 2026
 
 ---
+
+## v7.0.67 — Fixed customPlace Scope Crash, Doubled All 4 Hero Sizes & Restored ACTION Menu Tree (`combat.js`, `style.css`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
+**Published:** December 16, 2026 (`?v=7.0.67`)
+- **Fixed `customPlace` Block-Scope Crash (`combat.js`):** Hoisted `const customPlace = getCustomArenaPlacement();` to the top of `renderCombatScene()` and cleared stale promoted stage slots on re-render, eliminating the `ReferenceError` that aborted hero scaling, turn banner updates, and the `⚡ ACTION` command dock.
+- **Doubled All 4 Hero Sizes (`combat.js`, `style.css`):** Removed the duplicate `load`-event Gen shrinker and calibrated doubled hero heights (`lambchop: ~110px`, `gen: ~106px` 1:1, `mal: ~146px`, `beefstew: ~179px` at Board 1 scales, plus matching CSS fallbacks) while keeping the `v7.0.64+` enemy sizes unchanged.
+- **Restored `⚡ ACTION` & Sub-Menus (`combat.js`, `style.css`):** Wired `.enemy-slot` and `.hero-slot` tap handlers before stage promotion and elevated `#combat-commands` (`z-index: 25`) so `⚡ ACTION` renders reliably at the bottom and expands cleanly into `1. Attack` (Regular / Accuracy), `2. Spells`, `3. Limit`, `4. Defend`, `5. Items`, and `6. Flee`.
+- **Version Bump (`index.html`, `main.js`):** Incremented cache-busters and app version to `7.0.67` (`?v=7.0.67`).
 
 ## v7.0.66 — Larger Hero Clearing Scale & Guaranteed ACTION Button Visibility (`combat.js`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
 **Published:** December 16, 2026 (`?v=7.0.66`)

@@ -601,33 +601,6 @@ const CombatEngine = (() => {
     const uiCombat = document.getElementById("ui-combat");
     if (!uiCombat) return;
 
-    // Ensure guaranteed ACTION button exists on #ui-combat for testing combat
-    if (!document.getElementById("btn-combat-action-direct")) {
-      const actDir = document.createElement("button");
-      actDir.id = "btn-combat-action-direct";
-      actDir.type = "button";
-      actDir.className = "cmd-btn action-main combat-action-direct-btn";
-      actDir.textContent = "⚡ ACTION";
-      actDir.style.display = "none";
-      actDir.onclick = () => {
-        const sdCur = getSave();
-        const livingIdx = sdCur && Array.isArray(sdCur.party)
-          ? sdCur.party.findIndex(h => (h.hp || 0) > 0)
-          : 0;
-        const hIdx = livingIdx >= 0 ? livingIdx : 0;
-        state.active = true;
-        state.phase = "HERO_INPUT";
-        state.menuMode = "ACTION";
-        actDir.style.display = "none";
-        renderCombatScene();
-        const heroObj = sdCur && sdCur.party && sdCur.party[hIdx];
-        if (heroObj) {
-          showActionListMenu(heroObj);
-        }
-      };
-      uiCombat.appendChild(actDir);
-    }
-
     // Ensure action callout pill exists right beneath top HUD
     if (!document.getElementById("combat-callout-pill")) {
       const topHud = uiCombat.querySelector(".combat-top-hud");
@@ -2824,23 +2797,6 @@ const CombatEngine = (() => {
   }
 
   function attachSpriteFallbackChain(imgEl, candidates, svgFallbackText = "⚔️") {
-    if (imgEl && !imgEl._aspectHooked) {
-      imgEl._aspectHooked = true;
-      imgEl.addEventListener("load", () => {
-        if (state.active) {
-          const slot = imgEl.closest(".hero-slot");
-          if (slot && slot.dataset.heroId && slot.dataset.heroId.toLowerCase() === "gen") {
-            const r = imgEl.naturalWidth / Math.max(1, imgEl.naturalHeight);
-            if (r >= 0.82) {
-              const curH = parseFloat(imgEl.style.height) || 56;
-              const nextH = Math.max(28, Math.round(curH * 0.78));
-              imgEl.style.setProperty("height", `${nextH}px`, "important");
-              imgEl.style.setProperty("width", "auto", "important");
-            }
-          }
-        }
-      });
-    }
     if (!imgEl || !Array.isArray(candidates) || candidates.length === 0) return;
     let idx = 1;
     imgEl.onerror = () => {
@@ -4274,6 +4230,10 @@ const CombatEngine = (() => {
       stageEl.appendChild(enemyZone);
     }
     const sd = getSave();
+    const customPlace = getCustomArenaPlacement();
+    if (stageEl) {
+      stageEl.querySelectorAll(":scope > .enemy-slot, :scope > .hero-slot").forEach(n => n.remove());
+    }
 
     renderTurnOrderBar(sd);
 
@@ -4358,7 +4318,24 @@ const CombatEngine = (() => {
         if (enm) attachSpriteFallbackChain(img, enm.spriteCandidates || [enm.sprite], "👹");
       });
 
-      const customPlace = getCustomArenaPlacement();
+      enemyZone.querySelectorAll(".enemy-slot").forEach(el => {
+        el.onclick = () => {
+          const i = Number(el.dataset.eidx);
+          const enm = state.enemies[i];
+          if (!enm || enm.hp <= 0) return;
+
+          if (isEnemyTargetContext) {
+            state.selectedTargetIdx = i;
+            const active = getActiveActor();
+            const hero = active && active.side === "HERO" && sd && sd.party && sd.party[active.index];
+            updateTurnBanner(hero);
+            renderCombatScene();
+          } else {
+            openEnemyBestiaryModal(i);
+          }
+        };
+      });
+
       if (customPlace && customPlace.enemies && uiCombat) {
         const eCount = Math.min(3, Math.max(1, state.enemies.length));
         const directCoords = customPlace.enemies[eCount] || customPlace.enemies[String(eCount)];
@@ -4411,24 +4388,6 @@ const CombatEngine = (() => {
           }
         });
       }
-
-      enemyZone.querySelectorAll(".enemy-slot").forEach(el => {
-        el.onclick = () => {
-          const i = Number(el.dataset.eidx);
-          const enm = state.enemies[i];
-          if (!enm || enm.hp <= 0) return;
-
-          if (isEnemyTargetContext) {
-            state.selectedTargetIdx = i;
-            const active = getActiveActor();
-            const hero = active && active.side === "HERO" && sd && sd.party && sd.party[active.index];
-            updateTurnBanner(hero);
-            renderCombatScene();
-          } else {
-            openEnemyBestiaryModal(i);
-          }
-        };
-      });
     }
 
     if (partyZone && sd && Array.isArray(sd.party)) {
@@ -4532,53 +4491,6 @@ const CombatEngine = (() => {
         }
       });
 
-      if (customPlace && customPlace.heroes && uiCombat) {
-        const scalesMap = customPlace.heroScales || {};
-        partyZone.querySelectorAll(".hero-slot").forEach(el => {
-          const hid = String(el.dataset.heroId || "").toLowerCase();
-          const c = customPlace.heroes[hid];
-          const rawScale = (c && typeof c.scale === "number")
-            ? c.scale
-            : (typeof scalesMap[hid] === "number" ? scalesMap[hid] : (scalesMap[hid] && typeof scalesMap[hid].scale === "number" ? scalesMap[hid].scale : 1));
-          const sc = Math.min(2.50, Math.max(0.5, Number(rawScale || 1)));
-          const sprCheck = el.querySelector(".combat-hero-sprite");
-          let aspectMult = 1.0;
-          if (sprCheck && sprCheck.naturalWidth > 0 && sprCheck.naturalHeight > 0) {
-            const ratio = sprCheck.naturalWidth / sprCheck.naturalHeight;
-            if (ratio >= 0.82) {
-              aspectMult = 0.78;
-            }
-          } else if (hid === "gen") {
-            aspectMult = 0.78;
-          }
-          const refBaseMap = { lambchop: 112, gen: 120, mal: 136, beefstew: 162 };
-          const refMaxMap  = { lambchop: 210, gen: 195, mal: 225, beefstew: 255 };
-          const baseH = refBaseMap[hid] || 124;
-          const maxH = refMaxMap[hid] || 225;
-          const px = Math.min(maxH, Math.max(56, Math.round(baseH * sc * aspectMult)));
-          const spr = el.querySelector(".combat-hero-sprite");
-          if (spr) {
-            spr.style.setProperty("height", `${px}px`, "important");
-            spr.style.setProperty("width", "auto", "important");
-            spr.style.maxWidth = `${Math.round(maxH * 1.15)}px`;
-            spr.style.maxHeight = `${maxH}px`;
-            spr.style.objectFit = "contain";
-          }
-          if (c && typeof c.x === "number" && typeof c.y === "number") {
-            const clampedX = Math.min(0.92, Math.max(0.06, Number(c.x)));
-            const clampedY = Math.min(0.90, Math.max(0.28, Number(c.y)));
-            if (stageEl && el.parentNode !== stageEl) {
-              stageEl.appendChild(el);
-            }
-            el.style.position = "absolute";
-            el.style.zIndex = "8";
-            el.style.left = `${(clampedX * 100).toFixed(2)}%`;
-            el.style.top = `${(clampedY * 100).toFixed(2)}%`;
-            el.style.transform = "translate(-50%, -100%)";
-          }
-        });
-      }
-
       const handleHeroArenaSelect = (idx) => {
         const ally = sd.party[idx];
         if (!ally) return;
@@ -4615,59 +4527,61 @@ const CombatEngine = (() => {
           handleHeroArenaSelect(Number(el.dataset.hidx));
         };
       });
+
+      if (customPlace && customPlace.heroes && uiCombat) {
+        const scalesMap = customPlace.heroScales || {};
+        partyZone.querySelectorAll(".hero-slot").forEach(el => {
+          const hid = String(el.dataset.heroId || "").toLowerCase();
+          const c = customPlace.heroes[hid];
+          const rawScale = (c && typeof c.scale === "number")
+            ? c.scale
+            : (typeof scalesMap[hid] === "number" ? scalesMap[hid] : (scalesMap[hid] && typeof scalesMap[hid].scale === "number" ? scalesMap[hid].scale : 1));
+          const sc = Math.min(2.50, Math.max(0.5, Number(rawScale || 1)));
+          // Doubled visual hero sizes (Gen is 1:1 square; Lambchop, Mal, Beefstew are 9:16)
+          const refBaseMap = { lambchop: 92, gen: 106, mal: 112, beefstew: 102 };
+          const refMaxMap  = { lambchop: 220, gen: 210, mal: 240, beefstew: 260 };
+          const baseH = refBaseMap[hid] || 110;
+          const maxH = refMaxMap[hid] || 240;
+          const px = Math.min(maxH, Math.max(72, Math.round(baseH * sc)));
+          const spr = el.querySelector(".combat-hero-sprite");
+          if (spr) {
+            spr.style.setProperty("height", `${px}px`, "important");
+            spr.style.setProperty("width", "auto", "important");
+            spr.style.maxWidth = `${Math.round(maxH * 1.2)}px`;
+            spr.style.maxHeight = `${maxH}px`;
+            spr.style.objectFit = "contain";
+          }
+          if (c && typeof c.x === "number" && typeof c.y === "number") {
+            const clampedX = Math.min(0.92, Math.max(0.06, Number(c.x)));
+            const clampedY = Math.min(1.04, Math.max(0.28, Number(c.y)));
+            if (stageEl && el.parentNode !== stageEl) {
+              stageEl.appendChild(el);
+            }
+            el.style.position = "absolute";
+            el.style.zIndex = "8";
+            el.style.left = `${(clampedX * 100).toFixed(2)}%`;
+            el.style.top = `${(clampedY * 100).toFixed(2)}%`;
+            el.style.transform = "translate(-50%, -100%)";
+          }
+        });
+      }
     }
 
     const existingDirectBtn = document.getElementById("btn-combat-action-direct");
-    if ((state.active || (uiCombat && uiCombat.style.display !== "none")) && sd && Array.isArray(sd.party)) {
-      const active = getActiveActor();
-      let hero = active && active.side === "HERO" && sd.party[active.index] && (sd.party[active.index].hp || 0) > 0
-        ? sd.party[active.index]
-        : null;
-      if (!hero) {
-        const fallbackIdx = sd.party.findIndex(h => (h.hp || 0) > 0);
-        if (fallbackIdx >= 0) {
-          hero = sd.party[fallbackIdx];
-        }
-      }
-      const dock = document.getElementById("combat-commands");
-      if (hero && dock && (!state.menuMode || state.menuMode === "ROOT")) {
-        state.menuMode = "ROOT";
-        dock.classList.remove("hidden");
-        dock.style.display = "flex";
-        dock.style.visibility = "visible";
-        dock.style.opacity = "1";
-        dock.className = "combat-command-dock root-single";
-        dock.innerHTML = `<button type="button" id="btn-combat-action" class="cmd-btn action-main">⚡ ACTION</button>`;
-        const b = document.getElementById("btn-combat-action");
-        if (b) {
-          b.onclick = () => {
-            state.phase = "HERO_INPUT";
-            state.menuMode = "ACTION";
-            renderCombatScene();
-            showActionListMenu(hero);
-          };
-        }
-      }
-      const dirBtnNow = document.getElementById("btn-combat-action-direct") || existingDirectBtn;
-      if (hero && uiCombat && (!state.menuMode || state.menuMode === "ROOT")) {
-        if (dirBtnNow) {
-          dirBtnNow.style.display = "block";
-          dirBtnNow.style.visibility = "visible";
-          dirBtnNow.style.opacity = "1";
-          dirBtnNow.onclick = () => {
-            state.active = true;
-            state.phase = "HERO_INPUT";
-            state.menuMode = "ACTION";
-            dirBtnNow.style.display = "none";
-            renderCombatScene();
-            showActionListMenu(hero);
-          };
-        }
-      } else if (dirBtnNow) {
-        existingDirectBtn.style.display = "none";
-      }
-    } else if (existingDirectBtn) {
+    if (existingDirectBtn) {
       existingDirectBtn.style.display = "none";
+    }
+
+    if (state.active && sd && Array.isArray(sd.party)) {
+      const active = getActiveActor();
+      const hero = (active && active.side === "HERO" && sd.party[active.index] && (sd.party[active.index].hp || 0) > 0)
+        ? sd.party[active.index]
+        : (sd.party.find(h => (h.hp || 0) > 0) || null);
+
+      if (hero && (state.phase === "HERO_INPUT" || state.phase === "IDLE") && (!state.menuMode || state.menuMode === "ROOT")) {
+        state.phase = "HERO_INPUT";
+        showHeroActionMenu(hero);
+      }
     }
   }
 

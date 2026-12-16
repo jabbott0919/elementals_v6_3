@@ -1044,7 +1044,7 @@ html, body {
   position: relative;
   flex: 1 1 auto;
   min-height: 0;
-  overflow: hidden;
+  overflow: visible;
   width: 100%;
   display: grid;
   grid-template-columns: 50% 50%;
@@ -1128,26 +1128,30 @@ html, body {
 }
 
 .combat-hero-sprite {
-  width: 68px;
-  height: 68px;
+  width: auto;
+  height: 110px;
   object-fit: contain;
   filter: drop-shadow(0 5px 9px rgba(0, 0, 0, 0.88));
 }
 
 .hero-slot.open-unit.hero-size-beefstew .combat-hero-sprite {
-  width: 84px;
-  height: 84px;
+  width: auto;
+  height: 178px;
 }
 
-.hero-slot.open-unit.hero-size-mal .combat-hero-sprite,
+.hero-slot.open-unit.hero-size-mal .combat-hero-sprite {
+  width: auto;
+  height: 146px;
+}
+
 .hero-slot.open-unit.hero-size-gen .combat-hero-sprite {
-  width: 68px;
-  height: 68px;
+  width: auto;
+  height: 106px;
 }
 
 .hero-slot.open-unit.hero-size-lambchop .combat-hero-sprite {
-  width: 50px;
-  height: 50px;
+  width: auto;
+  height: 110px;
 }
 
 .combat-enemies-zone {
@@ -1303,7 +1307,7 @@ html, body {
 /* Streamlined Bottom Command Dock: Single ACTION Button at Root -> Expandable Sub-Menus */
 .combat-command-dock {
   position: relative;
-  z-index: 15;
+  z-index: 25;
   flex-shrink: 0;
   width: 100%;
   display: flex;
