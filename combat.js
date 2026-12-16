@@ -2516,8 +2516,1316 @@ const CombatEngine = (() => {
     return ELEMENT_ICON_MAP[String(elemName || "").trim()] || "✦";
   }
 
+  const EMBEDDED_ARENA_PLACEMENTS = {
+  "arena_b1_01": {
+    "heroes": {
+      "lambchop": {
+        "x": 0.138,
+        "y": 0.829,
+        "scale": 1.2
+      },
+      "mal": {
+        "x": 0.381,
+        "y": 0.829,
+        "scale": 1.3
+      },
+      "gen": {
+        "x": 0.121,
+        "y": 0.919,
+        "scale": 1
+      },
+      "beefstew": {
+        "x": 0.383,
+        "y": 0.97,
+        "scale": 1.75
+      }
+    },
+    "enemies": {
+      "1": [
+        {
+          "x": 0.74,
+          "y": 0.74,
+          "scale": 1
+        }
+      ],
+      "2": [
+        {
+          "x": 0.64,
+          "y": 0.71,
+          "scale": 1
+        },
+        {
+          "x": 0.84,
+          "y": 0.77,
+          "scale": 1
+        }
+      ],
+      "3": [
+        {
+          "x": 0.661,
+          "y": 0.78,
+          "scale": 1
+        },
+        {
+          "x": 0.838,
+          "y": 0.689,
+          "scale": 1
+        },
+        {
+          "x": 0.848,
+          "y": 0.884,
+          "scale": 1
+        }
+      ]
+    }
+  },
+  "arena_b1_02": {
+    "heroes": {
+      "lambchop": {
+        "x": 0.205,
+        "y": 0.87,
+        "scale": 1.2
+      },
+      "mal": {
+        "x": 0.411,
+        "y": 0.879,
+        "scale": 1.3
+      },
+      "gen": {
+        "x": 0.115,
+        "y": 0.956,
+        "scale": 1
+      },
+      "beefstew": {
+        "x": 0.413,
+        "y": 1.033,
+        "scale": 1.75
+      }
+    },
+    "enemies": {
+      "1": [
+        {
+          "x": 0.74,
+          "y": 0.74,
+          "scale": 1
+        }
+      ],
+      "2": [
+        {
+          "x": 0.64,
+          "y": 0.71,
+          "scale": 1
+        },
+        {
+          "x": 0.84,
+          "y": 0.77,
+          "scale": 1
+        }
+      ],
+      "3": [
+        {
+          "x": 0.702,
+          "y": 0.887,
+          "scale": 1
+        },
+        {
+          "x": 0.849,
+          "y": 0.806,
+          "scale": 1
+        },
+        {
+          "x": 0.874,
+          "y": 0.953,
+          "scale": 1
+        }
+      ]
+    }
+  },
+  "arena_b1_03": {
+    "heroes": {
+      "lambchop": {
+        "x": 0.192,
+        "y": 0.81,
+        "scale": 1.2
+      },
+      "mal": {
+        "x": 0.395,
+        "y": 0.804,
+        "scale": 1.3
+      },
+      "gen": {
+        "x": 0.179,
+        "y": 0.879,
+        "scale": 1
+      },
+      "beefstew": {
+        "x": 0.394,
+        "y": 0.967,
+        "scale": 1.75
+      }
+    },
+    "enemies": {
+      "1": [
+        {
+          "x": 0.74,
+          "y": 0.74,
+          "scale": 1
+        }
+      ],
+      "2": [
+        {
+          "x": 0.64,
+          "y": 0.71,
+          "scale": 1
+        },
+        {
+          "x": 0.84,
+          "y": 0.77,
+          "scale": 1
+        }
+      ],
+      "3": [
+        {
+          "x": 0.661,
+          "y": 0.763,
+          "scale": 1
+        },
+        {
+          "x": 0.835,
+          "y": 0.655,
+          "scale": 1
+        },
+        {
+          "x": 0.845,
+          "y": 0.89,
+          "scale": 1
+        }
+      ]
+    }
+  },
+  "arena_b1_boss": {
+    "heroes": {
+      "lambchop": {
+        "x": 0.11,
+        "y": 0.84,
+        "scale": 1.2
+      },
+      "mal": {
+        "x": 0.326,
+        "y": 0.822,
+        "scale": 1.3
+      },
+      "gen": {
+        "x": 0.105,
+        "y": 0.929,
+        "scale": 1
+      },
+      "beefstew": {
+        "x": 0.317,
+        "y": 0.984,
+        "scale": 1.75
+      }
+    },
+    "enemies": {
+      "1": [
+        {
+          "x": 0.709,
+          "y": 0.866,
+          "scale": 2.5
+        }
+      ],
+      "2": [
+        {
+          "x": 0.64,
+          "y": 0.71,
+          "scale": 1
+        },
+        {
+          "x": 0.84,
+          "y": 0.77,
+          "scale": 1
+        }
+      ],
+      "3": [
+        {
+          "x": 0.661,
+          "y": 0.763,
+          "scale": 1
+        },
+        {
+          "x": 0.835,
+          "y": 0.655,
+          "scale": 1
+        },
+        {
+          "x": 0.845,
+          "y": 0.89,
+          "scale": 1
+        }
+      ]
+    }
+  },
+  "arena_b2_01": {
+    "heroes": {
+      "lambchop": {
+        "x": 0.242,
+        "y": 0.859,
+        "scale": 1.2
+      },
+      "mal": {
+        "x": 0.47,
+        "y": 0.846,
+        "scale": 1.3
+      },
+      "gen": {
+        "x": 0.087,
+        "y": 0.921,
+        "scale": 1
+      },
+      "beefstew": {
+        "x": 0.43,
+        "y": 0.996,
+        "scale": 1.75
+      }
+    },
+    "enemies": {
+      "1": [
+        {
+          "x": 0.709,
+          "y": 0.866,
+          "scale": 2.5
+        }
+      ],
+      "2": [
+        {
+          "x": 0.64,
+          "y": 0.71,
+          "scale": 1
+        },
+        {
+          "x": 0.84,
+          "y": 0.77,
+          "scale": 1
+        }
+      ],
+      "3": [
+        {
+          "x": 0.686,
+          "y": 0.828,
+          "scale": 1
+        },
+        {
+          "x": 0.87,
+          "y": 0.791,
+          "scale": 1
+        },
+        {
+          "x": 0.819,
+          "y": 0.913,
+          "scale": 1
+        }
+      ]
+    }
+  },
+  "arena_b2_02": {
+    "heroes": {
+      "lambchop": {
+        "x": 0.101,
+        "y": 0.866,
+        "scale": 1.2
+      },
+      "mal": {
+        "x": 0.323,
+        "y": 0.848,
+        "scale": 1.3
+      },
+      "gen": {
+        "x": 0.126,
+        "y": 0.94,
+        "scale": 1
+      },
+      "beefstew": {
+        "x": 0.341,
+        "y": 1.003,
+        "scale": 1.75
+      }
+    },
+    "enemies": {
+      "1": [
+        {
+          "x": 0.709,
+          "y": 0.866,
+          "scale": 2.5
+        }
+      ],
+      "2": [
+        {
+          "x": 0.64,
+          "y": 0.71,
+          "scale": 1
+        },
+        {
+          "x": 0.84,
+          "y": 0.77,
+          "scale": 1
+        }
+      ],
+      "3": [
+        {
+          "x": 0.686,
+          "y": 0.862,
+          "scale": 1
+        },
+        {
+          "x": 0.852,
+          "y": 0.8,
+          "scale": 1
+        },
+        {
+          "x": 0.8,
+          "y": 0.956,
+          "scale": 1
+        }
+      ]
+    }
+  },
+  "arena_b2_03": {
+    "heroes": {
+      "lambchop": {
+        "x": 0.212,
+        "y": 0.699,
+        "scale": 1.2
+      },
+      "mal": {
+        "x": 0.44,
+        "y": 0.685,
+        "scale": 1.3
+      },
+      "gen": {
+        "x": 0.135,
+        "y": 0.762,
+        "scale": 1
+      },
+      "beefstew": {
+        "x": 0.399,
+        "y": 0.829,
+        "scale": 1.75
+      }
+    },
+    "enemies": {
+      "1": [
+        {
+          "x": 0.709,
+          "y": 0.866,
+          "scale": 2.5
+        }
+      ],
+      "2": [
+        {
+          "x": 0.64,
+          "y": 0.71,
+          "scale": 1
+        },
+        {
+          "x": 0.84,
+          "y": 0.77,
+          "scale": 1
+        }
+      ],
+      "3": [
+        {
+          "x": 0.663,
+          "y": 0.681,
+          "scale": 1
+        },
+        {
+          "x": 0.733,
+          "y": 0.609,
+          "scale": 1
+        },
+        {
+          "x": 0.856,
+          "y": 0.739,
+          "scale": 1
+        }
+      ]
+    }
+  },
+  "arena_b2_boss": {
+    "heroes": {
+      "lambchop": {
+        "x": 0.086,
+        "y": 0.98,
+        "scale": 1.2
+      },
+      "mal": {
+        "x": 0.287,
+        "y": 0.981,
+        "scale": 1.3
+      },
+      "gen": {
+        "x": 0.118,
+        "y": 0.797,
+        "scale": 1
+      },
+      "beefstew": {
+        "x": 0.304,
+        "y": 0.871,
+        "scale": 1.75
+      }
+    },
+    "enemies": {
+      "1": [
+        {
+          "x": 0.717,
+          "y": 0.846,
+          "scale": 2.5
+        }
+      ],
+      "2": [
+        {
+          "x": 0.64,
+          "y": 0.71,
+          "scale": 1
+        },
+        {
+          "x": 0.84,
+          "y": 0.77,
+          "scale": 1
+        }
+      ],
+      "3": [
+        {
+          "x": 0.663,
+          "y": 0.681,
+          "scale": 1
+        },
+        {
+          "x": 0.733,
+          "y": 0.609,
+          "scale": 1
+        },
+        {
+          "x": 0.856,
+          "y": 0.739,
+          "scale": 1
+        }
+      ]
+    }
+  },
+  "arena_b3_01": {
+    "heroes": {
+      "lambchop": {
+        "x": 0.136,
+        "y": 0.786,
+        "scale": 1.2
+      },
+      "mal": {
+        "x": 0.383,
+        "y": 0.876,
+        "scale": 1.3
+      },
+      "gen": {
+        "x": 0.226,
+        "y": 0.632,
+        "scale": 1
+      },
+      "beefstew": {
+        "x": 0.439,
+        "y": 0.679,
+        "scale": 1.75
+      }
+    },
+    "enemies": {
+      "1": [
+        {
+          "x": 0.717,
+          "y": 0.846,
+          "scale": 2.5
+        }
+      ],
+      "2": [
+        {
+          "x": 0.64,
+          "y": 0.71,
+          "scale": 1
+        },
+        {
+          "x": 0.84,
+          "y": 0.77,
+          "scale": 1
+        }
+      ],
+      "3": [
+        {
+          "x": 0.63,
+          "y": 0.71,
+          "scale": 1
+        },
+        {
+          "x": 0.75,
+          "y": 0.632,
+          "scale": 1
+        },
+        {
+          "x": 0.77,
+          "y": 0.779,
+          "scale": 1
+        }
+      ]
+    }
+  },
+  "arena_b3_02": {
+    "heroes": {
+      "lambchop": {
+        "x": 0.104,
+        "y": 0.861,
+        "scale": 1.2
+      },
+      "mal": {
+        "x": 0.343,
+        "y": 0.984,
+        "scale": 1.3
+      },
+      "gen": {
+        "x": 0.131,
+        "y": 0.925,
+        "scale": 1
+      },
+      "beefstew": {
+        "x": 0.357,
+        "y": 0.838,
+        "scale": 1.75
+      }
+    },
+    "enemies": {
+      "1": [
+        {
+          "x": 0.717,
+          "y": 0.846,
+          "scale": 2.5
+        }
+      ],
+      "2": [
+        {
+          "x": 0.64,
+          "y": 0.71,
+          "scale": 1
+        },
+        {
+          "x": 0.84,
+          "y": 0.77,
+          "scale": 1
+        }
+      ],
+      "3": [
+        {
+          "x": 0.61,
+          "y": 0.849,
+          "scale": 1
+        },
+        {
+          "x": 0.75,
+          "y": 0.761,
+          "scale": 1
+        },
+        {
+          "x": 0.818,
+          "y": 0.943,
+          "scale": 1
+        }
+      ]
+    }
+  },
+  "arena_b3_03": {
+    "heroes": {
+      "lambchop": {
+        "x": 0.104,
+        "y": 0.861,
+        "scale": 1.2
+      },
+      "mal": {
+        "x": 0.343,
+        "y": 0.984,
+        "scale": 1.3
+      },
+      "gen": {
+        "x": 0.131,
+        "y": 0.925,
+        "scale": 1
+      },
+      "beefstew": {
+        "x": 0.357,
+        "y": 0.838,
+        "scale": 1.75
+      }
+    },
+    "enemies": {
+      "1": [
+        {
+          "x": 0.717,
+          "y": 0.846,
+          "scale": 2.5
+        }
+      ],
+      "2": [
+        {
+          "x": 0.64,
+          "y": 0.71,
+          "scale": 1
+        },
+        {
+          "x": 0.84,
+          "y": 0.77,
+          "scale": 1
+        }
+      ],
+      "3": [
+        {
+          "x": 0.645,
+          "y": 0.781,
+          "scale": 1
+        },
+        {
+          "x": 0.763,
+          "y": 0.714,
+          "scale": 1
+        },
+        {
+          "x": 0.864,
+          "y": 0.831,
+          "scale": 1
+        }
+      ]
+    }
+  },
+  "arena_b3_04": {
+    "heroes": {
+      "lambchop": {
+        "x": 0.08,
+        "y": 0.825,
+        "scale": 1.2
+      },
+      "mal": {
+        "x": 0.266,
+        "y": 0.931,
+        "scale": 1.3
+      },
+      "gen": {
+        "x": 0.065,
+        "y": 0.917,
+        "scale": 1
+      },
+      "beefstew": {
+        "x": 0.287,
+        "y": 0.825,
+        "scale": 1.75
+      }
+    },
+    "enemies": {
+      "1": [
+        {
+          "x": 0.705,
+          "y": 0.875,
+          "scale": 2.5
+        }
+      ],
+      "2": [
+        {
+          "x": 0.64,
+          "y": 0.71,
+          "scale": 1
+        },
+        {
+          "x": 0.84,
+          "y": 0.77,
+          "scale": 1
+        }
+      ],
+      "3": [
+        {
+          "x": 0.645,
+          "y": 0.781,
+          "scale": 1
+        },
+        {
+          "x": 0.763,
+          "y": 0.714,
+          "scale": 1
+        },
+        {
+          "x": 0.864,
+          "y": 0.831,
+          "scale": 1
+        }
+      ]
+    }
+  },
+  "arena_b4_01": {
+    "heroes": {
+      "lambchop": {
+        "x": 0.155,
+        "y": 0.888,
+        "scale": 1.2
+      },
+      "mal": {
+        "x": 0.267,
+        "y": 1.026,
+        "scale": 1.3
+      },
+      "gen": {
+        "x": 0.096,
+        "y": 0.982,
+        "scale": 1
+      },
+      "beefstew": {
+        "x": 0.354,
+        "y": 0.929,
+        "scale": 1.75
+      }
+    },
+    "enemies": {
+      "1": [
+        {
+          "x": 0.705,
+          "y": 0.875,
+          "scale": 2.5
+        }
+      ],
+      "2": [
+        {
+          "x": 0.64,
+          "y": 0.71,
+          "scale": 1
+        },
+        {
+          "x": 0.84,
+          "y": 0.77,
+          "scale": 1
+        }
+      ],
+      "3": [
+        {
+          "x": 0.576,
+          "y": 0.891,
+          "scale": 1
+        },
+        {
+          "x": 0.676,
+          "y": 0.804,
+          "scale": 1
+        },
+        {
+          "x": 0.775,
+          "y": 0.97,
+          "scale": 1
+        }
+      ]
+    }
+  },
+  "arena_b4_02": {
+    "heroes": {
+      "lambchop": {
+        "x": 0.155,
+        "y": 0.888,
+        "scale": 1.2
+      },
+      "mal": {
+        "x": 0.328,
+        "y": 0.972,
+        "scale": 1.3
+      },
+      "gen": {
+        "x": 0.145,
+        "y": 0.939,
+        "scale": 1
+      },
+      "beefstew": {
+        "x": 0.362,
+        "y": 0.875,
+        "scale": 1.75
+      }
+    },
+    "enemies": {
+      "1": [
+        {
+          "x": 0.705,
+          "y": 0.875,
+          "scale": 2.5
+        }
+      ],
+      "2": [
+        {
+          "x": 0.64,
+          "y": 0.71,
+          "scale": 1
+        },
+        {
+          "x": 0.84,
+          "y": 0.77,
+          "scale": 1
+        }
+      ],
+      "3": [
+        {
+          "x": 0.647,
+          "y": 0.829,
+          "scale": 1
+        },
+        {
+          "x": 0.833,
+          "y": 0.8,
+          "scale": 1
+        },
+        {
+          "x": 0.801,
+          "y": 0.878,
+          "scale": 1
+        }
+      ]
+    }
+  },
+  "arena_b4_03": {
+    "heroes": {
+      "lambchop": {
+        "x": 0.108,
+        "y": 0.793,
+        "scale": 1.2
+      },
+      "mal": {
+        "x": 0.283,
+        "y": 0.925,
+        "scale": 1.3
+      },
+      "gen": {
+        "x": 0.093,
+        "y": 0.878,
+        "scale": 1
+      },
+      "beefstew": {
+        "x": 0.354,
+        "y": 0.811,
+        "scale": 1.75
+      }
+    },
+    "enemies": {
+      "1": [
+        {
+          "x": 0.705,
+          "y": 0.875,
+          "scale": 2.5
+        }
+      ],
+      "2": [
+        {
+          "x": 0.64,
+          "y": 0.71,
+          "scale": 1
+        },
+        {
+          "x": 0.84,
+          "y": 0.77,
+          "scale": 1
+        }
+      ],
+      "3": [
+        {
+          "x": 0.677,
+          "y": 0.775,
+          "scale": 1
+        },
+        {
+          "x": 0.853,
+          "y": 0.705,
+          "scale": 1
+        },
+        {
+          "x": 0.87,
+          "y": 0.838,
+          "scale": 1
+        }
+      ]
+    }
+  },
+  "arena_b4_boss": {
+    "heroes": {
+      "lambchop": {
+        "x": 0.096,
+        "y": 0.792,
+        "scale": 1.2
+      },
+      "mal": {
+        "x": 0.277,
+        "y": 0.896,
+        "scale": 1.3
+      },
+      "gen": {
+        "x": 0.093,
+        "y": 0.856,
+        "scale": 1
+      },
+      "beefstew": {
+        "x": 0.318,
+        "y": 0.797,
+        "scale": 1.75
+      }
+    },
+    "enemies": {
+      "1": [
+        {
+          "x": 0.702,
+          "y": 0.847,
+          "scale": 2.5
+        }
+      ],
+      "2": [
+        {
+          "x": 0.64,
+          "y": 0.71,
+          "scale": 1
+        },
+        {
+          "x": 0.84,
+          "y": 0.77,
+          "scale": 1
+        }
+      ],
+      "3": [
+        {
+          "x": 0.675,
+          "y": 0.855,
+          "scale": 1
+        },
+        {
+          "x": 0.812,
+          "y": 0.792,
+          "scale": 1
+        },
+        {
+          "x": 0.876,
+          "y": 0.947,
+          "scale": 1
+        }
+      ]
+    }
+  },
+  "arena_b5_01": {
+    "heroes": {
+      "lambchop": {
+        "x": 0.104,
+        "y": 0.823,
+        "scale": 1.2
+      },
+      "mal": {
+        "x": 0.343,
+        "y": 0.983,
+        "scale": 1.3
+      },
+      "gen": {
+        "x": 0.103,
+        "y": 0.935,
+        "scale": 1
+      },
+      "beefstew": {
+        "x": 0.324,
+        "y": 0.867,
+        "scale": 1.75
+      }
+    },
+    "enemies": {
+      "1": [
+        {
+          "x": 0.702,
+          "y": 0.847,
+          "scale": 2.5
+        }
+      ],
+      "2": [
+        {
+          "x": 0.64,
+          "y": 0.71,
+          "scale": 1
+        },
+        {
+          "x": 0.84,
+          "y": 0.77,
+          "scale": 1
+        }
+      ],
+      "3": [
+        {
+          "x": 0.629,
+          "y": 0.837,
+          "scale": 1
+        },
+        {
+          "x": 0.823,
+          "y": 0.75,
+          "scale": 1
+        },
+        {
+          "x": 0.829,
+          "y": 0.894,
+          "scale": 1
+        }
+      ]
+    }
+  },
+  "arena_b5_02": {
+    "heroes": {
+      "lambchop": {
+        "x": 0.091,
+        "y": 0.863,
+        "scale": 1.2
+      },
+      "mal": {
+        "x": 0.344,
+        "y": 0.831,
+        "scale": 1.3
+      },
+      "gen": {
+        "x": 0.103,
+        "y": 0.935,
+        "scale": 1
+      },
+      "beefstew": {
+        "x": 0.344,
+        "y": 1.005,
+        "scale": 1.75
+      }
+    },
+    "enemies": {
+      "1": [
+        {
+          "x": 0.702,
+          "y": 0.847,
+          "scale": 2.5
+        }
+      ],
+      "2": [
+        {
+          "x": 0.64,
+          "y": 0.71,
+          "scale": 1
+        },
+        {
+          "x": 0.84,
+          "y": 0.77,
+          "scale": 1
+        }
+      ],
+      "3": [
+        {
+          "x": 0.629,
+          "y": 0.837,
+          "scale": 1
+        },
+        {
+          "x": 0.823,
+          "y": 0.75,
+          "scale": 1
+        },
+        {
+          "x": 0.829,
+          "y": 0.894,
+          "scale": 1
+        }
+      ]
+    }
+  },
+  "arena_b5_03": {
+    "heroes": {
+      "lambchop": {
+        "x": 0.114,
+        "y": 0.804,
+        "scale": 1.2
+      },
+      "mal": {
+        "x": 0.344,
+        "y": 0.831,
+        "scale": 1.3
+      },
+      "gen": {
+        "x": 0.103,
+        "y": 0.935,
+        "scale": 1
+      },
+      "beefstew": {
+        "x": 0.344,
+        "y": 1.005,
+        "scale": 1.75
+      }
+    },
+    "enemies": {
+      "1": [
+        {
+          "x": 0.702,
+          "y": 0.847,
+          "scale": 2.5
+        }
+      ],
+      "2": [
+        {
+          "x": 0.64,
+          "y": 0.71,
+          "scale": 1
+        },
+        {
+          "x": 0.84,
+          "y": 0.77,
+          "scale": 1
+        }
+      ],
+      "3": [
+        {
+          "x": 0.629,
+          "y": 0.837,
+          "scale": 1
+        },
+        {
+          "x": 0.823,
+          "y": 0.75,
+          "scale": 1
+        },
+        {
+          "x": 0.829,
+          "y": 0.894,
+          "scale": 1
+        }
+      ]
+    }
+  },
+  "arena_b5_boss": {
+    "heroes": {
+      "lambchop": {
+        "x": 0.114,
+        "y": 0.804,
+        "scale": 1.2
+      },
+      "mal": {
+        "x": 0.344,
+        "y": 0.831,
+        "scale": 1.3
+      },
+      "gen": {
+        "x": 0.103,
+        "y": 0.935,
+        "scale": 1
+      },
+      "beefstew": {
+        "x": 0.344,
+        "y": 1.005,
+        "scale": 1.75
+      }
+    },
+    "enemies": {
+      "1": [
+        {
+          "x": 0.758,
+          "y": 0.825,
+          "scale": 1.5
+        }
+      ],
+      "2": [
+        {
+          "x": 0.64,
+          "y": 0.71,
+          "scale": 1
+        },
+        {
+          "x": 0.84,
+          "y": 0.77,
+          "scale": 1
+        }
+      ],
+      "3": [
+        {
+          "x": 0.629,
+          "y": 0.837,
+          "scale": 1
+        },
+        {
+          "x": 0.823,
+          "y": 0.75,
+          "scale": 1
+        },
+        {
+          "x": 0.829,
+          "y": 0.894,
+          "scale": 1
+        }
+      ]
+    }
+  },
+  "arena_b5_boss_p2": {
+    "heroes": {
+      "lambchop": {
+        "x": 0.107,
+        "y": 0.832,
+        "scale": 1.2
+      },
+      "mal": {
+        "x": 0.344,
+        "y": 0.831,
+        "scale": 1.3
+      },
+      "gen": {
+        "x": 0.103,
+        "y": 0.935,
+        "scale": 1
+      },
+      "beefstew": {
+        "x": 0.327,
+        "y": 0.97,
+        "scale": 1.75
+      }
+    },
+    "enemies": {
+      "1": [
+        {
+          "x": 0.695,
+          "y": 0.825,
+          "scale": 2.5
+        }
+      ],
+      "2": [
+        {
+          "x": 0.64,
+          "y": 0.71,
+          "scale": 1
+        },
+        {
+          "x": 0.84,
+          "y": 0.77,
+          "scale": 1
+        }
+      ],
+      "3": [
+        {
+          "x": 0.629,
+          "y": 0.837,
+          "scale": 1
+        },
+        {
+          "x": 0.823,
+          "y": 0.75,
+          "scale": 1
+        },
+        {
+          "x": 0.829,
+          "y": 0.894,
+          "scale": 1
+        }
+      ]
+    }
+  }
+};
+
   function getCustomArenaPlacement() {
-    const map = window.ARENA_PLACEMENTS || globalThis.ARENA_PLACEMENTS;
+    const extMap = window.ARENA_PLACEMENTS || globalThis.ARENA_PLACEMENTS;
+    const map = (extMap && typeof extMap === "object" && Object.keys(extMap).length > 0)
+      ? extMap
+      : EMBEDDED_ARENA_PLACEMENTS;
     if (!map || typeof map !== "object") return null;
     const rawAid = state.arena && state.arena.arena_id ? String(state.arena.arena_id) : "";
     const candidates = [
@@ -2643,7 +3951,7 @@ const CombatEngine = (() => {
       });
 
       const customPlace = getCustomArenaPlacement();
-      if (customPlace && customPlace.enemies) {
+      if (customPlace && customPlace.enemies && uiCombat) {
         const eCount = Math.min(3, Math.max(1, state.enemies.length));
         const directCoords = customPlace.enemies[eCount] || customPlace.enemies[String(eCount)];
         const threeCoords = customPlace.enemies[3] || customPlace.enemies["3"];
@@ -2667,19 +3975,27 @@ const CombatEngine = (() => {
           const rawSc = (c && typeof c.scale === "number")
             ? c.scale
             : (typeof mobScales[idx] === "number" ? mobScales[idx] : (mobScales[idx] && typeof mobScales[idx].scale === "number" ? mobScales[idx].scale : 1));
-          const sc = Math.min(2.5, Math.max(0.4, Number(rawSc || 1)));
+          const sc = Math.min(1.6, Math.max(0.5, Number(rawSc || 1)));
+          const basePx = enmObj && enmObj.isBoss ? 92 : (eCount === 1 ? 74 : (eCount === 2 ? 58 : 52));
+          const px = Math.round(basePx * sc);
+          const spr = el.querySelector(".enemy-sprite");
+          if (spr) {
+            spr.style.width = `${px}px`;
+            spr.style.height = `${px}px`;
+            spr.style.maxWidth = "128px";
+            spr.style.maxHeight = "128px";
+          }
           if (c && typeof c.x === "number" && typeof c.y === "number") {
-            const clampedX = Math.min(1.02, Math.max(-0.02, Number(c.x)));
-            const clampedY = Math.min(1.14, Math.max(-0.05, Number(c.y)));
-            if (stageEl && el.parentNode !== stageEl) {
-              stageEl.appendChild(el);
+            const clampedX = Math.min(0.96, Math.max(0.04, Number(c.x)));
+            const clampedY = Math.min(0.92, Math.max(0.25, Number(c.y)));
+            if (el.parentNode !== uiCombat) {
+              uiCombat.appendChild(el);
             }
             el.style.position = "absolute";
+            el.style.zIndex = "8";
             el.style.left = `${(clampedX * 100).toFixed(2)}%`;
             el.style.top = `${(clampedY * 100).toFixed(2)}%`;
-            el.style.transform = `translate(-50%, -100%) scale(${sc.toFixed(2)})`;
-          } else if (sc !== 1) {
-            el.style.transform = `scale(${sc.toFixed(2)})`;
+            el.style.transform = "translate(-50%, -100%)";
           }
         });
       }
@@ -2804,7 +4120,7 @@ const CombatEngine = (() => {
         }
       });
 
-      if (customPlace && customPlace.heroes && stageEl) {
+      if (customPlace && customPlace.heroes && uiCombat) {
         const scalesMap = customPlace.heroScales || {};
         partyZone.querySelectorAll(".hero-slot").forEach(el => {
           const hid = String(el.dataset.heroId || "").toLowerCase();
@@ -2812,19 +4128,27 @@ const CombatEngine = (() => {
           const rawScale = (c && typeof c.scale === "number")
             ? c.scale
             : (typeof scalesMap[hid] === "number" ? scalesMap[hid] : (scalesMap[hid] && typeof scalesMap[hid].scale === "number" ? scalesMap[hid].scale : 1));
-          const sc = Math.min(2.5, Math.max(0.4, Number(rawScale || 1)));
+          const sc = Math.min(2.2, Math.max(0.5, Number(rawScale || 1)));
+          const basePx = hid === "beefstew" ? 64 : (hid === "lambchop" ? 48 : 56);
+          const px = Math.round(basePx * sc);
+          const spr = el.querySelector(".combat-hero-sprite");
+          if (spr) {
+            spr.style.width = `${px}px`;
+            spr.style.height = `${px}px`;
+            spr.style.maxWidth = "120px";
+            spr.style.maxHeight = "120px";
+          }
           if (c && typeof c.x === "number" && typeof c.y === "number") {
-            const clampedX = Math.min(1.02, Math.max(-0.02, Number(c.x)));
-            const clampedY = Math.min(1.14, Math.max(-0.05, Number(c.y)));
-            if (el.parentNode !== stageEl) {
-              stageEl.appendChild(el);
+            const clampedX = Math.min(0.92, Math.max(0.06, Number(c.x)));
+            const clampedY = Math.min(0.90, Math.max(0.28, Number(c.y)));
+            if (el.parentNode !== uiCombat) {
+              uiCombat.appendChild(el);
             }
             el.style.position = "absolute";
+            el.style.zIndex = "8";
             el.style.left = `${(clampedX * 100).toFixed(2)}%`;
             el.style.top = `${(clampedY * 100).toFixed(2)}%`;
-            el.style.transform = `translate(-50%, -100%) scale(${sc.toFixed(2)})`;
-          } else if (sc !== 1) {
-            el.style.transform = `scale(${sc.toFixed(2)})`;
+            el.style.transform = "translate(-50%, -100%)";
           }
         });
       }

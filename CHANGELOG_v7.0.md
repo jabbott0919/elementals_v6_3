@@ -1,9 +1,15 @@
 # Elementals — Official v7.0.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.41` (`?v=7.0.41`)  
+**Current Published Version:** `v7.0.42` (`?v=7.0.42`)  
 **Last Updated:** December 15, 2026
 
 ---
+
+## v7.0.42 — Bounded Sprite Sizing & Embedded Placement Fallback in CombatEngine (`combat.js`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
+**Published:** December 16, 2026 (`?v=7.0.42`)
+- **Bounded Sprite Sizing (`combat.js`):** Applied explicit pixel sizing with a safe cap directly to `.enemy-sprite` and `.combat-hero-sprite` and positioned custom-placed slots inside `#ui-combat` so enemy sprites never blow up oversized.
+- **Embedded Placement Fallback (`combat.js`):** Embedded fallback placement coordinates inside `combat.js` when `window.ARENA_PLACEMENTS` isn't yet available while preferring `window.ARENA_PLACEMENTS` whenever loaded.
+- **Version Bump (`index.html`, `main.js`):** Incremented cache-busters and app version to `7.0.42` (`?v=7.0.42`).
 
 ## v7.0.41 — Full-Stage Coordinate Space for Arena Placements & Forced Action Dock Visibility (`combat.js`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
 **Published:** December 16, 2026 (`?v=7.0.41`)
