@@ -57,7 +57,7 @@ window.getHeroStanceFallbackPaths = function (hero, stance = "idle") {
 
 function createDefaultSave() {
   return {
-    version: "7.0.44",
+    version: "7.0.47",
     boardIndex: 1,
     tileIndex: 1,
     level: 1,
@@ -1036,6 +1036,17 @@ function startRenderLoop() {
 
 // ==================== DOM BOOTSTRAP ====================
 document.addEventListener("DOMContentLoaded", async () => {
+  try {
+    const params = new URLSearchParams(window.location.search || "");
+    const vParam = params.get("v");
+    const existingRaw = localStorage.getItem(SAVE_KEY);
+    if (vParam && existingRaw) {
+      const parsedExisting = JSON.parse(existingRaw);
+      if (parsedExisting && parsedExisting.version && String(parsedExisting.version) !== String(vParam)) {
+        localStorage.removeItem(SAVE_KEY);
+      }
+    }
+  } catch (e) {}
   await loadAllGameData();
   updateContinueButton();
 

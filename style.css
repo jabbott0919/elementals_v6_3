@@ -1228,8 +1228,8 @@ html, body {
   z-index: 4;
 }
 .combat-enemies-zone.enm-count-2 .enemy-sprite {
-  width: 70px;
-  height: 70px;
+  width: 80px;
+  height: 80px;
 }
 
 .combat-enemies-zone.enm-count-3 {
@@ -1259,8 +1259,8 @@ html, body {
   z-index: 4;
 }
 .combat-enemies-zone.enm-count-3 .enemy-sprite {
-  width: 62px;
-  height: 62px;
+  width: 80px;
+  height: 80px;
 }
 
 .enemy-slot.open-unit.targeted .enemy-sprite {

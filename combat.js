@@ -3975,15 +3975,19 @@ const CombatEngine = (() => {
           const rawSc = (c && typeof c.scale === "number")
             ? c.scale
             : (typeof mobScales[idx] === "number" ? mobScales[idx] : (mobScales[idx] && typeof mobScales[idx].scale === "number" ? mobScales[idx].scale : 1));
-          const sc = Math.min(1.35, Math.max(0.5, Number(rawSc || 1)));
-          const basePx = enmObj && enmObj.isBoss ? 92 : (eCount === 1 ? 74 : (eCount === 2 ? 58 : 52));
-          const px = Math.round(basePx * sc);
+          const sc = Math.min(2.50, Math.max(0.5, Number(rawSc || 1)));
+          const isBossEnm = Boolean(enmObj && enmObj.isBoss);
+          const isEliteEnm = Boolean(enmObj && enmObj.isElite);
+          const mapperEnemyBase = isBossEnm ? 106 : (isEliteEnm ? 88 : 80);
+          const maxCapPx = isBossEnm ? 168 : 126;
+          const px = Math.min(maxCapPx, Math.max(36, Math.round(mapperEnemyBase * 0.78 * sc)));
           const spr = el.querySelector(".enemy-sprite");
           if (spr) {
             spr.style.width = `${px}px`;
             spr.style.height = `${px}px`;
-            spr.style.maxWidth = "128px";
-            spr.style.maxHeight = "128px";
+            spr.style.maxWidth = `${maxCapPx}px`;
+            spr.style.maxHeight = `${maxCapPx}px`;
+            spr.style.objectFit = "contain";
           }
           if (c && typeof c.x === "number" && typeof c.y === "number") {
             const clampedX = Math.min(0.96, Math.max(0.04, Number(c.x)));
@@ -4129,14 +4133,15 @@ const CombatEngine = (() => {
             ? c.scale
             : (typeof scalesMap[hid] === "number" ? scalesMap[hid] : (scalesMap[hid] && typeof scalesMap[hid].scale === "number" ? scalesMap[hid].scale : 1));
           const sc = Math.min(2.50, Math.max(0.5, Number(rawScale || 1)));
-          const basePx = hid === "beefstew" ? 64 : (hid === "lambchop" ? 48 : 56);
-          const px = Math.round(basePx * sc);
+          const mapperBasePx = hid === "gen" ? 68 : 96;
+          const px = Math.min(112, Math.max(36, Math.round(mapperBasePx * 0.72 * sc)));
           const spr = el.querySelector(".combat-hero-sprite");
           if (spr) {
             spr.style.width = `${px}px`;
             spr.style.height = `${px}px`;
-            spr.style.maxWidth = "120px";
-            spr.style.maxHeight = "120px";
+            spr.style.maxWidth = "112px";
+            spr.style.maxHeight = "112px";
+            spr.style.objectFit = "contain";
           }
           if (c && typeof c.x === "number" && typeof c.y === "number") {
             const clampedX = Math.min(0.92, Math.max(0.06, Number(c.x)));

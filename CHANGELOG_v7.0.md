@@ -1,9 +1,25 @@
 # Elementals — Official v7.0.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.44` (`?v=7.0.44`)  
+**Current Published Version:** `v7.0.47` (`?v=7.0.47`)  
 **Last Updated:** December 15, 2026
 
 ---
+
+## v7.0.47 — Consistent Full-Size Mobs Across 1, 2, or 3 Enemies (`combat.js`, `style.css`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
+**Published:** December 16, 2026 (`?v=7.0.47`)
+- **Unshrunk Mob Sizing (`combat.js`, `style.css`):** Kept regular mob base sizing at the large `80px` (`mapperEnemyBase = 80`) across 1, 2, and 3 enemy encounters instead of shrinking 2- or 3-enemy groups down.
+- **Version Bump (`index.html`, `main.js`):** Incremented cache-busters and app version to `7.0.47` (`?v=7.0.47`).
+
+## v7.0.46 — Mapper-Matched Enemy & Boss Scaling up to 2.50x in CombatEngine (`combat.js`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
+**Published:** December 16, 2026 (`?v=7.0.46`)
+- **Mapper-Matched Enemy & Boss Sizing (`combat.js`):** Calibrated custom enemy and boss sprite sizing from `arena_mapper.html` proportions (`106` boss, `78` elite, `80/60/54` for `1/2/3` mobs) with scale support up to `2.50x` and bounded sprite caps (`168px` max for bosses, `126px` max for mobs/elites) so maxed boss placements stand out prominently without overflowing the arena.
+- **Version Bump (`index.html`, `main.js`):** Incremented cache-busters and app version to `7.0.46` (`?v=7.0.46`).
+
+## v7.0.45 — Mapper-Matched Hero Sizing & Version-Aware Continue State Reset (`combat.js`, `main.js`, `index.html`, `CHANGELOG_v7.0.md`)
+**Published:** December 16, 2026 (`?v=7.0.45`)
+- **Mapper-Matched Hero Sizing (`combat.js`):** Calibrated custom hero sprite sizing from `arena_mapper.html` base proportions (`gen: 68`, `lambchop/mal/beefstew: 96`) with per-hero `scale` up to `2.50x` and a `112px` sprite cap so enlarged heroes scale proportionally larger than Gen.
+- **Version-Aware Save Reset (`main.js`):** Clears stale saves from a previous `?v=` version tag on load so `CONTINUE` starts disabled until a new game is started on that version.
+- **Version Bump (`index.html`, `main.js`):** Incremented cache-busters and app version to `7.0.45` (`?v=7.0.45`).
 
 ## v7.0.44 — Restored 2.50x Hero Scale Cap in CombatEngine (`combat.js`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
 **Published:** December 16, 2026 (`?v=7.0.44`)
