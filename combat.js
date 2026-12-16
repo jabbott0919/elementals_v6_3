@@ -2793,6 +2793,23 @@ const CombatEngine = (() => {
   }
 
   function attachSpriteFallbackChain(imgEl, candidates, svgFallbackText = "⚔️") {
+    if (imgEl && !imgEl._aspectHooked) {
+      imgEl._aspectHooked = true;
+      imgEl.addEventListener("load", () => {
+        if (state.active) {
+          const slot = imgEl.closest(".hero-slot");
+          if (slot && slot.dataset.heroId && slot.dataset.heroId.toLowerCase() === "gen") {
+            const r = imgEl.naturalWidth / Math.max(1, imgEl.naturalHeight);
+            if (r >= 0.82) {
+              const curH = parseFloat(imgEl.style.height) || 56;
+              const nextH = Math.max(28, Math.round(curH * 0.62));
+              imgEl.style.setProperty("height", `${nextH}px`, "important");
+              imgEl.style.setProperty("width", "auto", "important");
+            }
+          }
+        }
+      });
+    }
     if (!imgEl || !Array.isArray(candidates) || candidates.length === 0) return;
     let idx = 1;
     imgEl.onerror = () => {
@@ -4493,11 +4510,22 @@ const CombatEngine = (() => {
             ? c.scale
             : (typeof scalesMap[hid] === "number" ? scalesMap[hid] : (scalesMap[hid] && typeof scalesMap[hid].scale === "number" ? scalesMap[hid].scale : 1));
           const sc = Math.min(2.50, Math.max(0.5, Number(rawScale || 1)));
-          const refBaseMap = { lambchop: 34, gen: 28, mal: 52, beefstew: 76 };
-          const refMaxMap  = { lambchop: 84, gen: 54, mal: 96, beefstew: 112 };
-          const baseH = refBaseMap[hid] || 44;
-          const maxH = refMaxMap[hid] || 96;
-          const px = Math.min(maxH, Math.max(24, Math.round(baseH * sc)));
+          const sprCheck = el.querySelector(".combat-hero-sprite");
+          let aspectMult = 1.0;
+          if (sprCheck && sprCheck.naturalWidth > 0 && sprCheck.naturalHeight > 0) {
+            const ratio = sprCheck.naturalWidth / sprCheck.naturalHeight;
+            // 9:16 is ~0.5625; 1:1 is 1.0. Scale 1:1 sprites down by 0.62x so they match 9:16 character scale.
+            if (ratio >= 0.82) {
+              aspectMult = 0.62;
+            }
+          } else if (hid === "gen") {
+            aspectMult = 0.62;
+          }
+          const refBaseMap = { lambchop: 56, gen: 56, mal: 68, beefstew: 84 };
+          const refMaxMap  = { lambchop: 112, gen: 104, mal: 124, beefstew: 140 };
+          const baseH = refBaseMap[hid] || 64;
+          const maxH = refMaxMap[hid] || 124;
+          const px = Math.min(maxH, Math.max(28, Math.round(baseH * sc * aspectMult)));
           const spr = el.querySelector(".combat-hero-sprite");
           if (spr) {
             spr.style.setProperty("height", `${px}px`, "important");

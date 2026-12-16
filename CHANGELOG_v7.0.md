@@ -1,9 +1,14 @@
 # Elementals — Official v7.0.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.62` (`?v=7.0.62`)  
+**Current Published Version:** `v7.0.63` (`?v=7.0.63`)  
 **Last Updated:** December 15, 2026
 
 ---
+
+## v7.0.63 — Aspect-Ratio Aware Scaling for 1:1 vs 9:16 Hero Sprites (`combat.js`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
+**Published:** December 16, 2026 (`?v=7.0.63`)
+- **1:1 vs 9:16 Aspect Normalization (`combat.js`):** Added automatic aspect-ratio compensation (`0.62x` for 1:1 square sprites like Gen vs. tall 9:16 weapon sprites) so you don't have to re-crop or re-export your 9:16 weapon sprites.
+- **Version Bump (`index.html`, `main.js`):** Incremented cache-busters and app version to `7.0.63` (`?v=7.0.63`).
 
 ## v7.0.62 — Always-Present Combat ACTION Button During Active Encounters (`combat.js`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
 **Published:** December 16, 2026 (`?v=7.0.62`)
