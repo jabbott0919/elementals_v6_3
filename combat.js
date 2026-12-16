@@ -4559,11 +4559,39 @@ const CombatEngine = (() => {
       });
     }
 
-    if (state.active && state.phase === "HERO_INPUT") {
+    if (state.active && sd && Array.isArray(sd.party)) {
       const active = getActiveActor();
-      const hero = active && active.side === "HERO" && sd && sd.party && sd.party[active.index];
-      if (hero && (!state.menuMode || state.menuMode === "ROOT")) {
-        showHeroActionMenu(hero);
+      let hero = active && active.side === "HERO" && sd.party[active.index] && (sd.party[active.index].hp || 0) > 0
+        ? sd.party[active.index]
+        : null;
+      if (!hero && state.phase === "HERO_INPUT") {
+        const fallbackIdx = sd.party.findIndex(h => (h.hp || 0) > 0);
+        if (fallbackIdx >= 0) {
+          hero = sd.party[fallbackIdx];
+          state.turnQueue.splice(state.turnIndex, 0, { side: "HERO", index: fallbackIdx, spd: 999, id: hero.id, name: hero.name });
+        }
+      }
+      const dock = document.getElementById("combat-commands");
+      if (hero && dock && (!state.menuMode || state.menuMode === "ROOT")) {
+        if (state.phase === "HERO_INPUT") {
+          showHeroActionMenu(hero);
+        } else if (!dock.querySelector("#btn-combat-action")) {
+          dock.classList.remove("hidden");
+          dock.style.display = "flex";
+          dock.style.visibility = "visible";
+          dock.style.opacity = "1";
+          dock.className = "combat-command-dock root-single";
+          dock.innerHTML = `<button type="button" id="btn-combat-action" class="cmd-btn action-main">⚡ ACTION</button>`;
+          const b = document.getElementById("btn-combat-action");
+          if (b) {
+            b.onclick = () => {
+              state.phase = "HERO_INPUT";
+              state.menuMode = "ACTION";
+              renderCombatScene();
+              showActionListMenu(hero);
+            };
+          }
+        }
       }
     }
   }

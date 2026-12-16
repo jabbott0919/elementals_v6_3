@@ -1,9 +1,14 @@
 # Elementals — Official v7.0.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.61` (`?v=7.0.61`)  
+**Current Published Version:** `v7.0.62` (`?v=7.0.62`)  
 **Last Updated:** December 15, 2026
 
 ---
+
+## v7.0.62 — Always-Present Combat ACTION Button During Active Encounters (`combat.js`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
+**Published:** December 16, 2026 (`?v=7.0.62`)
+- **Always-Present ACTION Button (`combat.js`):** Ensured `#btn-combat-action` (`⚡ ACTION`) renders reliably during active encounters whenever a hero is alive so combat actions can always be opened and tested.
+- **Version Bump (`index.html`, `main.js`):** Incremented cache-busters and app version to `7.0.62` (`?v=7.0.62`).
 
 ## v7.0.61 — Guaranteed Combat ACTION Button & Version Bump (`combat.js`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
 **Published:** December 16, 2026 (`?v=7.0.61`)
