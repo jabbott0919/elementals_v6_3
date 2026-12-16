@@ -438,7 +438,7 @@ function renderMarkers(skipTextSync = false) {
       el.innerHTML = `<div class="sprite-box"><img src="${h.src}" alt="${h.label}" onerror="this.style.opacity='0.25'"/></div>`;
       attachMarkerEvents(el, "h:" + h.id, () => {
         activeTarget = { kind: "hero", id: h.id, label: h.label };
-        syncScaleUi(true);
+        renderSlotPills();
       });
       markersLayer.appendChild(el);
     });
@@ -452,7 +452,7 @@ function renderMarkers(skipTextSync = false) {
       el.innerHTML = `<div class="sprite-box"><img src="${initSrc}" alt="Enemy ${idx+1}" onerror="this.style.opacity='0.25'"/></div>`;
       attachMarkerEvents(el, "e:" + idx, () => {
         activeTarget = { kind: "enemy", idx, label: `Foe ${idx + 1}` };
-        syncScaleUi(true);
+        renderSlotPills();
       });
       markersLayer.appendChild(el);
     });
@@ -467,15 +467,31 @@ function renderMarkers(skipTextSync = false) {
     el.className = "slot-marker hero-marker" + (selectedKey === "h:" + h.id ? " selected" : "");
     el.style.left = (pos.x * 100).toFixed(2) + "%";
     el.style.top = (pos.y * 100).toFixed(2) + "%";
-    const img = el.querySelector("img");
-    if (img) {
-      const nextSrc = rankMode === "boss" ? selectedBossSprite : "assets/enemies/enemy_b1_01.png";
-      if (img.getAttribute("src") !== nextSrc) {
-        img.src = nextSrc;
-      }
-      img.style.height = `${px}px`;
-      img.style.width = "auto";
-      img.style.maxWidth = `${Math.round(px * 1.35)}px`;
+    const box = el.querySelector(".sprite-box");
+    if (box) {
+      const freshImg = document.createElement("img");
+      freshImg.alt = h.label;
+      freshImg.style.height = `${px}px`;
+      freshImg.style.width = "auto";
+      freshImg.style.maxWidth = `${Math.round(px * 1.35)}px`;
+      const fallbacks = [
+        h.src,
+        `assets/heroes/${h.id}/${h.id}_t00_idle.png`,
+        `assets/heroes/portraits/portrait_${h.id}.png`
+      ];
+      let fIdx = 0;
+      freshImg.onerror = () => {
+        fIdx++;
+        if (fIdx < fallbacks.length) {
+          freshImg.src = fallbacks[fIdx];
+        } else {
+          freshImg.onerror = null;
+          freshImg.style.opacity = "0.25";
+        }
+      };
+      freshImg.src = fallbacks[0];
+      box.innerHTML = "";
+      box.appendChild(freshImg);
     }
   });
 
@@ -487,11 +503,25 @@ function renderMarkers(skipTextSync = false) {
     el.className = `slot-marker enemy-marker count-${activeCount} rank-${rankMode}` + (selectedKey === "e:" + idx ? " selected" : "");
     el.style.left = (pos.x * 100).toFixed(2) + "%";
     el.style.top = (pos.y * 100).toFixed(2) + "%";
-    const img = el.querySelector("img");
-    if (img) {
+    const box = el.querySelector(".sprite-box");
+    const nextEnemySrc = rankMode === "boss" ? selectedBossSprite : "assets/enemies/enemy_b1_01.png";
+    if (box) {
+      let img = box.querySelector("img");
+      if (!img) {
+        img = document.createElement("img");
+        box.appendChild(img);
+      }
+      img.alt = `Enemy ${idx + 1}`;
       img.style.height = `${px}px`;
       img.style.width = "auto";
       img.style.maxWidth = `${Math.round(px * 1.35)}px`;
+      img.onerror = () => {
+        img.onerror = null;
+        img.style.opacity = "0.25";
+      };
+      if (img.getAttribute("src") !== nextEnemySrc) {
+        img.src = nextEnemySrc;
+      }
     }
   });
 
@@ -505,8 +535,22 @@ function attachMarkerEvents(el, key, onSelect) {
     e.stopPropagation();
     selectedKey = key;
     if (typeof onSelect === "function") onSelect();
-    markersLayer.querySelectorAll(".slot-marker").forEach(m => m.classList.remove("selected"));
-    el.classList.add("selected");
+    markersLayer.querySelectorAll(".slot-marker").forEach(m => {
+      m.classList.toggle("selected", m === el);
+    });
+    slotPillsEl.querySelectorAll(".slot-pill-btn").forEach(btn => {
+      if (btn.dataset.tk === "hero") {
+        btn.classList.toggle("active", selectedKey === "h:" + btn.dataset.tid);
+      } else if (btn.dataset.tk === "enemy") {
+        btn.classList.toggle("active", selectedKey === "e:" + btn.dataset.tidx);
+      }
+    });
+    const entry = getCurrentArenaEntry();
+    const obj = getTargetScaleObj(entry);
+    const sc = Number((obj && obj.scale) || 1.0);
+    targetLabelEl.textContent = "SIZE: " + activeTarget.label;
+    scaleSlider.value = sc.toFixed(2);
+    scaleValLabel.textContent = sc.toFixed(2) + "x";
     try { el.setPointerCapture(e.pointerId); } catch (_) {}
     const rect = frameEl.getBoundingClientRect();
     dragging = {

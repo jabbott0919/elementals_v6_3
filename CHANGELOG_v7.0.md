@@ -1,9 +1,20 @@
 # Elementals — Official v7.0.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.32` (`?v=7.0.32`)  
+**Current Published Version:** `v7.0.34` (`?v=7.0.34`)  
 **Last Updated:** December 15, 2026
 
 ---
+
+## v7.0.34 — Forced Hero Sprite Refresh & Fallback Chain in Arena Mapper (`arena_mapper.html`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
+**Published:** December 15, 2026 (`?v=7.0.34`)
+- **Forced Hero Sprite Refresh (`arena_mapper.html`):** Rebuilt each hero slot's `<img>` element cleanly with `t01_idle` → `t00_idle` → portrait fallbacks so Lambchop, Mal, Gen, and Beefstew always render as heroes and never stay stuck on an enemy sprite from earlier builds.
+- **Version Bump (`index.html`, `main.js`):** Incremented cache-busters and app version to `7.0.34` (`?v=7.0.34`).
+
+## v7.0.33 — Fixed Hero Sprite Source & Direct Marker Selection in Arena Mapper (`arena_mapper.html`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
+**Published:** December 15, 2026 (`?v=7.0.33`)
+- **Restored Hero Sprite Images (`arena_mapper.html`):** Fixed a bug in `renderMarkers` where boss/enemy sprite source swapping was mistakenly applied to hero markers too, keeping each hero's own sprite (`lambchop`, `mal`, `gen`, `beefstew`) intact while swapping enemy/boss sprites only on enemy markers.
+- **Direct Marker Selection (`arena_mapper.html`):** Updated marker `pointerdown` selection to highlight the tapped marker and sync the size slider/pills directly without DOM rebuild hiccups.
+- **Version Bump (`index.html`, `main.js`):** Incremented cache-busters and app version to `7.0.33` (`?v=7.0.33`).
 
 ## v7.0.32 — Per-Board Boss Sprite Selector in Arena Mapper (`arena_mapper.html`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
 **Published:** December 15, 2026 (`?v=7.0.32`)
