@@ -1,9 +1,23 @@
 # Elementals — Official v7.0.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.55` (`?v=7.0.55`)  
+**Current Published Version:** `v7.0.58` (`?v=7.0.58`)  
 **Last Updated:** December 15, 2026
 
 ---
+
+## v7.0.58 — Diagnostic Hero Bounding Boxes for Sprite Comparison (`style.css`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
+**Published:** December 16, 2026 (`?v=7.0.58`)
+- **Diagnostic Hero Boxes (`style.css`):** Added dashed slot outlines and color-coded sprite outlines (`lambchop` cyan, `mal` amber, `gen` pink, `beefstew` green) around each hero's `.hero-slot` and `.combat-hero-sprite` element to inspect whether Gen's sprite art is larger inside its frame.
+- **Version Bump (`index.html`, `main.js`):** Incremented cache-busters and app version to `7.0.58` (`?v=7.0.58`).
+
+## v7.0.57 — Build Bump & Changelog Sync (`index.html`, `main.js`, `CHANGELOG_v7.0.md`, `combat.js`)
+**Published:** December 16, 2026 (`?v=7.0.57`)
+- **Version & Cache-Buster Bump (`index.html`, `main.js`, `CHANGELOG_v7.0.md`):** Incremented build version to `7.0.57` (`?v=7.0.57`) with hero height calibration (`lambchop: 40px`, `gen: 46px`, `mal: 60px`, `beefstew: 86px`) in `combat.js`.
+
+## v7.0.56 — Calibrated Hero Heights in CombatEngine (`combat.js`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
+**Published:** December 16, 2026 (`?v=7.0.56`)
+- **Calibrated Hero Heights (`combat.js`):** Set `refBaseMap` to `lambchop: 40px`, `gen: 46px`, `mal: 60px`, and `beefstew: 86px` with per-hero `scale` up to `2.50x`.
+- **Version Bump (`index.html`, `main.js`):** Incremented cache-busters and app version to `7.0.56` (`?v=7.0.56`).
 
 ## v7.0.55 — Fine-Tuned Hero Height Proportions in CombatEngine (`combat.js`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
 **Published:** December 16, 2026 (`?v=7.0.55`)

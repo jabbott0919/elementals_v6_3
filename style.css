@@ -2198,3 +2198,29 @@ html, body {
 .toast-pill.fade-out {
   opacity: 0;
 }
+
+/* Diagnostic hero bounding boxes (v7.0.58) */
+.hero-slot.open-unit {
+  outline: 1.5px dashed rgba(255, 255, 255, 0.75);
+  background: rgba(15, 23, 42, 0.18);
+}
+.hero-slot.open-unit .combat-hero-sprite {
+  outline: 1.5px solid #38bdf8;
+  background: rgba(56, 189, 248, 0.12);
+}
+.hero-slot.hero-size-lambchop .combat-hero-sprite {
+  outline-color: #38bdf8;
+  background: rgba(56, 189, 248, 0.14);
+}
+.hero-slot.hero-size-mal .combat-hero-sprite {
+  outline-color: #fbbf24;
+  background: rgba(251, 191, 36, 0.14);
+}
+.hero-slot.hero-size-gen .combat-hero-sprite {
+  outline-color: #f472b6;
+  background: rgba(244, 114, 182, 0.16);
+}
+.hero-slot.hero-size-beefstew .combat-hero-sprite {
+  outline-color: #4ade80;
+  background: rgba(74, 222, 128, 0.14);
+}

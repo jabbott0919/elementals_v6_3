@@ -4133,7 +4133,7 @@ const CombatEngine = (() => {
             ? c.scale
             : (typeof scalesMap[hid] === "number" ? scalesMap[hid] : (scalesMap[hid] && typeof scalesMap[hid].scale === "number" ? scalesMap[hid].scale : 1));
           const sc = Math.min(2.50, Math.max(0.5, Number(rawScale || 1)));
-          const refBaseMap = { lambchop: 38, gen: 44, mal: 58, beefstew: 84 };
+          const refBaseMap = { lambchop: 40, gen: 46, mal: 60, beefstew: 86 };
           const refMaxMap  = { lambchop: 92, gen: 84, mal: 104, beefstew: 124 };
           const baseH = refBaseMap[hid] || 56;
           const maxH = refMaxMap[hid] || 104;
