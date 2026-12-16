@@ -1,9 +1,14 @@
 # Elementals — Official v7.0.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.39` (`?v=7.0.39`)  
+**Current Published Version:** `v7.0.40` (`?v=7.0.40`)  
 **Last Updated:** December 15, 2026
 
 ---
+
+## v7.0.40 — Fallback Arena Placements Loader & globalThis Lookup in CombatEngine (`combat.js`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
+**Published:** December 15, 2026 (`?v=7.0.40`)
+- **Resilient Placement Loading (`combat.js`):** Checked `globalThis.ARENA_PLACEMENTS` alongside `window.ARENA_PLACEMENTS` and added an automatic `arena_placements.js` fetch fallback if `window.ARENA_PLACEMENTS` wasn't already available when a battle started, re-rendering the scene immediately once loaded.
+- **Version Bump (`index.html`, `main.js`):** Incremented cache-busters and app version to `7.0.40` (`?v=7.0.40`).
 
 ## v7.0.39 — Ensured Combat ACTION Button Always Renders on Hero Turn (`combat.js`, `style.css`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
 **Published:** December 15, 2026 (`?v=7.0.39`)

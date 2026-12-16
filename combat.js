@@ -920,6 +920,21 @@ const CombatEngine = (() => {
     logCombat(startMsg);
     showActionCallout(startMsg);
     advanceTurn();
+
+    if (!window.ARENA_PLACEMENTS && typeof fetch === "function") {
+      fetch("arena_placements.js?v=7.0.40")
+        .then(r => (r.ok ? r.text() : ""))
+        .then(code => {
+          if (!code || window.ARENA_PLACEMENTS) return;
+          try {
+            (0, eval)(code);
+            if (window.ARENA_PLACEMENTS && state.active) {
+              renderCombatScene();
+            }
+          } catch (_) {}
+        })
+        .catch(() => {});
+    }
   }
 
   function decrementPendingEncounterModifiers() {
@@ -2498,7 +2513,7 @@ const CombatEngine = (() => {
   }
 
   function getCustomArenaPlacement() {
-    const map = window.ARENA_PLACEMENTS;
+    const map = window.ARENA_PLACEMENTS || globalThis.ARENA_PLACEMENTS;
     if (!map || typeof map !== "object") return null;
     const rawAid = state.arena && state.arena.arena_id ? String(state.arena.arena_id) : "";
     const candidates = [
