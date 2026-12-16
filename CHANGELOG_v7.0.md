@@ -1,9 +1,14 @@
 # Elementals — Official v7.0.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.34` (`?v=7.0.34`)  
+**Current Published Version:** `v7.0.35` (`?v=7.0.35`)  
 **Last Updated:** December 15, 2026
 
 ---
+
+## v7.0.35 — Scrollable Full-Height Arena Canvas in Mapper (`arena_mapper.html`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
+**Published:** December 15, 2026 (`?v=7.0.35`)
+- **Scrollable Full-Height Arena Canvas (`arena_mapper.html`):** Made `.stage-wrap` vertically scrollable (`overflow-y: auto; -webkit-overflow-scrolling: touch`) with `.arena-canvas-frame` sizing to the full arena image height (`aspect-ratio` synced to the loaded image's natural dimensions) so you can scroll all the way down to lower arena platforms and drag/place sprites anywhere on the background.
+- **Version Bump (`index.html`, `main.js`):** Incremented cache-busters and app version to `7.0.35` (`?v=7.0.35`).
 
 ## v7.0.34 — Forced Hero Sprite Refresh & Fallback Chain in Arena Mapper (`arena_mapper.html`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
 **Published:** December 15, 2026 (`?v=7.0.34`)
