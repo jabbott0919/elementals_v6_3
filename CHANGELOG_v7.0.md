@@ -1,9 +1,14 @@
 # Elementals — Official v7.0.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.31` (`?v=7.0.31`)  
+**Current Published Version:** `v7.0.32` (`?v=7.0.32`)  
 **Last Updated:** December 15, 2026
 
 ---
+
+## v7.0.32 — Per-Board Boss Sprite Selector in Arena Mapper (`arena_mapper.html`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
+**Published:** December 15, 2026 (`?v=7.0.32`)
+- **Per-Board Boss Selector (`arena_mapper.html`):** Added a **BOSS** dropdown bar when **Boss** mode is active so you can swap between all 6 bosses across Boards 1–5 (`boss_b1_100` through `boss_b5_100_p2`) to size and position each boss against its arena background.
+- **Version Bump (`index.html`, `main.js`):** Incremented cache-busters and app version to `7.0.32` (`?v=7.0.32`).
 
 ## v7.0.31 — Extended Vertical Drag Range for Bottom-Padded Hero Sprites (`arena_mapper.html`, `combat.js`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
 **Published:** December 15, 2026 (`?v=7.0.31`)
