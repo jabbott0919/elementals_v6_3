@@ -877,7 +877,7 @@ const CombatEngine = (() => {
     const arenaBanner = document.getElementById("combat-arena-name");
     if (arenaBanner) {
       const aName = state.arena ? `${state.arena.realm_name} (${state.arena.boosted_element_1}/${state.arena.boosted_element_2} +)` : `Board ${state.boardIndex}`;
-      arenaBanner.textContent = `${state.type} • ${aName} [v7.0.53]`;
+      arenaBanner.textContent = `${state.type} • ${aName}`;
     }
 
     state.enemies = buildEncounterEnemies(opts);
@@ -4133,7 +4133,7 @@ const CombatEngine = (() => {
             ? c.scale
             : (typeof scalesMap[hid] === "number" ? scalesMap[hid] : (scalesMap[hid] && typeof scalesMap[hid].scale === "number" ? scalesMap[hid].scale : 1));
           const sc = Math.min(2.50, Math.max(0.5, Number(rawScale || 1)));
-          const refBaseMap = { lambchop: 40, gen: 52, mal: 64, beefstew: 96 };
+          const refBaseMap = { lambchop: 38, gen: 44, mal: 58, beefstew: 84 };
           const refMaxMap  = { lambchop: 92, gen: 84, mal: 104, beefstew: 124 };
           const baseH = refBaseMap[hid] || 56;
           const maxH = refMaxMap[hid] || 104;

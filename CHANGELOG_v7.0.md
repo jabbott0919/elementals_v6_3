@@ -1,9 +1,19 @@
 # Elementals — Official v7.0.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.53` (`?v=7.0.53`)  
+**Current Published Version:** `v7.0.55` (`?v=7.0.55`)  
 **Last Updated:** December 15, 2026
 
 ---
+
+## v7.0.55 — Fine-Tuned Hero Height Proportions in CombatEngine (`combat.js`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
+**Published:** December 16, 2026 (`?v=7.0.55`)
+- **Refined Hero Heights (`combat.js`):** Adjusted `refBaseMap` to `lambchop: 38px`, `gen: 44px`, `mal: 58px`, and `beefstew: 84px` with per-hero `scale` up to `2.50x`.
+- **Version Bump (`index.html`, `main.js`):** Incremented cache-busters and app version to `7.0.55` (`?v=7.0.55`).
+
+## v7.0.54 — Clean Arena Banner & Refined Gen Base Height (`combat.js`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
+**Published:** December 16, 2026 (`?v=7.0.54`)
+- **Refined Gen Base Height (`combat.js`):** Adjusted Gen's base height from `52px` to `48px` (`refBaseMap = { lambchop: 40, gen: 48, mal: 64, beefstew: 96 }`) and removed the temporary `[v7.0.53]` banner tag.
+- **Version Bump (`index.html`, `main.js`):** Incremented cache-busters and app version to `7.0.54` (`?v=7.0.54`).
 
 ## v7.0.53 — On-Screen Build Tag & Distinct Hero Scale Hierarchy (`combat.js`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
 **Published:** December 16, 2026 (`?v=7.0.53`)
