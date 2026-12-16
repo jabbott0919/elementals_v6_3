@@ -877,7 +877,7 @@ const CombatEngine = (() => {
     const arenaBanner = document.getElementById("combat-arena-name");
     if (arenaBanner) {
       const aName = state.arena ? `${state.arena.realm_name} (${state.arena.boosted_element_1}/${state.arena.boosted_element_2} +)` : `Board ${state.boardIndex}`;
-      arenaBanner.textContent = `${state.type} • ${aName}`;
+      arenaBanner.textContent = `${state.type} • ${aName} [v7.0.53]`;
     }
 
     state.enemies = buildEncounterEnemies(opts);
@@ -4133,11 +4133,11 @@ const CombatEngine = (() => {
             ? c.scale
             : (typeof scalesMap[hid] === "number" ? scalesMap[hid] : (scalesMap[hid] && typeof scalesMap[hid].scale === "number" ? scalesMap[hid].scale : 1));
           const sc = Math.min(2.50, Math.max(0.5, Number(rawScale || 1)));
-          const refBaseMap = { lambchop: 44, gen: 62, mal: 66, beefstew: 84 };
-          const refMaxMap  = { lambchop: 96, gen: 92, mal: 104, beefstew: 116 };
-          const baseH = refBaseMap[hid] || 62;
+          const refBaseMap = { lambchop: 40, gen: 52, mal: 64, beefstew: 96 };
+          const refMaxMap  = { lambchop: 92, gen: 84, mal: 104, beefstew: 124 };
+          const baseH = refBaseMap[hid] || 56;
           const maxH = refMaxMap[hid] || 104;
-          const px = Math.min(maxH, Math.max(30, Math.round(baseH * sc)));
+          const px = Math.min(maxH, Math.max(28, Math.round(baseH * sc)));
           const spr = el.querySelector(".combat-hero-sprite");
           if (spr) {
             spr.style.setProperty("height", `${px}px`, "important");

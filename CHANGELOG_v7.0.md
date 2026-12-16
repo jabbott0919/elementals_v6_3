@@ -1,9 +1,15 @@
 # Elementals — Official v7.0.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.52` (`?v=7.0.52`)  
+**Current Published Version:** `v7.0.53` (`?v=7.0.53`)  
 **Last Updated:** December 15, 2026
 
 ---
+
+## v7.0.53 — On-Screen Build Tag & Distinct Hero Scale Hierarchy (`combat.js`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
+**Published:** December 16, 2026 (`?v=7.0.53`)
+- **Visible Build Tag (`combat.js`):** Added `[v7.0.53]` to the combat arena banner so you can immediately verify on-screen that the latest `combat.js` build is active.
+- **Distinct Hero Scale Hierarchy (`combat.js`):** Set base heights (`lambchop: 40px`, `gen: 52px`, `mal: 64px`, `beefstew: 96px`) with per-hero `scale` up to `2.50x` and caps (`84px` max for Gen) so hero proportions are clearly distinct and balanced.
+- **Version Bump (`index.html`, `main.js`):** Incremented cache-busters and app version to `7.0.53` (`?v=7.0.53`).
 
 ## v7.0.52 — Visual Comparison Calibration Against Still Mockup (`combat.js`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
 **Published:** December 16, 2026 (`?v=7.0.52`)
