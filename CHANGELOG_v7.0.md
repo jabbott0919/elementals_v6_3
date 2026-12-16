@@ -1,9 +1,14 @@
 # Elementals — Official v7.0.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.50` (`?v=7.0.50`)  
+**Current Published Version:** `v7.0.51` (`?v=7.0.51`)  
 **Last Updated:** December 15, 2026
 
 ---
+
+## v7.0.51 — Balanced Hero Height Calibration & Cap Tuning (`combat.js`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
+**Published:** December 16, 2026 (`?v=7.0.51`)
+- **Balanced Hero Heights (`combat.js`):** Adjusted hero base heights (`lambchop: 46px`, `gen: 58px`, `mal: 62px`, `beefstew: 82px`) and per-hero height caps (`104px..124px`) with `scale` up to `2.50x` so Gen stays compact at `1.0` while scaled heroes remain well-proportioned.
+- **Version Bump (`index.html`, `main.js`):** Incremented cache-busters and app version to `7.0.51` (`?v=7.0.51`).
 
 ## v7.0.50 — Reference-Calibrated Hero & Enemy Proportions Matching IMG_4170.jpg (`combat.js`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
 **Published:** December 16, 2026 (`?v=7.0.50`)

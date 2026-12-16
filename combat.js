@@ -4133,11 +4133,11 @@ const CombatEngine = (() => {
             ? c.scale
             : (typeof scalesMap[hid] === "number" ? scalesMap[hid] : (scalesMap[hid] && typeof scalesMap[hid].scale === "number" ? scalesMap[hid].scale : 1));
           const sc = Math.min(2.50, Math.max(0.5, Number(rawScale || 1)));
-          const refBaseMap = { lambchop: 50, gen: 68, mal: 72, beefstew: 96 };
-          const refMaxMap  = { lambchop: 110, gen: 118, mal: 122, beefstew: 136 };
-          const baseH = refBaseMap[hid] || 68;
-          const maxH = refMaxMap[hid] || 120;
-          const px = Math.min(maxH, Math.max(32, Math.round(baseH * sc)));
+          const refBaseMap = { lambchop: 46, gen: 58, mal: 62, beefstew: 82 };
+          const refMaxMap  = { lambchop: 104, gen: 108, mal: 114, beefstew: 124 };
+          const baseH = refBaseMap[hid] || 58;
+          const maxH = refMaxMap[hid] || 114;
+          const px = Math.min(maxH, Math.max(30, Math.round(baseH * sc)));
           const spr = el.querySelector(".combat-hero-sprite");
           if (spr) {
             spr.style.setProperty("height", `${px}px`, "important");
