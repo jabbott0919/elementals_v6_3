@@ -1,9 +1,14 @@
 # Elementals — Official v7.0.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.60` (`?v=7.0.60`)  
+**Current Published Version:** `v7.0.61` (`?v=7.0.61`)  
 **Last Updated:** December 15, 2026
 
 ---
+
+## v7.0.61 — Guaranteed Combat ACTION Button & Version Bump (`combat.js`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
+**Published:** December 16, 2026 (`?v=7.0.61`)
+- **Guaranteed ACTION Button (`combat.js`):** Normalized default `menuMode` to `"ROOT"` so `#btn-combat-action` (`⚡ ACTION`) always renders whenever `HERO_INPUT` is active.
+- **Version Bump (`index.html`, `main.js`):** Incremented cache-busters and app version to `7.0.61` (`?v=7.0.61`).
 
 ## v7.0.60 — Stylized 2-Tab Hero Character Sheet & 9-Slot Armor Body Diagram (`combat.js`, `style.css`, `main.js`, `index.html`, `CHANGELOG_v7.0.md`)
 **Published:** December 16, 2026 (`?v=7.0.60`)

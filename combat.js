@@ -2434,16 +2434,20 @@ const CombatEngine = (() => {
     dock.style.visibility = "visible";
     dock.style.opacity = "1";
 
-    if (state.menuMode === "ROOT") {
+    if (!state.menuMode || state.menuMode === "ROOT") {
+      state.menuMode = "ROOT";
       dock.className = "combat-command-dock root-single";
       dock.innerHTML = `
         <button type="button" id="btn-combat-action" class="cmd-btn action-main">⚡ ACTION</button>
       `;
-      document.getElementById("btn-combat-action").onclick = () => {
-        state.menuMode = "ACTION";
-        renderCombatScene();
-        showActionListMenu(hero);
-      };
+      const actBtn = document.getElementById("btn-combat-action");
+      if (actBtn) {
+        actBtn.onclick = () => {
+          state.menuMode = "ACTION";
+          renderCombatScene();
+          showActionListMenu(hero);
+        };
+      }
       return;
     }
 
@@ -4555,10 +4559,10 @@ const CombatEngine = (() => {
       });
     }
 
-    if (state.active && state.phase === "HERO_INPUT" && state.menuMode === "ROOT") {
+    if (state.active && state.phase === "HERO_INPUT") {
       const active = getActiveActor();
       const hero = active && active.side === "HERO" && sd && sd.party && sd.party[active.index];
-      if (hero) {
+      if (hero && (!state.menuMode || state.menuMode === "ROOT")) {
         showHeroActionMenu(hero);
       }
     }
