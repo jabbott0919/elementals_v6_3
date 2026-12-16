@@ -1,9 +1,14 @@
 # Elementals — Official v7.0.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.67` (`?v=7.0.67`)  
+**Current Published Version:** `v7.0.68` (`?v=7.0.68`)  
 **Last Updated:** December 15, 2026
 
 ---
+
+## v7.0.68 — Floating Action & Sub-Menu Window Without Shifting Battle Arena (`combat.js`, `style.css`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
+**Published:** December 16, 2026 (`?v=7.0.68`)
+- **Detached Floating Action Window (`combat.js`, `style.css`):** Moved the expanded action list and sub-menus (`1. Attack`, `2. Spells`, `3. Limit`, `4. Defend`, `5. Items`, `6. Flee`, and ally target picker) into a separate floating window (`#combat-action-window`) above the bottom dock so opening or switching sub-menus never shrinks `#combat-battlefield-stage` or pushes hero/enemy sprites upward.
+- **Version Bump (`index.html`, `main.js`):** Incremented cache-busters and app version to `7.0.68` (`?v=7.0.68`).
 
 ## v7.0.67 — Fixed customPlace Scope Crash, Doubled All 4 Hero Sizes & Restored ACTION Menu Tree (`combat.js`, `style.css`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
 **Published:** December 16, 2026 (`?v=7.0.67`)

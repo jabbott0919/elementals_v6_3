@@ -54,9 +54,30 @@ const CombatEngine = (() => {
     return Math.max(80, Math.round(Number(ms || 0) / (state.speedMult || 1)));
   }
 
+  function getActionMenuHost() {
+    const shell = document.getElementById("game-shell") || document.getElementById("ui-combat") || document.body;
+    let win = document.getElementById("combat-action-window");
+    if (!win && shell) {
+      win = document.createElement("div");
+      win.id = "combat-action-window";
+      win.className = "combat-action-floating-window hidden";
+      shell.appendChild(win);
+    }
+    return win;
+  }
+
+  function hideActionMenuHost() {
+    const win = document.getElementById("combat-action-window");
+    if (win) {
+      win.innerHTML = "";
+      win.classList.add("hidden");
+    }
+  }
+
   function closeAllMenus() {
     state.menuMode = "ROOT";
     state.pendingAllyAction = null;
+    hideActionMenuHost();
   }
 
   function showActionCallout(text) {
@@ -2427,31 +2448,32 @@ const CombatEngine = (() => {
 
   function showHeroActionMenu(hero) {
     updateTurnBanner(hero);
-    const dirBtn = document.getElementById("btn-combat-action-direct");
-    if (dirBtn && state.menuMode && state.menuMode !== "ROOT") {
-      dirBtn.style.display = "none";
-    }
     const dock = document.getElementById("combat-commands");
     if (!dock) return;
     dock.classList.remove("hidden");
     dock.style.display = "flex";
     dock.style.visibility = "visible";
     dock.style.opacity = "1";
+    dock.className = "combat-command-dock root-single";
+    dock.innerHTML = `
+      <button type="button" id="btn-combat-action" class="cmd-btn action-main">⚡ ACTION</button>
+    `;
+    const actBtn = document.getElementById("btn-combat-action");
+    if (actBtn) {
+      actBtn.onclick = () => {
+        if (state.menuMode && state.menuMode !== "ROOT") {
+          closeAllMenus();
+          showHeroActionMenu(hero);
+          return;
+        }
+        state.menuMode = "ACTION";
+        showActionListMenu(hero);
+      };
+    }
 
     if (!state.menuMode || state.menuMode === "ROOT") {
       state.menuMode = "ROOT";
-      dock.className = "combat-command-dock root-single";
-      dock.innerHTML = `
-        <button type="button" id="btn-combat-action" class="cmd-btn action-main">⚡ ACTION</button>
-      `;
-      const actBtn = document.getElementById("btn-combat-action");
-      if (actBtn) {
-        actBtn.onclick = () => {
-          state.menuMode = "ACTION";
-          renderCombatScene();
-          showActionListMenu(hero);
-        };
-      }
+      hideActionMenuHost();
       return;
     }
 
@@ -2480,7 +2502,6 @@ const CombatEngine = (() => {
           onBack: () => {
             state.menuMode = "SPELLS";
             state.pendingAllyAction = null;
-            renderCombatScene();
             showSpellsSubMenu(hero);
           }
         });
@@ -2492,7 +2513,6 @@ const CombatEngine = (() => {
           onBack: () => {
             state.menuMode = "ITEMS";
             state.pendingAllyAction = null;
-            renderCombatScene();
             showItemsSubMenu(hero);
           }
         });
@@ -2501,15 +2521,15 @@ const CombatEngine = (() => {
   }
 
   function showActionListMenu(hero) {
-    const dock = document.getElementById("combat-commands");
-    if (!dock) return;
-    dock.className = "combat-command-dock tree-list";
+    const win = getActionMenuHost();
+    if (!win) return;
+    win.className = "combat-action-floating-window tree-list";
 
     const silenced = hasStatus(hero, "sts_silence");
     const canLimit = Number(hero.lb || 0) >= 100;
     const canFlee = state.type !== "BOSS";
 
-    dock.innerHTML = `
+    win.innerHTML = `
       <div class="menu-sub-header">
         <span>${hero.name} — Choose Action</span>
         <button type="button" class="menu-mini-back" id="btn-back-root">✕ CLOSE</button>
@@ -2542,37 +2562,32 @@ const CombatEngine = (() => {
 
     document.getElementById("btn-back-root").onclick = () => {
       closeAllMenus();
-      renderCombatScene();
       showHeroActionMenu(hero);
     };
     document.getElementById("act-1-attack").onclick = () => {
       state.menuMode = "ATTACK";
-      renderCombatScene();
       showAttackSubMenu(hero);
     };
     document.getElementById("act-2-spells").onclick = () => {
       state.menuMode = "SPELLS";
-      renderCombatScene();
       showSpellsSubMenu(hero);
     };
     document.getElementById("act-3-limit").onclick = () => {
       state.menuMode = "LIMIT";
-      renderCombatScene();
       showLimitSubMenu(hero);
     };
     document.getElementById("act-4-defend").onclick = () => heroDefend(hero);
     document.getElementById("act-5-items").onclick = () => {
       state.menuMode = "ITEMS";
-      renderCombatScene();
       showItemsSubMenu(hero);
     };
     document.getElementById("act-6-flee").onclick = () => heroFlee(hero);
   }
 
   function showAttackSubMenu(hero) {
-    const dock = document.getElementById("combat-commands");
-    if (!dock) return;
-    dock.className = "combat-command-dock tree-list";
+    const win = getActionMenuHost();
+    if (!win) return;
+    win.className = "combat-action-floating-window tree-list";
 
     const shortId = String(hero.id || "").toLowerCase().replace(/^hero_/, "");
     const canonicalId = `hero_${shortId}`;
@@ -2585,7 +2600,7 @@ const CombatEngine = (() => {
     const regDesc = (regRow && regRow.effect_summary) || `100% ${hero.primary_element} ATK • +15 Limit Gauge.`;
     const accDesc = (accRow && accRow.effect_summary) || `50% ${hero.primary_element} ATK • +50 ACC & +10 Limit Gauge.`;
 
-    dock.innerHTML = `
+    win.innerHTML = `
       <div class="menu-sub-header">
         <span>1. Attack (${hero.name})</span>
         <button type="button" class="menu-mini-back" id="btn-back-action">◀ BACK</button>
@@ -2602,7 +2617,6 @@ const CombatEngine = (() => {
 
     document.getElementById("btn-back-action").onclick = () => {
       state.menuMode = "ACTION";
-      renderCombatScene();
       showActionListMenu(hero);
     };
     document.getElementById("btn-atk-reg").onclick = () => heroExecuteBasicAttack(hero, false);
@@ -2610,9 +2624,9 @@ const CombatEngine = (() => {
   }
 
   function showSpellsSubMenu(hero) {
-    const dock = document.getElementById("combat-commands");
-    if (!dock) return;
-    dock.className = "combat-command-dock tree-list";
+    const win = getActionMenuHost();
+    if (!win) return;
+    win.className = "combat-action-floating-window tree-list";
 
     const shortId = String(hero.id || "").toLowerCase().replace(/^hero_/, "");
     const canonicalId = `hero_${shortId}`;
@@ -2649,7 +2663,7 @@ const CombatEngine = (() => {
       `;
     }).join("");
 
-    dock.innerHTML = `
+    win.innerHTML = `
       <div class="menu-sub-header">
         <span>2. Spells (MP: ${hero.mp}/${hero.maxMp})</span>
         <button type="button" class="menu-mini-back" id="btn-back-action">◀ BACK</button>
@@ -2659,18 +2673,17 @@ const CombatEngine = (() => {
 
     document.getElementById("btn-back-action").onclick = () => {
       state.menuMode = "ACTION";
-      renderCombatScene();
       showActionListMenu(hero);
     };
-    dock.querySelectorAll(".combat-sub-spell").forEach(b => {
+    win.querySelectorAll(".combat-sub-spell").forEach(b => {
       b.onclick = () => heroCastSpell(hero, usable[Number(b.dataset.sidx)]);
     });
   }
 
   function showLimitSubMenu(hero) {
-    const dock = document.getElementById("combat-commands");
-    if (!dock) return;
-    dock.className = "combat-command-dock tree-list";
+    const win = getActionMenuHost();
+    if (!win) return;
+    win.className = "combat-action-floating-window tree-list";
 
     const opts = getHeroLimitOptions(hero);
     const rowsHtml = opts.map((o, idx) => `
@@ -2680,7 +2693,7 @@ const CombatEngine = (() => {
       </button>
     `).join("");
 
-    dock.innerHTML = `
+    win.innerHTML = `
       <div class="menu-sub-header">
         <span>3. Limit Break (${hero.lb || 0}/300)</span>
         <button type="button" class="menu-mini-back" id="btn-back-action">◀ BACK</button>
@@ -2690,18 +2703,17 @@ const CombatEngine = (() => {
 
     document.getElementById("btn-back-action").onclick = () => {
       state.menuMode = "ACTION";
-      renderCombatScene();
       showActionListMenu(hero);
     };
-    dock.querySelectorAll(".combat-sub-limit").forEach(b => {
+    win.querySelectorAll(".combat-sub-limit").forEach(b => {
       b.onclick = () => heroLimitBreak(hero, Number(b.dataset.tier));
     });
   }
 
   function showItemsSubMenu(hero) {
-    const dock = document.getElementById("combat-commands");
-    if (!dock) return;
-    dock.className = "combat-command-dock tree-list";
+    const win = getActionMenuHost();
+    if (!win) return;
+    win.className = "combat-action-floating-window tree-list";
 
     const sd = getSave();
     const bag = (sd && sd.inventory && sd.inventory.consumables) || {};
@@ -2713,7 +2725,7 @@ const CombatEngine = (() => {
     });
 
     if (entries.length === 0) {
-      dock.innerHTML = `
+      win.innerHTML = `
         <div class="menu-sub-header">
           <span>5. Items</span>
           <button type="button" class="menu-mini-back" id="btn-back-action">◀ BACK</button>
@@ -2722,7 +2734,6 @@ const CombatEngine = (() => {
       `;
       document.getElementById("btn-back-action").onclick = () => {
         state.menuMode = "ACTION";
-        renderCombatScene();
         showActionListMenu(hero);
       };
       return;
@@ -2740,7 +2751,7 @@ const CombatEngine = (() => {
       `;
     }).join("");
 
-    dock.innerHTML = `
+    win.innerHTML = `
       <div class="menu-sub-header">
         <span>5. Items</span>
         <button type="button" class="menu-mini-back" id="btn-back-action">◀ BACK</button>
@@ -2750,18 +2761,17 @@ const CombatEngine = (() => {
 
     document.getElementById("btn-back-action").onclick = () => {
       state.menuMode = "ACTION";
-      renderCombatScene();
       showActionListMenu(hero);
     };
-    dock.querySelectorAll(".combat-sub-item").forEach(b => {
+    win.querySelectorAll(".combat-sub-item").forEach(b => {
       b.onclick = () => heroUseConsumable(hero, b.dataset.iid);
     });
   }
 
   function showAllyTargetPicker(hero, { title, allowKo, onSelect, onBack }) {
-    const dock = document.getElementById("combat-commands");
-    if (!dock) return;
-    dock.className = "combat-command-dock tree-list";
+    const win = getActionMenuHost();
+    if (!win) return;
+    win.className = "combat-action-floating-window tree-list";
 
     const sd = getSave();
     const party = (sd && sd.party) || [];
@@ -2777,7 +2787,7 @@ const CombatEngine = (() => {
       `;
     }).join("");
 
-    dock.innerHTML = `
+    win.innerHTML = `
       <div class="menu-sub-header">
         <span>${title}</span>
         <button type="button" class="menu-mini-back" id="btn-ally-back">◀ BACK</button>
@@ -2787,7 +2797,7 @@ const CombatEngine = (() => {
     `;
 
     document.getElementById("btn-ally-back").onclick = onBack;
-    dock.querySelectorAll(".ally-pick-btn").forEach(btn => {
+    win.querySelectorAll(".ally-pick-btn").forEach(btn => {
       btn.onclick = () => {
         const idx = Number(btn.dataset.aidx);
         state.selectedAllyIdx = idx;
@@ -4215,6 +4225,9 @@ const CombatEngine = (() => {
 
   function renderCombatScene() {
     ensureCombatUtilityUi();
+    if (!state.active) {
+      hideActionMenuHost();
+    }
     const uiCombat = document.getElementById("ui-combat");
     let stageEl = document.getElementById("combat-battlefield-stage");
     const enemyZone = document.getElementById("combat-enemies");
