@@ -133,7 +133,8 @@ const DEFAULT_SLOTS = {
     1: [{ x: 0.74, y: 0.74, scale: 1.0 }],
     2: [{ x: 0.64, y: 0.71, scale: 1.0 }, { x: 0.84, y: 0.77, scale: 1.0 }],
     3: [{ x: 0.61, y: 0.76, scale: 1.0 }, { x: 0.81, y: 0.66, scale: 1.0 }, { x: 0.83, y: 0.84, scale: 1.0 }]
-  }
+  },
+  elite: { x: 0.74, y: 0.74, scale: 1.0 }
 };
 
 const savedPlacements = {};
@@ -179,6 +180,12 @@ function normalizeEntryShape(raw) {
       };
     });
   });
+  const elRaw = raw.elite || (raw.elites && raw.elites[0]) || null;
+  base.elite = {
+    x: elRaw && typeof elRaw.x === "number" ? elRaw.x : DEFAULT_SLOTS.elite.x,
+    y: elRaw && typeof elRaw.y === "number" ? elRaw.y : DEFAULT_SLOTS.elite.y,
+    scale: elRaw && typeof elRaw.scale === "number" ? elRaw.scale : DEFAULT_SLOTS.elite.scale
+  };
   return base;
 }
 
@@ -192,6 +199,9 @@ function getCurrentArenaEntry() {
 }
 
 function getTargetScaleObj(entry) {
+  if (activeTarget.kind === "elite") {
+    return entry.elite || DEFAULT_SLOTS.elite;
+  }
   if (activeTarget.kind === "enemy") {
     const c = getActiveEnemyCount();
     const idx = Math.min(c - 1, Math.max(0, Number(activeTarget.idx || 0)));
@@ -236,10 +246,27 @@ function renderSlotPills() {
     return `<button type="button" class="slot-pill-btn mob-pill ${isAct ? "active" : ""}" data-tk="enemy" data-tidx="${idx}" data-tlab="Foe ${idx + 1}">Foe ${idx + 1}</button>`;
   }).join("");
 
-  slotPillsEl.innerHTML = heroPills + mobPills;
+  const eliteAct = activeTarget.kind === "elite";
+  const elitePill = `<button type="button" class="slot-pill-btn mob-pill ${eliteAct ? "active" : ""}" data-tk="elite" data-tlab="Elite">Elite</button>`;
+
+  slotPillsEl.innerHTML = heroPills + mobPills + elitePill;
   slotPillsEl.querySelectorAll(".slot-pill-btn").forEach(btn => {
     btn.onclick = () => {
-      if (btn.dataset.tk === "enemy") {
+      if (btn.dataset.tk === "elite") {
+        rankMode = "elite";
+        [["mob", "btn-rk-mob"], ["elite", "btn-rk-elite"], ["boss", "btn-rk-boss"]].forEach(([r, bId]) => {
+          document.getElementById(bId).classList.toggle("active", r === "elite");
+        });
+        if (bossPickerBar) bossPickerBar.style.display = "none";
+        activeTarget = { kind: "elite", idx: 0, label: "Elite" };
+        selectedKey = "elite";
+      } else if (btn.dataset.tk === "enemy") {
+        if (rankMode === "elite") {
+          rankMode = "mob";
+          [["mob", "btn-rk-mob"], ["elite", "btn-rk-elite"], ["boss", "btn-rk-boss"]].forEach(([r, bId]) => {
+            document.getElementById(bId).classList.toggle("active", r === "mob");
+          });
+        }
         const i = Number(btn.dataset.tidx);
         activeTarget = { kind: "enemy", idx: i, label: btn.dataset.tlab };
         selectedKey = "e:" + i;
@@ -357,6 +384,12 @@ if (bossSelectEl) {
     }
     if (rk === "boss") {
       applySelectedBoss(false);
+    } else if (rk === "elite") {
+      activeTarget = { kind: "elite", idx: 0, label: "Elite" };
+      selectedKey = "elite";
+    } else if (rk === "mob" && activeTarget.kind === "elite") {
+      activeTarget = { kind: "enemy", idx: 0, label: "Foe 1" };
+      selectedKey = "e:0";
     }
     syncScaleUi();
     renderMarkers(true);
@@ -594,11 +627,16 @@ function renderMarkers(skipTextSync = false) {
   eList.forEach((pos, idx) => {
     const el = markersLayer.children[heroDefs.length + idx];
     if (!el) return;
-    const sc = Number(pos.scale || 1.0);
+    const isDedicatedElite = rankMode === "elite" && idx === 0;
+    const slotData = isDedicatedElite ? (entry.elite || DEFAULT_SLOTS.elite) : pos;
+    const sc = Number((slotData && slotData.scale) || 1.0);
     const px = Math.round(rankBase * sc);
-    el.className = `slot-marker enemy-marker count-${activeCount} rank-${rankMode}` + (selectedKey === "e:" + idx ? " selected" : "");
-    el.style.left = (pos.x * 100).toFixed(2) + "%";
-    el.style.top = (pos.y * 100).toFixed(2) + "%";
+    const markerKey = isDedicatedElite ? "elite" : ("e:" + idx);
+    el.dataset.slotType = isDedicatedElite ? "elite" : "enemy";
+    el.dataset.key = markerKey;
+    el.className = `slot-marker enemy-marker count-${activeCount} rank-${rankMode}` + (selectedKey === markerKey ? " selected" : "");
+    el.style.left = (Number(slotData.x) * 100).toFixed(2) + "%";
+    el.style.top = (Number(slotData.y) * 100).toFixed(2) + "%";
     const box = el.querySelector(".sprite-box");
     const nextEnemySrc = rankMode === "boss" ? selectedBossSprite : "assets/enemies/enemy_b1_01.png";
     if (box) {
@@ -607,7 +645,7 @@ function renderMarkers(skipTextSync = false) {
         img = document.createElement("img");
         box.appendChild(img);
       }
-      img.alt = `Enemy ${idx + 1}`;
+      img.alt = isDedicatedElite ? "Elite" : `Enemy ${idx + 1}`;
       img.style.height = `${px}px`;
       img.style.width = "auto";
       img.style.maxWidth = `${Math.round(px * 1.35)}px`;
@@ -675,6 +713,10 @@ function attachMarkerEvents(el, key, onSelect) {
       const hid = el.dataset.hid;
       entry.heroes[hid].x = nx;
       entry.heroes[hid].y = ny;
+    } else if (el.dataset.slotType === "elite") {
+      entry.elite = entry.elite || Object.assign({}, DEFAULT_SLOTS.elite);
+      entry.elite.x = nx;
+      entry.elite.y = ny;
     } else {
       const c = getActiveEnemyCount();
       const idx = Number(el.dataset.eidx);

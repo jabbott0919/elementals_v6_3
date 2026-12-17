@@ -1,9 +1,14 @@
 # Elementals — Official v7.0.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.72` (`?v=7.0.72`)  
+**Current Published Version:** `v7.0.73` (`?v=7.0.73`)  
 **Last Updated:** December 15, 2026
 
 ---
+
+## v7.0.73 — Independent Elite & 1/2/3-Mob Sizing and Coordinates (`arena_mapper.html`, `combat.js`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
+**Published:** December 17, 2026 (`?v=7.0.73`)
+- **Decoupled Elite Slot & Scale (`arena_mapper.html`, `combat.js`):** Added a dedicated `elite: { x, y, scale }` entry and pill in `arena_mapper.html` and read `customPlace.elite` in `combat.js` so sizing or positioning the Elite mob never changes `1 Mob`, `2 Mobs`, or `3 Mobs`.
+- **Version Bump (`index.html`, `main.js`):** Incremented cache-busters and app version to `7.0.73` (`?v=7.0.73`).
 
 ## v7.0.72 — Exact 1:1 Visual & Pixel Parity Between Arena Mapper and Live Combat (`combat.js`, `style.css`, `arena_mapper.html`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
 **Published:** December 17, 2026 (`?v=7.0.72`)

@@ -4391,7 +4391,8 @@ const CombatEngine = (() => {
           const enmObj = state.enemies[idx];
           const bossOverride = (enmObj && enmObj.isBoss && customPlace.bosses && (customPlace.bosses[enmObj.canonical_key] || customPlace.bosses[enmObj.entity_id]))
             || (enmObj && enmObj.isBoss && customPlace.boss && (Array.isArray(customPlace.boss) ? customPlace.boss[idx] : customPlace.boss));
-          const c = bossOverride || eCoords[idx];
+          const eliteOverride = (enmObj && enmObj.isElite && idx === 0 && customPlace && (customPlace.elite || (Array.isArray(customPlace.elites) && customPlace.elites[0]))) || null;
+          const c = bossOverride || eliteOverride || eCoords[idx];
           const rawSc = (c && typeof c.scale === "number")
             ? c.scale
             : (typeof mobScales[idx] === "number" ? mobScales[idx] : (mobScales[idx] && typeof mobScales[idx].scale === "number" ? mobScales[idx].scale : 1));
