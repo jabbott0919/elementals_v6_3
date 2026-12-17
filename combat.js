@@ -100,6 +100,307 @@ const CombatEngine = (() => {
     }, delayMs(1450));
   }
 
+  let combatAudioCtx = null;
+  function getCombatAudioCtx() {
+    const sd = getSave();
+    if (sd && sd.audioMuted) return null;
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return null;
+      if (!combatAudioCtx) combatAudioCtx = new Ctx();
+      if (combatAudioCtx.state === "suspended") combatAudioCtx.resume();
+      return combatAudioCtx;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function playNoiseBurst(ctx, durationSec, filterType, startFreq, endFreq, gainPeak, delaySec = 0) {
+    const sampleRate = ctx.sampleRate || 44100;
+    const len = Math.max(1, Math.floor(sampleRate * durationSec));
+    const buf = ctx.createBuffer(1, len, sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      data[i] = Math.random() * 2 - 1;
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = filterType;
+    const t0 = ctx.currentTime + delaySec;
+    filter.frequency.setValueAtTime(startFreq, t0);
+    if (endFreq && endFreq !== startFreq) {
+      filter.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), t0 + durationSec);
+    }
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.001, t0);
+    gain.gain.linearRampToValueAtTime(gainPeak, t0 + Math.min(0.025, durationSec * 0.2));
+    gain.gain.exponentialRampToValueAtTime(0.0008, t0 + durationSec);
+
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    src.start(t0);
+    src.stop(t0 + durationSec + 0.01);
+  }
+
+  function playHeroAttackSfx(heroId) {
+    const ctx = getCombatAudioCtx();
+    if (!ctx) return;
+    const hid = String(heroId || "").toLowerCase();
+    const t0 = ctx.currentTime;
+
+    if (hid === "mal") {
+      // Slashing: sharp blade air-cut + metallic ring
+      playNoiseBurst(ctx, 0.16, "bandpass", 2400, 780, 0.24, 0);
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(920, t0);
+      osc.frequency.exponentialRampToValueAtTime(240, t0 + 0.15);
+      g.gain.setValueAtTime(0.11, t0);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.16);
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(t0);
+      osc.stop(t0 + 0.17);
+    } else if (hid === "lambchop") {
+      // Slicing: twin quick high-edge slices + shadowy shimmer
+      playNoiseBurst(ctx, 0.11, "highpass", 2800, 1200, 0.20, 0);
+      playNoiseBurst(ctx, 0.12, "bandpass", 3400, 1100, 0.18, 0.06);
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(1180, t0 + 0.03);
+      osc.frequency.exponentialRampToValueAtTime(360, t0 + 0.17);
+      g.gain.setValueAtTime(0.09, t0 + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.18);
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(t0 + 0.03);
+      osc.stop(t0 + 0.19);
+    } else if (hid === "gen") {
+      // Whooshing: sweeping gale/arrow wind rush
+      playNoiseBurst(ctx, 0.24, "bandpass", 420, 1650, 0.22, 0);
+      playNoiseBurst(ctx, 0.14, "bandpass", 1500, 520, 0.14, 0.08);
+    } else if (hid === "beefstew") {
+      // Loud thud: deep sub-bass slam + heavy low-mid punch
+      playNoiseBurst(ctx, 0.16, "lowpass", 480, 90, 0.28, 0);
+      const sub = ctx.createOscillator();
+      const g = ctx.createGain();
+      sub.type = "sine";
+      sub.frequency.setValueAtTime(150, t0);
+      sub.frequency.exponentialRampToValueAtTime(34, t0 + 0.28);
+      g.gain.setValueAtTime(0.34, t0);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.30);
+      sub.connect(g);
+      g.connect(ctx.destination);
+      sub.start(t0);
+      sub.stop(t0 + 0.31);
+    } else {
+      playNoiseBurst(ctx, 0.15, "bandpass", 1800, 600, 0.20, 0);
+    }
+  }
+
+  function playSpellCastSfx(element = "Fire") {
+    const ctx = getCombatAudioCtx();
+    if (!ctx) return;
+    const t0 = ctx.currentTime;
+    const el = String(element || "Fire").toLowerCase();
+
+    playNoiseBurst(ctx, 0.22, "bandpass", 700, 2200, 0.16, 0);
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    if (el === "fire" || el === "radiation") {
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(260, t0);
+      osc.frequency.exponentialRampToValueAtTime(620, t0 + 0.22);
+    } else if (el === "water" || el === "ice") {
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(520, t0);
+      osc.frequency.exponentialRampToValueAtTime(1040, t0 + 0.22);
+    } else if (el === "lightning" || el === "wind") {
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(880, t0);
+      osc.frequency.exponentialRampToValueAtTime(1480, t0 + 0.18);
+    } else {
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(390, t0);
+      osc.frequency.exponentialRampToValueAtTime(780, t0 + 0.24);
+    }
+    g.gain.setValueAtTime(0.11, t0);
+    g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.25);
+    osc.connect(g);
+    g.connect(ctx.destination);
+    osc.start(t0);
+    osc.stop(t0 + 0.26);
+  }
+
+  function playHitConfirmSfx(isCrit = false) {
+    const ctx = getCombatAudioCtx();
+    if (!ctx) return;
+    const t0 = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = isCrit ? "square" : "triangle";
+    osc.frequency.setValueAtTime(isCrit ? 520 : 280, t0);
+    osc.frequency.exponentialRampToValueAtTime(95, t0 + 0.11);
+    g.gain.setValueAtTime(isCrit ? 0.12 : 0.08, t0);
+    g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.12);
+    osc.connect(g);
+    g.connect(ctx.destination);
+    osc.start(t0);
+    osc.stop(t0 + 0.13);
+  }
+
+  function triggerHeroFlash(hero) {
+    if (!hero) return;
+    const slot = document.querySelector(`.hero-slot[data-hero-id="${hero.id}"]`);
+    if (!slot) return;
+    slot.classList.remove("hero-flash");
+    void slot.offsetWidth;
+    slot.classList.add("hero-flash");
+    setTimeout(() => slot.classList.remove("hero-flash"), delayMs(360));
+  }
+
+  function triggerEnemyHitFlash(enemy) {
+    if (!enemy) return;
+    const slot = document.querySelector(`.enemy-slot[data-uid="${enemy.uid}"]`);
+    if (!slot) return;
+    slot.classList.remove("enemy-hit-flash");
+    void slot.offsetWidth;
+    slot.classList.add("enemy-hit-flash");
+    setTimeout(() => slot.classList.remove("enemy-hit-flash"), delayMs(360));
+  }
+
+  function spawnTargetVfx(targetEl, vfxType = "slash", element = "Fire") {
+    if (!targetEl) return;
+    const fx = document.createElement("div");
+    const safeType = String(vfxType || "slash").toLowerCase();
+    const safeEl = String(element || "Fire").toLowerCase();
+    fx.className = `combat-vfx-overlay vfx-${safeType} elem-${safeEl}`;
+    targetEl.appendChild(fx);
+    setTimeout(() => fx.remove(), delayMs(480));
+  }
+
+  function playLimitBreakCutin(hero, tier, lbName, onDone) {
+    const shortMap = { mal: "mal", gen: "gen", beefstew: "beefstew", lambchop: "lambchop" };
+    const hid = shortMap[String(hero.id || "").toLowerCase()] || "mal";
+    const overlay = document.getElementById("cutinOverlay") || document.getElementById("cutin-overlay");
+    const video = document.getElementById("cutinVideo") || document.getElementById("cutin-video");
+    const npcStage = document.getElementById("cutin-npc-stage");
+    const dlgCard = document.getElementById("cutin-dialogue-card");
+    const speakerEl = document.getElementById("cutin-speaker-badge");
+    const barkEl = document.getElementById("cutin-bark-text");
+
+    if (!overlay || !video) {
+      if (typeof onDone === "function") onDone();
+      return;
+    }
+
+    const candidates = [
+      `assets/videos/lb_${hid}_t0${tier}.mp4`,
+      `assets/videos/lb_${hid}_0${tier}.mp4`,
+      `assets/videos/lb_${hid}_${tier}.mp4`,
+      `assets/videos/lb_${hid}.mp4`,
+      `assets/videos/limit_${hid}.mp4`
+    ];
+
+    let finished = false;
+    let srcIdx = 0;
+    let bannerTimer = null;
+
+    const cleanup = () => {
+      if (finished) return;
+      finished = true;
+      if (bannerTimer) clearTimeout(bannerTimer);
+      video.onended = null;
+      video.onerror = null;
+      video.pause();
+      video.removeAttribute("src");
+      video.load();
+      overlay.onclick = null;
+      overlay.style.opacity = "0";
+      setTimeout(() => {
+        overlay.classList.add("hidden");
+        overlay.style.display = "none";
+        if (npcStage) {
+          npcStage.classList.add("hidden");
+          npcStage.style.display = "none";
+        }
+        if (dlgCard) {
+          dlgCard.classList.add("hidden");
+          dlgCard.style.display = "none";
+        }
+        if (typeof onDone === "function") onDone();
+      }, 150);
+    };
+
+    const showLimitCardFallback = () => {
+      if (finished) return;
+      video.pause();
+      video.style.display = "none";
+      if (npcStage) {
+        npcStage.classList.remove("hidden");
+        npcStage.style.display = "flex";
+        const img = npcStage.querySelector("img");
+        if (img) {
+          const paths = typeof window.getHeroStanceFallbackPaths === "function"
+            ? window.getHeroStanceFallbackPaths(hero, "attack")
+            : [window.getHeroPortraitPath(hero.id)];
+          img.src = paths[0];
+        }
+      }
+      if (dlgCard) {
+        dlgCard.classList.remove("hidden");
+        dlgCard.style.display = "block";
+        if (speakerEl) speakerEl.textContent = `${hero.name.toUpperCase()} — LIMIT TIER ${tier}`;
+        if (barkEl) barkEl.textContent = `⚡ ${lbName}!`;
+      }
+      bannerTimer = setTimeout(cleanup, delayMs(1150));
+    };
+
+    const tryNextVideo = () => {
+      if (finished) return;
+      if (srcIdx >= candidates.length) {
+        showLimitCardFallback();
+        return;
+      }
+      const nextSrc = candidates[srcIdx++];
+      const sd = getSave();
+      const shouldMute = Boolean(sd && sd.audioMuted);
+      video.style.display = "block";
+      video.muted = shouldMute;
+      video.defaultMuted = shouldMute;
+      video.playsInline = true;
+      video.src = nextSrc;
+      video.load();
+      const p = video.play();
+      if (p && typeof p.catch === "function") {
+        p.catch((err) => {
+          if (finished) return;
+          if (err && err.name === "AbortError") return;
+          if (!shouldMute && err && (err.name === "NotAllowedError" || err.name === "NotSupportedError")) {
+            video.muted = true;
+            video.play().catch(() => {});
+            return;
+          }
+          tryNextVideo();
+        });
+      }
+    };
+
+    overlay.classList.remove("hidden");
+    overlay.style.display = "flex";
+    overlay.style.opacity = "1";
+    video.onended = cleanup;
+    video.onerror = tryNextVideo;
+    overlay.onclick = cleanup;
+    tryNextVideo();
+  }
+
   function setHeroStance(hero, stance, revertMs = 0) {
     if (!hero) return;
     hero.stance = String(stance || "idle").toLowerCase();
@@ -1735,6 +2036,9 @@ const CombatEngine = (() => {
     } else {
       const tag = result.primerTriggered ? `${result.dmg} 💥` : `${result.dmg}`;
       spawnPopup(card, tag, result.isCrit ? "#ff6b6b" : "#ffd166");
+      triggerEnemyHitFlash(enemy);
+      playHitConfirmSfx(result.isCrit);
+      spawnTargetVfx(card, "spell", result.bonusStatusId ? "fire" : "slash");
     }
 
     if (
@@ -1805,11 +2109,21 @@ const CombatEngine = (() => {
     }
 
     applyDamageToEnemy(target, res, hero.atk);
+    renderCombatScene();
+    triggerHeroFlash(hero);
+    playHeroAttackSfx(hero.id);
+    const atkVfxMap = { mal: "slash", lambchop: "slice", gen: "whoosh", beefstew: "thud" };
+    const atkVfxType = atkVfxMap[String(hero.id || "").toLowerCase()] || "slash";
+    const targetSlotEl = document.querySelector(`.enemy-slot[data-uid="${target.uid}"]`);
+    spawnTargetVfx(targetSlotEl, atkVfxType, elem);
+    if (res.dmg > 0) {
+      triggerEnemyHitFlash(target);
+      playHitConfirmSfx(res.isCrit);
+    }
     const atkVerb = isAccurate ? "accurately strikes" : "attacks";
     const line = `${hero.name} ${atkVerb} ${target.name} for ${res.dmg} dmg (d20:${res.d20})! ${res.label} ${res.primerTriggered || ""}`.trim();
     logCombat(line);
     showActionCallout(res.dmg > 0 ? `${hero.name} hits ${target.name} for ${res.dmg}!` : `${target.name} evades ${hero.name}!`);
-    renderCombatScene();
     setTimeout(() => nextActor(hero), delayMs(650));
   }
 
@@ -1835,7 +2149,7 @@ const CombatEngine = (() => {
       statusId: (s.status_id && s.status_id !== "none") ? s.status_id : null,
       statusChance: Number(s.status_chance ?? 0.8),
       statusDuration: Number(s.status_duration || 2),
-      stanceAnim: String(s.stance_anim || "Cast").toLowerCase() === "attack" ? "attack" : "cast",
+      stanceAnim: String(s.stance_anim || "cast").trim().toLowerCase() === "attack" ? "attack" : "cast",
       summary: s.effect_summary || ""
     };
   }
@@ -1920,7 +2234,11 @@ const CombatEngine = (() => {
 
     hero.mp -= sp.mpCost;
     closeAllMenus();
-    setHeroStance(hero, sp.stanceAnim, 680);
+    hero.stance = sp.stanceAnim || "cast";
+    renderCombatScene();
+    triggerHeroFlash(hero);
+    playSpellCastSfx(sp.element);
+    setHeroStance(hero, sp.stanceAnim || "cast", 780);
 
     const sd = getSave();
     const mods = (sd && sd.pendingModifiers) || {};
@@ -2051,9 +2369,6 @@ const CombatEngine = (() => {
     if (lb < gaugeCost) return;
 
     closeAllMenus();
-    setHeroStance(hero, "attack", 820);
-    hero.lb = Math.max(0, lb - gaugeCost);
-
     const shortMap = { mal: "MAL", gen: "GEN", beefstew: "BEF", lambchop: "LMB" };
     const code = shortMap[hero.id] || "MAL";
     const ruleId = `LB_${code}_0${tier}`;
@@ -2061,51 +2376,62 @@ const CombatEngine = (() => {
     const lbRow = lbRows.find(r => String(r.rule_id || "").toUpperCase() === ruleId);
     const lbName = lbRow ? lbRow.name : "ASTRAL OVERDRIVE";
 
-    const multMap = {
-      LB_MAL_01: 3.5, LB_MAL_02: 4.2, LB_MAL_03: 6.0,
-      LB_GEN_01: 3.5, LB_GEN_02: 4.0, LB_GEN_03: 6.2,
-      LB_BEF_01: 3.2, LB_BEF_02: 3.8, LB_BEF_03: 5.8,
-      LB_LMB_01: 3.5, LB_LMB_02: 4.2, LB_LMB_03: 6.5
-    };
-    const mult = multMap[ruleId] || 3.5;
-    const isSingle = ["LB_MAL_01", "LB_MAL_03", "LB_GEN_01", "LB_LMB_01", "LB_LMB_03"].includes(ruleId);
-    const elem = tier === 3 && hero.sub_element && hero.sub_element !== "None"
-      ? hero.sub_element
-      : (tier === 2 ? hero.secondary_element : hero.primary_element);
+    playLimitBreakCutin(hero, tier, lbName, () => {
+      if (!state.active) return;
+      hero.lb = Math.max(0, Number(hero.lb || lb) - gaugeCost);
+      setHeroStance(hero, "attack", 820);
+      renderCombatScene();
+      triggerHeroFlash(hero);
+      playHeroAttackSfx(hero.id);
 
-    const targets = isSingle ? [ensureValidTarget()].filter(Boolean) : state.enemies.filter(e => e.hp > 0);
-    targets.forEach(enm => {
-      const res = calculateDamage({
-        mult,
-        atkStat: Math.max(Number(hero.atk || 20), Number(hero.matk || 20)),
-        defStat: Number(enm.def || 8) * (ruleId === "LB_MAL_03" ? 0.5 : 1.0),
-        atkElem: elem,
-        defElem: enm.element,
-        attackerUnit: hero,
-        targetUnit: enm,
-        isMagical: true,
-        isSkill: true,
-        synergyRole: "Detonate",
-        accBonus: 25,
-        attackerAcc: Number(hero.acc || 2)
+      const multMap = {
+        LB_MAL_01: 3.5, LB_MAL_02: 4.2, LB_MAL_03: 6.0,
+        LB_GEN_01: 3.5, LB_GEN_02: 4.0, LB_GEN_03: 6.2,
+        LB_BEF_01: 3.2, LB_BEF_02: 3.8, LB_BEF_03: 5.8,
+        LB_LMB_01: 3.5, LB_LMB_02: 4.2, LB_LMB_03: 6.5
+      };
+      const mult = multMap[ruleId] || 3.5;
+      const isSingle = ["LB_MAL_01", "LB_MAL_03", "LB_GEN_01", "LB_LMB_01", "LB_LMB_03"].includes(ruleId);
+      const elem = tier === 3 && hero.sub_element && hero.sub_element !== "None"
+        ? hero.sub_element
+        : (tier === 2 ? hero.secondary_element : hero.primary_element);
+
+      const targets = isSingle ? [ensureValidTarget()].filter(Boolean) : state.enemies.filter(e => e.hp > 0);
+      targets.forEach(enm => {
+        const res = calculateDamage({
+          mult,
+          atkStat: Math.max(Number(hero.atk || 20), Number(hero.matk || 20)),
+          defStat: Number(enm.def || 8) * (ruleId === "LB_MAL_03" ? 0.5 : 1.0),
+          atkElem: elem,
+          defElem: enm.element,
+          attackerUnit: hero,
+          targetUnit: enm,
+          isMagical: true,
+          isSkill: true,
+          synergyRole: "Detonate",
+          accBonus: 25,
+          attackerAcc: Number(hero.acc || 2)
+        });
+        applyDamageToEnemy(enm, res, hero.atk);
+        const enmEl = document.querySelector(`.enemy-slot[data-uid="${enm.uid}"]`);
+        spawnTargetVfx(enmEl, "spell", elem);
+        if (code === "MAL") applyStatus(enm, tier === 1 ? "sts_burn" : "sts_irradiate", 3, hero.atk);
+        if (code === "GEN") applyStatus(enm, "sts_freeze", 2, hero.atk);
+        if (code === "LMB" && tier === 1) applyStatus(enm, "sts_void_hex", 3, hero.atk);
       });
-      applyDamageToEnemy(enm, res, hero.atk);
-      if (code === "MAL") applyStatus(enm, tier === 1 ? "sts_burn" : "sts_irradiate", 3, hero.atk);
-      if (code === "GEN") applyStatus(enm, "sts_freeze", 2, hero.atk);
-      if (code === "LMB" && tier === 1) applyStatus(enm, "sts_void_hex", 3, hero.atk);
+
+      if (code === "BEF") {
+        (getSave().party || []).forEach(ally => {
+          if (ally.hp > 0) applyStatus(ally, "sts_stone_guard", 3, hero.atk);
+        });
+      }
+
+      const msg = `⚡ ${hero.name} unleashes ${lbName} (Tier ${tier})!`;
+      logCombat(msg);
+      showActionCallout(msg);
+      renderCombatScene();
+      setTimeout(() => nextActor(hero), delayMs(850));
     });
-
-    if (code === "BEF") {
-      (getSave().party || []).forEach(ally => {
-        if (ally.hp > 0) applyStatus(ally, "sts_stone_guard", 3, hero.atk);
-      });
-    }
-
-    const msg = `⚡ ${hero.name} unleashes ${lbName} (Tier ${tier})!`;
-    logCombat(msg);
-    showActionCallout(msg);
-    renderCombatScene();
-    setTimeout(() => nextActor(hero), delayMs(850));
   }
 
   function heroDefend(hero) {
@@ -2497,7 +2823,11 @@ const CombatEngine = (() => {
           onSelect: (ally) => {
             hero.mp -= p.spell.mpCost;
             closeAllMenus();
-            setHeroStance(hero, p.spell.stanceAnim, 680);
+            hero.stance = p.spell.stanceAnim || "cast";
+            renderCombatScene();
+            triggerHeroFlash(hero);
+            playSpellCastSfx(p.spell.element);
+            setHeroStance(hero, p.spell.stanceAnim || "cast", 780);
             applyAllyHealOrBuff(hero, p.spell, ally);
           },
           onBack: () => {

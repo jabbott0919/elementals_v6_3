@@ -2741,3 +2741,93 @@ html, body {
 .combat-command-dock {
   z-index: 32;
 }
+
+/* Combat Hero/Enemy Flash & Attack/Spell VFX (v7.0.74) */
+@keyframes combatHeroFlash {
+  0%, 100% { filter: brightness(1); }
+  45% { filter: brightness(2.2) drop-shadow(0 0 14px rgba(254, 240, 138, 0.95)); }
+}
+
+@keyframes combatEnemyHitFlash {
+  0%, 100% { filter: brightness(1); }
+  40% { filter: brightness(2.4) contrast(1.25) drop-shadow(0 0 16px rgba(248, 113, 113, 0.95)); }
+}
+
+@keyframes combatVfxPop {
+  0% { opacity: 0.95; transform: translate(-50%, -50%) scale(0.55) rotate(-18deg); }
+  55% { opacity: 1; transform: translate(-50%, -50%) scale(1.15) rotate(8deg); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.35) rotate(18deg); }
+}
+
+.hero-slot.hero-flash .combat-hero-sprite {
+  animation: combatHeroFlash 0.34s ease-out;
+}
+
+.enemy-slot.enemy-hit-flash .enemy-sprite {
+  animation: combatEnemyHitFlash 0.34s ease-out;
+}
+
+.combat-vfx-overlay {
+  position: absolute;
+  left: 50%;
+  top: 45%;
+  width: 82px;
+  height: 82px;
+  pointer-events: none;
+  z-index: 26;
+  animation: combatVfxPop 0.44s ease-out forwards;
+}
+
+.combat-vfx-overlay.vfx-slash::before {
+  content: "";
+  position: absolute;
+  inset: 12%;
+  border-top: 5px solid #fde047;
+  border-right: 2px solid #f97316;
+  border-radius: 50%;
+  transform: rotate(-38deg);
+  box-shadow: 0 0 14px #f97316;
+}
+
+.combat-vfx-overlay.vfx-slice::before {
+  content: "";
+  position: absolute;
+  inset: 14%;
+  border-left: 4px solid #e879f9;
+  border-bottom: 3px solid #38bdf8;
+  border-radius: 50%;
+  transform: rotate(32deg);
+  box-shadow: 0 0 14px #c084fc;
+}
+
+.combat-vfx-overlay.vfx-whoosh::before {
+  content: "";
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  top: 44%;
+  height: 12px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(56, 189, 248, 0), #7dd3fc 50%, rgba(255, 255, 255, 0.95) 85%, #38bdf8 100%);
+  box-shadow: 0 0 14px #38bdf8;
+}
+
+.combat-vfx-overlay.vfx-thud::before {
+  content: "";
+  position: absolute;
+  inset: 18%;
+  border: 5px solid #fbbf24;
+  border-radius: 50%;
+  box-shadow: 0 0 16px rgba(245, 158, 11, 0.9), inset 0 0 10px rgba(217, 119, 6, 0.7);
+}
+
+.combat-vfx-overlay.vfx-spell::after {
+  content: "✦";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 2rem;
+  color: #fef08a;
+  text-shadow: 0 0 12px #38bdf8, 0 0 20px #f59e0b;
+}

@@ -1,9 +1,17 @@
 # Elementals — Official v7.0.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.73` (`?v=7.0.73`)  
+**Current Published Version:** `v7.0.74` (`?v=7.0.74`)  
 **Last Updated:** December 15, 2026
 
 ---
+
+## v7.0.74 — Cast Stance Fix, Hero/Enemy Flashes, Attack/Spell VFX, Hero SFX & Limit Break Cut-Ins (`combat.js`, `style.css`, `main.js`, `index.html`, `CHANGELOG_v7.0.md`)
+**Published:** December 17, 2026 (`?v=7.0.74`)
+- **Cast Stance & Fallback Chain (`combat.js`, `main.js`):** Normalized `cast` stance sprites (`<hero>_t<tier>_cast.png`, `t01_cast.png`, `t00_cast.png`) and triggered an immediate re-render when casting spells so `cast` sprites display cleanly before returning to `idle`.
+- **Hero/Enemy Flashes & Attack/Spell VFX (`combat.js`, `style.css`):** Added acting hero flashes, hit flashes on damaged enemies, and target VFX overlays (`slash`, `slice`, `whoosh`, `thud`, and spell bursts).
+- **Per-Hero Attack & Spell SFX (`combat.js`):** Added Web Audio sound effects respecting `saveData.audioMuted`—slashing for Mal, slicing for Lambchop, whooshing for Gen, a loud thud for Beefstew, plus spell and hit-confirm cues.
+- **Limit Break Cut-In Hookup (`combat.js`):** Wired `heroLimitBreak()` through `playLimitBreakCutin()` (checking `assets/videos/lb_<hero>_t0<tier>.mp4` / `lb_<hero>.mp4` with styled card/skip fallback) before applying Limit Break damage, effects, and turn advancement.
+- **Version Bump (`index.html`, `main.js`):** Incremented cache-busters and app version to `7.0.74` (`?v=7.0.74`).
 
 ## v7.0.73 — Independent Elite & 1/2/3-Mob Sizing and Coordinates (`arena_mapper.html`, `combat.js`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
 **Published:** December 17, 2026 (`?v=7.0.73`)
