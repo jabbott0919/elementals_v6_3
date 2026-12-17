@@ -1,9 +1,14 @@
 # Elementals — Official v7.0.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.82` (`?v=7.0.82`)  
+**Current Published Version:** `v7.0.83` (`?v=7.0.83`)  
 **Last Updated:** December 17, 2026
 
 ---
+
+## v7.0.83 — Prioritized `assets/enemies/enemy_mimic.png` for Mimic Sprite (`combat.js`, `main.js`, `index.html`, `CHANGELOG_v7.0.md`)
+**Published:** December 17, 2026 (`?v=7.0.83`)
+- **Mimic Sprite Priority (`combat.js`):** Moved `assets/enemies/enemy_mimic.png` to the top of `buildEnemySpriteCandidates()` for `MIMIC` / `MIMIC_CHEST` encounters so your dedicated enemy sprite loads first before any NPC or event fallbacks.
+- **Version Bump (`index.html`, `main.js`):** Incremented cache-busters and app version to `7.0.83` (`?v=7.0.83`).
 
 ## v7.0.82 — Restored Full 21-Arena Mapped `arena_placements.js` + Strict 1:1 Mapper Parity & Auto-Backup (`arena_placements.js`, `combat.js`, `arena_mapper.html`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
 **Published:** December 17, 2026 (`?v=7.0.82`)

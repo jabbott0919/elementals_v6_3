@@ -740,9 +740,9 @@ const CombatEngine = (() => {
   function buildEnemySpriteCandidates(canonicalKey, rawEnemy, encType) {
     if (encType === "MIMIC" || canonicalKey === "MIMIC_CHEST") {
       return [
+        "assets/enemies/enemy_mimic.png",
         "assets/npcs/npc_18_gilded_mimic.png",
         "assets/enemies/npc_18_gilded_mimic.png",
-        "assets/enemies/enemy_mimic.png",
         "assets/enemies/mimic.png",
         "assets/events/haz_10.png",
         "assets/events/wild_13.png",
