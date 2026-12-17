@@ -301,6 +301,8 @@ const CombatEngine = (() => {
     }
 
     const candidates = [
+      `assets/videos/${hid}_lb_t${tier}.mp4`,
+      `assets/videos/${hid}_lb_t0${tier}.mp4`,
       `assets/videos/lb_${hid}_t0${tier}.mp4`,
       `assets/videos/lb_${hid}_t${tier}.mp4`,
       `assets/videos/lb_${hid}_0${tier}.mp4`,
@@ -1551,8 +1553,34 @@ const CombatEngine = (() => {
     state.arena = pickArenaForBoard(state.boardIndex, state.tileId, isBoss);
 
     const uiCombat = document.getElementById("ui-combat");
-    if (uiCombat && state.arena && state.arena.bg_asset) {
-      uiCombat.style.backgroundImage = `url('${state.arena.bg_asset}')`;
+    if (uiCombat) {
+      uiCombat.style.backgroundColor = "#090d16";
+      const bgCandidates = [];
+      if (state.arena && state.arena.bg_asset) {
+        bgCandidates.push(String(state.arena.bg_asset).trim());
+        bgCandidates.push(String(state.arena.bg_asset).trim().toLowerCase());
+      }
+      if (isBoss) {
+        bgCandidates.push(`assets/arenas/arena_b${state.boardIndex}_boss.png`);
+        bgCandidates.push(`assets/arenas/arena_b${state.boardIndex}_01.png`);
+      } else {
+        bgCandidates.push(`assets/arenas/arena_b${state.boardIndex}_01.png`);
+      }
+      const uniqueBgs = Array.from(new Set(bgCandidates.filter(Boolean)));
+      const applyArenaBgWithFallback = (idx = 0) => {
+        if (idx >= uniqueBgs.length) {
+          uiCombat.style.backgroundImage = "radial-gradient(circle at 50% 25%, #1e293b 0%, #090d16 90%)";
+          return;
+        }
+        const url = uniqueBgs[idx];
+        const probe = new Image();
+        probe.onload = () => {
+          uiCombat.style.backgroundImage = `url('${url}'), radial-gradient(circle at 50% 25%, #1e293b 0%, #090d16 90%)`;
+        };
+        probe.onerror = () => applyArenaBgWithFallback(idx + 1);
+        probe.src = url;
+      };
+      applyArenaBgWithFallback(0);
     }
 
     const arenaBanner = document.getElementById("combat-arena-name");
@@ -3163,6 +3191,7 @@ const CombatEngine = (() => {
       ? `<span class="arena-aura-chip" title="${state.arena.realm_name}">✨ ${state.arena.boosted_element_1}/${state.arena.boosted_element_2} +${Math.round((Number(state.arena.boost_mult || 1.1) - 1) * 100)}%</span>`
       : `<span class="arena-aura-chip">B${state.boardIndex}</span>`;
 
+    const lbDebugBtnHtml = window.ENABLE_DEBUG_MENU !== false ? `<button type="button" id="btn-combat-debug" class="combat-util-btn gold" title="Open Debug Menu">🛠️</button>` : "";
     const speedBtnHtml = `<button type="button" id="btn-combat-speed" class="combat-util-btn">${state.speedMult}x</button>`;
     const logBtnHtml = `<button type="button" id="btn-open-combat-log" class="combat-util-btn gold">📜 LOG</button>`;
 
@@ -3191,7 +3220,7 @@ const CombatEngine = (() => {
 
     bar.innerHTML = `
       <div class="turn-queue-track">${queueTokens || `<span class="inspect-muted">Queue</span>`}</div>
-      <div class="combat-top-actions">${arenaChip}${speedBtnHtml}${logBtnHtml}</div>
+      <div class="combat-top-actions">${arenaChip}${lbDebugBtnHtml}${speedBtnHtml}${logBtnHtml}</div>
     `;
 
     const speedBtn = document.getElementById("btn-combat-speed");
@@ -3199,6 +3228,12 @@ const CombatEngine = (() => {
       speedBtn.onclick = () => {
         state.speedMult = state.speedMult === 1 ? 2 : 1;
         renderTurnOrderBar(sd);
+      };
+    }
+    const combatDebugBtn = document.getElementById("btn-combat-debug");
+    if (combatDebugBtn) {
+      combatDebugBtn.onclick = () => {
+        if (typeof window.openDebugMenu === "function") window.openDebugMenu();
       };
     }
     const logBtn = document.getElementById("btn-open-combat-log");
@@ -4954,10 +4989,29 @@ const CombatEngine = (() => {
     }
   }
 
+  function debugSetEnemiesOneHp() {
+    if (!state.active) return false;
+    state.enemies.forEach(e => {
+      if (e.hp > 0) e.hp = 1;
+    });
+    renderCombatScene();
+    return true;
+  }
+
+  function debugInstantWin() {
+    if (!state.active) return false;
+    state.enemies.forEach(e => { e.hp = 0; });
+    renderCombatScene();
+    handleVictory();
+    return true;
+  }
+
   return {
     start,
     renderCombatScene,
     openCharacterSheet: openHeroCharacterSheet,
+    debugSetEnemiesOneHp,
+    debugInstantWin,
     getState: () => state
   };
 })();

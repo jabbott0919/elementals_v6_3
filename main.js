@@ -2,6 +2,9 @@
 
 const SAVE_KEY = "elementals_v6_save";
 
+// Set to false before publishing to hide all debug buttons & menu in one go
+window.ENABLE_DEBUG_MENU = true;
+
 const GAME_STATE = {
   TITLE: "TITLE",
   BOARD: "BOARD",
@@ -60,7 +63,7 @@ window.getHeroStanceFallbackPaths = function (hero, stance = "idle") {
 
 function createDefaultSave() {
   return {
-    version: "7.0.75",
+    version: "7.0.78",
     boardIndex: 1,
     tileIndex: 1,
     level: 1,
@@ -1331,16 +1334,148 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
   }
 
-  const btnTestBattle = document.getElementById("btn-test-battle");
-  if (btnTestBattle) {
-    btnTestBattle.addEventListener("click", () => {
-      if (typeof window.startCombatEncounter === "function") {
-        window.startCombatEncounter({
-          type: "BATTLE",
-          boardId: Number(saveData.boardIndex || 1),
-          tileId: Number(saveData.tileIndex || 1)
-        });
-      }
+  // === DEBUG MENU START ===
+  const btnDebugMenu = document.getElementById("btn-debug-menu");
+  const modalDebug = document.getElementById("modal-debug");
+  const btnCloseDebug = document.getElementById("btn-close-debug");
+
+  const closeDebugMenu = () => {
+    if (!modalDebug) return;
+    modalDebug.classList.add("hidden");
+    modalDebug.style.display = "none";
+  };
+
+  window.openDebugMenu = () => {
+    if (!window.ENABLE_DEBUG_MENU || !modalDebug) return;
+    const inCombat = currentState === GAME_STATE.COMBAT;
+    const btn1Hp = document.getElementById("dbg-1hp");
+    const btnWin = document.getElementById("dbg-win");
+    if (btn1Hp) btn1Hp.disabled = !inCombat;
+    if (btnWin) btnWin.disabled = !inCombat;
+    modalDebug.classList.remove("hidden");
+    modalDebug.style.display = "flex";
+  };
+
+  if (btnDebugMenu) {
+    if (!window.ENABLE_DEBUG_MENU) {
+      btnDebugMenu.style.display = "none";
+    } else {
+      btnDebugMenu.addEventListener("click", window.openDebugMenu);
+    }
+  }
+  if (btnCloseDebug) btnCloseDebug.addEventListener("click", closeDebugMenu);
+  if (modalDebug) {
+    modalDebug.addEventListener("click", (ev) => {
+      if (ev.target === modalDebug) closeDebugMenu();
     });
   }
+
+  const bindDbg = (id, fn) => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener("click", () => { closeDebugMenu(); fn(); });
+  };
+
+  bindDbg("dbg-battle", () => {
+    if (typeof window.startCombatEncounter === "function") {
+      window.startCombatEncounter({ type: "BATTLE", boardId: Number(saveData.boardIndex || 1), tileId: Number(saveData.tileIndex || 1) });
+    }
+  });
+
+  bindDbg("dbg-elite", () => {
+    if (typeof window.startCombatEncounter === "function") {
+      window.startCombatEncounter({ type: "ELITE", boardId: Number(saveData.boardIndex || 1), tileId: Number(saveData.tileIndex || 1) });
+    }
+  });
+
+  bindDbg("dbg-boss", () => {
+    const bNum = Number(saveData.boardIndex || 1);
+    saveData.tileIndex = 100;
+    writeLocalSave(saveData);
+    if (typeof BoardEngine !== "undefined" && typeof BoardEngine.syncFromSave === "function") {
+      BoardEngine.syncFromSave();
+    }
+    updateBoardHud();
+    if (typeof window.startCombatEncounter === "function") {
+      window.startCombatEncounter({ type: "BOSS", boardId: bNum, tileId: 100 });
+    }
+  });
+
+  bindDbg("dbg-mimic", () => {
+    if (typeof window.startCombatEncounter === "function") {
+      window.startCombatEncounter({ type: "MIMIC", boardId: Number(saveData.boardIndex || 1), tileId: Number(saveData.tileIndex || 1), ambush: true });
+    }
+  });
+
+  bindDbg("dbg-event", () => {
+    if (currentState === GAME_STATE.COMBAT) setScreen(GAME_STATE.BOARD);
+    if (window.EventSystem && typeof window.EventSystem.triggerRandomEvent === "function") {
+      window.EventSystem.triggerRandomEvent({ boardIndex: Number(saveData.boardIndex || 1) });
+    } else {
+      window.showToast("EventSystem unavailable");
+    }
+  });
+
+  bindDbg("dbg-lb-300", () => {
+    if (saveData && Array.isArray(saveData.party)) {
+      saveData.party.forEach(h => { if ((h.hp || 0) > 0) h.lb = 300; });
+    }
+    writeLocalSave(saveData);
+    if (window.CombatEngine && currentState === GAME_STATE.COMBAT) window.CombatEngine.renderCombatScene();
+    window.showToast("⚡ All living heroes set to 300 Limit!");
+  });
+
+  bindDbg("dbg-full-heal", () => {
+    if (saveData && Array.isArray(saveData.party)) {
+      saveData.party.forEach(h => {
+        h.hp = Number(h.maxHp || 100);
+        h.mp = Number(h.maxMp || 50);
+        h.statuses = [];
+        h.stance = "idle";
+      });
+    }
+    writeLocalSave(saveData);
+    updateBoardHud();
+    if (window.CombatEngine && currentState === GAME_STATE.COMBAT) window.CombatEngine.renderCombatScene();
+    window.showToast("💚 Party fully restored!");
+  });
+
+  bindDbg("dbg-rubies", () => {
+    saveData.rubies = Number(saveData.rubies || 0) + 1000;
+    writeLocalSave(saveData);
+    updateBoardHud();
+    window.showToast("◆ +1,000 Rubies added!");
+  });
+
+  bindDbg("dbg-lv-up", () => {
+    const nextLv = Math.min(25, Number(saveData.level || 1) + 1);
+    saveData.level = nextLv;
+    window.syncPartyMaxStats(true);
+    writeLocalSave(saveData);
+    updateBoardHud();
+    if (window.CombatEngine && currentState === GAME_STATE.COMBAT) window.CombatEngine.renderCombatScene();
+    window.showToast(`⬆️ Party set to Level ${nextLv}!`);
+  });
+
+  bindDbg("dbg-lv-max", () => {
+    saveData.level = 25;
+    saveData.xp = 4575;
+    window.syncPartyMaxStats(true);
+    writeLocalSave(saveData);
+    updateBoardHud();
+    if (window.CombatEngine && currentState === GAME_STATE.COMBAT) window.CombatEngine.renderCombatScene();
+    window.showToast("🌟 Party set to Max Level 25!");
+  });
+
+  bindDbg("dbg-1hp", () => {
+    if (window.CombatEngine && typeof window.CombatEngine.debugSetEnemiesOneHp === "function" && window.CombatEngine.debugSetEnemiesOneHp()) {
+      window.showToast("💀 All active enemies dropped to 1 HP!");
+    }
+  });
+
+  bindDbg("dbg-win", () => {
+    if (window.CombatEngine && typeof window.CombatEngine.debugInstantWin === "function" && window.CombatEngine.debugInstantWin()) {
+      window.showToast("🏆 Instant Win triggered!");
+    }
+  });
+  // === DEBUG MENU END === 
 });

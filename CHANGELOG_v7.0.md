@@ -1,9 +1,27 @@
 # Elementals — Official v7.0.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.75` (`?v=7.0.75`)  
+**Current Published Version:** `v7.0.78` (`?v=7.0.78`)  
 **Last Updated:** December 15, 2026
 
 ---
+
+## v7.0.78 — Consolidated Debug Menu Modal & Single Release Toggle (`index.html`, `main.js`, `combat.js`, `style.css`, `CHANGELOG_v7.0.md`)
+**Published:** December 17, 2026 (`?v=7.0.78`)
+- **Consolidated Debug Menu (`index.html`, `main.js`, `combat.js`, `style.css`):** Replaced the board's Force Battle (`⚔️`) and Boss (`👑`) buttons and combat's `⚡LB` button with a single `🛠️` Debug button that opens a clean `#modal-debug` menu containing Force Battle, Force Elite, Jump to Boss, Force Mimic, Draw Event, Limit 300, Full HP/MP, +1,000 Rubies, +1 Level, Max Lv.25, Foes 1 HP, and Instant Win.
+- **One-Line Release Toggle (`main.js`):** Added `window.ENABLE_DEBUG_MENU = true;` at the top of `main.js` so setting it to `false` hides all debug buttons cleanly when publishing.
+- **Version Bump (`index.html`, `main.js`):** Incremented cache-busters and app version to `7.0.78` (`?v=7.0.78`).
+
+## v7.0.77 — Opaque Boss Arena Background Fallback & Debug Buttons (`combat.js`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
+**Published:** December 17, 2026 (`?v=7.0.77`)
+- **Opaque Arena Background Fallback (`combat.js`):** Added an explicit `#090d16` background color and image fallback chain (`arena_b<board>_boss.png` → `arena_b<board>_01.png` → radial gradient) so `#stage` (the board map) never bleeds through behind a boss or combat fight when an arena image is missing or loading.
+- **Jump-to-Boss Debug Button (`index.html`, `main.js`):** Added a `👑` button in `.board-side-controls` to jump immediately to Tile 100 and start the current board's Boss encounter.
+- **Instant Limit 300 Debug Button (`combat.js`):** Added an `⚡LB` button in the combat top bar to fill all living heroes' Limit Gauges to `300` instantly for testing Limit Break animations.
+- **Version Bump (`index.html`, `main.js`):** Incremented cache-busters and app version to `7.0.77` (`?v=7.0.77`).
+
+## v7.0.76 — Direct Support for `<hero>_lb_t<tier>.mp4` Limit Break Filenames (`combat.js`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
+**Published:** December 17, 2026 (`?v=7.0.76`)
+- **Limit Break Filename Priority (`combat.js`):** Added `assets/videos/<hero>_lb_t<tier>.mp4` (such as `mal_lb_t1.mp4`, `mal_lb_t2.mp4`, `mal_lb_t3.mp4`) and `<hero>_lb_t0<tier>.mp4` at the front of `playLimitBreakCutin()`'s video lookup list.
+- **Version Bump (`index.html`, `main.js`):** Incremented cache-busters and app version to `7.0.76` (`?v=7.0.76`).
 
 ## v7.0.75 — t00 Starting Weapons, Equipped-Only Weapon Sprite Tier & Expanded Limit Break Cut-In Paths (`main.js`, `combat.js`, `index.html`, `CHANGELOG_v7.0.md`)
 **Published:** December 17, 2026 (`?v=7.0.75`)

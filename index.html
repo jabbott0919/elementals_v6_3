@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Elementals v7.0.75</title>
-  <link rel="stylesheet" href="style.css?v=7.0.75" />
+  <title>Elementals v7.0.78</title>
+  <link rel="stylesheet" href="style.css?v=7.0.78" />
 </head>
 <body>
   <div id="game-shell">
@@ -48,7 +48,7 @@
         <button id="btn-zoom-in" type="button" class="cam-btn" title="Zoom In">＋</button>
         <button id="btn-zoom-out" type="button" class="cam-btn" title="Zoom Out">－</button>
         <button id="btn-recenter" type="button" class="cam-btn" title="Center Camera">◎</button>
-        <button id="btn-test-battle" type="button" class="cam-btn" title="Test Battle">⚔️</button>
+        <button id="btn-debug-menu" type="button" class="cam-btn" title="Debug Menu">🛠️</button>
       </div>
 
       <!-- Transparent Tabletop Cup-Shake & Hollow Dragon-Cage 3D Die Overlay (board stays 100% visible) -->
@@ -368,18 +368,51 @@
       </div>
     </div>
 
+    <!-- DEBUG MENU MODAL (Easy to remove for release: set window.ENABLE_DEBUG_MENU = false in main.js) -->
+    <div id="modal-debug" class="modal-backdrop hidden" style="display:none;z-index:115;">
+      <div class="modal-card debug-modal-card">
+        <div class="modal-header">
+          <span>🛠️ DEBUG MENU</span>
+          <button id="btn-close-debug" type="button" class="modal-close-btn">✕</button>
+        </div>
+        <div class="modal-body debug-modal-body">
+          <div class="debug-section-label">Encounters &amp; Board</div>
+          <div class="debug-btn-grid">
+            <button id="dbg-battle" type="button" class="debug-action-btn">⚔️ Force Battle</button>
+            <button id="dbg-elite" type="button" class="debug-action-btn">🔥 Force Elite</button>
+            <button id="dbg-boss" type="button" class="debug-action-btn gold">👑 Jump to Boss</button>
+            <button id="dbg-mimic" type="button" class="debug-action-btn">🎁 Force Mimic</button>
+            <button id="dbg-event" type="button" class="debug-action-btn">✨ Draw Event</button>
+          </div>
+          <div class="debug-section-label">Party &amp; Economy</div>
+          <div class="debug-btn-grid">
+            <button id="dbg-lb-300" type="button" class="debug-action-btn gold">⚡ Limit 300</button>
+            <button id="dbg-full-heal" type="button" class="debug-action-btn">💚 Full HP/MP</button>
+            <button id="dbg-rubies" type="button" class="debug-action-btn">◆ +1,000 Rubies</button>
+            <button id="dbg-lv-up" type="button" class="debug-action-btn">⬆️ +1 Level</button>
+            <button id="dbg-lv-max" type="button" class="debug-action-btn">🌟 Max Lv.25</button>
+          </div>
+          <div class="debug-section-label">Active Combat</div>
+          <div class="debug-btn-grid">
+            <button id="dbg-1hp" type="button" class="debug-action-btn danger">💀 Foes 1 HP</button>
+            <button id="dbg-win" type="button" class="debug-action-btn danger">🏆 Instant Win</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- TOAST CONTAINER -->
     <div id="toast-container"></div>
   </div>
 
-  <script src="boards_data.js?v=7.0.75"></script>
-  <script src="board.js?v=7.0.75"></script>
-  <script src="main.js?v=7.0.75"></script>
-  <script src="loot.js?v=7.0.75"></script>
-  <script src="shop.js?v=7.0.75"></script>
-  <script src="events.js?v=7.0.75"></script>
-  <script src="rest.js?v=7.0.75"></script>
-  <script src="arena_placements.js?v=7.0.75"></script>
-  <script src="combat.js?v=7.0.75"></script>
+  <script src="boards_data.js?v=7.0.78"></script>
+  <script src="board.js?v=7.0.78"></script>
+  <script src="main.js?v=7.0.78"></script>
+  <script src="loot.js?v=7.0.78"></script>
+  <script src="shop.js?v=7.0.78"></script>
+  <script src="events.js?v=7.0.78"></script>
+  <script src="rest.js?v=7.0.78"></script>
+  <script src="arena_placements.js?v=7.0.78"></script>
+  <script src="combat.js?v=7.0.78"></script>
 </body>
 </html>

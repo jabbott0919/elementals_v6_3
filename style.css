@@ -2831,3 +2831,54 @@ html, body {
   color: #fef08a;
   text-shadow: 0 0 12px #38bdf8, 0 0 20px #f59e0b;
 }
+
+/* Debug Menu Modal (v7.0.78) */
+.debug-modal-card {
+  max-width: 390px;
+}
+
+.debug-modal-body {
+  gap: 8px;
+}
+
+.debug-section-label {
+  font-size: 0.7rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: #94a3b8;
+  margin-top: 2px;
+}
+
+.debug-btn-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+}
+
+.debug-action-btn {
+  padding: 9px 8px;
+  border-radius: 9px;
+  border: 1px solid #475569;
+  background: rgba(30, 41, 59, 0.92);
+  color: #f8fafc;
+  font-size: 0.76rem;
+  font-weight: 800;
+  cursor: pointer;
+  text-align: center;
+}
+
+.debug-action-btn.gold {
+  border-color: #fbbf24;
+  color: #fde047;
+}
+
+.debug-action-btn.danger {
+  border-color: #ef4444;
+  color: #fca5a5;
+}
+
+.debug-action-btn:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
