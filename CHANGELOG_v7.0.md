@@ -1,9 +1,14 @@
 # Elementals — Official v7.0.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.69` (`?v=7.0.69`)  
+**Current Published Version:** `v7.0.70` (`?v=7.0.70`)  
 **Last Updated:** December 15, 2026
 
 ---
+
+## v7.0.70 — Unmuted Cut-In Video Playback With Autoplay Fallback (`board.js`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
+**Published:** December 16, 2026 (`?v=7.0.70`)
+- **Unmuted Cut-In Audio (`board.js`):** Updated `playTileCutin()` so cut-in `.mp4` videos play unmuted whenever `saveData.audioMuted` is false, with an automatic fallback to `muted = true` if a browser blocks unmuted autoplay.
+- **Version Bump (`index.html`, `main.js`):** Incremented cache-busters and app version to `7.0.70` (`?v=7.0.70`).
 
 ## v7.0.69 — Force Lowercase Arena IDs in Arena Mapper (`arena_mapper.html`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
 **Published:** December 16, 2026 (`?v=7.0.69`)

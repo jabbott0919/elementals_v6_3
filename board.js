@@ -1278,10 +1278,15 @@ const BoardEngine = (() => {
         return;
       }
       const nextSrc = candidates[srcIdx++];
-      video.muted = true;
-      video.defaultMuted = true;
+      const shouldMute = Boolean(window.saveData && window.saveData.audioMuted);
+      video.muted = shouldMute;
+      video.defaultMuted = shouldMute;
       video.playsInline = true;
-      video.setAttribute("muted", "");
+      if (shouldMute) {
+        video.setAttribute("muted", "");
+      } else {
+        video.removeAttribute("muted");
+      }
       video.setAttribute("playsinline", "");
       video.setAttribute("webkit-playsinline", "");
       video.src = nextSrc;
@@ -1292,6 +1297,12 @@ const BoardEngine = (() => {
           // Ignore AbortError caused by rapid load; advance candidate only on real media/source failure
           if (finished) return;
           if (err && err.name === "AbortError") return;
+          if (!shouldMute && !video.muted && (err && (err.name === "NotAllowedError" || err.name === "NotSupportedError"))) {
+            video.muted = true;
+            video.defaultMuted = true;
+            video.play().catch(() => {});
+            return;
+          }
           tryPlayCandidate();
         });
       }
