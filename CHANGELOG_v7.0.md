@@ -1,9 +1,20 @@
 # Elementals — Official v7.0.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.79` (`?v=7.0.79`)  
+**Current Published Version:** `v7.0.81` (`?v=7.0.81`)  
 **Last Updated:** December 17, 2026
 
 ---
+
+## v7.0.81 — Unclamped Per-Arena Placement Coordinates (`combat.js`, `main.js`, `index.html`, `CHANGELOG_v7.0.md`)
+**Published:** December 17, 2026 (`?v=7.0.81`)
+- **Pure `arena_placements.js` Coordinates (`combat.js`):** Removed the `0.94` `y`-clamp and extra bottom offset on `beefstew` so all four heroes follow your `arena_placements.js` `x`, `y`, and `scale` values directly—preserving arenas where Beefstew and Mal are swapped or positioned anywhere on the stage.
+- **Version Bump (`index.html`, `main.js`):** Incremented cache-busters and app version to `7.0.81` (`?v=7.0.81`).
+
+## v7.0.80 — Full Numeric Combat Logging & Beefstew Foot-Line Clearance (`combat.js`, `main.js`, `index.html`, `CHANGELOG_v7.0.md`)
+**Published:** December 17, 2026 (`?v=7.0.80`)
+- **Detailed Numeric Battle Log (`combat.js`):** Expanded combat log entries for both enemies and heroes to record exact damage dealt, shield absorption, self-heals (`+HP`), buffs/statuses applied, MP/LB changes, and `KO` callouts when a hero or foe drops to 0 HP.
+- **Beefstew Action-Button Clearance & Single Load Binding (`combat.js`):** Adjusted `normalizeHeroSpriteBox()` and Beefstew's lower `y` clamp (`0.94`) so Beefstew stays clear of the `⚡ ACTION` button without re-attaching duplicate `load` listeners.
+- **Version Bump (`index.html`, `main.js`):** Incremented cache-busters and app version to `7.0.80` (`?v=7.0.80`).
 
 ## v7.0.79 — Automatic 1:1 vs 9:16 Hero Sprite Proportion & Foot-Line Normalization + Resilient t00 Stance Fallbacks (`combat.js`, `main.js`, `index.html`, `CHANGELOG_v7.0.md`)
 **Published:** December 17, 2026 (`?v=7.0.79`)

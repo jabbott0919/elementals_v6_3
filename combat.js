@@ -2152,7 +2152,8 @@ const CombatEngine = (() => {
       playHitConfirmSfx(res.isCrit);
     }
     const atkVerb = isAccurate ? "accurately strikes" : "attacks";
-    const line = `${hero.name} ${atkVerb} ${target.name} for ${res.dmg} dmg (d20:${res.d20})! ${res.label} ${res.primerTriggered || ""}`.trim();
+    const actualEnemyHpLost = Math.max(0, target.hp);
+    const line = `${hero.name} ${atkVerb} ${target.name} for ${res.dmg} dmg (d20:${res.d20}, +${baseLb + (res.isCrit ? 20 : 0) + (res.primerTriggered ? 5 : 0)} LB)${res.label ? ` [${res.label}]` : ""}${res.primerTriggered ? ` ⚡ ${res.primerTriggered}` : ""}${target.hp <= 0 ? ` 💀 ${target.name} is defeated!` : ` (${target.hp}/${target.maxHp} HP left)`}`.trim();
     logCombat(line);
     showActionCallout(res.dmg > 0 ? `${hero.name} hits ${target.name} for ${res.dmg}!` : `${target.name} evades ${hero.name}!`);
     setTimeout(() => nextActor(hero), delayMs(650));
@@ -2219,8 +2220,17 @@ const CombatEngine = (() => {
     });
 
     addLimitGauge(hero, 15);
+    const healedDetails = [];
+    const buffedDetails = [];
+    targets.filter(Boolean).forEach(ally => {
+      if (ally.hp > 0 && healAmt > 0) healedDetails.push(`${ally.name} +${healAmt} HP (${ally.hp}/${ally.maxHp})`);
+      if (ally.hp > 0 && sp.statusId) buffedDetails.push(`${ally.name} [${sp.statusId.replace(/^sts_/, "")} ${sp.statusDuration}t]`);
+    });
     const targetDesc = tType === "SINGLE_ALLY" && targets[0] ? ` on ${targets[0].name}` : "";
-    const msg = `${hero.name} casts ${sp.name}${targetDesc}!${healAmt > 0 ? ` +${healAmt} HP!` : ""}`;
+    const parts = [`${hero.name} casts ${sp.name}${targetDesc} (-${sp.mpCost} MP, +15 LB)`];
+    if (healedDetails.length) parts.push(`Healed: ${healedDetails.join(", ")}`);
+    if (buffedDetails.length) parts.push(`Buffed: ${buffedDetails.join(", ")}`);
+    const msg = parts.join(" • ");
     logCombat(msg);
     showActionCallout(`${hero.name} casts ${sp.name}${targetDesc}`);
     renderCombatScene();
@@ -2319,7 +2329,11 @@ const CombatEngine = (() => {
         (sd.party || []).forEach(a => addLimitGauge(a, 10));
       }
       addLimitGauge(hero, totalLbGain);
-      const msg = `${hero.name} casts ${sp.name} on all foes!`;
+      const hitSummary = state.enemies
+        .filter(e => e.hp >= 0)
+        .map(e => `${e.name} (${e.hp}/${e.maxHp} HP${e.hp <= 0 ? " 💀 KO" : ""})`)
+        .join(", ");
+      const msg = `${hero.name} casts ${sp.name} on all foes (-${sp.mpCost} MP, +${totalLbGain} LB) -> ${hitSummary}`;
       logCombat(msg);
       showActionCallout(msg);
     } else {
@@ -2364,7 +2378,9 @@ const CombatEngine = (() => {
           hero.mp = Math.min(hero.maxMp, (hero.mp || 0) + 12);
         }
         addLimitGauge(hero, totalLbGain);
-        const msg = `${hero.name} casts ${sp.name} on ${target.name} for ${totalDmg} dmg! ${lastLabel} ${lastPrimer}`.trim();
+        const statusNote = totalDmg > 0 && sp.statusId ? ` +${sp.statusId.replace(/^sts_/, "")} (${sp.statusDuration}t)` : "";
+        const koNote = target.hp <= 0 ? ` 💀 ${target.name} is defeated!` : ` (${target.hp}/${target.maxHp} HP left)`;
+        const msg = `${hero.name} casts ${sp.name} on ${target.name} for ${totalDmg} dmg (-${sp.mpCost} MP, +${totalLbGain} LB)${statusNote}${lastLabel ? ` [${lastLabel}]` : ""}${lastPrimer ? ` ⚡ ${lastPrimer}` : ""}${koNote}`;
         logCombat(msg);
         showActionCallout(`${hero.name} casts ${sp.name} (${totalDmg})!`);
       }
@@ -2457,7 +2473,10 @@ const CombatEngine = (() => {
         });
       }
 
-      const msg = `⚡ ${hero.name} unleashes ${lbName} (Tier ${tier})!`;
+      const targetSummary = targets
+        .map(e => `${e.name} (${e.hp}/${e.maxHp} HP${e.hp <= 0 ? " 💀 KO" : ""})`)
+        .join(", ");
+      const msg = `⚡ ${hero.name} unleashes ${lbName} (Tier ${tier}, -${gaugeCost} LB, ${mult}x ${elem}) -> ${targetSummary || "No targets"}`;
       logCombat(msg);
       showActionCallout(msg);
       renderCombatScene();
@@ -2471,7 +2490,7 @@ const CombatEngine = (() => {
     hero.mp = Math.min(hero.maxMp, (hero.mp || 0) + 4);
     addLimitGauge(hero, 10);
     setHeroStance(hero, "idle", 500);
-    const msg = `🛡️ ${hero.name} takes a defensive stance (-50% incoming DMG, +10 LB, +4 MP)!`;
+    const msg = `🛡️ ${hero.name} defends (-50% incoming DMG, +10 LB, +4 MP -> ${hero.mp}/${hero.maxMp} MP, ${hero.lb}/300 LB)!`;
     logCombat(msg);
     showActionCallout(`${hero.name} Defends!`);
     renderCombatScene();
@@ -2560,7 +2579,7 @@ const CombatEngine = (() => {
       targetAlly.hp = Math.min(targetAlly.maxHp, targetAlly.hp + Math.round(targetAlly.maxHp * 0.35));
     }
 
-    const msg = `${hero.name} uses ${itemName} on ${targetAlly.name}!`;
+    const msg = `${hero.name} uses ${itemName} on ${targetAlly.name} (${targetAlly.hp}/${targetAlly.maxHp} HP, ${targetAlly.mp}/${targetAlly.maxMp} MP, ${targetAlly.lb || 0}/300 LB)!`;
     logCombat(msg);
     showActionCallout(msg);
     renderCombatScene();
@@ -2648,15 +2667,25 @@ const CombatEngine = (() => {
 
     if (targetType === "Self" || targetType === "All_Enemies") {
       const recipients = targetType === "Self" ? [enemy] : state.enemies.filter(e => e.hp > 0);
+      const actionNotes = [];
       recipients.forEach(rec => {
+        const beforeHp = rec.hp;
         if (chosenAbility && String(chosenAbility.bonus_effect || "").toLowerCase().includes("restores")) {
           rec.hp = Math.min(rec.maxHp, rec.hp + Math.round(rec.maxHp * 0.12));
         }
+        const healedAmt = Math.max(0, rec.hp - beforeHp);
+        let buffTag = "";
         if (chosenAbility && chosenAbility.status_id && chosenAbility.status_id !== "none") {
-          applyStatus(rec, chosenAbility.status_id, Number(chosenAbility.status_duration || 2), enemy.atk);
+          const dur = Number(chosenAbility.status_duration || 2);
+          applyStatus(rec, chosenAbility.status_id, dur, enemy.atk);
+          buffTag = ` +${chosenAbility.status_id.replace(/^sts_/, "")} (${dur}t)`;
         }
+        const bits = [];
+        if (healedAmt > 0) bits.push(`+${healedAmt} HP (${rec.hp}/${rec.maxHp})`);
+        if (buffTag) bits.push(`Buff${buffTag}`);
+        actionNotes.push(`${rec.name}${bits.length ? `: ${bits.join(", ")}` : ""}`);
       });
-      logCombat(`${enemy.name} uses ${abName}!`);
+      logCombat(`${enemy.name} uses ${abName}! ${actionNotes.join(" | ")}`);
       renderCombatScene();
       setTimeout(() => nextActor(enemy), delayMs(700));
       return;
@@ -2666,9 +2695,13 @@ const CombatEngine = (() => {
       ? aliveHeroes
       : [aliveHeroes[Math.floor(Math.random() * aliveHeroes.length)]];
 
+    const targetLogLines = [];
     targets.forEach(target => {
       target.side = "HERO";
+      const prevHp = Number(target.hp || 0);
+      const prevShield = Number(target.shieldHp || 0);
       let totalDmg = 0;
+      let anyCrit = false;
       for (let h = 0; h < hits; h++) {
         if (target.hp <= 0) break;
         const res = calculateDamage({
@@ -2686,10 +2719,15 @@ const CombatEngine = (() => {
           attackerAcc: Number(enemy.acc || 8)
         });
         totalDmg += res.dmg;
+        if (res.isCrit) anyCrit = true;
         const net = absorbWithShield(target, res.dmg);
         target.hp = Math.max(0, (target.hp || 0) - net);
         addLimitGauge(target, res.isCrit ? 20 : 10);
       }
+
+      const hpLost = Math.max(0, prevHp - Number(target.hp || 0));
+      const shieldAbsorbed = Math.max(0, prevShield - Number(target.shieldHp || 0));
+      let revived = false;
 
       if (target.hp <= 0) {
         const mods = (sd && sd.pendingModifiers) || {};
@@ -2697,7 +2735,8 @@ const CombatEngine = (() => {
           mods.autoReviveNextBattle = false;
           target.hp = Math.max(1, Math.round(target.maxHp * 0.50));
           target.stance = "idle";
-          logCombat(`🔥 Phoenix Spark revives ${target.name} at 50% HP!`);
+          revived = true;
+          logCombat(`🔥 Phoenix Spark revives ${target.name} at 50% HP (${target.hp}/${target.maxHp} HP)!`);
         } else {
           target.stance = "ko";
         }
@@ -2705,18 +2744,30 @@ const CombatEngine = (() => {
         setHeroStance(target, "hurt", 520);
       }
 
+      let inflictedStatus = "";
       if (totalDmg > 0 && target.hp > 0 && chosenAbility && chosenAbility.status_id && chosenAbility.status_id !== "none") {
         const sChance = Number(chosenAbility.status_chance ?? 0.5);
         if (Math.random() < sChance) {
-          applyStatus(target, chosenAbility.status_id, Number(chosenAbility.status_duration || 2), enemy.atk);
+          const dur = Number(chosenAbility.status_duration || 2);
+          applyStatus(target, chosenAbility.status_id, dur, enemy.atk);
+          inflictedStatus = ` +${chosenAbility.status_id.replace(/^sts_/, "")} (${dur}t)`;
         }
       }
 
       const heroCard = document.querySelector(`.hero-slot[data-hero-id="${target.id}"]`);
       spawnPopup(heroCard, totalDmg === 0 ? "EVADED!" : `-${totalDmg}`, "#ff4d6d");
+
+      if (totalDmg === 0) {
+        targetLogLines.push(`${target.name} evaded (${abElem})`);
+      } else {
+        const shieldTxt = shieldAbsorbed > 0 ? ` [${shieldAbsorbed} shielded]` : "";
+        const critTxt = anyCrit ? " [CRIT]" : "";
+        const koTxt = (!revived && target.hp <= 0) ? ` 💀 ${target.name} is KO'd!` : ` (${target.hp}/${target.maxHp} HP)`;
+        targetLogLines.push(`${target.name} takes ${hpLost} DMG${shieldTxt}${critTxt}${inflictedStatus}${koTxt}`);
+      }
     });
 
-    logCombat(`${enemy.name} uses ${abName}!`);
+    logCombat(`${enemy.name} uses ${abName}! ${targetLogLines.join(" • ")}`);
     renderCombatScene();
     setTimeout(() => nextActor(enemy), delayMs(700));
   }
@@ -4949,18 +5000,15 @@ const CombatEngine = (() => {
           let liftPx = 0;
 
           if (hid === "gen") {
-            // Gen was mapped using a 1:1 sprite (base 68). If she ever loads a tall 9:16 padded sprite, expand box to 96*sc
             if (!isSquare && hasDims) {
               px = Math.round(96 * sc);
               liftPx = -Math.round(px * 0.21);
             }
           } else {
-            // Mal, Beefstew & Lambchop were mapped using 9:16 padded t01 sprites (base 96).
-            // When they load a tightly-cropped 1:1 sprite (such as t00), scale height by 0.63x and lift feet by 21% of 9:16 box.
             const px916 = Math.round(96 * sc);
             if (isSquare && hasDims) {
-              px = Math.round(px916 * 0.63);
-              liftPx = Math.round(px916 * 0.21);
+              px = Math.round(px916 * 0.62);
+              liftPx = Math.round(px916 * 0.26);
             } else {
               px = px916;
               liftPx = 0;
@@ -4985,10 +5033,10 @@ const CombatEngine = (() => {
           const spr = el.querySelector(".combat-hero-sprite");
           if (spr) {
             normalizeHeroSpriteBox(spr, hid, sc);
-            spr.addEventListener("load", () => normalizeHeroSpriteBox(spr, hid, sc));
+            spr.onload = () => normalizeHeroSpriteBox(spr, hid, sc);
           }
           if (c && typeof c.x === "number" && typeof c.y === "number") {
-            // Exact same coordinate bounds as arena_mapper.html (0..1 x, -0.04..1.12 y) — zero vertical crushing
+            // Use exact coordinates from arena_placements.js (0..1 x, -0.04..1.12 y) across all arenas
             const clampedX = Math.min(1.0, Math.max(0.0, Number(c.x)));
             const clampedY = Math.min(1.12, Math.max(-0.04, Number(c.y)));
             if (uiCombat && el.parentNode !== uiCombat) {
