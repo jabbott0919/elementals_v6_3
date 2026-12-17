@@ -4247,6 +4247,9 @@ const CombatEngine = (() => {
     if (stageEl) {
       stageEl.querySelectorAll(":scope > .enemy-slot, :scope > .hero-slot").forEach(n => n.remove());
     }
+    if (uiCombat) {
+      uiCombat.querySelectorAll(":scope > .enemy-slot, :scope > .hero-slot").forEach(n => n.remove());
+    }
 
     renderTurnOrderBar(sd);
 
@@ -4388,13 +4391,13 @@ const CombatEngine = (() => {
             spr.style.objectFit = "contain";
           }
           if (c && typeof c.x === "number" && typeof c.y === "number") {
-            const clampedX = Math.min(0.96, Math.max(0.04, Number(c.x)));
-            const clampedY = Math.min(0.92, Math.max(0.25, Number(c.y)));
-            if (stageEl && el.parentNode !== stageEl) {
-              stageEl.appendChild(el);
+            const clampedX = Math.min(0.94, Math.max(0.06, Number(c.x)));
+            const clampedY = Math.min(0.84, Math.max(0.18, Number(c.y)));
+            if (uiCombat && el.parentNode !== uiCombat) {
+              uiCombat.appendChild(el);
             }
             el.style.position = "absolute";
-            el.style.zIndex = "8";
+            el.style.zIndex = "18";
             el.style.left = `${(clampedX * 100).toFixed(2)}%`;
             el.style.top = `${(clampedY * 100).toFixed(2)}%`;
             el.style.transform = "translate(-50%, -100%)";
@@ -4565,13 +4568,13 @@ const CombatEngine = (() => {
             spr.style.objectFit = "contain";
           }
           if (c && typeof c.x === "number" && typeof c.y === "number") {
-            const clampedX = Math.min(0.92, Math.max(0.06, Number(c.x)));
-            const clampedY = Math.min(1.04, Math.max(0.28, Number(c.y)));
-            if (stageEl && el.parentNode !== stageEl) {
-              stageEl.appendChild(el);
+            const clampedX = Math.min(0.90, Math.max(0.08, Number(c.x)));
+            const clampedY = Math.min(0.85, Math.max(0.18, Number(c.y)));
+            if (uiCombat && el.parentNode !== uiCombat) {
+              uiCombat.appendChild(el);
             }
             el.style.position = "absolute";
-            el.style.zIndex = "8";
+            el.style.zIndex = "19";
             el.style.left = `${(clampedX * 100).toFixed(2)}%`;
             el.style.top = `${(clampedY * 100).toFixed(2)}%`;
             el.style.transform = "translate(-50%, -100%)";

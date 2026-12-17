@@ -1,9 +1,14 @@
 # Elementals — Official v7.0.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.70` (`?v=7.0.70`)  
+**Current Published Version:** `v7.0.71` (`?v=7.0.71`)  
 **Last Updated:** December 15, 2026
 
 ---
+
+## v7.0.71 — Full-Frame Coordinate Parity With Arena Mapper to Prevent Sprite Smushing (`combat.js`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
+**Published:** December 17, 2026 (`?v=7.0.71`)
+- **Full-Frame Coordinate Mapping (`combat.js`):** Anchored custom-placed hero and enemy slots to `#ui-combat` (matching `#arena-frame`'s full portrait coordinate space in `arena_mapper.html`) instead of the shorter `#combat-battlefield-stage` box, preventing vertical compression/smushing between heroes and mobs.
+- **Version Bump (`index.html`, `main.js`):** Incremented cache-busters and app version to `7.0.71` (`?v=7.0.71`).
 
 ## v7.0.70 — Unmuted Cut-In Video Playback With Autoplay Fallback (`board.js`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
 **Published:** December 16, 2026 (`?v=7.0.70`)
