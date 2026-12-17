@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Elementals v7.0.83</title>
-  <link rel="stylesheet" href="style.css?v=7.0.83" />
+  <title>Elementals v7.0.84</title>
+  <link rel="stylesheet" href="style.css?v=7.0.84" />
 </head>
 <body>
   <div id="game-shell">
@@ -126,7 +126,26 @@
           <button id="btn-close-menu" type="button" class="modal-close-btn">✕</button>
         </div>
         <div class="modal-body">
-          <p class="modal-desc">Export your Base64 save string to back up your run, or paste a save code to restore.</p>
+          <div style="background:rgba(15,23,42,0.85);border:1px solid #334155;border-radius:10px;padding:10px;margin-bottom:10px;">
+            <div style="font-size:0.78rem;font-weight:900;color:#fde047;margin-bottom:6px;letter-spacing:0.5px;">☁️ CLOUD ACCOUNT SAVE</div>
+            <div id="cloud-auth-logged-out" style="display:flex;flex-direction:column;gap:6px;">
+              <input id="cloud-email-input" type="email" placeholder="Email address" autocomplete="email" style="width:100%;padding:7px 9px;border-radius:7px;border:1px solid #475569;background:#020617;color:#f8fafc;font-size:0.8rem;" />
+              <input id="cloud-password-input" type="password" placeholder="Password (6+ characters)" autocomplete="current-password" style="width:100%;padding:7px 9px;border-radius:7px;border:1px solid #475569;background:#020617;color:#f8fafc;font-size:0.8rem;" />
+              <div class="modal-btn-row" style="margin-top:2px;">
+                <button id="btn-cloud-login" type="button" class="title-btn primary" style="height:34px;font-size:0.78rem;">LOG IN</button>
+                <button id="btn-cloud-signup" type="button" class="title-btn gold" style="height:34px;font-size:0.78rem;">CREATE ACCOUNT</button>
+              </div>
+            </div>
+            <div id="cloud-auth-logged-in" style="display:none;flex-direction:column;gap:6px;">
+              <div style="font-size:0.78rem;color:#e2e8f0;">Signed in as <strong id="cloud-user-email" style="color:#38bdf8;">Player</strong></div>
+              <div class="modal-btn-row">
+                <button id="btn-cloud-sync-now" type="button" class="title-btn gold" style="height:34px;font-size:0.78rem;">☁️ SYNC NOW</button>
+                <button id="btn-cloud-logout" type="button" class="title-btn" style="height:34px;font-size:0.78rem;">SIGN OUT</button>
+              </div>
+            </div>
+            <div id="cloud-auth-status" class="save-status-text" style="margin-top:5px;"></div>
+          </div>
+          <p class="modal-desc">Or export your Base64 save string to back up locally, or paste a save code to restore.</p>
           <textarea id="save-code-box" rows="4" placeholder="Paste or export save string here..."></textarea>
           <div id="save-status" class="save-status-text"></div>
           <div class="modal-btn-row">
@@ -405,14 +424,16 @@
     <div id="toast-container"></div>
   </div>
 
-  <script src="boards_data.js?v=7.0.83"></script>
-  <script src="board.js?v=7.0.83"></script>
-  <script src="main.js?v=7.0.83"></script>
-  <script src="loot.js?v=7.0.83"></script>
-  <script src="shop.js?v=7.0.83"></script>
-  <script src="events.js?v=7.0.83"></script>
-  <script src="rest.js?v=7.0.83"></script>
-  <script src="arena_placements.js?v=7.0.83"></script>
-  <script src="combat.js?v=7.0.83"></script>
+  <script src="boards_data.js?v=7.0.84"></script>
+  <script src="board.js?v=7.0.84"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="cloud_save.js?v=7.0.84"></script>
+  <script src="main.js?v=7.0.84"></script>
+  <script src="loot.js?v=7.0.84"></script>
+  <script src="shop.js?v=7.0.84"></script>
+  <script src="events.js?v=7.0.84"></script>
+  <script src="rest.js?v=7.0.84"></script>
+  <script src="arena_placements.js?v=7.0.84"></script>
+  <script src="combat.js?v=7.0.84"></script>
 </body>
 </html>

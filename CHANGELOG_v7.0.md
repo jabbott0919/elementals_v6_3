@@ -1,9 +1,15 @@
 # Elementals — Official v7.0.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.83` (`?v=7.0.83`)  
+**Current Published Version:** `v7.0.84` (`?v=7.0.84`)  
 **Last Updated:** December 17, 2026
 
 ---
+
+## v7.0.84 — Supabase Cloud Accounts & Automatic Save Sync (`cloud_save.js`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
+**Published:** December 17, 2026 (`?v=7.0.84`)
+- **Cloud Accounts & Auto-Sync (`cloud_save.js`, `index.html`):** Added Supabase email/password authentication (`LOG IN`, `CREATE ACCOUNT`, `SIGN OUT`, and manual `☁️ SYNC NOW`) inside the Title Screen's Save/Load modal, powered by the Supabase JS SDK via CDN.
+- **Automatic Save Hook (`main.js`):** Hooked `writeLocalSave()` to automatically debounce-sync `saveData` to the player's cloud `saves` row whenever signed in, while keeping `localStorage` and Base64 export/import intact as offline backups.
+- **Version Bump (`index.html`, `main.js`):** Incremented cache-busters and app version to `7.0.84` (`?v=7.0.84`).
 
 ## v7.0.83 — Prioritized `assets/enemies/enemy_mimic.png` for Mimic Sprite (`combat.js`, `main.js`, `index.html`, `CHANGELOG_v7.0.md`)
 **Published:** December 17, 2026 (`?v=7.0.83`)

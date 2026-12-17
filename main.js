@@ -71,7 +71,7 @@ window.getHeroStanceFallbackPaths = function (hero, stance = "idle") {
 
 function createDefaultSave() {
   return {
-    version: "7.0.83",
+    version: "7.0.84",
     boardIndex: 1,
     tileIndex: 1,
     level: 1,
@@ -497,6 +497,9 @@ function writeLocalSave(dataObj) {
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify(saveData));
   } catch (e) {}
+  if (window.CloudSave && typeof window.CloudSave.scheduleSaveToCloud === "function") {
+    window.CloudSave.scheduleSaveToCloud(saveData);
+  }
   updateContinueButton();
 }
 window.writeLocalSave = writeLocalSave;
