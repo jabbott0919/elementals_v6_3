@@ -48,14 +48,22 @@ window.getHeroStanceFallbackPaths = function (hero, stance = "idle") {
   const tierDigits = tierMatch ? String(tierMatch[1]).padStart(2, "0") : "00";
   const s = String(stance || "idle").toLowerCase();
   const list = [
-    `assets/heroes/${key}/${key}_t${tierDigits}_${s}.png`
+    `assets/heroes/${key}/${key}_t${tierDigits}_${s}.png`,
+    `assets/heroes/${key}/${key}_${tierDigits}_${s}.png`
   ];
   if (tierDigits !== "00") {
-    list.push(`assets/heroes/${key}/${key}_t00_${s}.png`);
+    list.push(
+      `assets/heroes/${key}/${key}_t00_${s}.png`,
+      `assets/heroes/${key}/${key}_00_${s}.png`
+    );
   }
   list.push(
     `assets/heroes/${key}/${key}_t${tierDigits}_idle.png`,
+    `assets/heroes/${key}/${key}_${tierDigits}_idle.png`,
     `assets/heroes/${key}/${key}_t00_idle.png`,
+    `assets/heroes/${key}/${key}_00_idle.png`,
+    `assets/heroes/${key}/${key}_t01_${s}.png`,
+    `assets/heroes/${key}/${key}_t01_idle.png`,
     window.getHeroPortraitPath(key)
   );
   return Array.from(new Set(list));
@@ -63,7 +71,7 @@ window.getHeroStanceFallbackPaths = function (hero, stance = "idle") {
 
 function createDefaultSave() {
   return {
-    version: "7.0.78",
+    version: "7.0.79",
     boardIndex: 1,
     tileIndex: 1,
     level: 1,

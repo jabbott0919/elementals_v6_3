@@ -4935,8 +4935,46 @@ const CombatEngine = (() => {
 
       if (customPlace && customPlace.heroes && uiCombat) {
         const scalesMap = customPlace.heroScales || {};
-        // Exact 1:1 BASE_HERO_PX from arena_mapper.html
+        // Exact BASE_HERO_PX from arena_mapper.html (lambchop/mal/beefstew mapped on 9:16 t01; gen mapped on 1:1 t01)
         const mapperBaseHeroPx = { lambchop: 96, mal: 96, gen: 68, beefstew: 96 };
+        const normalizeHeroSpriteBox = (spr, hid, sc) => {
+          if (!spr) return;
+          const baseH = mapperBaseHeroPx[hid] || 68;
+          const nw = Number(spr.naturalWidth || 0);
+          const nh = Number(spr.naturalHeight || 0);
+          const hasDims = nw > 0 && nh > 0;
+          const isSquare = hasDims ? (nw / nh >= 0.78) : (hid === "gen");
+
+          let px = Math.round(baseH * sc);
+          let liftPx = 0;
+
+          if (hid === "gen") {
+            // Gen was mapped using a 1:1 sprite (base 68). If she ever loads a tall 9:16 padded sprite, expand box to 96*sc
+            if (!isSquare && hasDims) {
+              px = Math.round(96 * sc);
+              liftPx = -Math.round(px * 0.21);
+            }
+          } else {
+            // Mal, Beefstew & Lambchop were mapped using 9:16 padded t01 sprites (base 96).
+            // When they load a tightly-cropped 1:1 sprite (such as t00), scale height by 0.63x and lift feet by 21% of 9:16 box.
+            const px916 = Math.round(96 * sc);
+            if (isSquare && hasDims) {
+              px = Math.round(px916 * 0.63);
+              liftPx = Math.round(px916 * 0.21);
+            } else {
+              px = px916;
+              liftPx = 0;
+            }
+          }
+
+          spr.style.setProperty("height", `${px}px`, "important");
+          spr.style.setProperty("width", "auto", "important");
+          spr.style.maxWidth = `${Math.round(px * 1.35)}px`;
+          spr.style.maxHeight = "none";
+          spr.style.objectFit = "contain";
+          spr.style.marginBottom = `${liftPx}px`;
+        };
+
         partyZone.querySelectorAll(".hero-slot").forEach(el => {
           const hid = String(el.dataset.heroId || "").toLowerCase();
           const c = customPlace.heroes[hid];
@@ -4944,15 +4982,10 @@ const CombatEngine = (() => {
             ? c.scale
             : (typeof scalesMap[hid] === "number" ? scalesMap[hid] : (scalesMap[hid] && typeof scalesMap[hid].scale === "number" ? scalesMap[hid].scale : 1));
           const sc = Math.min(2.50, Math.max(0.50, Number(rawScale || 1)));
-          const baseH = mapperBaseHeroPx[hid] || 66;
-          const px = Math.round(baseH * sc);
           const spr = el.querySelector(".combat-hero-sprite");
           if (spr) {
-            spr.style.setProperty("height", `${px}px`, "important");
-            spr.style.setProperty("width", "auto", "important");
-            spr.style.maxWidth = `${Math.round(px * 1.35)}px`;
-            spr.style.maxHeight = "none";
-            spr.style.objectFit = "contain";
+            normalizeHeroSpriteBox(spr, hid, sc);
+            spr.addEventListener("load", () => normalizeHeroSpriteBox(spr, hid, sc));
           }
           if (c && typeof c.x === "number" && typeof c.y === "number") {
             // Exact same coordinate bounds as arena_mapper.html (0..1 x, -0.04..1.12 y) — zero vertical crushing

@@ -1,9 +1,15 @@
 # Elementals — Official v7.0.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.78` (`?v=7.0.78`)  
-**Last Updated:** December 15, 2026
+**Current Published Version:** `v7.0.79` (`?v=7.0.79`)  
+**Last Updated:** December 17, 2026
 
 ---
+
+## v7.0.79 — Automatic 1:1 vs 9:16 Hero Sprite Proportion & Foot-Line Normalization + Resilient t00 Stance Fallbacks (`combat.js`, `main.js`, `index.html`, `CHANGELOG_v7.0.md`)
+**Published:** December 17, 2026 (`?v=7.0.79`)
+- **1:1 vs 9:16 Hero Sprite Normalization (`combat.js`):** Added `normalizeHeroSpriteBox()` on `.combat-hero-sprite` load so tightly-cropped `1:1` sprites (such as Mal and Beefstew's `t00` weapons) automatically scale (`0.63x`) and lift their foot line (`+21%` bottom offset) to match the `9:16` `t01` mapper proportions without overlapping the `ACTION` button, while keeping `9:16` sprites and Gen's `1:1` base (`68px`) exact.
+- **Resilient Full-Body Sprite Fallbacks (`main.js`):** Updated `getHeroStanceFallbackPaths()` to check `<hero>_t<tier>_<stance>.png`, `<hero>_<tier>_<stance>.png`, `t00`, and `t01` full-body sprites before ever falling back to square hero portraits.
+- **Version Bump (`index.html`, `main.js`):** Incremented cache-busters and app version to `7.0.79` (`?v=7.0.79`).
 
 ## v7.0.78 — Consolidated Debug Menu Modal & Single Release Toggle (`index.html`, `main.js`, `combat.js`, `style.css`, `CHANGELOG_v7.0.md`)
 **Published:** December 17, 2026 (`?v=7.0.78`)
