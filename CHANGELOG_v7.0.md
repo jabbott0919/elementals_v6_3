@@ -1,9 +1,16 @@
 # Elementals — Official v7.0.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.71` (`?v=7.0.71`)  
+**Current Published Version:** `v7.0.72` (`?v=7.0.72`)  
 **Last Updated:** December 15, 2026
 
 ---
+
+## v7.0.72 — Exact 1:1 Visual & Pixel Parity Between Arena Mapper and Live Combat (`combat.js`, `style.css`, `arena_mapper.html`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
+**Published:** December 17, 2026 (`?v=7.0.72`)
+- **Identical Hero & Enemy Base Pixel Formulas (`combat.js`):** Matched `CombatEngine` directly to `arena_mapper.html`'s exact `BASE_HERO_PX` (`lambchop: 96`, `mal: 96`, `gen: 68`, `beefstew: 96`) and count-aware `BASE_ENEMY_PX` (`1: 80`, `2: 60`, `3: 54`, `elite: 78`, `boss: 106` with `height: px; width: auto`), fixing Gen rendering 56% larger (`106px` vs `68px`) and 2–3 mob groups rendering 2x larger (`120px` vs `60px`/`54px`).
+- **Removed `y <= 0.85` Vertical Clamp (`combat.js`):** Restored `arena_mapper.html`'s full coordinate range (`x: 0..1`, `y: -0.04..1.12`) with Y-depth z-sorting (`z-index: 15..26`) instead of clamping `y` at `0.85`, stopping bottom-row heroes (`Gen` at `0.879`, `Beefstew` at `0.967`) from being shoved upward into `Lambchop` and `Mal`.
+- **Smart 3-Mob Fallback for Unmapped 1- & 2-Mob Defaults + Fresh Placement Fetch (`combat.js`):** When an arena's `3 Mobs` layout is custom-mapped while `2 Mobs` or `1 Mob` still holds untouched mapper defaults, `CombatEngine` now uses your mapped 3-mob slots (`[0, 2]` for 2 mobs, `[0]` for 1 mob) and fetches `arena_placements.js` fresh on session start.
+- **Matched 9:16 Aspect & Background Fill (`style.css`, `arena_mapper.html`):** Matched `#ui-combat` (`background-size: 100% 100%`) to `#arena-frame` (`object-fit: fill`), removed the `min-height: 760px` distortion in `arena_mapper.html`, and added a faint `⚡ ACTION ZONE` guide at the bottom of the mapper canvas.
 
 ## v7.0.71 — Full-Frame Coordinate Parity With Arena Mapper to Prevent Sprite Smushing (`combat.js`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
 **Published:** December 17, 2026 (`?v=7.0.71`)

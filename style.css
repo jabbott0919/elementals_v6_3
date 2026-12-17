@@ -616,8 +616,9 @@ html, body {
   justify-content: space-between;
   padding: calc(8px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom));
   background: radial-gradient(circle at 50% 25%, #1e293b 0%, #090d16 90%);
-  background-size: cover;
+  background-size: 100% 100%;
   background-position: center;
+  background-repeat: no-repeat;
   z-index: 25;
   gap: 4px;
 }
@@ -2717,4 +2718,26 @@ html, body {
   box-shadow: 0 14px 34px rgba(0, 0, 0, 0.9), 0 0 18px rgba(251, 191, 36, 0.25);
   max-height: 46dvh;
   overflow-y: auto;
+}
+
+/* 1:1 Arena Mapper Visual Parity Overrides (v7.0.72) */
+#ui-combat > .hero-slot.open-unit,
+#ui-combat > .enemy-slot.open-unit {
+  margin: 0;
+  padding: 0;
+  line-height: 0;
+}
+
+#ui-combat > .hero-slot.open-unit.active-turn .combat-hero-sprite {
+  transform: none;
+  filter: drop-shadow(0 0 2px #38bdf8) drop-shadow(0 0 8px rgba(56, 189, 248, 0.92)) drop-shadow(0 5px 9px rgba(0, 0, 0, 0.88));
+}
+
+#ui-combat > .enemy-slot.open-unit.targeted .enemy-sprite {
+  transform: none;
+  filter: drop-shadow(0 0 2px #fde047) drop-shadow(0 0 10px rgba(250, 204, 21, 0.9)) drop-shadow(0 6px 12px rgba(0, 0, 0, 0.85));
+}
+
+.combat-command-dock {
+  z-index: 32;
 }

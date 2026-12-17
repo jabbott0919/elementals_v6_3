@@ -1298,11 +1298,12 @@ const CombatEngine = (() => {
     showActionCallout(startMsg);
     advanceTurn();
 
-    if (!window.ARENA_PLACEMENTS && typeof fetch === "function") {
-      fetch("arena_placements.js?v=7.0.40")
+    if (!window._freshArenaPlacementsLoaded && typeof fetch === "function") {
+      window._freshArenaPlacementsLoaded = true;
+      fetch(`arena_placements.js?t=${Date.now()}`)
         .then(r => (r.ok ? r.text() : ""))
         .then(code => {
-          if (!code || window.ARENA_PLACEMENTS) return;
+          if (!code) return;
           try {
             (0, eval)(code);
             if (window.ARENA_PLACEMENTS && state.active) {
@@ -4356,16 +4357,34 @@ const CombatEngine = (() => {
         const eCount = Math.min(3, Math.max(1, state.enemies.length));
         const directCoords = customPlace.enemies[eCount] || customPlace.enemies[String(eCount)];
         const threeCoords = customPlace.enemies[3] || customPlace.enemies["3"];
+        const isThreeCustom = Array.isArray(threeCoords) && threeCoords.length >= 3 && !(
+          Math.abs(Number(threeCoords[0].x) - 0.61) < 0.002 &&
+          Math.abs(Number(threeCoords[0].y) - 0.76) < 0.002 &&
+          Math.abs(Number(threeCoords[1].x) - 0.81) < 0.002 &&
+          Math.abs(Number(threeCoords[1].y) - 0.66) < 0.002
+        );
+        const isTwoUntouchedDefault = Array.isArray(directCoords) && directCoords.length === 2 &&
+          Math.abs(Number(directCoords[0].x) - 0.64) < 0.002 &&
+          Math.abs(Number(directCoords[0].y) - 0.71) < 0.002 &&
+          Math.abs(Number(directCoords[1].x) - 0.84) < 0.002 &&
+          Math.abs(Number(directCoords[1].y) - 0.77) < 0.002;
+        const isOneUntouchedOrBossCarryover = eCount === 1 && state.type !== "BOSS" && Array.isArray(directCoords) && directCoords.length === 1 && (
+          (Math.abs(Number(directCoords[0].x) - 0.74) < 0.002 && Math.abs(Number(directCoords[0].y) - 0.74) < 0.002) ||
+          Number(directCoords[0].scale || 1) >= 2.4
+        );
+
         let eCoords = [];
-        if (Array.isArray(directCoords) && directCoords.length > 0) {
+        if (eCount === 2 && isTwoUntouchedDefault && isThreeCustom) {
+          eCoords = [threeCoords[0], threeCoords[2]];
+        } else if (eCount === 1 && isOneUntouchedOrBossCarryover && isThreeCustom) {
+          eCoords = [threeCoords[0]];
+        } else if (Array.isArray(directCoords) && directCoords.length > 0) {
           eCoords = directCoords;
         } else if (Array.isArray(threeCoords) && threeCoords.length > 0) {
-          if (eCount === 1) {
-            eCoords = [threeCoords[Math.min(1, threeCoords.length - 1)]];
-          } else {
-            eCoords = threeCoords.slice(0, eCount);
-          }
+          eCoords = eCount === 1 ? [threeCoords[0]] : (eCount === 2 ? [threeCoords[0], threeCoords[2] || threeCoords[1]] : threeCoords.slice(0, 3));
         }
+
+        const mobBaseByCount = { 1: 80, 2: 60, 3: 54 };
         const mobScales = (customPlace.enemyScales && (customPlace.enemyScales[eCount] || customPlace.enemyScales[String(eCount)])) || [];
         enemyZone.querySelectorAll(".enemy-slot").forEach(el => {
           const idx = Number(el.dataset.eidx);
@@ -4376,28 +4395,29 @@ const CombatEngine = (() => {
           const rawSc = (c && typeof c.scale === "number")
             ? c.scale
             : (typeof mobScales[idx] === "number" ? mobScales[idx] : (mobScales[idx] && typeof mobScales[idx].scale === "number" ? mobScales[idx].scale : 1));
-          const sc = Math.min(2.50, Math.max(0.5, Number(rawSc || 1)));
+          const sc = Math.min(2.50, Math.max(0.50, Number(rawSc || 1)));
           const isBossEnm = Boolean(enmObj && enmObj.isBoss);
           const isEliteEnm = Boolean(enmObj && enmObj.isElite);
-          const mapperEnemyBase = isBossEnm ? 156 : (isEliteEnm ? 128 : 120);
-          const maxCapPx = isBossEnm ? 215 : 168;
-          const px = Math.min(maxCapPx, Math.max(56, Math.round(mapperEnemyBase * sc)));
+          // Exact 1:1 pixel formula from arena_mapper.html (rankBase * sc, height-driven, width: auto)
+          const rankBase = isBossEnm ? 106 : (isEliteEnm ? 78 : (mobBaseByCount[eCount] || 64));
+          const px = Math.round(rankBase * sc);
           const spr = el.querySelector(".enemy-sprite");
           if (spr) {
-            spr.style.setProperty("width", `${px}px`, "important");
             spr.style.setProperty("height", `${px}px`, "important");
-            spr.style.maxWidth = `${maxCapPx}px`;
-            spr.style.maxHeight = `${maxCapPx}px`;
+            spr.style.setProperty("width", "auto", "important");
+            spr.style.maxWidth = `${Math.round(px * 1.35)}px`;
+            spr.style.maxHeight = "none";
             spr.style.objectFit = "contain";
           }
           if (c && typeof c.x === "number" && typeof c.y === "number") {
-            const clampedX = Math.min(0.94, Math.max(0.06, Number(c.x)));
-            const clampedY = Math.min(0.84, Math.max(0.18, Number(c.y)));
+            // Exact same coordinate bounds as arena_mapper.html (0..1 x, -0.04..1.12 y) — zero vertical crushing
+            const clampedX = Math.min(1.0, Math.max(0.0, Number(c.x)));
+            const clampedY = Math.min(1.12, Math.max(-0.04, Number(c.y)));
             if (uiCombat && el.parentNode !== uiCombat) {
               uiCombat.appendChild(el);
             }
             el.style.position = "absolute";
-            el.style.zIndex = "18";
+            el.style.zIndex = String(15 + Math.round(clampedY * 10));
             el.style.left = `${(clampedX * 100).toFixed(2)}%`;
             el.style.top = `${(clampedY * 100).toFixed(2)}%`;
             el.style.transform = "translate(-50%, -100%)";
@@ -4546,35 +4566,34 @@ const CombatEngine = (() => {
 
       if (customPlace && customPlace.heroes && uiCombat) {
         const scalesMap = customPlace.heroScales || {};
+        // Exact 1:1 BASE_HERO_PX from arena_mapper.html
+        const mapperBaseHeroPx = { lambchop: 96, mal: 96, gen: 68, beefstew: 96 };
         partyZone.querySelectorAll(".hero-slot").forEach(el => {
           const hid = String(el.dataset.heroId || "").toLowerCase();
           const c = customPlace.heroes[hid];
           const rawScale = (c && typeof c.scale === "number")
             ? c.scale
             : (typeof scalesMap[hid] === "number" ? scalesMap[hid] : (scalesMap[hid] && typeof scalesMap[hid].scale === "number" ? scalesMap[hid].scale : 1));
-          const sc = Math.min(2.50, Math.max(0.5, Number(rawScale || 1)));
-          // Doubled visual hero sizes (Gen is 1:1 square; Lambchop, Mal, Beefstew are 9:16)
-          const refBaseMap = { lambchop: 92, gen: 106, mal: 112, beefstew: 102 };
-          const refMaxMap  = { lambchop: 220, gen: 210, mal: 240, beefstew: 260 };
-          const baseH = refBaseMap[hid] || 110;
-          const maxH = refMaxMap[hid] || 240;
-          const px = Math.min(maxH, Math.max(72, Math.round(baseH * sc)));
+          const sc = Math.min(2.50, Math.max(0.50, Number(rawScale || 1)));
+          const baseH = mapperBaseHeroPx[hid] || 66;
+          const px = Math.round(baseH * sc);
           const spr = el.querySelector(".combat-hero-sprite");
           if (spr) {
             spr.style.setProperty("height", `${px}px`, "important");
             spr.style.setProperty("width", "auto", "important");
-            spr.style.maxWidth = `${Math.round(maxH * 1.2)}px`;
-            spr.style.maxHeight = `${maxH}px`;
+            spr.style.maxWidth = `${Math.round(px * 1.35)}px`;
+            spr.style.maxHeight = "none";
             spr.style.objectFit = "contain";
           }
           if (c && typeof c.x === "number" && typeof c.y === "number") {
-            const clampedX = Math.min(0.90, Math.max(0.08, Number(c.x)));
-            const clampedY = Math.min(0.85, Math.max(0.18, Number(c.y)));
+            // Exact same coordinate bounds as arena_mapper.html (0..1 x, -0.04..1.12 y) — zero vertical crushing
+            const clampedX = Math.min(1.0, Math.max(0.0, Number(c.x)));
+            const clampedY = Math.min(1.12, Math.max(-0.04, Number(c.y)));
             if (uiCombat && el.parentNode !== uiCombat) {
               uiCombat.appendChild(el);
             }
             el.style.position = "absolute";
-            el.style.zIndex = "19";
+            el.style.zIndex = String(15 + Math.round(clampedY * 10));
             el.style.left = `${(clampedX * 100).toFixed(2)}%`;
             el.style.top = `${(clampedY * 100).toFixed(2)}%`;
             el.style.transform = "translate(-50%, -100%)";
