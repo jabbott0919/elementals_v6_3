@@ -302,9 +302,12 @@ const CombatEngine = (() => {
 
     const candidates = [
       `assets/videos/lb_${hid}_t0${tier}.mp4`,
+      `assets/videos/lb_${hid}_t${tier}.mp4`,
       `assets/videos/lb_${hid}_0${tier}.mp4`,
       `assets/videos/lb_${hid}_${tier}.mp4`,
+      `assets/videos/lb_${hid}_tier${tier}.mp4`,
       `assets/videos/lb_${hid}.mp4`,
+      `assets/videos/limit_${hid}_t0${tier}.mp4`,
       `assets/videos/limit_${hid}.mp4`
     ];
 

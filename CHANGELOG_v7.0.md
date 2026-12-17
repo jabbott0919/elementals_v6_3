@@ -1,9 +1,15 @@
 # Elementals — Official v7.0.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.74` (`?v=7.0.74`)  
+**Current Published Version:** `v7.0.75` (`?v=7.0.75`)  
 **Last Updated:** December 15, 2026
 
 ---
+
+## v7.0.75 — t00 Starting Weapons, Equipped-Only Weapon Sprite Tier & Expanded Limit Break Cut-In Paths (`main.js`, `combat.js`, `index.html`, `CHANGELOG_v7.0.md`)
+**Published:** December 17, 2026 (`?v=7.0.75`)
+- **t00 Starting Weapons & Equipped-Only Weapon Tier (`main.js`):** Set all four heroes to start a new game with `t00` weapons (`WPN_MAL_T00`, `WPN_GEN_T00`, `WPN_BEEFSTEW_T00`, `WPN_LAMBCHOP_T00`) and restricted weapon tier sprite changes strictly to `hero.weaponId` (equipped weapons only, never unequipped bag items).
+- **Expanded Limit Break Video Paths (`combat.js`):** Added additional `assets/videos/lb_<hero>...mp4` filename candidates in `playLimitBreakCutin()` for tier-specific and hero-wide Limit Break cut-in videos.
+- **Version Bump (`index.html`, `main.js`):** Incremented cache-busters and app version to `7.0.75` (`?v=7.0.75`).
 
 ## v7.0.74 — Cast Stance Fix, Hero/Enemy Flashes, Attack/Spell VFX, Hero SFX & Limit Break Cut-Ins (`combat.js`, `style.css`, `main.js`, `index.html`, `CHANGELOG_v7.0.md`)
 **Published:** December 17, 2026 (`?v=7.0.74`)

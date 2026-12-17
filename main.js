@@ -30,8 +30,9 @@ window.getHeroPortraitPath = function (heroId) {
 
 window.getHeroStanceSpritePath = function (hero, stance = "idle") {
   const key = String((hero && hero.id) || hero || "mal").toLowerCase().replace(/^hero_/, "");
-  const wpnId = String((hero && hero.weaponId) || "");
-  const tierMatch = wpnId.match(/T(\d{1,2})/i);
+  // Only use the equipped weapon tier (`hero.weaponId`); unequipped/inventory-only weapons never alter the sprite
+  const equippedWpn = String((hero && hero.weaponId) || "").trim();
+  const tierMatch = equippedWpn ? equippedWpn.match(/T(\d{1,2})/i) : null;
   const tierDigits = tierMatch ? String(tierMatch[1]).padStart(2, "0") : "00";
   const cleanStance = String(stance || "idle").toLowerCase();
   return `assets/heroes/${key}/${key}_t${tierDigits}_${cleanStance}.png`;
@@ -39,24 +40,27 @@ window.getHeroStanceSpritePath = function (hero, stance = "idle") {
 
 window.getHeroStanceFallbackPaths = function (hero, stance = "idle") {
   const key = String((hero && hero.id) || hero || "mal").toLowerCase().replace(/^hero_/, "");
-  const wpnId = String((hero && hero.weaponId) || "");
-  const tierMatch = wpnId.match(/T(\d{1,2})/i);
-  const tierDigits = tierMatch ? String(tierMatch[1]).padStart(2, "0") : "01";
+  const equippedWpn = String((hero && hero.weaponId) || "").trim();
+  const tierMatch = equippedWpn ? equippedWpn.match(/T(\d{1,2})/i) : null;
+  const tierDigits = tierMatch ? String(tierMatch[1]).padStart(2, "0") : "00";
   const s = String(stance || "idle").toLowerCase();
-  return [
-    `assets/heroes/${key}/${key}_t${tierDigits}_${s}.png`,
-    `assets/heroes/${key}/${key}_t01_${s}.png`,
-    `assets/heroes/${key}/${key}_t00_${s}.png`,
+  const list = [
+    `assets/heroes/${key}/${key}_t${tierDigits}_${s}.png`
+  ];
+  if (tierDigits !== "00") {
+    list.push(`assets/heroes/${key}/${key}_t00_${s}.png`);
+  }
+  list.push(
     `assets/heroes/${key}/${key}_t${tierDigits}_idle.png`,
-    `assets/heroes/${key}/${key}_t01_idle.png`,
     `assets/heroes/${key}/${key}_t00_idle.png`,
     window.getHeroPortraitPath(key)
-  ];
+  );
+  return Array.from(new Set(list));
 };
 
 function createDefaultSave() {
   return {
-    version: "7.0.74",
+    version: "7.0.75",
     boardIndex: 1,
     tileIndex: 1,
     level: 1,
@@ -141,7 +145,7 @@ function createDefaultSave() {
         eva: 6,
         acc: 2,
         portrait: PORTRAIT_MAP.mal,
-        weaponId: "WPN_MAL_T01",
+        weaponId: "WPN_MAL_T00",
         armor: {},
         statuses: []
       },
@@ -168,7 +172,7 @@ function createDefaultSave() {
         eva: 12,
         acc: 5,
         portrait: PORTRAIT_MAP.gen,
-        weaponId: "WPN_GEN_T01",
+        weaponId: "WPN_GEN_T00",
         armor: {},
         statuses: []
       },
@@ -195,7 +199,7 @@ function createDefaultSave() {
         eva: 4,
         acc: 1,
         portrait: PORTRAIT_MAP.beefstew,
-        weaponId: "WPN_BEEFSTEW_T01",
+        weaponId: "WPN_BEEFSTEW_T00",
         armor: {},
         statuses: []
       },
@@ -222,23 +226,23 @@ function createDefaultSave() {
         eva: 8,
         acc: 3,
         portrait: PORTRAIT_MAP.lambchop,
-        weaponId: "WPN_LAMBCHOP_T01",
+        weaponId: "WPN_LAMBCHOP_T00",
         armor: {},
         statuses: []
       }
     ],
     inventory: {
       consumables: { itm_hp_01: 3, itm_mp_01: 2 },
-      weapons: ["WPN_MAL_T01", "WPN_GEN_T01", "WPN_BEEFSTEW_T01", "WPN_LAMBCHOP_T01"],
+      weapons: ["WPN_MAL_T00", "WPN_GEN_T00", "WPN_BEEFSTEW_T00", "WPN_LAMBCHOP_T00"],
       armor: [],
       relics: []
     },
     equippedRelics: [],
     armoryUnlocked: {
-      WPN_MAL_T01: true,
-      WPN_GEN_T01: true,
-      WPN_BEEFSTEW_T01: true,
-      WPN_LAMBCHOP_T01: true
+      WPN_MAL_T00: true,
+      WPN_GEN_T00: true,
+      WPN_BEEFSTEW_T00: true,
+      WPN_LAMBCHOP_T00: true
     },
     slotTemper: {},
     bossesDefeated: {},
