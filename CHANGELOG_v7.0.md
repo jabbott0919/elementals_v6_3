@@ -1,9 +1,16 @@
 # Elementals — Official v7.0.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.81` (`?v=7.0.81`)  
+**Current Published Version:** `v7.0.82` (`?v=7.0.82`)  
 **Last Updated:** December 17, 2026
 
 ---
+
+## v7.0.82 — Restored Full 21-Arena Mapped `arena_placements.js` + Strict 1:1 Mapper Parity & Auto-Backup (`arena_placements.js`, `combat.js`, `arena_mapper.html`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
+**Published:** December 17, 2026 (`?v=7.0.82`)
+- **Restored Complete 21-Arena Placements (`arena_placements.js`, `combat.js`):** Restored your full mapped `arena_placements.js` (including all 21 arenas, `arena_b3_boss`, `arena_b5_boss_p2`, dedicated `elite` coordinates/scales, and all `1`/`2`/`3`-mob & hero placements) and synced `EMBEDDED_ARENA_PLACEMENTS` in `combat.js` so stale Dec 15 coordinates can never return.
+- **Removed Mob Override Heuristics & Aligned Exact `68/96` Base Sizing (`combat.js`):** Removed the `isOneUntouchedOrBossCarryover` and `isTwoUntouchedDefault` overrides so `1`, `2`, `3`, `elite`, and `boss` encounters strictly use their mapped slots, and matched `1:1` vs. `9:16` hero sizing directly to `arena_mapper.html`'s `68px` (`1:1`) / `96px` (`9:16`) base pixel formula.
+- **Auto-Load, Browser Backup & Direct `.js` Download in Mapper (`arena_mapper.html`):** Updated `arena_mapper.html` to pre-load `arena_placements.js` automatically on startup, back up saved arenas to `localStorage`, and provide a one-tap `💾 .js` file download button.
+- **Version Bump (`index.html`, `main.js`):** Incremented cache-busters and app version to `7.0.82` (`?v=7.0.82`).
 
 ## v7.0.81 — Unclamped Per-Arena Placement Coordinates (`combat.js`, `main.js`, `index.html`, `CHANGELOG_v7.0.md`)
 **Published:** December 17, 2026 (`?v=7.0.81`)

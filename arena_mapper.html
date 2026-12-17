@@ -104,11 +104,14 @@ html,body{width:100%;height:100dvh;overflow:hidden;background:#090d16;color:#f8f
         <button id="btn-reset-pos" class="tool-btn" type="button">Reset</button>
         <button id="btn-save-arena" class="tool-btn gold" type="button">Save Arena</button>
         <button id="btn-copy-js" class="tool-btn" type="button">Copy JS</button>
+        <button id="btn-dl-js" class="tool-btn" type="button" title="Download arena_placements.js file">💾 .js</button>
       </div>
     </div>
     <textarea id="out-js" class="out-area" spellcheck="false"></textarea>
   </div>
+<script src="arena_placements.js"></script>
 <script>
+const MAPPER_STORAGE_KEY = "elementals_arena_placements_backup_v1";
 const BASE_HERO_PX = {
   lambchop: 96,
   mal:      96,
@@ -500,7 +503,8 @@ function commitCurrentDraftToSaved() {
   }
   savedPlacements[aid] = normalizeEntryShape(draftEntry);
   outJsEl.value = "window.ARENA_PLACEMENTS = " + JSON.stringify(savedPlacements, null, 2) + ";";
-  statusReadout.textContent = `Saved "${aid}" (coords + scales saved; ${Object.keys(savedPlacements).length} arena${Object.keys(savedPlacements).length === 1 ? "" : "s"} total).`;
+  try { localStorage.setItem(MAPPER_STORAGE_KEY, JSON.stringify(savedPlacements)); } catch (_) {}
+  statusReadout.textContent = `Saved "${aid}" (${Object.keys(savedPlacements).length} arena${Object.keys(savedPlacements).length === 1 ? "" : "s"} saved + backed up to browser).`;
   return true;
 }
 
@@ -736,7 +740,42 @@ function attachMarkerEvents(el, key, onSelect) {
   el.addEventListener("pointercancel", endDrag);
 }
 
-outJsEl.value = "window.ARENA_PLACEMENTS = {};";
+document.getElementById("btn-dl-js").onclick = () => {
+  const txt = outJsEl.value.trim() || ("window.ARENA_PLACEMENTS = " + JSON.stringify(savedPlacements, null, 2) + ";");
+  const blob = new Blob([txt], { type: "application/javascript;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "arena_placements.js";
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 200);
+  statusReadout.textContent = "Downloaded arena_placements.js!";
+};
+
+(function bootstrapExistingPlacements() {
+  let initial = null;
+  if (window.ARENA_PLACEMENTS && typeof window.ARENA_PLACEMENTS === "object" && Object.keys(window.ARENA_PLACEMENTS).length > 0) {
+    initial = window.ARENA_PLACEMENTS;
+  } else {
+    try {
+      const raw = localStorage.getItem(MAPPER_STORAGE_KEY);
+      if (raw) initial = JSON.parse(raw);
+    } catch (_) {}
+  }
+  if (initial && typeof initial === "object") {
+    Object.entries(initial).forEach(([k, v]) => {
+      savedPlacements[String(k).toLowerCase()] = normalizeEntryShape(v);
+    });
+    const startId = (arenaIdInput.value || "arena_b1_01").trim().toLowerCase();
+    if (savedPlacements[startId]) {
+      draftEntry = normalizeEntryShape(savedPlacements[startId]);
+    }
+    outJsEl.value = "window.ARENA_PLACEMENTS = " + JSON.stringify(savedPlacements, null, 2) + ";";
+    statusReadout.textContent = `Loaded ${Object.keys(savedPlacements).length} existing arenas from arena_placements.js.`;
+  } else {
+    outJsEl.value = "window.ARENA_PLACEMENTS = {};";
+  }
+})();
 syncScaleUi();
 renderMarkers(true);
 </script>
