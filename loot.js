@@ -365,16 +365,20 @@ const LootSystem = (() => {
 
     // Canonical loot_drops.csv Ruby & XP Payouts (DROP_B1..B5_BOSS = 200/400/650/950/1500; DROP_ELITE & DROP_MIMIC scale by board_index)
     let baseRubies = Math.max(0, Math.round(Number(opts.goldGained ?? opts.gold ?? opts.rubies ?? 0)));
+    const activeDiff = typeof window.getActiveDifficulty === "function" ? window.getActiveDifficulty(sd) : { xp_mult: 1, ruby_mult: 1 };
+    const diffRubyMult = Number(activeDiff.ruby_mult || 1);
+    const diffXpMult = Number(activeDiff.xp_mult || 1);
+
     if (tRow && (encType === "BOSS" || encType === "ELITE" || encType === "MIMIC" || baseRubies === 0)) {
       const rMin = Number(tRow.rubies_min || 15) * scaleFactor;
       const rMax = Number(tRow.rubies_max || tRow.rubies_min || 15) * scaleFactor;
-      const tableRubies = rMin + Math.floor(Math.random() * Math.max(1, rMax - rMin + 1));
+      const tableRubies = (rMin + Math.floor(Math.random() * Math.max(1, rMax - rMin + 1))) * diffRubyMult;
       baseRubies = Math.max(baseRubies, Math.round(tableRubies));
     }
 
     let rawXp = Math.max(0, Math.round(Number(opts.xpGained ?? opts.xp ?? 0)));
     if (tRow && (encType === "BOSS" || encType === "ELITE" || encType === "MIMIC" || rawXp === 0)) {
-      const tableXp = Math.round(Number(tRow.xp_base || 0) * scaleFactor);
+      const tableXp = Math.round(Number(tRow.xp_base || 0) * scaleFactor * diffXpMult);
       rawXp = Math.max(rawXp, tableXp);
     }
 

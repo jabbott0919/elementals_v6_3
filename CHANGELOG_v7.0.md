@@ -1,9 +1,17 @@
 # Elementals — Official v7.0.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.91` (`?v=7.0.91`)  
+**Current Published Version:** `v7.0.92` (`?v=7.0.92`)  
 **Last Updated:** December 18, 2026
 
 ---
+
+## v7.0.92 — Expanded Game Settings (`MENU`): Music/SFX Sliders, 4-Tier Gated Difficulty, `1x/2x/3x` Speed & Once-Per-Run Cut-Ins (`index.html`, `style.css`, `main.js`, `board.js`, `combat.js`, `loot.js`, `events.js`, `assets/data/difficulty_modifiers.csv`, `CHANGELOG_v7.0.md`)
+**Published:** December 18, 2026 (`?v=7.0.92`)
+- **Separate Music & Sound FX Sliders (`index.html`, `main.js`, `board.js`, `combat.js`, `events.js`):** Split audio controls into independent **Music & Cut-Ins** (`0–100%`) and **Sound FX** (`0–100%`) sliders alongside the Master Mute toggle, scaling Web Audio UI taps, 3D dice shakes/bounces, `d20` roll ticks, and combat attack/spell SFX independently from BGM and `.mp4` videos.
+- **4-Tier Gated Difficulty System (`assets/data/difficulty_modifiers.csv`, `main.js`, `combat.js`, `board.js`, `loot.js`, `events.js`):** Integrated **Story (Easy)**, **Standard (Normal)**, **Veteran (Hard)** (unlocks at `1` campaign clear), and **Ascendant (Nightmare)** (unlocks at `3` campaign clears) with full stat/XP/Ruby multipliers and special rules (Story `+25%` Safe Tile healing; Veteran `+1` mob per group, `+15%` Boss Crit, & `+20%` negative Hazard severity; Ascendant `15%` Elemental Affinity Shield & Boss Phase 2 at `65%` HP). Added a `🏆 +1 Clear` button to the Debug Menu for instant testing.
+- **`1x / 2x / 3x` Combat Speed (`index.html`, `main.js`, `combat.js`):** Upgraded both the `MENU` default speed selector and the in-battle speed button to cycle `1x → 2x → 3x` and persist across battles.
+- **Once-Per-Playthrough Cut-In Toggle (`main.js`, `board.js`, `combat.js`):** Added a **Once-Per-Run Cut-Ins** toggle (`saveData.cutinOncePerRun`, enabled by default) that plays each tile, boss, Mimic, Peddler, shop, and hero/tier Limit Break cut-in once per playthrough and auto-skips repeats, resetting `seenCutins` cleanly whenever a New Game or New Game+ loop begins.
+- **Board Settings Shortcut & Version Bump (`index.html`, `main.js`):** Added a `⚙️` Settings button to the Board HUD side controls and incremented all cache-busters, Credits version, and app version to `7.0.92` (`?v=7.0.92`).
 
 ## v7.0.91 — Fixed Debug Force Event Button & Added Standalone Enemy Stat Editor (`main.js`, `enemy_editor.html`, `index.html`, `CHANGELOG_v7.0.md`)
 **Published:** December 18, 2026 (`?v=7.0.91`)

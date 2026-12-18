@@ -24,6 +24,7 @@ const EventSystem = (() => {
   }
 
   function applyPartyHpDeltaPct(sd, pct) {
+    if (pct < 0 && window._inHazardResolution) { const d = typeof window.getActiveDifficulty === 'function' ? window.getActiveDifficulty(sd) : null; if (d && (d.difficulty_id === 'diff_veteran' || d.difficulty_id === 'diff_ascendant')) pct *= 1.20; }
     (sd.party || []).forEach(h => {
       const maxHp = Number(h.maxHp || 100);
       const delta = Math.round(maxHp * pct);
@@ -36,6 +37,7 @@ const EventSystem = (() => {
   }
 
   function applyPartyMpDeltaPct(sd, pct) {
+    if (pct < 0 && window._inHazardResolution) { const d = typeof window.getActiveDifficulty === 'function' ? window.getActiveDifficulty(sd) : null; if (d && (d.difficulty_id === 'diff_veteran' || d.difficulty_id === 'diff_ascendant')) pct *= 1.20; }
     (sd.party || []).forEach(h => {
       const maxMp = Number(h.maxMp || 50);
       const delta = Math.round(maxMp * pct);
@@ -44,6 +46,7 @@ const EventSystem = (() => {
   }
 
   function applyPartyLimitDelta(sd, delta) {
+    if (delta < 0 && window._inHazardResolution) { const d = typeof window.getActiveDifficulty === 'function' ? window.getActiveDifficulty(sd) : null; if (d && (d.difficulty_id === 'diff_veteran' || d.difficulty_id === 'diff_ascendant')) delta = Math.round(delta * 1.20); }
     (sd.party || []).forEach(h => {
       h.lb = Math.min(300, Math.max(0, (h.lb || 0) + delta));
     });
@@ -53,6 +56,8 @@ const EventSystem = (() => {
   function playD20Sound(kind = "tick") {
     const sd = getSave();
     if (sd && sd.audioMuted) return;
+    const sfxMult = typeof window.getSfxVolumeGain === "function" ? window.getSfxVolumeGain() : 1;
+    if (sfxMult <= 0) return;
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
@@ -64,7 +69,7 @@ const EventSystem = (() => {
       if (kind === "tick") {
         osc.type = "triangle";
         osc.frequency.setValueAtTime(520 + Math.random() * 240, now);
-        gain.gain.setValueAtTime(0.07, now);
+        gain.gain.setValueAtTime(0.07 * sfxMult, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
         osc.connect(gain);
         gain.connect(d20AudioCtx.destination);
@@ -74,7 +79,7 @@ const EventSystem = (() => {
         osc.type = "triangle";
         osc.frequency.setValueAtTime(587.33, now);
         osc.frequency.setValueAtTime(880, now + 0.07);
-        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.setValueAtTime(0.14 * sfxMult, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
         osc.connect(gain);
         gain.connect(d20AudioCtx.destination);
@@ -84,7 +89,7 @@ const EventSystem = (() => {
         osc.type = "sawtooth";
         osc.frequency.setValueAtTime(260, now);
         osc.frequency.exponentialRampToValueAtTime(150, now + 0.18);
-        gain.gain.setValueAtTime(0.11, now);
+        gain.gain.setValueAtTime(0.11 * sfxMult, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.20);
         osc.connect(gain);
         gain.connect(d20AudioCtx.destination);
@@ -287,6 +292,7 @@ const EventSystem = (() => {
     const high = roll !== null && roll >= 11;
     const superHigh = roll !== null && roll >= 18;
 
+    window._inHazardResolution = id.startsWith("HAZ_");
     if (id.startsWith("HAZ_") && sd.pendingModifiers && sd.pendingModifiers.wardOfPassageActive) {
       sd.pendingModifiers.wardOfPassageActive = false;
       return "🛡️ Ward of Passage shattered to completely negate this Hazard!";

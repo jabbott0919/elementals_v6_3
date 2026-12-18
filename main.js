@@ -71,7 +71,7 @@ window.getHeroStanceFallbackPaths = function (hero, stance = "idle") {
 
 function createDefaultSave() {
   return {
-    version: "7.0.91",
+    version: "7.0.92",
     boardIndex: 1,
     tileIndex: 1,
     level: 1,
@@ -79,6 +79,12 @@ function createDefaultSave() {
     rubies: 150,
     audioMuted: false,
     masterVolume: 100,
+    musicVolume: 100,
+    sfxVolume: 100,
+    difficultyId: "diff_standard",
+    combatSpeed: 1,
+    cutinOncePerRun: true,
+    seenCutins: {},
     shopDiscountPct: 0,
     shopPriceModPct: 0,
     pendingModifiers: {
@@ -358,11 +364,130 @@ async function fetchCSV(candidates) {
   return [];
 }
 
+
+// ==================== DIFFICULTY MODIFIERS & AUDIO/CUT-IN HELPERS (v7.0.92) ====================
+const DEFAULT_DIFFICULTY_MODIFIERS = [
+  {
+    difficulty_id: "diff_story",
+    difficulty_name: "Story (Easy)",
+    hp_mp_mult: 0.80,
+    str_int_mult: 0.85,
+    def_wis_mult: 0.85,
+    spd_eva_acc_bonus: 0,
+    xp_mult: 1.00,
+    ruby_mult: 1.00,
+    min_clears: 0,
+    extra_mechanics_and_ai_rules: "Enemies prioritize random targets instead of exploiting elemental weaknesses; party heals +25% HP/MP on Safe Tiles."
+  },
+  {
+    difficulty_id: "diff_standard",
+    difficulty_name: "Standard (Normal)",
+    hp_mp_mult: 1.00,
+    str_int_mult: 1.00,
+    def_wis_mult: 1.00,
+    spd_eva_acc_bonus: 0,
+    xp_mult: 1.00,
+    ruby_mult: 1.00,
+    min_clears: 0,
+    extra_mechanics_and_ai_rules: "Baseline GDD balance; enemies follow their standard AI targeting rules; designed to hit Level 25 by Board 5, Tile 75."
+  },
+  {
+    difficulty_id: "diff_veteran",
+    difficulty_name: "Veteran (Hard)",
+    hp_mp_mult: 1.30,
+    str_int_mult: 1.20,
+    def_wis_mult: 1.15,
+    spd_eva_acc_bonus: 2,
+    xp_mult: 1.15,
+    ruby_mult: 1.25,
+    min_clears: 1,
+    extra_mechanics_and_ai_rules: "Regular mobs gain +1 extra mob per encounter group; Tile 100 Bosses start with +15% Crit Chance; negative Event Cards deal +20% effect."
+  },
+  {
+    difficulty_id: "diff_ascendant",
+    difficulty_name: "Ascendant (Nightmare)",
+    hp_mp_mult: 1.65,
+    str_int_mult: 1.40,
+    def_wis_mult: 1.30,
+    spd_eva_acc_bonus: 4,
+    xp_mult: 1.25,
+    ruby_mult: 1.50,
+    min_clears: 3,
+    extra_mechanics_and_ai_rules: "All enemies gain Elemental Affinity Shield (15% resistance to non-weak elements); Bosses trigger their Phase 2 ultimate at 65% HP instead of 50%; unlocks exclusive cosmetics/titles."
+  }
+];
+
+window.getDifficultyCatalog = function () {
+  const csvRows = (window.GameData && window.GameData.difficultyModifiers) || [];
+  if (!Array.isArray(csvRows) || csvRows.length === 0) return DEFAULT_DIFFICULTY_MODIFIERS;
+  return DEFAULT_DIFFICULTY_MODIFIERS.map(def => {
+    const match = csvRows.find(r => String(r.difficulty_id || "").toLowerCase() === def.difficulty_id);
+    if (!match) return def;
+    return {
+      difficulty_id: def.difficulty_id,
+      difficulty_name: match.difficulty_name || def.difficulty_name,
+      hp_mp_mult: Number(match.hp_mp_mult ?? def.hp_mp_mult),
+      str_int_mult: Number(match.str_int_mult ?? def.str_int_mult),
+      def_wis_mult: Number(match.def_wis_mult ?? def.def_wis_mult),
+      spd_eva_acc_bonus: Number(match.spd_eva_acc_bonus ?? def.spd_eva_acc_bonus),
+      xp_mult: Number(match.xp_mult ?? def.xp_mult),
+      ruby_mult: Number(match.ruby_mult ?? def.ruby_mult),
+      min_clears: def.min_clears,
+      extra_mechanics_and_ai_rules: match.extra_mechanics_and_ai_rules || def.extra_mechanics_and_ai_rules
+    };
+  });
+};
+
+window.isDifficultyUnlocked = function (diffId, sdObj) {
+  const sd = sdObj || saveData;
+  const clears = Number((sd && sd.clearCount) || 0);
+  const id = String(diffId || "diff_standard").toLowerCase();
+  if (id === "diff_veteran") return clears >= 1;
+  if (id === "diff_ascendant") return clears >= 3;
+  return true;
+};
+
+window.getActiveDifficulty = function (sdObj) {
+  const sd = sdObj || saveData;
+  const catalog = window.getDifficultyCatalog();
+  const rawId = String((sd && sd.difficultyId) || "diff_standard").toLowerCase();
+  const chosen = catalog.find(d => d.difficulty_id === rawId);
+  if (chosen && window.isDifficultyUnlocked(chosen.difficulty_id, sd)) return chosen;
+  return catalog.find(d => d.difficulty_id === "diff_standard") || DEFAULT_DIFFICULTY_MODIFIERS[1];
+};
+
+window.getMusicVolumeGain = function () {
+  if (saveData && saveData.audioMuted) return 0;
+  const v = Number((saveData && (saveData.musicVolume ?? saveData.masterVolume)) ?? 100);
+  return Math.max(0, Math.min(1, v / 100));
+};
+
+window.getSfxVolumeGain = function () {
+  if (saveData && saveData.audioMuted) return 0;
+  const v = Number((saveData && (saveData.sfxVolume ?? saveData.masterVolume)) ?? 100);
+  return Math.max(0, Math.min(1, v / 100));
+};
+
+window.shouldSkipSeenCutin = function (cutinToken) {
+  if (!cutinToken || !saveData || !saveData.cutinOncePerRun) return false;
+  const map = (saveData.seenCutins && typeof saveData.seenCutins === "object") ? saveData.seenCutins : {};
+  return Boolean(map[String(cutinToken)]);
+};
+
+window.markCutinSeen = function (cutinToken) {
+  if (!cutinToken || !saveData) return;
+  if (!saveData.seenCutins || typeof saveData.seenCutins !== "object") saveData.seenCutins = {};
+  if (!saveData.seenCutins[String(cutinToken)]) {
+    saveData.seenCutins[String(cutinToken)] = true;
+    writeLocalSave(saveData);
+  }
+};
+
 async function loadAllGameData() {
   const [
     heroes, weapons, armor, relics, consumables,
     heroSpells, combatRules, statusEffects, primers, enemyScaling,
-    arenas, enemies, enemyAbilities, lootDrops, economy, events
+    arenas, enemies, enemyAbilities, lootDrops, economy, events, difficultyModifiers
   ] = await Promise.all([
     fetchCSV(["assets/data/heroes.csv"]),
     fetchCSV(["assets/data/weapons.csv", "assets/data/elementals_weapons_v6.5.csv"]),
@@ -379,7 +504,8 @@ async function loadAllGameData() {
     fetchCSV(["assets/data/enemy_abilities.csv"]),
     fetchCSV(["assets/data/loot_drops.csv", "assets/data/elementals_loot_drops_v6.2.csv"]),
     fetchCSV(["assets/data/forge_and_economy.csv"]),
-    fetchCSV(["assets/events/elementals_events_v6.2.csv", "assets/data/elementals_events_v6.2.csv", "assets/data/events.csv"])
+    fetchCSV(["assets/events/elementals_events_v6.2.csv", "assets/data/elementals_events_v6.2.csv", "assets/data/events.csv"]),
+    fetchCSV(["assets/data/difficulty_modifiers.csv", "assets/data/elementals_difficulty_modifiers.csv"])
   ]);
 
   const tablesMap = {
@@ -398,14 +524,15 @@ async function loadAllGameData() {
     enemy_abilities: enemyAbilities,
     loot_drops: lootDrops,
     forge_and_economy: economy,
-    events
+    events,
+    difficulty_modifiers: difficultyModifiers
   };
 
   Object.assign(window.GameData, {
     ready: true,
     heroes, weapons, armor, relics, consumables,
     heroSpells, combatRules, statusEffects, primers, enemyScaling,
-    arenas, enemies, enemyAbilities, lootDrops, economy, events,
+    arenas, enemies, enemyAbilities, lootDrops, economy, events, difficultyModifiers,
     tables: tablesMap
   });
 
@@ -475,6 +602,14 @@ function normalizeSave(raw) {
   if (!merged.slotTemper || typeof merged.slotTemper !== "object") merged.slotTemper = {};
   if (!merged.bossesDefeated || typeof merged.bossesDefeated !== "object") merged.bossesDefeated = {};
   if (!merged.lootedChests || typeof merged.lootedChests !== "object") merged.lootedChests = {};
+  if (!merged.seenCutins || typeof merged.seenCutins !== "object") merged.seenCutins = {};
+  merged.musicVolume = Math.max(0, Math.min(100, Number(merged.musicVolume ?? merged.masterVolume ?? 100)));
+  merged.sfxVolume = Math.max(0, Math.min(100, Number(merged.sfxVolume ?? 100)));
+  merged.combatSpeed = [1, 2, 3].includes(Number(merged.combatSpeed)) ? Number(merged.combatSpeed) : 1;
+  merged.cutinOncePerRun = merged.cutinOncePerRun !== undefined ? Boolean(merged.cutinOncePerRun) : true;
+  if (!merged.difficultyId || !window.isDifficultyUnlocked(merged.difficultyId, merged)) {
+    merged.difficultyId = "diff_standard";
+  }
 
   merged.boardIndex = Number(merged.boardIndex) || 1;
   merged.tileIndex = Number(merged.tileIndex) || 1;
@@ -982,7 +1117,9 @@ window.playUiTap = function () {
     osc.type = "triangle";
     osc.frequency.setValueAtTime(680, now);
     osc.frequency.exponentialRampToValueAtTime(320, now + 0.045);
-    gain.gain.setValueAtTime(0.14, now);
+    const sfxMult = typeof window.getSfxVolumeGain === "function" ? window.getSfxVolumeGain() : 1;
+    if (sfxMult <= 0) return;
+    gain.gain.setValueAtTime(0.14 * sfxMult, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
     osc.connect(gain);
     gain.connect(uiAudioCtx.destination);
@@ -1100,6 +1237,16 @@ document.addEventListener("DOMContentLoaded", async () => {
         fresh.armoryUnlocked = Object.assign({}, fresh.armoryUnlocked, prior.armoryUnlocked || {});
         fresh.slotTemper = Object.assign({}, prior.slotTemper || {});
         fresh.clearCount = Number(prior.clearCount || 0);
+        fresh.audioMuted = Boolean(prior.audioMuted);
+        fresh.musicVolume = Number(prior.musicVolume ?? prior.masterVolume ?? 100);
+        fresh.sfxVolume = Number(prior.sfxVolume ?? 100);
+        fresh.combatSpeed = [1, 2, 3].includes(Number(prior.combatSpeed)) ? Number(prior.combatSpeed) : 1;
+        fresh.cutinOncePerRun = prior.cutinOncePerRun !== undefined ? Boolean(prior.cutinOncePerRun) : true;
+        if (prior.difficultyId && window.isDifficultyUnlocked(prior.difficultyId, fresh)) {
+          fresh.difficultyId = prior.difficultyId;
+        }
+        // Reset seenCutins on each new playthrough so every cut-in plays at least once per run
+        fresh.seenCutins = {};
         if (prior.inventory) {
           fresh.inventory.weapons = Array.from(new Set([...(fresh.inventory.weapons || []), ...(prior.inventory.weapons || [])]));
           fresh.inventory.armor = Array.from(new Set([...(prior.inventory.armor || [])]));
@@ -1175,8 +1322,11 @@ document.addEventListener("DOMContentLoaded", async () => {
         requestAnimationFrame(() => { overlay.style.opacity = "1"; });
         overlay.onclick = finishCutscene;
 
+        window.markCutinSeen("INTRO_CUTSCENE");
         video.preload = "auto";
-        video.muted = Boolean(saveData.audioMuted);
+        const mGain = window.getMusicVolumeGain();
+        video.volume = mGain;
+        video.muted = Boolean(saveData.audioMuted || mGain <= 0);
         video.oncanplay = () => {
           startedPlaying = true;
           clearTimeout(fallbackTimer);
@@ -1245,31 +1395,98 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   const modalSettings = document.getElementById("modal-settings");
+  const btnBoardSettings = document.getElementById("btn-board-settings");
   const btnCloseSettings = document.getElementById("btn-close-settings");
   const btnSettingsMute = document.getElementById("btn-settings-mute");
-  const volSlider = document.getElementById("settings-volume-slider");
-  const volVal = document.getElementById("settings-volume-val");
+  const musicSlider = document.getElementById("settings-music-slider");
+  const musicVal = document.getElementById("settings-music-val");
+  const sfxSlider = document.getElementById("settings-sfx-slider");
+  const sfxVal = document.getElementById("settings-sfx-val");
+  const clearsBadge = document.getElementById("settings-clears-badge");
+  const diffGrid = document.getElementById("settings-diff-grid");
+  const diffSummary = document.getElementById("settings-diff-summary");
+  const speedPills = document.getElementById("settings-speed-pills");
+  const btnCutinOnce = document.getElementById("btn-settings-cutin-once");
 
   const syncSettingsUi = () => {
-    const vol = Math.max(0, Math.min(100, Number(saveData.masterVolume ?? 100)));
-    if (volSlider) volSlider.value = String(vol);
-    if (volVal) volVal.textContent = `${vol}%`;
+    const mVol = Math.max(0, Math.min(100, Number(saveData.musicVolume ?? saveData.masterVolume ?? 100)));
+    const sVol = Math.max(0, Math.min(100, Number(saveData.sfxVolume ?? 100)));
+    if (musicSlider) musicSlider.value = String(mVol);
+    if (musicVal) musicVal.textContent = `${mVol}%`;
+    if (sfxSlider) sfxSlider.value = String(sVol);
+    if (sfxVal) sfxVal.textContent = `${sVol}%`;
     if (btnSettingsMute) btnSettingsMute.textContent = saveData.audioMuted ? "🔇 MUTED" : "🔊 ON";
+
     const bgmEl = document.getElementById("title-bgm");
-    if (bgmEl) bgmEl.volume = vol / 100;
+    if (bgmEl) {
+      bgmEl.volume = mVol / 100;
+      bgmEl.muted = Boolean(saveData.audioMuted || mVol <= 0);
+    }
+
+    const clears = Number(saveData.clearCount || 0);
+    if (clearsBadge) clearsBadge.textContent = `Clears: ${clears}`;
+
+    const activeDiff = window.getActiveDifficulty(saveData);
+    saveData.difficultyId = activeDiff.difficulty_id;
+
+    if (diffGrid) {
+      const labelMap = {
+        diff_story: "Story (Easy)",
+        diff_standard: "Standard",
+        diff_veteran: clears >= 1 ? "Veteran (Hard)" : "🔒 Veteran (1 Clear)",
+        diff_ascendant: clears >= 3 ? "Ascendant" : `🔒 Ascendant (${clears}/3)`
+      };
+      diffGrid.querySelectorAll("button[data-diff]").forEach(btn => {
+        const dId = btn.dataset.diff;
+        const unlocked = window.isDifficultyUnlocked(dId, saveData);
+        btn.textContent = labelMap[dId] || dId;
+        btn.disabled = !unlocked;
+        btn.classList.toggle("locked", !unlocked);
+        btn.classList.toggle("active", dId === activeDiff.difficulty_id);
+      });
+    }
+    if (diffSummary && activeDiff) {
+      diffSummary.innerHTML =
+        `<strong>${activeDiff.difficulty_name}</strong> — Enemy HP ${Math.round(activeDiff.hp_mp_mult * 100)}% • ATK/INT ${Math.round(activeDiff.str_int_mult * 100)}% • XP ${Math.round(activeDiff.xp_mult * 100)}% • Rubies ${Math.round(activeDiff.ruby_mult * 100)}%<br><span style="color:#94a3b8;">${activeDiff.extra_mechanics_and_ai_rules}</span>`;
+    }
+
+    const spd = [1, 2, 3].includes(Number(saveData.combatSpeed)) ? Number(saveData.combatSpeed) : 1;
+    if (speedPills) {
+      speedPills.querySelectorAll("button[data-spd]").forEach(btn => {
+        btn.classList.toggle("active", Number(btn.dataset.spd) === spd);
+      });
+    }
+    if (btnCutinOnce) {
+      const on = Boolean(saveData.cutinOncePerRun);
+      btnCutinOnce.textContent = on ? "✅ ONCE / RUN" : "🔁 ALWAYS PLAY";
+      btnCutinOnce.style.borderColor = on ? "#4ade80" : "#64748b";
+      btnCutinOnce.style.color = on ? "#bbf7d0" : "#e2e8f0";
+    }
+  };
+  window.syncSettingsUi = syncSettingsUi;
+  syncSettingsUi();
+
+  const openSettingsModal = () => {
+    if (!modalSettings) return;
+    syncSettingsUi();
+    modalSettings.classList.remove("hidden");
+    modalSettings.style.display = "flex";
   };
 
-  if (btnMenu && modalSettings) {
-    btnMenu.addEventListener("click", () => {
-      syncSettingsUi();
-      modalSettings.classList.remove("hidden");
-      modalSettings.style.display = "flex";
-    });
-  }
+  if (btnMenu) btnMenu.addEventListener("click", openSettingsModal);
+  if (btnBoardSettings) btnBoardSettings.addEventListener("click", openSettingsModal);
   if (btnCloseSettings && modalSettings) {
     btnCloseSettings.addEventListener("click", () => {
       modalSettings.classList.add("hidden");
       modalSettings.style.display = "none";
+    });
+  }
+  if (modalSettings) {
+    modalSettings.addEventListener("click", (ev) => {
+      if (ev.target === modalSettings) {
+        modalSettings.classList.add("hidden");
+        modalSettings.style.display = "none";
+      }
     });
   }
   if (btnSettingsMute) {
@@ -1278,9 +1495,46 @@ document.addEventListener("DOMContentLoaded", async () => {
       syncSettingsUi();
     });
   }
-  if (volSlider) {
-    volSlider.addEventListener("input", () => {
-      saveData.masterVolume = Number(volSlider.value);
+  if (musicSlider) {
+    musicSlider.addEventListener("input", () => {
+      saveData.musicVolume = Number(musicSlider.value);
+      saveData.masterVolume = saveData.musicVolume;
+      syncSettingsUi();
+      writeLocalSave(saveData);
+    });
+  }
+  if (sfxSlider) {
+    sfxSlider.addEventListener("input", () => {
+      saveData.sfxVolume = Number(sfxSlider.value);
+      syncSettingsUi();
+      writeLocalSave(saveData);
+    });
+  }
+  if (diffGrid) {
+    diffGrid.querySelectorAll("button[data-diff]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const dId = btn.dataset.diff;
+        if (!window.isDifficultyUnlocked(dId, saveData)) return;
+        saveData.difficultyId = dId;
+        syncSettingsUi();
+        writeLocalSave(saveData);
+        const dObj = window.getActiveDifficulty(saveData);
+        window.showToast(`⚙️ Difficulty set to ${dObj.difficulty_name}`);
+      });
+    });
+  }
+  if (speedPills) {
+    speedPills.querySelectorAll("button[data-spd]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        saveData.combatSpeed = Number(btn.dataset.spd) || 1;
+        syncSettingsUi();
+        writeLocalSave(saveData);
+      });
+    });
+  }
+  if (btnCutinOnce) {
+    btnCutinOnce.addEventListener("click", () => {
+      saveData.cutinOncePerRun = !saveData.cutinOncePerRun;
       syncSettingsUi();
       writeLocalSave(saveData);
     });
@@ -1519,6 +1773,15 @@ document.addEventListener("DOMContentLoaded", async () => {
     updateBoardHud();
     if (window.CombatEngine && currentState === GAME_STATE.COMBAT) window.CombatEngine.renderCombatScene();
     window.showToast("🌟 Party set to Max Level 25!");
+  });
+
+  bindDbg("dbg-add-clear", () => {
+    saveData.clearCount = Number(saveData.clearCount || 0) + 1;
+    writeLocalSave(saveData);
+    if (typeof window.syncSettingsUi === "function") window.syncSettingsUi();
+    const c = saveData.clearCount;
+    const unlockNote = c === 1 ? " (Veteran Unlocked!)" : (c === 3 ? " (Ascendant Unlocked!)" : "");
+    window.showToast(`🏆 Campaign Clears: ${c}${unlockNote}`);
   });
 
   bindDbg("dbg-1hp", () => {

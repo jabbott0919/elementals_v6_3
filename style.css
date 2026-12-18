@@ -3163,3 +3163,114 @@ html, body {
 
 
 
+
+
+/* === Game Settings Modal: Dual Volume, 4-Tier Difficulty, 1x/2x/3x Speed & Cut-In Toggle (v7.0.92) === */
+.settings-card-block {
+  background: rgba(15, 23, 42, 0.88);
+  border: 1px solid #334155;
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.settings-row-inline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.settings-label {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: #f8fafc;
+}
+
+.settings-sublabel {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #cbd5e1;
+}
+
+.settings-hint {
+  font-size: 0.66rem;
+  color: #94a3b8;
+  line-height: 1.25;
+  margin-top: 2px;
+}
+
+.settings-val-gold {
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: #fde047;
+}
+
+.settings-slider-group {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.settings-range {
+  width: 100%;
+  accent-color: #fbbf24;
+  cursor: pointer;
+}
+
+.settings-clears-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(245, 158, 11, 0.16);
+  border: 1px solid rgba(251, 191, 36, 0.55);
+  color: #fde047;
+  font-size: 0.66rem;
+  font-weight: 800;
+}
+
+.settings-diff-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+}
+
+.settings-inline-pills {
+  display: flex;
+  gap: 5px;
+}
+
+.settings-pill-btn {
+  padding: 7px 9px;
+  border-radius: 8px;
+  border: 1px solid #475569;
+  background: #090d16;
+  color: #cbd5e1;
+  font-size: 0.73rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.settings-pill-btn.active {
+  border-color: #fbbf24;
+  background: linear-gradient(180deg, rgba(245, 158, 11, 0.34), rgba(180, 83, 9, 0.25));
+  color: #fef08a;
+}
+
+.settings-pill-btn.locked,
+.settings-pill-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.settings-diff-summary {
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: rgba(2, 6, 23, 0.78);
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  font-size: 0.68rem;
+  line-height: 1.35;
+  color: #e2e8f0;
+}

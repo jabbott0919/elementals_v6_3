@@ -136,7 +136,9 @@ const CombatEngine = (() => {
 
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(0.001, t0);
-    gain.gain.linearRampToValueAtTime(gainPeak, t0 + Math.min(0.025, durationSec * 0.2));
+    const sfxMult = typeof window.getSfxVolumeGain === "function" ? window.getSfxVolumeGain() : 1;
+    if (sfxMult <= 0) return;
+    gain.gain.linearRampToValueAtTime(Math.max(0.001, gainPeak * sfxMult), t0 + Math.min(0.025, durationSec * 0.2));
     gain.gain.exponentialRampToValueAtTime(0.0008, t0 + durationSec);
 
     src.connect(filter);
@@ -147,6 +149,8 @@ const CombatEngine = (() => {
   }
 
   function playHeroAttackSfx(heroId) {
+    const sfxMult = typeof window.getSfxVolumeGain === "function" ? window.getSfxVolumeGain() : 1;
+    if (sfxMult <= 0) return;
     const ctx = getCombatAudioCtx();
     if (!ctx) return;
     const hid = String(heroId || "").toLowerCase();
@@ -160,7 +164,7 @@ const CombatEngine = (() => {
       osc.type = "sawtooth";
       osc.frequency.setValueAtTime(920, t0);
       osc.frequency.exponentialRampToValueAtTime(240, t0 + 0.15);
-      g.gain.setValueAtTime(0.11, t0);
+      g.gain.setValueAtTime(0.11 * sfxMult, t0);
       g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.16);
       osc.connect(g);
       g.connect(ctx.destination);
@@ -175,7 +179,7 @@ const CombatEngine = (() => {
       osc.type = "triangle";
       osc.frequency.setValueAtTime(1180, t0 + 0.03);
       osc.frequency.exponentialRampToValueAtTime(360, t0 + 0.17);
-      g.gain.setValueAtTime(0.09, t0 + 0.03);
+      g.gain.setValueAtTime(0.09 * sfxMult, t0 + 0.03);
       g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.18);
       osc.connect(g);
       g.connect(ctx.destination);
@@ -193,7 +197,7 @@ const CombatEngine = (() => {
       sub.type = "sine";
       sub.frequency.setValueAtTime(150, t0);
       sub.frequency.exponentialRampToValueAtTime(34, t0 + 0.28);
-      g.gain.setValueAtTime(0.34, t0);
+      g.gain.setValueAtTime(0.34 * sfxMult, t0);
       g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.30);
       sub.connect(g);
       g.connect(ctx.destination);
@@ -205,6 +209,8 @@ const CombatEngine = (() => {
   }
 
   function playSpellCastSfx(element = "Fire") {
+    const sfxMult = typeof window.getSfxVolumeGain === "function" ? window.getSfxVolumeGain() : 1;
+    if (sfxMult <= 0) return;
     const ctx = getCombatAudioCtx();
     if (!ctx) return;
     const t0 = ctx.currentTime;
@@ -230,7 +236,7 @@ const CombatEngine = (() => {
       osc.frequency.setValueAtTime(390, t0);
       osc.frequency.exponentialRampToValueAtTime(780, t0 + 0.24);
     }
-    g.gain.setValueAtTime(0.11, t0);
+    g.gain.setValueAtTime(0.11 * sfxMult, t0);
     g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.25);
     osc.connect(g);
     g.connect(ctx.destination);
@@ -239,6 +245,8 @@ const CombatEngine = (() => {
   }
 
   function playHitConfirmSfx(isCrit = false) {
+    const sfxMult = typeof window.getSfxVolumeGain === "function" ? window.getSfxVolumeGain() : 1;
+    if (sfxMult <= 0) return;
     const ctx = getCombatAudioCtx();
     if (!ctx) return;
     const t0 = ctx.currentTime;
@@ -247,7 +255,7 @@ const CombatEngine = (() => {
     osc.type = isCrit ? "square" : "triangle";
     osc.frequency.setValueAtTime(isCrit ? 520 : 280, t0);
     osc.frequency.exponentialRampToValueAtTime(95, t0 + 0.11);
-    g.gain.setValueAtTime(isCrit ? 0.12 : 0.08, t0);
+    g.gain.setValueAtTime((isCrit ? 0.12 : 0.08) * sfxMult, t0);
     g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.12);
     osc.connect(g);
     g.connect(ctx.destination);
@@ -295,10 +303,17 @@ const CombatEngine = (() => {
     const speakerEl = document.getElementById("cutin-speaker-badge");
     const barkEl = document.getElementById("cutin-bark-text");
 
+    const lbToken = `LB_${hid.toUpperCase()}_T${tier}`;
+    if (typeof window.shouldSkipSeenCutin === "function" && window.shouldSkipSeenCutin(lbToken)) {
+      if (typeof onDone === "function") onDone();
+      return;
+    }
+
     if (!overlay || !video) {
       if (typeof onDone === "function") onDone();
       return;
     }
+    if (typeof window.markCutinSeen === "function") window.markCutinSeen(lbToken);
 
     const candidates = [
       `assets/videos/${hid}_lb_t${tier}.mp4`,
@@ -375,8 +390,10 @@ const CombatEngine = (() => {
       }
       const nextSrc = candidates[srcIdx++];
       const sd = getSave();
-      const shouldMute = Boolean(sd && sd.audioMuted);
+      const mGain = typeof window.getMusicVolumeGain === "function" ? window.getMusicVolumeGain() : 1;
+      const shouldMute = Boolean((sd && sd.audioMuted) || mGain <= 0);
       video.style.display = "block";
+      video.volume = mGain;
       video.muted = shouldMute;
       video.defaultMuted = shouldMute;
       video.playsInline = true;
@@ -502,6 +519,14 @@ const CombatEngine = (() => {
           res += val;
         }
       });
+    }
+
+    if (unit.side === "ENEMY") {
+      const diff = typeof window.getActiveDifficulty === "function" ? window.getActiveDifficulty(sd) : null;
+      if (diff && diff.difficulty_id === "diff_ascendant") {
+        const mult = getElementMultiplier(element, unit.element);
+        if (mult <= 1.0) res += 0.15;
+      }
     }
 
     return Math.min(MAX_ELEMENTAL_RES, Math.max(0, res));
@@ -808,7 +833,9 @@ const CombatEngine = (() => {
         const pick = pool[Math.floor(Math.random() * pool.length)];
         if (pick) chosen = [pick];
       } else {
-        const rollCount = Math.floor(Math.random() * 3) + 1;
+        const diffCfg = typeof window.getActiveDifficulty === "function" ? window.getActiveDifficulty(getSave()) : null;
+        const extraMob = (diffCfg && diffCfg.difficulty_id === "diff_veteran") ? 1 : 0;
+        const rollCount = Math.min(3, Math.floor(Math.random() * 3) + 1 + extraMob);
         for (let i = 0; i < rollCount; i++) {
           const pick = pool[Math.floor(Math.random() * pool.length)];
           if (pick) chosen.push(pick);
@@ -843,14 +870,22 @@ const CombatEngine = (() => {
       const rawMdef = Number(raw.m_def || raw.base_mres || rawPdef);
       const rawSpd = Number(raw.spd || raw.base_spd || 9);
 
-      const maxHp = Math.max(20, Math.round(rawHp * hpMult * typeBoost));
-      const maxMp = Math.max(10, Math.round(rawMp + lvDelta * 4));
-      const atk = Math.max(5, Math.round(rawStr * atkMult * typeBoost));
-      const matk = Math.max(5, Math.round(rawInt * atkMult * typeBoost));
-      const def = Math.max(2, Math.round(rawPdef * defMult));
-      const mres = Math.max(2, Math.round(rawMdef * defMult));
-      const spd = Math.max(4, Math.round(rawSpd + lvDelta * 1.5));
-      const eva = Math.min(35, Number(raw.eva || 6));
+      const diff = typeof window.getActiveDifficulty === "function" ? window.getActiveDifficulty(getSave()) : {
+        difficulty_id: "diff_standard", hp_mp_mult: 1, str_int_mult: 1, def_wis_mult: 1, spd_eva_acc_bonus: 0, xp_mult: 1, ruby_mult: 1
+      };
+      const dHpMp = Number(diff.hp_mp_mult || 1);
+      const dStrInt = Number(diff.str_int_mult || 1);
+      const dDefWis = Number(diff.def_wis_mult || 1);
+      const dFlatBonus = Number(diff.spd_eva_acc_bonus || 0);
+
+      const maxHp = Math.max(20, Math.round(rawHp * hpMult * typeBoost * dHpMp));
+      const maxMp = Math.max(10, Math.round((rawMp + lvDelta * 4) * dHpMp));
+      const atk = Math.max(5, Math.round(rawStr * atkMult * typeBoost * dStrInt));
+      const matk = Math.max(5, Math.round(rawInt * atkMult * typeBoost * dStrInt));
+      const def = Math.max(2, Math.round(rawPdef * defMult * dDefWis));
+      const mres = Math.max(2, Math.round(rawMdef * defMult * dDefWis));
+      const spd = Math.max(4, Math.round(rawSpd + lvDelta * 1.5 + dFlatBonus));
+      const eva = Math.min(45, Math.max(0, Number(raw.eva || 6) + dFlatBonus));
 
       const canonicalKey = resolveCanonicalEnemyKey(raw, boardNum, isBoss, idx, encType);
       const abilities = getAbilitiesForEnemy(raw, canonicalKey, encType);
@@ -890,11 +925,12 @@ const CombatEngine = (() => {
         mres,
         spd,
         eva,
-        acc: Number(raw.acc || 8),
+        acc: Number(raw.acc || 8) + dFlatBonus,
+        bonusCritChance: (isBoss && (diff.difficulty_id === "diff_veteran" || diff.difficulty_id === "diff_ascendant")) ? 0.15 : 0,
         shieldHp: 0,
         defending: false,
-        xp_reward: Number(raw.xp_reward || raw.base_xp || 20),
-        gold_reward: Number(raw.ruby_drop || raw.base_rubies || 15),
+        xp_reward: Math.max(1, Math.round(Number(raw.xp_reward || raw.base_xp || 20) * Number(diff.xp_mult || 1))),
+        gold_reward: Math.max(1, Math.round(Number(raw.ruby_drop || raw.base_rubies || 15) * Number(diff.ruby_mult || 1))),
         isElite: encType === "ELITE",
         loot_table_id: isBoss ? `DROP_B${boardNum}_BOSS` : (encType === "MIMIC" ? "DROP_MIMIC" : (isElite ? "DROP_ELITE" : `DROP_B${boardNum}_MOB`)),
         sprite: spriteCandidates[0],
@@ -1717,6 +1753,7 @@ const CombatEngine = (() => {
     state.boardIndex = Number(opts.boardIndex || sd.boardIndex || 1);
     state.tileId = Number(opts.tileId || sd.tileIndex || 1);
     state.round = 1;
+    state.speedMult = [1, 2, 3].includes(Number(sd.combatSpeed)) ? Number(sd.combatSpeed) : 1;
     state.onVictory = typeof opts.onVictory === "function" ? opts.onVictory : null;
     state.onDefeat = typeof opts.onDefeat === "function" ? opts.onDefeat : null;
     state.malakorPhase2Triggered = false;
@@ -2109,6 +2146,10 @@ const CombatEngine = (() => {
       if ((d20 + effAcc) < targetEva) {
         return { dmg: 0, d20, isCrit: false, label: `EVADED! (${d20})` };
       }
+      if (!attackerIsHero && attackerUnit && Number(attackerUnit.bonusCritChance || 0) > 0 && Math.random() < Number(attackerUnit.bonusCritChance)) {
+        critMult = 1.5;
+        label = "BOSS CRIT!";
+      }
     }
 
     if ((d20 === 1 || d20 === 20) && attackerIsHero) {
@@ -2245,18 +2286,22 @@ const CombatEngine = (() => {
       spawnTargetVfx(card, "spell", result.bonusStatusId ? "fire" : "slash");
     }
 
+    const activeDiffP2 = typeof window.getActiveDifficulty === "function" ? window.getActiveDifficulty(getSave()) : null;
+    const p2Threshold = (activeDiffP2 && activeDiffP2.difficulty_id === "diff_ascendant") ? 0.65 : 0.50;
     if (
       state.type === "BOSS" &&
       state.boardIndex === 5 &&
       !state.malakorPhase2Triggered &&
       enemy.hp > 0 &&
-      enemy.hp <= enemy.maxHp * 0.5
+      enemy.hp <= enemy.maxHp * p2Threshold
     ) {
       state.malakorPhase2Triggered = true;
       const p2Row = (getTables().enemies || []).find(e => e.entity_id === "boss_b5_malakor_p2");
       const lvDelta = 24;
-      const hpMult = 1 + 0.14 * lvDelta + 0.008 * lvDelta * lvDelta;
-      const atkMult = 1 + 0.11 * lvDelta + 0.004 * lvDelta * lvDelta;
+      const dHp = Number((activeDiffP2 && activeDiffP2.hp_mp_mult) || 1);
+      const dAtk = Number((activeDiffP2 && activeDiffP2.str_int_mult) || 1);
+      const hpMult = (1 + 0.14 * lvDelta + 0.008 * lvDelta * lvDelta) * dHp;
+      const atkMult = (1 + 0.11 * lvDelta + 0.004 * lvDelta * lvDelta) * dAtk;
       enemy.entity_id = "boss_b5_malakor_p2";
       enemy.canonical_key = "BOSS_B5_100_P2";
       enemy.name = p2Row ? p2Row.enemy_name : "Malakor, Ascendant Singularity (Phase 2)";
@@ -3450,7 +3495,11 @@ const CombatEngine = (() => {
     const speedBtn = document.getElementById("btn-combat-speed");
     if (speedBtn) {
       speedBtn.onclick = () => {
-        state.speedMult = state.speedMult === 1 ? 2 : 1;
+        state.speedMult = state.speedMult === 1 ? 2 : (state.speedMult === 2 ? 3 : 1);
+        if (sd) {
+          sd.combatSpeed = state.speedMult;
+          if (typeof window.writeLocalSave === "function") window.writeLocalSave(sd);
+        }
         renderTurnOrderBar(sd);
       };
     }

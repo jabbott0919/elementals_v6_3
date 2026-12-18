@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Elementals v7.0.91</title>
-  <link rel="stylesheet" href="style.css?v=7.0.91" />
+  <title>Elementals v7.0.92</title>
+  <link rel="stylesheet" href="style.css?v=7.0.92" />
 </head>
 <body>
   <div id="game-shell">
@@ -49,6 +49,7 @@
         <button id="btn-zoom-in" type="button" class="cam-btn" title="Zoom In">＋</button>
         <button id="btn-zoom-out" type="button" class="cam-btn" title="Zoom Out">－</button>
         <button id="btn-recenter" type="button" class="cam-btn" title="Center Camera">◎</button>
+        <button id="btn-board-settings" type="button" class="cam-btn" title="Game Settings">⚙️</button>
         <button id="btn-debug-menu" type="button" class="cam-btn" title="Debug Menu">🛠️</button>
       </div>
 
@@ -164,21 +165,67 @@
           <span>⚙️ GAME SETTINGS</span>
           <button id="btn-close-settings" type="button" class="modal-close-btn">✕</button>
         </div>
-        <div class="modal-body" style="gap:12px;">
-          <div style="display:flex;align-items:center;justify-content:space-between;background:rgba(15,23,42,0.85);border:1px solid #334155;border-radius:10px;padding:10px 12px;">
-            <span style="font-size:0.82rem;font-weight:800;color:#f8fafc;">Audio Mute</span>
-            <button id="btn-settings-mute" type="button" class="hud-chip-btn">🔊 ON</button>
-          </div>
-          <div style="background:rgba(15,23,42,0.85);border:1px solid #334155;border-radius:10px;padding:10px 12px;">
-            <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
-              <span style="font-size:0.82rem;font-weight:800;color:#f8fafc;">Master Volume</span>
-              <span id="settings-volume-val" style="font-size:0.8rem;font-weight:800;color:#fde047;">100%</span>
+        <div class="modal-body" style="gap:10px;">
+          <!-- Audio Controls -->
+          <div class="settings-card-block">
+            <div class="settings-row-inline">
+              <span class="settings-label">Audio Mute</span>
+              <button id="btn-settings-mute" type="button" class="hud-chip-btn">🔊 ON</button>
             </div>
-            <input id="settings-volume-slider" type="range" min="0" max="100" value="100" style="width:100%;accent-color:#fbbf24;" />
+            <div class="settings-slider-group">
+              <div class="settings-row-inline">
+                <span class="settings-sublabel">🎵 Music &amp; Cut-Ins</span>
+                <span id="settings-music-val" class="settings-val-gold">100%</span>
+              </div>
+              <input id="settings-music-slider" type="range" min="0" max="100" value="100" class="settings-range" />
+            </div>
+            <div class="settings-slider-group">
+              <div class="settings-row-inline">
+                <span class="settings-sublabel">⚔️ Sound FX</span>
+                <span id="settings-sfx-val" class="settings-val-gold">100%</span>
+              </div>
+              <input id="settings-sfx-slider" type="range" min="0" max="100" value="100" class="settings-range" />
+            </div>
           </div>
-          <div style="display:flex;align-items:center;justify-content:space-between;background:rgba(15,23,42,0.85);border:1px solid #334155;border-radius:10px;padding:10px 12px;">
-            <span style="font-size:0.82rem;font-weight:800;color:#f8fafc;">Auto-Sync Cloud Save</span>
-            <span style="font-size:0.74rem;font-weight:700;color:#4ade80;">Enabled</span>
+
+          <!-- 4-Tier Gated Difficulty Selector -->
+          <div class="settings-card-block">
+            <div class="settings-row-inline" style="margin-bottom:6px;">
+              <span class="settings-label">Difficulty Tier</span>
+              <span id="settings-clears-badge" class="settings-clears-pill">Clears: 0</span>
+            </div>
+            <div id="settings-diff-grid" class="settings-diff-grid">
+              <button type="button" class="settings-pill-btn" data-diff="diff_story">Story</button>
+              <button type="button" class="settings-pill-btn active" data-diff="diff_standard">Standard</button>
+              <button type="button" class="settings-pill-btn" data-diff="diff_veteran">🔒 Veteran</button>
+              <button type="button" class="settings-pill-btn" data-diff="diff_ascendant">🔒 Ascendant</button>
+            </div>
+            <div id="settings-diff-summary" class="settings-diff-summary">Baseline GDD balance; designed to hit Level 25 by Board 5, Tile 75.</div>
+          </div>
+
+          <!-- Combat Speed & Cut-In Mode -->
+          <div class="settings-card-block">
+            <div class="settings-row-inline" style="margin-bottom:6px;">
+              <span class="settings-label">Combat Speed</span>
+              <div id="settings-speed-pills" class="settings-inline-pills">
+                <button type="button" class="settings-pill-btn active" data-spd="1">1x</button>
+                <button type="button" class="settings-pill-btn" data-spd="2">2x</button>
+                <button type="button" class="settings-pill-btn" data-spd="3">3x</button>
+              </div>
+            </div>
+            <div class="settings-row-inline" style="padding-top:6px;border-top:1px solid rgba(51,65,85,0.6);">
+              <div>
+                <div class="settings-label">Once-Per-Run Cut-Ins</div>
+                <div class="settings-hint">Play each cut-in once per playthrough, then auto-skip repeats</div>
+              </div>
+              <button id="btn-settings-cutin-once" type="button" class="hud-chip-btn">ON</button>
+            </div>
+          </div>
+
+          <!-- Cloud Status -->
+          <div class="settings-card-block settings-row-inline">
+            <span class="settings-label">Auto-Sync Cloud Save</span>
+            <span style="font-size:0.74rem;font-weight:800;color:#4ade80;">Enabled</span>
           </div>
         </div>
       </div>
@@ -194,7 +241,7 @@
         <div class="modal-body">
           <p class="modal-desc"><strong>A Bad Habbott Production</strong></p>
           <p class="modal-desc"><strong>Creator:</strong> Jerry Abbott</p>
-          <p class="modal-desc"><strong>Version:</strong> <span id="credits-version">v7.0.91</span></p>
+          <p class="modal-desc"><strong>Version:</strong> <span id="credits-version">v7.0.92</span></p>
           <p class="modal-desc"><strong>Special Thanks:</strong> <span id="credits-special-thanks"></span></p>
         </div>
       </div>
@@ -439,6 +486,7 @@
             <button id="dbg-rubies" type="button" class="debug-action-btn">◆ +1,000 Rubies</button>
             <button id="dbg-lv-up" type="button" class="debug-action-btn">⬆️ +1 Level</button>
             <button id="dbg-lv-max" type="button" class="debug-action-btn">🌟 Max Lv.25</button>
+            <button id="dbg-add-clear" type="button" class="debug-action-btn gold">🏆 +1 Clear</button>
           </div>
           <div class="debug-section-label">Active Combat</div>
           <div class="debug-btn-grid">
@@ -453,16 +501,16 @@
     <div id="toast-container"></div>
   </div>
 
-  <script src="boards_data.js?v=7.0.91"></script>
-  <script src="board.js?v=7.0.91"></script>
+  <script src="boards_data.js?v=7.0.92"></script>
+  <script src="board.js?v=7.0.92"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="cloud_save.js?v=7.0.91"></script>
-  <script src="main.js?v=7.0.91"></script>
-  <script src="loot.js?v=7.0.91"></script>
-  <script src="shop.js?v=7.0.91"></script>
-  <script src="events.js?v=7.0.91"></script>
-  <script src="rest.js?v=7.0.91"></script>
-  <script src="arena_placements.js?v=7.0.91"></script>
-  <script src="combat.js?v=7.0.91"></script>
+  <script src="cloud_save.js?v=7.0.92"></script>
+  <script src="main.js?v=7.0.92"></script>
+  <script src="loot.js?v=7.0.92"></script>
+  <script src="shop.js?v=7.0.92"></script>
+  <script src="events.js?v=7.0.92"></script>
+  <script src="rest.js?v=7.0.92"></script>
+  <script src="arena_placements.js?v=7.0.92"></script>
+  <script src="combat.js?v=7.0.92"></script>
 </body>
 </html>

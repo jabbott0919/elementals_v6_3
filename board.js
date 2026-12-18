@@ -462,6 +462,9 @@ const BoardEngine = (() => {
   let diceAudioCtx = null;
   function playTabletopDiceSfx(kind = "rattle", intensity = 1.0) {
     if (window.saveData && window.saveData.audioMuted) return;
+    const sfxMult = typeof window.getSfxVolumeGain === "function" ? window.getSfxVolumeGain() : 1;
+    if (sfxMult <= 0) return;
+    intensity = intensity * sfxMult;
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
@@ -525,7 +528,7 @@ const BoardEngine = (() => {
         osc.type = "triangle";
         osc.frequency.setValueAtTime(587.33, now);
         osc.frequency.setValueAtTime(880.0, now + 0.06);
-        gain.gain.setValueAtTime(0.11, now);
+        gain.gain.setValueAtTime(0.11 * sfxMult, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
         osc.connect(gain);
         gain.connect(diceAudioCtx.destination);
@@ -1180,10 +1183,17 @@ const BoardEngine = (() => {
     }
     const hasNpcFallback = Boolean(cfg && Array.isArray(cfg.npcPortraits) && cfg.npcPortraits.length > 0);
 
+    const cutinToken = cutinKey === "SHOP" ? `TILE_SHOP_B${bNum}` : `TILE_${cutinKey}`;
+    if (typeof window.shouldSkipSeenCutin === "function" && window.shouldSkipSeenCutin(cutinToken)) {
+      if (typeof onFinished === "function") onFinished();
+      return;
+    }
+
     if (!cfg || (candidates.length === 0 && !hasNpcFallback) || !overlay || !video) {
       if (typeof onFinished === "function") onFinished();
       return;
     }
+    if (typeof window.markCutinSeen === "function") window.markCutinSeen(cutinToken);
 
     const { npcStage, npcImg, dlgCard, speakerEl, barkEl } = ensureCutinSubElements(overlay);
 
@@ -1278,7 +1288,9 @@ const BoardEngine = (() => {
         return;
       }
       const nextSrc = candidates[srcIdx++];
-      const shouldMute = Boolean(window.saveData && window.saveData.audioMuted);
+      const mGain = typeof window.getMusicVolumeGain === "function" ? window.getMusicVolumeGain() : 1;
+      const shouldMute = Boolean((window.saveData && window.saveData.audioMuted) || mGain <= 0);
+      video.volume = mGain;
       video.muted = shouldMute;
       video.defaultMuted = shouldMute;
       video.playsInline = true;
@@ -1407,6 +1419,7 @@ const BoardEngine = (() => {
                 } else {
                   if (window.saveData) {
                     window.saveData.clearCount = Number(window.saveData.clearCount || 0) + 1;
+                    window.saveData.seenCutins = {};
                   }
                   if (typeof window.showToast === "function") {
                     window.showToast("👑 Malakor Vanquished! Campaign Complete!");
@@ -1475,7 +1488,21 @@ const BoardEngine = (() => {
       return;
     }
 
-    // START or NORMAL/SAFE/EMPTY tile
+    // START or NORMAL/SAFE/EMPTY tile — Story difficulty heals +25% Max HP/MP on Safe Tiles
+    if (type === "SAFE" && window.saveData && Array.isArray(window.saveData.party)) {
+      const diff = typeof window.getActiveDifficulty === "function" ? window.getActiveDifficulty(window.saveData) : null;
+      if (diff && diff.difficulty_id === "diff_story") {
+        window.saveData.party.forEach(h => {
+          if ((h.hp || 0) > 0) {
+            h.hp = Math.min(h.maxHp, h.hp + Math.max(1, Math.round((h.maxHp || 100) * 0.25)));
+            h.mp = Math.min(h.maxMp, (h.mp || 0) + Math.max(1, Math.round((h.maxMp || 40) * 0.25)));
+          }
+        });
+        if (typeof window.writeLocalSave === "function") window.writeLocalSave(window.saveData);
+        if (typeof window.updateBoardHud === "function") window.updateBoardHud();
+        if (typeof window.showToast === "function") window.showToast("🌿 Safe Tile (Story): Party recovered +25% HP & MP!");
+      }
+    }
     finishTurn();
   }
 
