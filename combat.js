@@ -1314,7 +1314,7 @@ const CombatEngine = (() => {
         ? `${wpnObj.element || hero.primary_element} • Tier T${wpnObj.tier || "00"}${wpnObj.atk_bonus ? ` • +${wpnObj.atk_bonus} ATK` : ""}${wpnObj.int_bonus ? ` • +${wpnObj.int_bonus} INT` : ""}`
         : `${hero.primary_element} • Equipped Weapon`;
 
-      const armoryBgSrc = `assets/heroes/armory/${shortId}_armor_bg.png`;
+      const armoryBgSrc = `assets/heroes/armory/${shortId}_armory_bg.png`;
       const armoryBgFallback = loreMeta.sheetImg || window.getHeroPortraitPath(hero.id);
 
       const getRarityClass = (r) => {
