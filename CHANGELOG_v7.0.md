@@ -1,9 +1,16 @@
 # Elementals — Official v7.0.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.84` (`?v=7.0.84`)  
-**Last Updated:** December 17, 2026
+**Current Published Version:** `v7.0.85` (`?v=7.0.85`)  
+**Last Updated:** December 18, 2026
 
 ---
+
+## v7.0.85 — 4-Tab Watercolor Character Sheet (`Profile`, `Armory`, `Abilities`, `Synergies`) (`combat.js`, `style.css`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
+**Published:** December 18, 2026 (`?v=7.0.85`)
+- **4-Tab Character Sheet (`combat.js`, `style.css`):** Split the Character Sheet into four dedicated tabs (`📜 Profile`, `🛡️ Armory`, `✨ Abilities`, `⚡ Synergies`) beneath a sticky hero switcher bar.
+- **Full-Bleed Watercolor Profile & Custom Blurbs (`combat.js`):** Wired `assets/heroes/character_sheets/<hero>_character_sheet.png` into the vertical-scrolling **Profile** tab with your custom hero blurbs for Mal, Gen, Beefstew, and Lambchop, followed by vitals/Limit gauges and current stat values.
+- **Dedicated `Abilities` & `Synergies` Tabs (`combat.js`):** Moved equipped weapon + both basic attacks, the full spellbook, and Limit Break tiers into **Abilities**, and moved elemental affinity + Primer/Detonator combos into **Synergies**.
+- **Version Bump (`index.html`, `main.js`):** Incremented cache-busters and app version to `7.0.85` (`?v=7.0.85`).
 
 ## v7.0.84 — Supabase Cloud Accounts & Automatic Save Sync (`cloud_save.js`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
 **Published:** December 17, 2026 (`?v=7.0.84`)

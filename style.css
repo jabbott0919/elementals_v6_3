@@ -2882,3 +2882,86 @@ html, body {
   opacity: 0.38;
   cursor: not-allowed;
 }
+
+
+/* === 4-Tab Watercolor Character Sheet (v7.0.85) === */
+.sheet-sticky-head {
+  position: sticky;
+  top: -10px;
+  z-index: 12;
+  background: rgba(9, 13, 22, 0.96);
+  backdrop-filter: blur(8px);
+  padding: 6px 0 8px;
+  margin: -6px 0 8px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+}
+
+.sheet-4tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+
+.sheet-4tabs .sheet-subtab-btn {
+  padding: 6px 3px;
+  font-size: 0.65rem;
+  white-space: nowrap;
+}
+
+.sheet-profile-scroll {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sheet-watercolor-wrap {
+  position: relative;
+  width: 100%;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #050811;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.7);
+}
+
+.sheet-watercolor-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: cover;
+}
+
+.sheet-scroll-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  transform: translateX(-50%);
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(9, 13, 22, 0.82);
+  border: 1px solid rgba(253, 224, 71, 0.5);
+  color: #fde047;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  pointer-events: none;
+}
+
+.sheet-dossier-block {
+  padding: 12px;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.92);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+}
+
+.sheet-dossier-block.crest-fire-holy { border-color: rgba(249, 115, 22, 0.55); }
+.sheet-dossier-block.crest-water-wind { border-color: rgba(56, 189, 248, 0.55); }
+.sheet-dossier-block.crest-earth-light { border-color: rgba(234, 179, 8, 0.55); }
+.sheet-dossier-block.crest-dark-void { border-color: rgba(168, 85, 247, 0.55); }
+
+.sheet-dossier-blurb {
+  margin: 10px 0 0;
+  font-size: 0.78rem;
+  line-height: 1.48;
+  color: #e2e8f0;
+  font-style: italic;
+}

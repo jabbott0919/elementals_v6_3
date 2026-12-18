@@ -1035,19 +1035,23 @@ const CombatEngine = (() => {
   const HERO_SHEET_LORE = {
     mal: {
       themeClass: "crest-fire-holy",
-      blurb: "Radiant Vanguard who charges straight into the fray with blazing solar steel and sacred ward-fire—priming foes in flame or detonating elemental chains."
+      sheetImg: "assets/heroes/character_sheets/mal_character_sheet.png",
+      blurb: "A quick-witted spark with a mind always three steps ahead of the battlefield. Mal’s true strength isn’t just the solar steel in his hand—it’s his ingenuity, cleverness, and uncanny knack for spotting a way through any puzzle. Where others see a dead end, he sees a brilliant shortcut waiting to be lit up."
     },
     gen: {
       themeClass: "crest-water-wind",
-      blurb: "Frostwind Ranger who strikes from the gale with razor-sharp precision, chilling and freezing threats while weaving swift water and wind combos."
+      sheetImg: "assets/heroes/character_sheets/gen_character_sheet.png",
+      blurb: "Swift as the gale and gentle as falling snow, Gen carries a kindness that steadies everyone around her. Beneath her crisp aim and crystalline wings lies a soul of rare beauty—compassionate, bright, and fiercely loyal to the people she loves. Her strength comes from the warmth of her heart."
     },
     beefstew: {
       themeClass: "crest-earth-light",
-      blurb: "Thunderstone Sentinel built like a living fortress—anchoring the frontline with towering vitality, stone guard, and seismic lightning strikes."
+      sheetImg: "assets/heroes/character_sheets/beefstew_character_sheet.png",
+      blurb: "An immovable fortress of basalt, bronze, and crackling thunder—who mostly just wants to find the nicest patch of grass in the realm and chew on it in peace. Beefstew takes his sacred duty as frontline shield very seriously, right up until he spots a particularly lush meadow. Do not disturb him while he is grazing."
     },
     lambchop: {
       themeClass: "crest-dark-void",
-      blurb: "Voidweaver Cleric who commands shadow, void rift magic, and restorative rites—turning dark curses and astral combos in the party's favor."
+      sheetImg: "assets/heroes/character_sheets/lambchop_character_sheet.png",
+      blurb: "Soft-spoken, petite, and hopelessly fascinated by the macabre. Lambchop collects grave-dust, writes poetry about the void, and greets every battle with a serene smile and an unsettlingly enthusiastic speech about the inevitable march of doom. Somehow, she’s also the party’s healer—she just prefers to keep everyone alive on her own terms."
     }
   };
 
@@ -1126,7 +1130,7 @@ const CombatEngine = (() => {
     };
   }
 
-  let sheetActiveTab = "overview";
+  let sheetActiveTab = "profile";
   let sheetSelectedSlot = "Chest";
 
   function openHeroCharacterSheet(heroIdx) {
@@ -1145,6 +1149,7 @@ const CombatEngine = (() => {
     const shortId = String(hero.id || "").toLowerCase().replace(/^hero_/, "");
     const loreMeta = HERO_SHEET_LORE[shortId] || {
       themeClass: "crest-fire-holy",
+      sheetImg: `assets/heroes/character_sheets/${shortId}_character_sheet.png`,
       blurb: "An elemental champion bound to the Astral Board."
     };
 
@@ -1173,62 +1178,101 @@ const CombatEngine = (() => {
     `).join("");
 
     const tabBarHtml = `
-      <div class="sheet-subtabs">
-        <button type="button" class="sheet-subtab-btn ${sheetActiveTab === "overview" ? "active" : ""}" data-stab="overview">✨ Overview &amp; Spells</button>
-        <button type="button" class="sheet-subtab-btn ${sheetActiveTab === "armor" ? "active" : ""}" data-stab="armor">🛡️ Armor &amp; Body</button>
+      <div class="sheet-subtabs sheet-4tabs">
+        <button type="button" class="sheet-subtab-btn ${sheetActiveTab === "profile" ? "active" : ""}" data-stab="profile">📜 Profile</button>
+        <button type="button" class="sheet-subtab-btn ${sheetActiveTab === "armory" ? "active" : ""}" data-stab="armory">🛡️ Armory</button>
+        <button type="button" class="sheet-subtab-btn ${sheetActiveTab === "abilities" ? "active" : ""}" data-stab="abilities">✨ Abilities</button>
+        <button type="button" class="sheet-subtab-btn ${sheetActiveTab === "synergies" ? "active" : ""}" data-stab="synergies">⚡ Synergies</button>
       </div>
-    `;
-
-    const crestHeaderHtml = `
-      <div class="sheet-crest-card ${loreMeta.themeClass}">
-        <div class="sheet-portrait-frame">
-          <img class="sheet-hero-art" src="${spriteSrc}" alt="${hero.name}" onerror="this.onerror=null;this.src='${window.getHeroPortraitPath(hero.id)}';" />
-        </div>
-        <div class="sheet-crest-info">
-          <div class="sheet-name-row">
-            <span class="sheet-hero-name">${hero.name}</span>
-            <span class="sheet-lv-pill">Lv.${lvl} • ${xpVal} XP</span>
-          </div>
-          <div class="sheet-hero-title">${hero.title || "Elemental Hero"}</div>
-          <div class="inspect-tags-row">
-            <span class="inspect-badge gold">${getElementIcon(hero.primary_element)} ${hero.primary_element}</span>
-            <span class="inspect-badge">${getElementIcon(hero.secondary_element)} ${hero.secondary_element}</span>
-            ${hero.sub_element && hero.sub_element !== "None" ? `<span class="inspect-badge cyan">${getElementIcon(hero.sub_element)} ${hero.sub_element}</span>` : ""}
-          </div>
-          <div class="sheet-gauges-stack">
-            <div class="sheet-gauge-row">
-              <span class="sg-label">HP</span>
-              <div class="side-bar-track hp sheet-bar">
-                <div class="side-bar-fill hp" style="width:${hpPct}%"></div>
-                ${shPct > 0 ? `<div class="side-bar-shield" style="width:${shPct}%"></div>` : ""}
-              </div>
-              <span class="sg-val">${hpCur}/${hpMax}${hero.shieldHp ? ` (+${hero.shieldHp})` : ""}</span>
-            </div>
-            <div class="sheet-gauge-row">
-              <span class="sg-label">MP</span>
-              <div class="side-bar-track mp sheet-bar">
-                <div class="side-bar-fill mp" style="width:${mpPct}%"></div>
-              </div>
-              <span class="sg-val">${mpCur}/${mpMax}</span>
-            </div>
-            <div class="sheet-gauge-row">
-              <span class="sg-label">LB</span>
-              <div class="side-lb-segs sheet-bar">
-                <div class="lb-seg ${lbVal >= 100 ? "ready" : ""}"><div style="width:${t1Pct}%"></div></div>
-                <div class="lb-seg locked-tier ${lbVal >= 200 ? "ready" : ""}"><div style="width:${t2Pct}%"></div></div>
-                <div class="lb-seg locked-tier ${lbVal >= 300 ? "ready" : ""}"><div style="width:${t3Pct}%"></div></div>
-              </div>
-              <span class="sg-val">${lbVal}/300</span>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="sheet-lore-blurb">"${loreMeta.blurb}"</div>
     `;
 
     let tabContentHtml = "";
 
-    if (sheetActiveTab === "armor") {
+    if (sheetActiveTab === "profile") {
+      // Tab 1: Vertical scrolling watercolor showcase -> Name/Title/Elements/Blurb -> Gauges & Stats
+      const breakdown = getHeroStatBreakdown(hero);
+      const statsGridHtml = breakdown.items.map(st => {
+        const diff = Number(st.total || 0) - Number(st.base || 0);
+        const bonusBadge = diff > 0
+          ? `<span class="stat-bonus-pos">+${diff}${st.suffix}</span>`
+          : (diff < 0
+            ? `<span class="stat-bonus-neg">${diff}${st.suffix}</span>`
+            : `<span class="stat-bonus-zero">+0${st.suffix}</span>`);
+        return `
+          <div class="sheet-stat-card">
+            <div class="ssc-top">
+              <span class="ssc-label">${st.label}</span>
+              <span class="ssc-total">${st.total}${st.suffix}</span>
+            </div>
+            <div class="ssc-sub">Base ${st.base}${st.suffix} ${bonusBadge}</div>
+          </div>
+        `;
+      }).join("");
+
+      const statusesHtml = (hero.statuses && hero.statuses.length > 0)
+        ? hero.statuses.map(s => `<span class="status-pill">${s.name} (${s.turns}t)</span>`).join(" ")
+        : `<span class="inspect-muted">None active</span>`;
+
+      tabContentHtml = `
+        <div class="sheet-profile-scroll">
+          <div class="sheet-watercolor-wrap ${loreMeta.themeClass}">
+            <img class="sheet-watercolor-img" src="${loreMeta.sheetImg}" alt="${hero.name}" onerror="this.onerror=null;this.src='${window.getHeroPortraitPath(hero.id)}';" />
+            <div class="sheet-scroll-hint">Scroll for Lore &amp; Stats ↓</div>
+          </div>
+
+          <div class="sheet-dossier-block ${loreMeta.themeClass}">
+            <div class="sheet-name-row">
+              <span class="sheet-hero-name">${hero.name}</span>
+              <span class="sheet-lv-pill">Lv.${lvl} • ${xpVal} XP</span>
+            </div>
+            <div class="sheet-hero-title">${hero.title || "Elemental Hero"}</div>
+            <div class="inspect-tags-row" style="margin-top:6px;">
+              <span class="inspect-badge gold">${getElementIcon(hero.primary_element)} ${hero.primary_element}</span>
+              <span class="inspect-badge">${getElementIcon(hero.secondary_element)} ${hero.secondary_element}</span>
+              ${hero.sub_element && hero.sub_element !== "None" ? `<span class="inspect-badge cyan">${getElementIcon(hero.sub_element)} ${hero.sub_element}</span>` : ""}
+            </div>
+            <p class="sheet-dossier-blurb">"${loreMeta.blurb}"</p>
+          </div>
+
+          <div class="inspect-section">
+            <div class="inspect-section-title">Vitals &amp; Limit Gauge</div>
+            <div class="sheet-gauges-stack">
+              <div class="sheet-gauge-row">
+                <span class="sg-label">HP</span>
+                <div class="side-bar-track hp sheet-bar">
+                  <div class="side-bar-fill hp" style="width:${hpPct}%"></div>
+                  ${shPct > 0 ? `<div class="side-bar-shield" style="width:${shPct}%"></div>` : ""}
+                </div>
+                <span class="sg-val">${hpCur}/${hpMax}${hero.shieldHp ? ` (+${hero.shieldHp})` : ""}</span>
+              </div>
+              <div class="sheet-gauge-row">
+                <span class="sg-label">MP</span>
+                <div class="side-bar-track mp sheet-bar">
+                  <div class="side-bar-fill mp" style="width:${mpPct}%"></div>
+                </div>
+                <span class="sg-val">${mpCur}/${mpMax}</span>
+              </div>
+              <div class="sheet-gauge-row">
+                <span class="sg-label">LB</span>
+                <div class="side-lb-segs sheet-bar">
+                  <div class="lb-seg ${lbVal >= 100 ? "ready" : ""}"><div style="width:${t1Pct}%"></div></div>
+                  <div class="lb-seg locked-tier ${lbVal >= 200 ? "ready" : ""}"><div style="width:${t2Pct}%"></div></div>
+                  <div class="lb-seg locked-tier ${lbVal >= 300 ? "ready" : ""}"><div style="width:${t3Pct}%"></div></div>
+                </div>
+                <span class="sg-val">${lbVal}/300</span>
+              </div>
+            </div>
+            <div class="inspect-kv-line" style="margin-top:8px;">Active Statuses: ${statusesHtml}</div>
+          </div>
+
+          <div class="inspect-section">
+            <div class="inspect-section-title">Current Stat Values (Base + Gear/Buff Bonus)</div>
+            <div class="sheet-stats-4grid">${statsGridHtml}</div>
+          </div>
+        </div>
+      `;
+    } else if (sheetActiveTab === "armory") {
+      // Tab 2: Equipped 9-Slot Armor & Body Diagram (separate from watercolor Profile)
       const armorSlots = [
         { slot: "Head", icon: "👑" },
         { slot: "Cloak", icon: "🧥" },
@@ -1294,7 +1338,7 @@ const CombatEngine = (() => {
         <div class="sheet-set-banner">
           ${activeSets.length > 0
             ? `✨ Active 2-Piece Set Bonus: <strong>${activeSets.map(([n, c]) => `${n} (${c} pcs)`).join(", ")}</strong> <span class="stat-bonus-pos">(+Stats Active)</span>`
-            : `🛡️ Equip 2+ pieces of a matching Armor Set to activate Set Bonuses. Tap any slot around the body to inspect.`}
+            : `🛡️ Equip 2+ pieces of a matching Armor Set to activate Set Bonuses. Tap any slot around the silhouette to inspect.`}
         </div>
         <div class="body-diagram-stage">
           <div class="body-slots-col left">
@@ -1311,32 +1355,8 @@ const CombatEngine = (() => {
         </div>
         ${detailHtml}
       `;
-    } else {
-      const breakdown = getHeroStatBreakdown(hero);
-      const statsGridHtml = breakdown.items.map(st => {
-        const diff = Number(st.total || 0) - Number(st.base || 0);
-        let bonusBadge = "";
-        if (diff > 0) {
-          bonusBadge = `<span class="stat-bonus-pos">+${diff}${st.suffix}</span>`;
-        } else if (diff < 0) {
-          bonusBadge = `<span class="stat-bonus-neg">${diff}${st.suffix}</span>`;
-        } else {
-          bonusBadge = `<span class="stat-bonus-zero">+0${st.suffix}</span>`;
-        }
-        return `
-          <div class="sheet-stat-card">
-            <div class="ssc-top">
-              <span class="ssc-label">${st.label}</span>
-              <span class="ssc-total">${st.total}${st.suffix}</span>
-            </div>
-            <div class="ssc-sub">Base ${st.base}${st.suffix} ${bonusBadge}</div>
-          </div>
-        `;
-      }).join("");
-
-      const matchups = getElementMatchups(hero.primary_element, hero.secondary_element);
-      const synergies = getSynergiesForHero(hero);
-
+    } else if (sheetActiveTab === "abilities") {
+      // Tab 3: Equipped Weapon + Both Basic Attacks + Full Spellbook + Limit Break Tiers
       const wpnId = hero.weaponId || "";
       const wpnObj = wpnId ? (getTables().weapons || []).find(w => (w.item_id || w.weapon_id) === wpnId) : null;
       const wpnTemper = Number((sd && sd.slotTemper && sd.slotTemper[`hero_${shortId}_weapon`]) || 0);
@@ -1376,39 +1396,13 @@ const CombatEngine = (() => {
         </div>
       `).join("");
 
-      const synHtml = synergies.length > 0
-        ? synergies.map(s => `
-            <div class="inspect-syn-row">
-              <div class="inspect-syn-name">⚡ ${s.combo_name} (${getElementIcon(s.primer_element)} ${s.primer_element} + ${getElementIcon(s.detonator_element)} ${s.detonator_element})</div>
-              <div class="inspect-syn-sub">${s.bonus_damage_mult}x DMG • ${s.target_scope || "Target"}${s.bonus_status_id && s.bonus_status_id !== "none" ? ` • +${s.bonus_status_id.replace(/^sts_/, "")}` : ""}</div>
-            </div>
-          `).join("")
-        : `<div class="inspect-muted">Primers & Detonators trigger 1.30x–1.50x elemental combos.</div>`;
-
-      const statusesHtml = (hero.statuses && hero.statuses.length > 0)
-        ? hero.statuses.map(s => `<span class="status-pill">${s.name} (${s.turns}t)</span>`).join(" ")
-        : `<span class="inspect-muted">None active</span>`;
-
       tabContentHtml = `
-        <div class="inspect-section">
-          <div class="inspect-section-title">Core Attributes (Base + Gear/Buff Bonus)</div>
-          <div class="sheet-stats-4grid">${statsGridHtml}</div>
-        </div>
-
-        <div class="inspect-section">
-          <div class="inspect-section-title">Elemental Affinity &amp; Combos</div>
-          <div class="inspect-kv-line">1.5x Strong vs: <strong>${matchups.strongAgainst.map(e => `${getElementIcon(e)} ${e}`).join(", ") || "—"}</strong></div>
-          <div class="inspect-kv-line">0.5x Resistant vs: <strong>${matchups.weakAgainst.map(e => `${getElementIcon(e)} ${e}`).join(", ") || "—"}</strong></div>
-          <div class="inspect-kv-line">Active Statuses: ${statusesHtml}</div>
-          <div class="sheet-syn-stack">${synHtml}</div>
-        </div>
-
         <div class="inspect-section">
           <div class="inspect-section-title">Equipped Weapon &amp; Basic Attacks</div>
           <div class="sheet-weapon-banner">
             <div>
               <div class="swb-name">⚔️ ${wpnName} ${wpnTemper > 0 ? `<span class="stat-bonus-pos">+${wpnTemper} Temper</span>` : ""}</div>
-              <div class="swb-sub">${wpnObj ? `${wpnObj.element || hero.primary_element} • Tier T${wpnObj.tier || "01"}${wpnObj.atk_bonus ? ` • +${wpnObj.atk_bonus} ATK` : ""}${wpnObj.int_bonus ? ` • +${wpnObj.int_bonus} INT` : ""}` : `${hero.primary_element} • ${hero.secondary_element}`}</div>
+              <div class="swb-sub">${wpnObj ? `${wpnObj.element || hero.primary_element} • Tier T${wpnObj.tier || "00"}${wpnObj.atk_bonus ? ` • +${wpnObj.atk_bonus} ATK` : ""}${wpnObj.int_bonus ? ` • +${wpnObj.int_bonus} INT` : ""}` : `${hero.primary_element} • ${hero.secondary_element}`}</div>
             </div>
           </div>
           <div class="sheet-atk-pair">
@@ -1433,13 +1427,45 @@ const CombatEngine = (() => {
           <div class="sheet-lb-list">${lbListHtml}</div>
         </div>
       `;
+    } else if (sheetActiveTab === "synergies") {
+      // Tab 4: Elemental Affinity & Primer/Detonator Synergies
+      const matchups = getElementMatchups(hero.primary_element, hero.secondary_element);
+      const synergies = getSynergiesForHero(hero);
+
+      const synHtml = synergies.length > 0
+        ? synergies.map(s => `
+            <div class="inspect-syn-row">
+              <div class="inspect-syn-name">⚡ ${s.combo_name} (${getElementIcon(s.primer_element)} ${s.primer_element} + ${getElementIcon(s.detonator_element)} ${s.detonator_element})</div>
+              <div class="inspect-syn-sub">${s.bonus_damage_mult}x DMG • ${s.target_scope || "Target"}${s.bonus_status_id && s.bonus_status_id !== "none" ? ` • +${s.bonus_status_id.replace(/^sts_/, "")}` : ""}</div>
+            </div>
+          `).join("")
+        : `<div class="inspect-muted">Primers &amp; Detonators trigger 1.30x–1.50x elemental combos.</div>`;
+
+      tabContentHtml = `
+        <div class="inspect-section">
+          <div class="inspect-section-title">Elemental Affinity</div>
+          <div class="inspect-tags-row" style="margin-bottom:8px;">
+            <span class="inspect-badge gold">${getElementIcon(hero.primary_element)} ${hero.primary_element}</span>
+            <span class="inspect-badge">${getElementIcon(hero.secondary_element)} ${hero.secondary_element}</span>
+            ${hero.sub_element && hero.sub_element !== "None" ? `<span class="inspect-badge cyan">${getElementIcon(hero.sub_element)} ${hero.sub_element}</span>` : ""}
+          </div>
+          <div class="inspect-kv-line">1.5x Strong vs: <strong>${matchups.strongAgainst.map(e => `${getElementIcon(e)} ${e}`).join(", ") || "—"}</strong></div>
+          <div class="inspect-kv-line">0.5x Resistant vs: <strong>${matchups.weakAgainst.map(e => `${getElementIcon(e)} ${e}`).join(", ") || "—"}</strong></div>
+        </div>
+
+        <div class="inspect-section">
+          <div class="inspect-section-title">Primer &amp; Detonator Combos</div>
+          <div class="sheet-syn-stack">${synHtml}</div>
+        </div>
+      `;
     }
 
     if (titleEl) titleEl.textContent = `🛡️ ${hero.name.toUpperCase()} — CHARACTER SHEET`;
     bodyEl.innerHTML = `
-      <div class="sheet-hero-switcher">${switcherHtml}</div>
-      ${tabBarHtml}
-      ${crestHeaderHtml}
+      <div class="sheet-sticky-head">
+        <div class="sheet-hero-switcher">${switcherHtml}</div>
+        ${tabBarHtml}
+      </div>
       ${tabContentHtml}
     `;
 
@@ -1452,7 +1478,8 @@ const CombatEngine = (() => {
 
     bodyEl.querySelectorAll(".sheet-subtab-btn").forEach(btn => {
       btn.onclick = () => {
-        sheetActiveTab = btn.dataset.stab === "armor" ? "armor" : "overview";
+        const chosen = btn.dataset.stab;
+        sheetActiveTab = ["profile", "armory", "abilities", "synergies"].includes(chosen) ? chosen : "profile";
         openHeroCharacterSheet(safeIdx);
       };
     });
