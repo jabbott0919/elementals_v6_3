@@ -1,9 +1,16 @@
 # Elementals — Official v7.0.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.85` (`?v=7.0.85`)  
+**Current Published Version:** `v7.0.86` (`?v=7.0.86`)  
 **Last Updated:** December 18, 2026
 
 ---
+
+## v7.0.86 — Astral Armory 6+6 Watercolor Layout, Weapon Banner & Collection Vault (`combat.js`, `style.css`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
+**Published:** December 18, 2026 (`?v=7.0.86`)
+- **6+6 Astral Armory Layout (`combat.js`, `style.css`):** Replaced the body-diagram Armory tab with a full-bleed watercolor silhouette stage (`assets/heroes/armory/<hero>_armor_bg.png`), a featured **Current Weapon** banner at the top, and two symmetric 6-slot rails (`Weapon, Head, Chest, Gloves, Legs, Feet` on the left; `Cloak, Neck, Ring 1, Ring 2, Relic 1, Relic 2` on the right).
+- **Party-Wide Relic Slots (`combat.js`):** Wired `Relic 1` and `Relic 2` directly to `saveData.equippedRelics[0]` and `[1]` with tap-to-inspect stats.
+- **Persistent Astral Armory Collection Vault (`combat.js`, `style.css`):** Added a `VIEW COLLECTION ↓` button and scrollable vault grid showing unlocked weapons, armor, and relics colored by rarity while unearned items appear grayed out with `🔒 ???`.
+- **Version Bump (`index.html`, `main.js`):** Incremented cache-busters and app version to `7.0.86` (`?v=7.0.86`).
 
 ## v7.0.85 — 4-Tab Watercolor Character Sheet (`Profile`, `Armory`, `Abilities`, `Synergies`) (`combat.js`, `style.css`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
 **Published:** December 18, 2026 (`?v=7.0.85`)

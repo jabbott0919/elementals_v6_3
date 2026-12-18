@@ -2965,3 +2965,193 @@ html, body {
   color: #e2e8f0;
   font-style: italic;
 }
+
+
+/* === Astral Armory 6+6 Watercolor Layout & Collection Vault (v7.0.86) === */
+.astral-armory-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.astral-armory-stage {
+  position: relative;
+  width: 100%;
+  min-height: 440px;
+  border-radius: 14px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 10px 8px;
+  border: 1.5px solid rgba(251, 191, 36, 0.55);
+  background: #050811;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.78);
+}
+
+.astral-armory-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  z-index: 0;
+}
+
+.astral-armory-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(5, 8, 17, 0.58) 0%, rgba(5, 8, 17, 0.08) 32%, rgba(5, 8, 17, 0.14) 72%, rgba(5, 8, 17, 0.72) 100%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.astral-weapon-banner,
+.astral-6x6-grid,
+.astral-collection-cta {
+  position: relative;
+  z-index: 2;
+}
+
+.astral-weapon-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: linear-gradient(90deg, rgba(15, 23, 42, 0.88), rgba(30, 41, 59, 0.78));
+  border: 1.5px solid rgba(253, 224, 71, 0.72);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65), inset 0 0 14px rgba(251, 191, 36, 0.15);
+}
+
+.awb-icon {
+  font-size: 1.55rem;
+  filter: drop-shadow(0 0 8px rgba(253, 224, 71, 0.75));
+}
+
+.awb-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.awb-kicker {
+  font-size: 0.56rem;
+  font-weight: 900;
+  letter-spacing: 1px;
+  color: #fde047;
+}
+
+.awb-title {
+  font-size: 0.86rem;
+  font-weight: 900;
+  color: #f8fafc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.awb-sub {
+  font-size: 0.64rem;
+  color: #cbd5e1;
+}
+
+.astral-6x6-grid {
+  display: grid;
+  grid-template-columns: 64px 1fr 64px;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0;
+}
+
+.astral-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.astral-slot-btn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 52px;
+  padding: 4px 2px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(148, 163, 184, 0.5);
+  background: rgba(9, 13, 22, 0.82);
+  color: #f8fafc;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+}
+
+.astral-slot-btn.empty {
+  opacity: 0.68;
+  border-style: dashed;
+}
+
+.astral-slot-btn.equipped {
+  border-color: rgba(251, 191, 36, 0.78);
+  box-shadow: 0 0 10px rgba(251, 191, 36, 0.25);
+}
+
+.astral-slot-btn.rarity-common { border-color: rgba(74, 222, 128, 0.8); }
+.astral-slot-btn.rarity-uncommon { border-color: rgba(56, 189, 248, 0.85); }
+.astral-slot-btn.rarity-rare { border-color: rgba(192, 132, 252, 0.9); }
+.astral-slot-btn.rarity-legendary { border-color: rgba(251, 146, 60, 0.95); }
+
+.astral-slot-btn.selected {
+  border-color: #fde047;
+  box-shadow: 0 0 14px rgba(253, 224, 71, 0.78);
+  transform: scale(1.04);
+}
+
+.asb-icon { font-size: 1.05rem; line-height: 1; }
+.asb-label { font-size: 0.52rem; font-weight: 800; letter-spacing: 0.3px; text-transform: uppercase; margin-top: 3px; color: #e2e8f0; }
+
+.astral-collection-cta {
+  align-self: center;
+  padding: 6px 16px;
+  border-radius: 999px;
+  border: 1.5px solid #fde047;
+  background: rgba(9, 13, 22, 0.88);
+  color: #fde047;
+  font-size: 0.68rem;
+  font-weight: 900;
+  letter-spacing: 0.6px;
+  cursor: pointer;
+}
+
+.astral-vault-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.vault-item-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 7px 4px;
+  border-radius: 9px;
+  border: 1px solid #334155;
+  background: rgba(15, 23, 42, 0.88);
+  gap: 2px;
+}
+
+.vault-item-card.locked {
+  opacity: 0.42;
+  filter: grayscale(1);
+}
+
+.vault-item-card.unlocked.rarity-common { border-color: rgba(74, 222, 128, 0.75); }
+.vault-item-card.unlocked.rarity-uncommon { border-color: rgba(56, 189, 248, 0.8); }
+.vault-item-card.unlocked.rarity-rare { border-color: rgba(192, 132, 252, 0.85); }
+.vault-item-card.unlocked.rarity-legendary { border-color: rgba(251, 146, 60, 0.9); }
+
+.vic-icon { font-size: 1rem; }
+.vic-name { font-size: 0.62rem; font-weight: 800; color: #f8fafc; line-height: 1.2; }
+.vic-tag { font-size: 0.54rem; color: #94a3b8; font-weight: 700; }

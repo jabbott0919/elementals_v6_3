@@ -1272,21 +1272,30 @@ const CombatEngine = (() => {
         </div>
       `;
     } else if (sheetActiveTab === "armory") {
-      // Tab 2: Equipped 9-Slot Armor & Body Diagram (separate from watercolor Profile)
-      const armorSlots = [
-        { slot: "Head", icon: "👑" },
-        { slot: "Cloak", icon: "🧥" },
-        { slot: "Neck", icon: "📿" },
-        { slot: "Hands", icon: "🧤" },
-        { slot: "Chest", icon: "🛡️" },
-        { slot: "Ring 1", icon: "💍" },
-        { slot: "Legs", icon: "🦵" },
-        { slot: "Feet", icon: "🥾" },
-        { slot: "Ring 2", icon: "💎" }
+      // Tab 2: Astral Armory — Watercolor Silhouette + Featured Weapon Banner + 6+6 Slot Rails + Collection Vault
+      const leftSlots = [
+        { slot: "Weapon", label: "Weapon", icon: "⚔️", isWeapon: true },
+        { slot: "Head",   label: "Head",   icon: "👑" },
+        { slot: "Chest",  label: "Chest",  icon: "🛡️" },
+        { slot: "Hands",  label: "Gloves", icon: "🧤" },
+        { slot: "Legs",   label: "Legs",   icon: "🦵" },
+        { slot: "Feet",   label: "Feet",   icon: "🥾" }
+      ];
+      const rightSlots = [
+        { slot: "Cloak",   label: "Cloak",   icon: "🧥" },
+        { slot: "Neck",    label: "Neck",    icon: "📿" },
+        { slot: "Ring 1",  label: "Ring 1",  icon: "💍" },
+        { slot: "Ring 2",  label: "Ring 2",  icon: "💎" },
+        { slot: "Relic 1", label: "Relic 1", icon: "🔮", relicIdx: 0 },
+        { slot: "Relic 2", label: "Relic 2", icon: "✨", relicIdx: 1 }
       ];
 
       const armorCatalog = getTables().armor || [];
+      const weaponCatalog = getTables().weapons || [];
+      const relicCatalog = getTables().relics || [];
       const equippedMap = (hero.armor && typeof hero.armor === "object") ? hero.armor : {};
+      const equippedRelics = Array.isArray(sd && sd.equippedRelics) ? sd.equippedRelics : [];
+      const unlockedMap = (sd && sd.armoryUnlocked && typeof sd.armoryUnlocked === "object") ? sd.armoryUnlocked : {};
 
       const setCounts = {};
       Object.values(equippedMap).forEach(eqId => {
@@ -1296,64 +1305,193 @@ const CombatEngine = (() => {
       });
       const activeSets = Object.entries(setCounts).filter(([, cnt]) => cnt >= 2);
 
-      const slotsHtml = armorSlots.map(({ slot, icon }) => {
-        const eqId = equippedMap[slot];
+      // Featured equipped weapon
+      const wpnId = hero.weaponId || "";
+      const wpnObj = wpnId ? weaponCatalog.find(w => (w.item_id || w.weapon_id) === wpnId) : null;
+      const wpnTemper = Number((sd && sd.slotTemper && sd.slotTemper[`hero_${shortId}_weapon`]) || 0);
+      const wpnName = wpnObj ? (wpnObj.item_name || wpnObj.weapon_name || wpnId) : (wpnId || "Standard Elemental Armament");
+      const wpnSub = wpnObj
+        ? `${wpnObj.element || hero.primary_element} • Tier T${wpnObj.tier || "00"}${wpnObj.atk_bonus ? ` • +${wpnObj.atk_bonus} ATK` : ""}${wpnObj.int_bonus ? ` • +${wpnObj.int_bonus} INT` : ""}`
+        : `${hero.primary_element} • Equipped Weapon`;
+
+      const armoryBgSrc = `assets/heroes/armory/${shortId}_armor_bg.png`;
+      const armoryBgFallback = loreMeta.sheetImg || window.getHeroPortraitPath(hero.id);
+
+      const getRarityClass = (r) => {
+        const low = String(r || "").toLowerCase();
+        if (low.includes("legend")) return "rarity-legendary";
+        if (low.includes("rare")) return "rarity-rare";
+        if (low.includes("uncommon")) return "rarity-uncommon";
+        return "rarity-common";
+      };
+
+      const renderRailSlot = (def) => {
+        const isSel = sheetSelectedSlot === def.slot ? "selected" : "";
+        if (def.isWeapon) {
+          return `
+            <button type="button" class="astral-slot-btn ${wpnId ? "equipped" : "empty"} ${wpnObj ? getRarityClass(wpnObj.rarity) : ""} ${isSel}" data-bslot="Weapon">
+              <span class="asb-icon">${def.icon}</span>
+              <span class="asb-label">${def.label}</span>
+              ${wpnTemper > 0 ? `<span class="bsn-temper">+${wpnTemper}</span>` : ""}
+            </button>
+          `;
+        }
+        if (typeof def.relicIdx === "number") {
+          const rid = equippedRelics[def.relicIdx];
+          const rObj = rid ? relicCatalog.find(r => (r.relic_id || r.item_id) === rid) : null;
+          return `
+            <button type="button" class="astral-slot-btn ${rid ? "equipped" : "empty"} ${rObj ? getRarityClass(rObj.rarity) : ""} ${isSel}" data-bslot="${def.slot}">
+              <span class="asb-icon">${def.icon}</span>
+              <span class="asb-label">${def.label}</span>
+            </button>
+          `;
+        }
+        const eqId = equippedMap[def.slot];
         const eqObj = eqId ? armorCatalog.find(a => (a.item_id || a.armor_id) === eqId) : null;
-        const tRank = Number((sd && sd.slotTemper && sd.slotTemper[`hero_${shortId}_${slot}`]) || 0);
-        const isSel = sheetSelectedSlot === slot ? "selected" : "";
-        const itemLabel = eqObj ? (eqObj.item_name || eqObj.armor_name || eqId) : (eqId || "Empty");
+        const tRank = Number((sd && sd.slotTemper && sd.slotTemper[`hero_${shortId}_${def.slot}`]) || 0);
         return `
-          <button type="button" class="body-slot-node ${eqObj ? "equipped" : "empty"} ${isSel}" data-bslot="${slot}">
-            <span class="bsn-icon">${icon}</span>
-            <span class="bsn-slot">${slot}</span>
-            <span class="bsn-item">${itemLabel}</span>
+          <button type="button" class="astral-slot-btn ${eqId ? "equipped" : "empty"} ${eqObj ? getRarityClass(eqObj.rarity) : ""} ${isSel}" data-bslot="${def.slot}">
+            <span class="asb-icon">${def.icon}</span>
+            <span class="asb-label">${def.label}</span>
             ${tRank > 0 ? `<span class="bsn-temper">+${tRank}</span>` : ""}
           </button>
         `;
-      }).join("");
+      };
 
-      const selId = equippedMap[sheetSelectedSlot];
-      const selEq = selId ? armorCatalog.find(a => (a.item_id || a.armor_id) === selId) : null;
-      const selTemper = Number((sd && sd.slotTemper && sd.slotTemper[`hero_${shortId}_${sheetSelectedSlot}`]) || 0);
-
-      const detailHtml = selEq
-        ? `
+      // Build inspector card for currently selected slot
+      let detailHtml = "";
+      if (sheetSelectedSlot === "Weapon") {
+        detailHtml = `
           <div class="sheet-slot-inspector">
-            <div class="ssi-title">${selEq.item_name || selEq.armor_name || selId} ${selTemper > 0 ? `<span class="stat-bonus-pos">(Temper +${selTemper})</span>` : ""}</div>
-            <div class="ssi-meta">Slot: <strong>${sheetSelectedSlot}</strong> • Tier: <strong>T${selEq.tier || "—"}</strong> • Rarity: <strong>${selEq.rarity || "Standard"}</strong>${selEq.set_name ? ` • Set: <strong>${selEq.set_name}</strong>` : ""}</div>
-            <div class="ssi-stats">
-              ${selEq.primary_stat ? `<span>Primary: <strong>${selEq.primary_stat}</strong> <em class="stat-bonus-pos">+${selEq.primary_val}</em></span>` : ""}
-              ${selEq.secondary_stat ? `<span>Secondary: <strong>${selEq.secondary_stat}</strong> <em class="stat-bonus-pos">+${selEq.secondary_val}</em></span>` : ""}
-            </div>
-          </div>
-        `
-        : `
-          <div class="sheet-slot-inspector">
-            <div class="ssi-title">${sheetSelectedSlot} Slot — Unarmed / Empty</div>
-            <div class="ssi-meta">No armor piece equipped in <strong>${sheetSelectedSlot}</strong>${selTemper > 0 ? ` • Slot Temper: <strong class="stat-bonus-pos">+${selTemper}</strong>` : ""}.</div>
+            <div class="ssi-title">⚔️ ${wpnName} ${wpnTemper > 0 ? `<span class="stat-bonus-pos">(Temper +${wpnTemper})</span>` : ""}</div>
+            <div class="ssi-meta">Slot: <strong>Weapon</strong> • ${wpnSub}</div>
           </div>
         `;
+      } else if (sheetSelectedSlot === "Relic 1" || sheetSelectedSlot === "Relic 2") {
+        const rIdx = sheetSelectedSlot === "Relic 1" ? 0 : 1;
+        const rid = equippedRelics[rIdx];
+        const rObj = rid ? relicCatalog.find(r => (r.relic_id || r.item_id) === rid) : null;
+        detailHtml = rObj
+          ? `
+            <div class="sheet-slot-inspector">
+              <div class="ssi-title">🔮 ${rObj.relic_name || rObj.item_name || rid}</div>
+              <div class="ssi-meta">Slot: <strong>${sheetSelectedSlot}</strong> • Party-Wide Relic${rObj.primary_stat_key ? ` • <strong>${rObj.primary_stat_key}</strong> <em class="stat-bonus-pos">+${rObj.primary_stat_val}</em>` : ""}</div>
+            </div>
+          `
+          : `
+            <div class="sheet-slot-inspector">
+              <div class="ssi-title">${sheetSelectedSlot} — Empty</div>
+              <div class="ssi-meta">Equip a Mastery Relic from Barnaby's Emporium or Peddler events for party-wide bonuses.</div>
+            </div>
+          `;
+      } else {
+        const selId = equippedMap[sheetSelectedSlot];
+        const selEq = selId ? armorCatalog.find(a => (a.item_id || a.armor_id) === selId) : null;
+        const selTemper = Number((sd && sd.slotTemper && sd.slotTemper[`hero_${shortId}_${sheetSelectedSlot}`]) || 0);
+        detailHtml = selEq
+          ? `
+            <div class="sheet-slot-inspector">
+              <div class="ssi-title">${selEq.item_name || selEq.armor_name || selId} ${selTemper > 0 ? `<span class="stat-bonus-pos">(Temper +${selTemper})</span>` : ""}</div>
+              <div class="ssi-meta">Slot: <strong>${sheetSelectedSlot}</strong> • Tier: <strong>T${selEq.tier || "—"}</strong> • Rarity: <strong>${selEq.rarity || "Standard"}</strong>${selEq.set_name ? ` • Set: <strong>${selEq.set_name}</strong>` : ""}</div>
+              <div class="ssi-stats">
+                ${selEq.primary_stat ? `<span>Primary: <strong>${selEq.primary_stat}</strong> <em class="stat-bonus-pos">+${selEq.primary_val}</em></span>` : ""}
+                ${selEq.secondary_stat ? `<span>Secondary: <strong>${selEq.secondary_stat}</strong> <em class="stat-bonus-pos">+${selEq.secondary_val}</em></span>` : ""}
+              </div>
+            </div>
+          `
+          : `
+            <div class="sheet-slot-inspector">
+              <div class="ssi-title">${sheetSelectedSlot} Slot — Empty</div>
+              <div class="ssi-meta">No armor piece equipped in <strong>${sheetSelectedSlot}</strong>${selTemper > 0 ? ` • Slot Temper: <strong class="stat-bonus-pos">+${selTemper}</strong>` : ""}.</div>
+            </div>
+          `;
+      }
+
+      // Build Persistent Astral Armory Collection Vault (unlocked lit, unearned grayed out)
+      const heroArmorPool = armorCatalog.filter(a => {
+        const owner = String(a.hero_id || a.allowed_hero || "").toLowerCase();
+        return !owner || owner.includes(shortId) || owner === "all";
+      }).slice(0, 36);
+      const collectionItems = [
+        ...weaponCatalog.filter(w => String(w.hero_id || "").toLowerCase().includes(shortId)).slice(0, 14).map(w => ({
+          id: w.item_id || w.weapon_id,
+          name: w.item_name || w.weapon_name || w.item_id,
+          tag: `WPN T${w.tier || "00"}`,
+          rarity: w.rarity,
+          icon: "⚔️"
+        })),
+        ...heroArmorPool.map(a => ({
+          id: a.item_id || a.armor_id,
+          name: a.item_name || a.armor_name || a.item_id,
+          tag: a.slot || "Armor",
+          rarity: a.rarity,
+          icon: "🛡️"
+        })),
+        ...relicCatalog.slice(0, 16).map(r => ({
+          id: r.relic_id || r.item_id,
+          name: r.relic_name || r.item_name || r.relic_id,
+          tag: "Relic",
+          rarity: r.rarity,
+          icon: "🔮"
+        }))
+      ];
+      const unlockedCount = collectionItems.filter(it => Boolean(unlockedMap[it.id])).length;
+      const collectionGridHtml = collectionItems.length > 0
+        ? collectionItems.map(it => {
+            const isOwned = Boolean(unlockedMap[it.id]);
+            return `
+              <div class="vault-item-card ${isOwned ? `unlocked ${getRarityClass(it.rarity)}` : "locked"}">
+                <div class="vic-icon">${isOwned ? it.icon : "🔒"}</div>
+                <div class="vic-name">${isOwned ? it.name : "???"}</div>
+                <div class="vic-tag">${it.tag}</div>
+              </div>
+            `;
+          }).join("")
+        : `<div class="inspect-muted">No armory catalog entries loaded yet.</div>`;
 
       tabContentHtml = `
-        <div class="sheet-set-banner">
-          ${activeSets.length > 0
-            ? `✨ Active 2-Piece Set Bonus: <strong>${activeSets.map(([n, c]) => `${n} (${c} pcs)`).join(", ")}</strong> <span class="stat-bonus-pos">(+Stats Active)</span>`
-            : `🛡️ Equip 2+ pieces of a matching Armor Set to activate Set Bonuses. Tap any slot around the silhouette to inspect.`}
+        <div class="astral-armory-wrap">
+          <div class="astral-armory-stage">
+            <img class="astral-armory-bg" src="${armoryBgSrc}" alt="${hero.name} Astral Armory" onerror="this.onerror=null;this.src='${armoryBgFallback}';" />
+            <div class="astral-armory-scrim"></div>
+
+            <div class="astral-weapon-banner">
+              <div class="awb-icon">⚔️</div>
+              <div class="awb-meta">
+                <div class="awb-kicker">CURRENT WEAPON</div>
+                <div class="awb-title">${wpnName}${wpnTemper > 0 ? ` <span class="stat-bonus-pos">+${wpnTemper}</span>` : ""}</div>
+                <div class="awb-sub">${wpnSub}</div>
+              </div>
+            </div>
+
+            <div class="astral-6x6-grid">
+              <div class="astral-rail left">
+                ${leftSlots.map(renderRailSlot).join("")}
+              </div>
+              <div class="astral-center-spacer"></div>
+              <div class="astral-rail right">
+                ${rightSlots.map(renderRailSlot).join("")}
+              </div>
+            </div>
+
+            <button type="button" id="btn-scroll-collection" class="astral-collection-cta">
+              VIEW COLLECTION ↓ (${unlockedCount}/${collectionItems.length})
+            </button>
+          </div>
+
+          <div class="sheet-set-banner">
+            ${activeSets.length > 0
+              ? `✨ Active 2-Piece Set Bonus: <strong>${activeSets.map(([n, c]) => `${n} (${c} pcs)`).join(", ")}</strong> <span class="stat-bonus-pos">(+Stats Active)</span>`
+              : `🛡️ Equip 2+ pieces of a matching Armor Set to activate Set Bonuses.`}
+          </div>
+
+          ${detailHtml}
+
+          <div id="astral-collection-vault" class="inspect-section astral-vault-section">
+            <div class="inspect-section-title">Persistent Astral Armory (${unlockedCount}/${collectionItems.length} Unlocked)</div>
+            <div class="astral-vault-grid">${collectionGridHtml}</div>
+          </div>
         </div>
-        <div class="body-diagram-stage">
-          <div class="body-slots-col left">
-            ${slotsHtml.split("</button>").slice(0, 5).filter(Boolean).map(s => s + "</button>").join("")}
-          </div>
-          <div class="body-silhouette-center">
-            <div class="silhouette-aura"></div>
-            <img class="body-silhouette-img" src="${spriteSrc}" alt="${hero.name} Body" onerror="this.onerror=null;this.src='${window.getHeroPortraitPath(hero.id)}';" />
-            <div class="silhouette-tag">${sheetSelectedSlot.toUpperCase()}</div>
-          </div>
-          <div class="body-slots-col right">
-            ${slotsHtml.split("</button>").slice(5).filter(Boolean).map(s => s + "</button>").join("")}
-          </div>
-        </div>
-        ${detailHtml}
       `;
     } else if (sheetActiveTab === "abilities") {
       // Tab 3: Equipped Weapon + Both Basic Attacks + Full Spellbook + Limit Break Tiers
@@ -1484,12 +1622,20 @@ const CombatEngine = (() => {
       };
     });
 
-    bodyEl.querySelectorAll(".body-slot-node").forEach(btn => {
+    bodyEl.querySelectorAll(".body-slot-node, .astral-slot-btn").forEach(btn => {
       btn.onclick = () => {
         sheetSelectedSlot = btn.dataset.bslot || "Chest";
         openHeroCharacterSheet(safeIdx);
       };
     });
+
+    const scrollColBtn = bodyEl.querySelector("#btn-scroll-collection");
+    if (scrollColBtn) {
+      scrollColBtn.onclick = () => {
+        const vault = bodyEl.querySelector("#astral-collection-vault");
+        if (vault) vault.scrollIntoView({ behavior: "smooth", block: "start" });
+      };
+    }
 
     modal.classList.remove("hidden");
     modal.style.display = "flex";
