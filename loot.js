@@ -177,20 +177,49 @@ const LootSystem = (() => {
     return { item: null, bonusRubies: refund };
   }
 
-  function rollSmartRelicDrop(dupRefundPct = 50) {
+  function rollSmartWeaponDrop(tierMin, tierMax, dupRefundPct = 50) {
     const t = getTables();
-    const relicPool = t.relics || [];
+    const wpnPool = (t.weapons || []).filter(row => {
+      const tier = getItemTier(row);
+      return tier >= tierMin && tier <= tierMax && tier > 0;
+    });
+    if (wpnPool.length === 0) return { item: null, bonusRubies: 0 };
+
+    const unowned = wpnPool.filter(row => !isOwnedInArmory(row.item_id || row.weapon_id));
+    if (unowned.length > 0) {
+      const pick = unowned[Math.floor(Math.random() * unowned.length)];
+      const granted = grantItemToSave(pick.item_id || pick.weapon_id, 1);
+      return { item: granted, bonusRubies: 0 };
+    }
+
+    const sample = wpnPool[Math.floor(Math.random() * wpnPool.length)];
+    const refund = Math.max(50, Math.round(getItemRubyCost(sample) * (dupRefundPct / 100)));
+    return { item: null, bonusRubies: refund };
+  }
+
+  function rollSmartRelicDrop(dupRefundPct = 50, opts = {}) {
+    const t = getTables();
+    let relicPool = t.relics || [];
     if (relicPool.length === 0) return { item: null, bonusRubies: 0 };
+
+    if (opts && opts.maxBoardIndex && Number(opts.maxBoardIndex) <= 2) {
+      const capped = relicPool.filter(r => !String(r.rarity || "").toLowerCase().includes("legend"));
+      if (capped.length > 0) relicPool = capped;
+    }
 
     const unowned = relicPool.filter(row => !isOwnedInArmory(row.relic_id || row.item_id));
     if (unowned.length > 0) {
       const pick = unowned[Math.floor(Math.random() * unowned.length)];
       const granted = grantItemToSave(pick.relic_id || pick.item_id, 1);
+      if (granted && typeof window.autoEquipRelicIfSlotOpen === "function") {
+        window.autoEquipRelicIfSlotOpen(granted.id);
+      }
       return { item: granted, bonusRubies: 0 };
     }
 
     const sample = relicPool[Math.floor(Math.random() * relicPool.length)];
-    const refund = Math.max(50, Math.round(getItemRubyCost(sample) * (dupRefundPct / 100)));
+    const luxPrice = typeof window.getRelicLuxuryShopPrice === "function" ? window.getRelicLuxuryShopPrice(sample) : 2000;
+    const refund = Math.max(250, Math.round(luxPrice * (dupRefundPct / 100)));
     return { item: null, bonusRubies: refund };
   }
 
@@ -248,33 +277,63 @@ const LootSystem = (() => {
         if (granted) results.push(granted);
       }
 
+      const sd = getSave();
+      const clears = Math.max(0, Number((sd && sd.clearCount) || 0));
+      const isBossEnc = encType === "BOSS";
+      const [worldMin, worldMax] = typeof window.getUnlockedBoardTierBand === "function"
+        ? window.getUnlockedBoardTierBand(boardIndex, sd, { isBoss: isBossEnc, forShopWeapon: false })
+        : [Math.max(1, (boardIndex - 1) * 3 + 1), Math.min(clears >= 1 ? 13 : 12, boardIndex * 3)];
+
       const gearChance = Number(row.gear_chance_pct ?? 12);
       if (Math.random() * 100 < gearChance) {
-        let tMin = Number(row.gear_tier_min || 1);
-        let tMax = Number(row.gear_tier_max || tMin);
-        // Handle relative tier offsets on DROP_ELITE (0..1) and DROP_CHEST / DROP_MIMIC (1..1)
-        const boardTopTier = Math.min(13, boardIndex === 5 ? 13 : boardIndex * 3);
-        if (Number(row.board_index || 0) === 0) {
-          tMin = Math.max(1, boardTopTier - 1 + Number(row.gear_tier_min || 0));
-          tMax = Math.min(13, boardTopTier + Number(row.gear_tier_max || 0));
-        }
+        const tMin = isBossEnc ? worldMax : worldMin;
+        const tMax = worldMax;
         const dupPct = Number(row.dup_ruby_refund_pct || 50);
         const armorRes = rollSmartArmorDrop(tMin, tMax, dupPct);
         if (armorRes.item) results.push(armorRes.item);
         extraRubies += armorRes.bonusRubies;
       }
 
-      const relicChance = Number(row.relic_chance_pct ?? 0);
-      if (relicChance > 0 && Math.random() * 100 < relicChance) {
-        const dupPct = Number(row.dup_ruby_refund_pct || 50);
-        const relicRes = rollSmartRelicDrop(dupPct);
+      // T13 Sovereign Weapons: strictly locked on Run 1 (while the Astral Blacksmith forges them across Boards 1-5),
+      // then enter the Board 5 drop pool on Run 2+ (clearCount >= 1)!
+      if (Number(boardIndex) === 5 && clears >= 1) {
+        const ascBonus = (sd && sd.difficultyId === "diff_ascendant") ? 8 : 0;
+        const t13ChanceMap = { BATTLE: 8 + ascBonus, CHEST: 12 + ascBonus, ELITE: 22 + ascBonus, MIMIC: 25 + ascBonus, BOSS: 65 + ascBonus };
+        const t13Chance = t13ChanceMap[encType] || 0;
+        if (t13Chance > 0 && Math.random() * 100 < t13Chance) {
+          const wpnRes = rollSmartWeaponDrop(13, 13, 50);
+          if (wpnRes.item) results.push(wpnRes.item);
+          extraRubies += wpnRes.bonusRubies;
+        }
+      }
+
+      // Rare jackpot Relic drop chances: Normal Mobs/Chests 0%, Elites 2%, B1-B4 Bosses 3%, Mimics 5%, Malakor (B5 Boss) 5%
+      let relicDropChancePct = 0;
+      if (encType === "MIMIC") {
+        relicDropChancePct = 5;
+      } else if (encType === "ELITE") {
+        relicDropChancePct = 2;
+      } else if (encType === "BOSS") {
+        relicDropChancePct = Number(boardIndex) === 5 ? 5 : 3;
+      }
+      if (relicDropChancePct > 0 && Math.random() * 100 < relicDropChancePct) {
+        const dupPct = Number((row && row.dup_ruby_refund_pct) || 50);
+        const relicRes = rollSmartRelicDrop(dupPct, { maxBoardIndex: Number(boardIndex) + 1 });
         if (relicRes.item) results.push(relicRes.item);
         extraRubies += relicRes.bonusRubies;
       }
-    } else if (encType === "ELITE" || encType === "BOSS" || encType === "CHEST") {
-      const fallbackId = encType === "BOSS" ? "itm_revive_01" : "itm_hp_01";
-      const granted = grantItemToSave(fallbackId, 1);
-      if (granted) results.push(granted);
+    } else {
+      if (encType === "ELITE" || encType === "BOSS" || encType === "CHEST") {
+        const fallbackId = encType === "BOSS" ? "itm_revive_01" : "itm_hp_01";
+        const granted = grantItemToSave(fallbackId, 1);
+        if (granted) results.push(granted);
+      }
+      const fallbackRelicPct = encType === "MIMIC" ? 5 : (encType === "ELITE" ? 2 : (encType === "BOSS" ? (Number(boardIndex) === 5 ? 5 : 3) : 0));
+      if (fallbackRelicPct > 0 && Math.random() * 100 < fallbackRelicPct) {
+        const relicRes = rollSmartRelicDrop(50, { maxBoardIndex: Number(boardIndex) + 1 });
+        if (relicRes.item) results.push(relicRes.item);
+        extraRubies += relicRes.bonusRubies;
+      }
     }
 
     return { items: results, extraRubies, tableRow: row };
@@ -323,13 +382,16 @@ const LootSystem = (() => {
       `);
     }
     for (const it of items) {
+      const canQuickEquip = (it.category === "weapon" || it.category === "armor" || it.category === "relic") && typeof window.equipUnlockedItem === "function";
       rowsHtml.push(`
         <div class="shop-item-row">
           <div>
             <div class="shop-item-title">${it.name}${it.qty > 1 ? ` x${it.qty}` : ""}</div>
             <div class="shop-item-sub">${it.category.toUpperCase()} • ${it.rarity}</div>
           </div>
-          <span class="badge-tag">${it.id}</span>
+          ${canQuickEquip
+            ? `<button type="button" class="hud-chip-btn loot-quick-equip-btn" data-eqid="${it.id}" style="border-color:#4ade80;color:#bbf7d0;">⚡ EQUIP</button>`
+            : `<span class="badge-tag">${it.id}</span>`}
         </div>
       `);
     }
@@ -338,6 +400,17 @@ const LootSystem = (() => {
     }
 
     listEl.innerHTML = rowsHtml.join("");
+    listEl.querySelectorAll(".loot-quick-equip-btn").forEach(btn => {
+      btn.onclick = () => {
+        const res = window.equipUnlockedItem(btn.dataset.eqid);
+        if (res && res.equipped) {
+          btn.textContent = "✅ EQUIPPED";
+          btn.disabled = true;
+          if (typeof window.showToast === "function") window.showToast(`⚡ ${res.label}`);
+          if (typeof window.updateBoardHud === "function") window.updateBoardHud();
+        }
+      };
+    });
     modal.classList.remove("hidden");
     modal.style.display = "flex";
 
@@ -472,6 +545,7 @@ const LootSystem = (() => {
     getArmoryMilestoneBonuses,
     grantItemToSave,
     rollSmartArmorDrop,
+    rollSmartWeaponDrop,
     rollSmartRelicDrop,
     rollTableDrops,
     grantCombatSpoils,

@@ -1,9 +1,30 @@
 # Elementals — Official v7.0.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.93` (`?v=7.0.93`)  
+**Current Published Version:** `v7.0.96` (`?v=7.0.96`)  
 **Last Updated:** December 18, 2026
 
 ---
+
+## v7.0.96 — Post-Boss Astral Blacksmith (`blacksmith_b1..b5.mp4`, 10 Fantasy Barks, Voiceover Hook & `+1` to `+5` Slot Tempering Forge Modal) (`board.js`, `main.js`, `combat.js`, `events.js`, `index.html`, `style.css`, `CHANGELOG_v7.0.md`)
+**Published:** December 18, 2026 (`?v=7.0.96`)
+- **Mandatory Post-Boss Astral Blacksmith Loop (`board.js`, `main.js`, `index.html`, `style.css`):** Chained every Realm Boss victory (`BOSS_B1_VICTORY`–`BOSS_B5_VICTORY`) into the Astral Blacksmith's progressive board cut-in (`assets/videos/blacksmith_b1.mp4`–`b5.mp4` with NPC portrait stage fallback) followed by the interactive **Astral Blacksmith Forge Modal** (`#modal-blacksmith`) before advancing to the next board (or sealing final upgrades after defeating Malakor on Board 5).
+- **10 Fantasy-Toned Blacksmith Barks & Custom Voiceover Support (`board.js`):** Added 2 rotating fantasy-toned barks per board (`b1_01/02` through `b5_01/02`) paired with automatic playback for optional custom voice clips (`assets/audio/blacksmith_b1_01.mp3`–`b5_02.mp3`) scaled to the Music & Cut-Ins volume slider.
+- **4-Hero × 10-Slot Permanent Tempering UI & Anvil SFX (`main.js`, `combat.js`, `events.js`):** Wired canonical `forge_and_economy.csv` `TEMPER_01`–`05` costs (`50 / 125 / 250 / 450 / 750` Rubies) and bonuses (`+4/+2/+3%` up to `+20/+10/+15% Sovereign`) across `Weapon` and all `9` armor/accessory slots with 5-pip progress indicators, Web Audio metallic hammer-on-anvil SFX, active stat bonuses even on empty slots, normalized `WILD_08` slot keys, and a `🔨 Blacksmith` button in the Debug Menu.
+- **Version Bump (`index.html`, `main.js`, `style.css`):** Incremented cache-busters, Credits version, and app version to `7.0.96` (`?v=7.0.96`).
+
+## v7.0.95 — Tuned Rare Jackpot Relic Drop Rates Across Mimics, Elites & Bosses (`loot.js`, `index.html`, `main.js`, `style.css`, `CHANGELOG_v7.0.md`)
+**Published:** December 18, 2026 (`?v=7.0.95`)
+- **Jackpot Combat Relic Drop Curve (`loot.js`):** Set Mastery Relic combat/board drop chances to **`0%`** on regular Battles & Chests, **`2%`** on Elites, **`3%`** on Board 1–4 Bosses, **`5%`** on Mimic ambushes, and **`5%`** on Malakor (Board 5 Boss), auto-equipping into an open Relic slot or refunding `50%` of the luxury Ruby value if all eligible Relics are owned.
+- **Version Bump (`index.html`, `main.js`, `style.css`):** Incremented cache-busters, Credits version, and app version to `7.0.95` (`?v=7.0.95`).
+
+## v7.0.94 — Scarcity/Luxury Relic Economy, 2-Way Peddler Relic Bargains, Playthrough-Gated World Tiers, Curated Shop & `t00`–`t13` Weapon Sprites (`main.js`, `shop.js`, `loot.js`, `events.js`, `combat.js`, `style.css`, `index.html`, `CHANGELOG_v7.0.md`)
+**Published:** December 18, 2026 (`?v=7.0.94`)
+- **Two-Way Relic-Only Mysterious Peddler (`main.js`, `events.js`, `index.html`):** Upgraded the Mysterious Peddler so both Rift options award **1 unowned Elemental Mastery Relic**—players choose *how* to pay (**1. The Smuggler's Vault** for `550 × board_index` Rubies cleanly, or **2. The Blood Pact** for `0` Rubies at the cost of `1 HP / 0 MP`, `-100` Limit, and `[Void Hex]` for 2 fights), sealing the Rift once one bargain is taken.
+- **Barnaby's 1 Featured Luxury Relic & Scarce Relic Pool (`shop.js`, `loot.js`):** Restricted Barnaby's Relics tab to **1 random unowned Mastery Relic per shop stop** at luxury prices (**`1,200` Uncommon / `2,000` Rare / `3,200` Epic / `5,000` Legendary Rubies**) and removed free random Relic drops from normal battles, chests, mimics, and bosses—making a double-Relic board possible only if you hit the Peddler *and* bring a huge Ruby war chest to Barnaby.
+- **Activated All 32 OP Mastery Relic Hooks in Combat (`combat.js`):** Wired offensive `+12%–22%` elemental damage stats and combat passives across `REL_01`–`REL_32` (including `Phoenix Ember Heart` cheat-death + Burn, `Arc-Storm Conduit` Nat 20 chain-lightning AoE, `Seraphic Dawn Chalice` 50% overheal-to-shield, `Eclipse Reaver Orb` Dark lifesteal, `Umbral Shroud Cowl` emergency shield, `Grounded Copper Torc` Paralyze skip immunity, and `Terraguard Bulwark` / `Sanctified Vow Bead` start-of-battle shields & regen).
+- **Playthrough-Gated World Tiers & `T13` Run 2+ Board 5 Drop Pool (`main.js`, `shop.js`, `loot.js`, `events.js`):** Locked each board's higher equipment tiers behind campaign clears (`0` clears = base tier per board with `T13` locked in the Blacksmith's forge; `1+` clears = mid tiers + **`T13` Sovereign Weapons & Divine Armor** enter the **Board 5 drop pool**; `3+` clears = full tiers across all boards) and curated Barnaby's shop to 2–3 rotating unowned weapons + 6 unowned armor pieces per visit.
+- **`t00`–`t13` Weapon Sprite Integration & 1-Tap Equip (`main.js`, `combat.js`, `loot.js`, `shop.js`, `style.css`):** Added full `T00` starter weapon metadata (*Practice Timber Shortsword*, *Forager's Bough Shortbow*, *Oak-Band Timber Mallet*, *Bound Driftwood Scythe*), wired `assets/weapons/wpn_<hero>_t00..t13.png` into the Armory's **Current Weapon** banner, left-rail **Weapon** slot, **Collection Vault** cards, and **Shop** list, and added 1-tap equipping on both Loot Spoils popups and unlocked Collection Vault cards.
+- **Version Bump (`index.html`, `main.js`, `style.css`):** Incremented cache-busters, Credits version, and app version to `7.0.94` (`?v=7.0.94`).
 
 ## v7.0.93 — Fixed `assets/armory/` Silhouette Path & Cache-Busted Uniform Elemental Title Buttons (`combat.js`, `style.css`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
 **Published:** December 18, 2026 (`?v=7.0.93`)

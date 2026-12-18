@@ -117,7 +117,7 @@ const BoardEngine = (() => {
       label: "BARNABY'S EMPORIUM"
     },
     PEDDLER: {
-      // Mysterious Peddler 25% Rest Encounter cut-in
+      // Mysterious Peddler Event Rift Encounter cut-in
       srcs: [
         "assets/videos/peddler_cutin.mp4"
       ],
@@ -127,6 +127,19 @@ const BoardEngine = (() => {
       ],
       speaker: "THE MYSTERIOUS PEDDLER",
       label: "MYSTERIOUS PEDDLER"
+    },
+    BLACKSMITH: {
+      // Progressive Post-Boss Astral Blacksmith animations: assets/videos/blacksmith_b1.mp4 .. b5.mp4
+      srcs: [
+        "assets/videos/blacksmith_b1.mp4"
+      ],
+      npcPortraits: [
+        "assets/npcs/npc_02_spectral_blacksmith.png",
+        "assets/npcs/astral_blacksmith.png",
+        "assets/npcs/blacksmith.png"
+      ],
+      speaker: "THE ASTRAL BLACKSMITH",
+      label: "ASTRAL FORGE"
     },
     BOSS: {
       srcs: ["assets/vfx/tile_animation_boss.mp4", "assets/videos/boss_cutin.mp4"],
@@ -1131,12 +1144,52 @@ const BoardEngine = (() => {
     return line;
   }
 
+  const BLACKSMITH_BARKS = {
+    1: [
+      { id: "b1_01", text: '"Elder Thornbark has fallen, I see. Lay your worn arms upon the anvil—mortal iron dulls quickly, so let us temper your steel in true starlight."' },
+      { id: "b1_02", text: '"A worthy first victory, travelers. The Crystalline Caverns ahead bite deep with unnatural frost—step forward, and I shall forge celestial warmth into your armor."' }
+    ],
+    2: [
+      { id: "b2_01", text: '"You shattered the Frostscale Wyrm without yielding an inch. Commit your gear to the astral flame before the Ashen Caldera tests its limits."' },
+      { id: "b2_02", text: '"That wyrm's final roar echoed clear across the veil. Set your weapons down—it is time we etched caldera-worthy wards into every plate and blade."' }
+    ],
+    3: [
+      { id: "b3_01", text: '"Hah! Even the Magma Colossus could not break my handiwork. Offer up your Ruby spoils, and watch mortal plate awaken into mythic armament."' },
+      { id: "b3_02", text: '"Cinder and ash cling heavy to your steel. Lay it across the runes—we forge sky-bound tempers fit for the Celestial Skylands."' }
+    ],
+    4: [
+      { id: "b4_01", text: '"You brought the Storm Sovereign to earth! Only the Void Citadel remains—let us temper every slot to its sovereign peak before you face Malakor."' },
+      { id: "b4_02", text: '"Your armaments already hum with tempest lightning, champions. Grant me one strike of the star-hammer, and your steel will strike with the weight of a falling star."' }
+    ],
+    5: [
+      { id: "b5_01", text: '"Malakor lies broken before you! Do not let those hard-won Rubies sit idle—bind them into the anvil now, and carry sovereign steel into the next cycle."' },
+      { id: "b5_02", text: '"The singularity is silenced, the realms endure, and still you return to my forge. Step closer—let us seal one final astral blessing into your kit for the road ahead."' }
+    ]
+  };
+
+  const blacksmithBarkCursors = { 1: -1, 2: -1, 3: -1, 4: -1, 5: -1 };
+
+  function getNextBlacksmithBarkEntry(boardNum = 1) {
+    const b = Math.min(5, Math.max(1, Number(boardNum || 1)));
+    const pool = BLACKSMITH_BARKS[b] || BLACKSMITH_BARKS[1];
+    if (blacksmithBarkCursors[b] < 0) {
+      blacksmithBarkCursors[b] = Math.floor(Math.random() * pool.length);
+    } else {
+      blacksmithBarkCursors[b] = (blacksmithBarkCursors[b] + 1) % pool.length;
+    }
+    const entry = pool[blacksmithBarkCursors[b]];
+    window.lastBlacksmithBark = entry.text;
+    window.lastBlacksmithBarkId = entry.id;
+    return entry;
+  }
+
   function getNextPeddlerBark() {
     peddlerBarkCursor = (peddlerBarkCursor + 1) % PEDDLER_RIFT_BARKS.length;
     return PEDDLER_RIFT_BARKS[peddlerBarkCursor];
   }
 
   window.getNextBarnabyBark = getNextBarnabyBark;
+  window.getNextBlacksmithBarkEntry = getNextBlacksmithBarkEntry;
 
   function ensureCutinSubElements(overlay) {
     if (!overlay) return {};
@@ -1180,10 +1233,16 @@ const BoardEngine = (() => {
         `assets/vfx/tile_animation_shop_b${bNum}.mp4`,
         "assets/vfx/tile_animation_shop_b1.mp4"
       ];
+    } else if (cutinKey === "BLACKSMITH") {
+      candidates = [
+        `assets/videos/blacksmith_b${bNum}.mp4`,
+        `assets/vfx/blacksmith_b${bNum}.mp4`,
+        "assets/videos/blacksmith_cutin.mp4"
+      ];
     }
     const hasNpcFallback = Boolean(cfg && Array.isArray(cfg.npcPortraits) && cfg.npcPortraits.length > 0);
 
-    const cutinToken = cutinKey === "SHOP" ? `TILE_SHOP_B${bNum}` : `TILE_${cutinKey}`;
+    const cutinToken = (cutinKey === "SHOP" || cutinKey === "BLACKSMITH") ? `TILE_${cutinKey}_B${bNum}` : `TILE_${cutinKey}`;
     if (typeof window.shouldSkipSeenCutin === "function" && window.shouldSkipSeenCutin(cutinToken)) {
       if (typeof onFinished === "function") onFinished();
       return;
@@ -1197,12 +1256,38 @@ const BoardEngine = (() => {
 
     const { npcStage, npcImg, dlgCard, speakerEl, barkEl } = ensureCutinSubElements(overlay);
 
-    // Determine rotating dialogue bark for Barnaby (SHOP) or Mysterious Peddler (PEDDLER)
+    // Determine rotating dialogue bark for Barnaby (SHOP), Mysterious Peddler (PEDDLER), or Astral Blacksmith (BLACKSMITH)
     let barkLine = "";
+    let barkVoiceAudio = null;
     if (cutinKey === "SHOP") {
       barkLine = getNextBarnabyBark(bNum);
     } else if (cutinKey === "PEDDLER") {
       barkLine = getNextPeddlerBark();
+    } else if (cutinKey === "BLACKSMITH") {
+      const bsEntry = getNextBlacksmithBarkEntry(bNum);
+      barkLine = bsEntry.text;
+      const mGainVoice = typeof window.getMusicVolumeGain === "function" ? window.getMusicVolumeGain() : 1;
+      if (!(window.saveData && window.saveData.audioMuted) && mGainVoice > 0) {
+        try {
+          const voiceCandidates = [
+            `assets/audio/blacksmith_${bsEntry.id}.mp3`,
+            `assets/audio/vo_blacksmith_${bsEntry.id}.mp3`,
+            `assets/videos/blacksmith_${bsEntry.id}.mp3`
+          ];
+          let vIdx = 0;
+          barkVoiceAudio = new Audio();
+          barkVoiceAudio.volume = mGainVoice;
+          const tryVoice = () => {
+            if (!barkVoiceAudio || vIdx >= voiceCandidates.length) return;
+            barkVoiceAudio.src = voiceCandidates[vIdx++];
+            barkVoiceAudio.play().catch(() => {});
+          };
+          barkVoiceAudio.onerror = tryVoice;
+          tryVoice();
+        } catch (e) {
+          barkVoiceAudio = null;
+        }
+      }
     }
 
     if (dlgCard) {
@@ -1231,6 +1316,14 @@ const BoardEngine = (() => {
       if (finished) return;
       finished = true;
       if (fallbackTimer) clearTimeout(fallbackTimer);
+      if (barkVoiceAudio) {
+        try {
+          barkVoiceAudio.onerror = null;
+          barkVoiceAudio.pause();
+          barkVoiceAudio.removeAttribute("src");
+        } catch (e) {}
+        barkVoiceAudio = null;
+      }
       video.onended = null;
       video.onerror = null;
       video.pause();
@@ -1271,7 +1364,7 @@ const BoardEngine = (() => {
         } else {
           npcImg.onerror = null;
           npcImg.src = "data:image/svg+xml;utf8," + encodeURIComponent(
-            `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200"><rect width="200" height="200" rx="24" fill="#0f172a" stroke="#fbbf24" stroke-width="6"/><text x="100" y="118" font-size="78" text-anchor="middle">🛒</text></svg>`
+            `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200"><rect width="200" height="200" rx="24" fill="#0f172a" stroke="#fbbf24" stroke-width="6"/><text x="100" y="118" font-size="78" text-anchor="middle">${cutinKey === "BLACKSMITH" ? "🔨" : "🛒"}</text></svg>`
           );
         }
       };
@@ -1421,13 +1514,27 @@ const BoardEngine = (() => {
                     window.saveData.clearCount = Number(window.saveData.clearCount || 0) + 1;
                     window.saveData.seenCutins = {};
                   }
+                  if (typeof window.syncSettingsUi === "function") window.syncSettingsUi();
                   if (typeof window.showToast === "function") {
-                    window.showToast("👑 Malakor Vanquished! Campaign Complete!");
+                    window.showToast("👑 Malakor Vanquished! T13 Sovereign Relics & New World Tiers Awakened!");
                   }
                 }
                 finishTurn();
               };
-              playTileCutin(victoryCutinKey, advanceRealm);
+              const visitAstralBlacksmith = () => {
+                playTileCutin("BLACKSMITH", () => {
+                  if (typeof window.openBlacksmithModal === "function") {
+                    window.openBlacksmithModal({
+                      boardIndex: bNum,
+                      keepCutinBark: true,
+                      onClose: advanceRealm
+                    });
+                  } else {
+                    advanceRealm();
+                  }
+                }, { boardIndex: bNum });
+              };
+              playTileCutin(victoryCutinKey, visitAstralBlacksmith);
             },
             onDefeat: finishTurn
           });

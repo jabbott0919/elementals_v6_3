@@ -1,9 +1,10 @@
-// shop.js — Elementals v7.0 Fixed 4-Tab Shop Engine (Weapons, Armor, Relics, Consumables) (Patched)
+// shop.js — Elementals v7.0.94 Curated Rotating 4-Tab Shop Engine (World-Tier Gated Weapons/Armor, 1 Luxury Relic Per Visit & Auto-Equip)
 
 const ShopModal = (() => {
   let activeTab = "weapons";
   let currentBoardIndex = 1;
   let onCloseCallback = null;
+  let visitStockCache = { key: "", weapons: [], armor: [], relics: [] };
 
   function getTables() {
     return (window.GameData && window.GameData.tables) || {};
@@ -13,7 +14,6 @@ const ShopModal = (() => {
     return window.saveData || window.GameState;
   }
 
-  // Canonical CSV Schema Helpers
   function getTierNum(row) {
     return Number(row.tier_num ?? row.tier ?? 1);
   }
@@ -24,13 +24,38 @@ const ShopModal = (() => {
     return raw.startsWith("hero_") ? raw : `hero_${raw}`;
   }
 
-  function getBasePrice(row) {
+  function getItemId(row) {
+    return row.item_id || row.weapon_id || row.armor_id || row.relic_id || row.consumable_id || "";
+  }
+
+  function getItemName(row) {
+    return row.item_name || row.weapon_name || row.armor_name || row.relic_name || row.name || getItemId(row);
+  }
+
+  function isOwned(itemId, tab) {
+    if (tab === "consumables") return false;
+    const sd = getSave();
+    if (!sd) return false;
+    if (sd.armoryUnlocked && typeof sd.armoryUnlocked === "object" && sd.armoryUnlocked[itemId]) {
+      return true;
+    }
+    const invList = sd.inventory && sd.inventory[tab];
+    return Array.isArray(invList) && invList.includes(itemId);
+  }
+
+  function getBasePrice(row, tab = activeTab) {
+    if (tab === "relics") {
+      if (typeof window.getRelicLuxuryShopPrice === "function") {
+        return window.getRelicLuxuryShopPrice(row);
+      }
+      return 2000;
+    }
     const raw = row.shop_cost_rubies ?? row.ruby_cost ?? row.shop_price_rubies ?? row.buy_price ?? row.price ?? 50;
     return Math.max(1, Math.round(Number(raw) || 50));
   }
 
-  function getEffectivePrice(row) {
-    const base = getBasePrice(row);
+  function getEffectivePrice(row, tab = activeTab) {
+    const base = getBasePrice(row, tab);
     const sd = getSave();
     const discountPct = Number((sd && sd.shopDiscountPct) || 0);
     const priceModPct = Number((sd && sd.shopPriceModPct) || 0);
@@ -38,52 +63,86 @@ const ShopModal = (() => {
     return Math.max(1, Math.round(base * mult));
   }
 
-  // Board-to-tier band mapping per GDD v6.7 Section 1.5
-  function getBoardTierRange(boardIdx) {
-    switch (Number(boardIdx)) {
-      case 1: return [1, 3];
-      case 2: return [4, 6];
-      case 3: return [7, 9];
-      case 4: return [10, 12];
-      case 5: return [12, 13];
-      default: return [1, 13];
+  function pickRandomSample(arr, count) {
+    const copy = arr.slice();
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = copy[i];
+      copy[i] = copy[j];
+      copy[j] = tmp;
     }
+    return copy.slice(0, count);
+  }
+
+  function isRelicEligibleForBoard(row, bIdx) {
+    const r = String(row.rarity || "Uncommon").toLowerCase();
+    if (bIdx <= 1) return r.includes("uncommon") || r.includes("rare");
+    if (bIdx === 2) return r.includes("uncommon") || r.includes("rare") || r.includes("epic");
+    return true; // Boards 3-5 can roll up to Legendary (5,000 Rubies!)
+  }
+
+  function buildVisitStock() {
+    const sd = getSave();
+    const tileId = Number((sd && sd.tileIndex) || 1);
+    const clears = Number((sd && sd.clearCount) || 0);
+    const visitKey = `B${currentBoardIndex}_T${tileId}_C${clears}`;
+    if (visitStockCache.key === visitKey) return;
+
+    const t = getTables();
+    const [wpnMin, wpnMax] = typeof window.getUnlockedBoardTierBand === "function"
+      ? window.getUnlockedBoardTierBand(currentBoardIndex, sd, { forShopWeapon: true })
+      : [Math.max(1, (currentBoardIndex - 1) * 3 + 1), Math.min(12, currentBoardIndex * 3)];
+
+    const [armMin, armMax] = typeof window.getUnlockedBoardTierBand === "function"
+      ? window.getUnlockedBoardTierBand(currentBoardIndex, sd, { forShopWeapon: false })
+      : [wpnMin, wpnMax];
+
+    // Never sell T00 starter weapons or T13 Blacksmith Sovereign weapons in Barnaby's Emporium
+    const eligibleWeapons = (t.weapons || []).filter(row => {
+      const tier = getTierNum(row);
+      return tier >= Math.max(1, wpnMin) && tier <= Math.min(12, wpnMax);
+    });
+    const unownedWeapons = eligibleWeapons.filter(r => !isOwned(getItemId(r), "weapons"));
+    visitStockCache.weapons = pickRandomSample(
+      unownedWeapons.length > 0 ? unownedWeapons : eligibleWeapons,
+      Math.min(4, Math.max(2, unownedWeapons.length > 0 ? 3 : 2))
+    );
+
+    // Curate 6 random unowned armor pieces from the currently unlocked World Tier band (no 108-item wall!)
+    const shopArmMax = Math.min(12, armMax); // T13 Divine armor is drop-only on Board 5 Run 2+
+    const eligibleArmor = (t.armor || []).filter(row => {
+      const tier = getTierNum(row);
+      return tier >= Math.max(1, armMin) && tier <= shopArmMax;
+    });
+    const unownedArmor = eligibleArmor.filter(r => !isOwned(getItemId(r), "armor"));
+    visitStockCache.armor = pickRandomSample(
+      unownedArmor.length > 0 ? unownedArmor : eligibleArmor,
+      6
+    );
+
+    // Strictly 1 Featured Unowned Mastery Relic per Barnaby visit!
+    const allRelics = t.relics || [];
+    const boardRelics = allRelics.filter(r => !isOwned(getItemId(r), "relics") && isRelicEligibleForBoard(r, currentBoardIndex));
+    const fallbackUnowned = allRelics.filter(r => !isOwned(getItemId(r), "relics"));
+    const relicPool = boardRelics.length > 0 ? boardRelics : (fallbackUnowned.length > 0 ? fallbackUnowned : allRelics);
+    visitStockCache.relics = pickRandomSample(relicPool, 1);
+
+    visitStockCache.key = visitKey;
   }
 
   function getCategoryRows(tab) {
+    buildVisitStock();
     const t = getTables();
-    const list = t[tab] || [];
-    const [minTier, maxTier] = getBoardTierRange(currentBoardIndex);
-
-    if (tab === "weapons" || tab === "armor") {
-      return list.filter(row => {
-        const tier = getTierNum(row);
-        return tier >= minTier && tier <= maxTier;
-      });
-    }
-
-    if (tab === "relics") {
-      // Stock all 32 Elemental Mastery Relics, prioritizing unowned relics at the top
-      return list.slice().sort((a, b) => {
-        const aOwned = isOwned(getItemId(a), "relics") ? 1 : 0;
-        const bOwned = isOwned(getItemId(b), "relics") ? 1 : 0;
-        return aOwned - bOwned;
-      });
-    }
-
+    if (tab === "weapons") return visitStockCache.weapons;
+    if (tab === "armor") return visitStockCache.armor;
+    if (tab === "relics") return visitStockCache.relics;
     if (tab === "consumables") {
-      return list;
+      const list = t.consumables || [];
+      const maxPriceByBoard = currentBoardIndex <= 1 ? 60 : (currentBoardIndex <= 2 ? 120 : 9999);
+      const filtered = list.filter(c => getBasePrice(c, "consumables") <= maxPriceByBoard);
+      return filtered.length > 0 ? filtered : list;
     }
-
-    return list;
-  }
-
-  function getItemId(row) {
-    return row.item_id || row.weapon_id || row.armor_id || row.relic_id || row.consumable_id || "";
-  }
-
-  function getItemName(row) {
-    return row.item_name || row.weapon_name || row.armor_name || row.relic_name || row.name || getItemId(row);
+    return [];
   }
 
   function getItemSummary(row, tab) {
@@ -98,29 +157,18 @@ const ShopModal = (() => {
     if (tab === "armor") {
       const owner = row.hero || "Hero";
       const slot = row.slot || "Armor";
+      const setTag = row.set_name ? ` [${row.set_name}]` : "";
       const p1 = row.primary_stat ? `+${row.primary_val} ${row.primary_stat}` : "";
       const p2 = row.secondary_stat ? ` / +${row.secondary_val} ${row.secondary_stat}` : "";
-      return `${owner} • ${slot} (T${getTierNum(row)}) • ${p1}${p2}`;
+      return `${owner} • ${slot} (T${getTierNum(row)})${setTag} • ${p1}${p2}`;
     }
     if (tab === "relics") {
-      return `${row.element || "Astral"} (${row.rarity || "Relic"}) • ${row.effect_description || "Passive Relic"}`;
+      return `🌟 FEATURED RELIC • ${row.element || "Astral"} (${row.rarity || "Relic"}) — ${row.effect_description || "Passive Relic"}`;
     }
-    // Consumables: elementals_consumables_v6.2.csv uses usable_in_battle & usable_on_board booleans
     const inBattle = String(row.usable_in_battle || "").toLowerCase() === "true";
     const onBoard = String(row.usable_on_board || "").toLowerCase() === "true";
     const ctxTag = inBattle && onBoard ? "Battle/Board" : (inBattle ? "Battle Only" : "Board Only");
     return `[${ctxTag}] ${row.effect_description || ""}`;
-  }
-
-  function isOwned(itemId, tab) {
-    if (tab === "consumables") return false;
-    const sd = getSave();
-    if (!sd) return false;
-    if (sd.armoryUnlocked && typeof sd.armoryUnlocked === "object" && sd.armoryUnlocked[itemId]) {
-      return true;
-    }
-    const invList = sd.inventory && sd.inventory[tab];
-    return Array.isArray(invList) && invList.includes(itemId);
   }
 
   function buyItem(row, tab) {
@@ -128,7 +176,7 @@ const ShopModal = (() => {
     if (!sd) return;
     const id = getItemId(row);
     const name = getItemName(row);
-    const price = getEffectivePrice(row);
+    const price = getEffectivePrice(row, tab);
 
     if ((sd.rubies || 0) < price) {
       if (typeof window.showToast === "function") window.showToast("Not enough Rubies!");
@@ -153,6 +201,8 @@ const ShopModal = (() => {
     if (!sd.inventory) sd.inventory = { consumables: {}, weapons: [], armor: [], relics: [] };
     if (!sd.armoryUnlocked || typeof sd.armoryUnlocked !== "object") sd.armoryUnlocked = {};
 
+    let autoEquipMsg = "";
+
     if (tab === "consumables") {
       if (!sd.inventory.consumables || Array.isArray(sd.inventory.consumables)) {
         sd.inventory.consumables = {};
@@ -163,20 +213,43 @@ const ShopModal = (() => {
       if (!sd.inventory[tab].includes(id)) sd.inventory[tab].push(id);
       sd.armoryUnlocked[id] = true;
 
-      // Auto-equip upgraded weapon if higher tier than currently equipped
       if (tab === "weapons") {
         const heroKey = getHeroKey(row);
         const heroObj = (sd.party || []).find(h => String(h.hero_id || "").toLowerCase() === heroKey || `hero_${h.id}` === heroKey);
         if (heroObj) {
-          heroObj.weaponId = id;
-          if (typeof window.syncPartyMaxStats === "function") window.syncPartyMaxStats(false);
+          const curWpn = (getTables().weapons || []).find(w => (w.item_id || w.weapon_id) === heroObj.weaponId);
+          const curTier = curWpn ? getTierNum(curWpn) : 0;
+          if (getTierNum(row) >= curTier) {
+            heroObj.weaponId = id;
+            if (typeof window.syncPartyMaxStats === "function") window.syncPartyMaxStats(false);
+            autoEquipMsg = ` (Equipped on ${heroObj.name}!)`;
+          }
+        }
+      } else if (tab === "armor") {
+        const heroKey = getHeroKey(row);
+        const heroObj = (sd.party || []).find(h => String(h.hero_id || "").toLowerCase() === heroKey || `hero_${h.id}` === heroKey);
+        if (heroObj) {
+          if (!heroObj.armor || typeof heroObj.armor !== "object") heroObj.armor = {};
+          const slotKey = typeof window.normalizeArmorSlotKey === "function" ? window.normalizeArmorSlotKey(row.slot) : (row.slot || "Chest");
+          const curEqId = heroObj.armor[slotKey];
+          const curEq = curEqId ? (getTables().armor || []).find(a => (a.item_id || a.armor_id) === curEqId) : null;
+          const curTier = curEq ? getTierNum(curEq) : 0;
+          if (!curEqId || getTierNum(row) > curTier) {
+            heroObj.armor[slotKey] = id;
+            if (typeof window.syncPartyMaxStats === "function") window.syncPartyMaxStats(false);
+            autoEquipMsg = ` (Equipped on ${heroObj.name}!)`;
+          }
+        }
+      } else if (tab === "relics") {
+        if (typeof window.autoEquipRelicIfSlotOpen === "function" && window.autoEquipRelicIfSlotOpen(id)) {
+          autoEquipMsg = " (Equipped in Relic Slot!)";
         }
       }
     }
 
     if (typeof window.writeLocalSave === "function") window.writeLocalSave(sd);
     if (typeof window.updateBoardHud === "function") window.updateBoardHud();
-    if (typeof window.showToast === "function") window.showToast(`Purchased ${name}!`);
+    if (typeof window.showToast === "function") window.showToast(`Purchased ${name}${autoEquipMsg}`);
     render();
   }
 
@@ -187,21 +260,31 @@ const ShopModal = (() => {
     if (rubyEl && sd) rubyEl.textContent = String(sd.rubies ?? 0);
     if (!listEl) return;
 
-    // index.html uses .shop-tab-btn
     document.querySelectorAll("#modal-shop .shop-tab-btn, #modal-shop .shop-tab").forEach(btn => {
       btn.classList.toggle("active", btn.dataset.tab === activeTab);
     });
 
     const rows = getCategoryRows(activeTab);
     if (rows.length === 0) {
-      listEl.innerHTML = `<div class="shop-item-row"><div class="shop-item-title">No ${activeTab} available on Board ${currentBoardIndex}.</div></div>`;
+      listEl.innerHTML = `<div class="shop-item-row"><div class="shop-item-title">No ${activeTab} in stock on Board ${currentBoardIndex}.</div></div>`;
       return;
     }
 
-    listEl.innerHTML = rows.map((row, idx) => {
+    const clears = Number((sd && sd.clearCount) || 0);
+    const [bMin, bMax] = typeof window.getUnlockedBoardTierBand === "function"
+      ? window.getUnlockedBoardTierBand(currentBoardIndex, sd, { forShopWeapon: activeTab === "weapons" })
+      : [1, 12];
+
+    const headerNote = activeTab === "relics"
+      ? `<div class="modal-desc" style="font-size:0.72rem;color:#fde047;margin-bottom:4px;">🔮 Barnaby carries only <strong>1 rare Mastery Relic</strong> per stop. Save your Rubies or seek the Mysterious Peddler!</div>`
+      : ((activeTab === "weapons" || activeTab === "armor")
+        ? `<div class="modal-desc" style="font-size:0.7rem;color:#94a3b8;margin-bottom:4px;">Curated Emporium Stock • World Tier T${bMin}${bMax > bMin ? `–T${bMax}` : ""}${clears === 0 ? " (Clear campaign to awaken higher tiers!)" : ""}</div>`
+        : "");
+
+    listEl.innerHTML = headerNote + rows.map((row, idx) => {
       const id = getItemId(row);
       const name = getItemName(row);
-      const price = getEffectivePrice(row);
+      const price = getEffectivePrice(row, activeTab);
       const sub = getItemSummary(row, activeTab);
       const owned = isOwned(id, activeTab);
       const canAfford = sd && (sd.rubies || 0) >= price;
@@ -209,11 +292,18 @@ const ShopModal = (() => {
         ? (sd.inventory.consumables[id] || 0)
         : 0;
 
+      const wpnThumb = activeTab === "weapons"
+        ? `<img class="shop-wpn-thumb" data-widx="${idx}" src="assets/weapons/${String(id).toLowerCase()}.png" alt="${name}" onerror="this.style.display='none';" />`
+        : "";
+
       return `
-        <div class="shop-item-row">
-          <div>
-            <div class="shop-item-title">${name}${ownedQty > 0 ? ` (Owned: ${ownedQty})` : ""}</div>
-            <div class="shop-item-sub">${sub}</div>
+        <div class="shop-item-row ${activeTab === "relics" ? "shop-relic-featured" : ""}">
+          <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">
+            ${wpnThumb}
+            <div style="min-width:0;">
+              <div class="shop-item-title">${name}${ownedQty > 0 ? ` (Owned: ${ownedQty})` : ""}</div>
+              <div class="shop-item-sub">${sub}</div>
+            </div>
           </div>
           <button type="button" class="hud-chip-btn shop-buy-btn" data-idx="${idx}" ${owned || !canAfford ? "disabled" : ""}>
             ${owned ? "OWNED" : `◆ ${price}`}
@@ -235,6 +325,7 @@ const ShopModal = (() => {
     currentBoardIndex = Number(opts.boardIndex || (sd && sd.boardIndex) || 1);
     onCloseCallback = typeof opts.onClose === "function" ? opts.onClose : null;
     activeTab = "weapons";
+    if (opts.forceRefreshStock) visitStockCache.key = "";
 
     const modal = document.getElementById("modal-shop");
     if (!modal) {
@@ -288,7 +379,6 @@ const ShopModal = (() => {
   function close() {
     const sd = getSave();
     if (sd) {
-      // Clear single-visit shop coupon/modifier after leaving shop
       sd.shopDiscountPct = 0;
       sd.shopPriceModPct = 0;
     }

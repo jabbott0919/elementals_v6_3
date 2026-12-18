@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Elementals v7.0.93</title>
-  <link rel="stylesheet" href="style.css?v=7.0.93" />
+  <title>Elementals v7.0.96</title>
+  <link rel="stylesheet" href="style.css?v=7.0.96" />
 </head>
 <body>
   <div id="game-shell">
@@ -241,7 +241,7 @@
         <div class="modal-body">
           <p class="modal-desc"><strong>A Bad Habbott Production</strong></p>
           <p class="modal-desc"><strong>Creator:</strong> Jerry Abbott</p>
-          <p class="modal-desc"><strong>Version:</strong> <span id="credits-version">v7.0.93</span></p>
+          <p class="modal-desc"><strong>Version:</strong> <span id="credits-version">v7.0.96</span></p>
           <p class="modal-desc"><strong>Special Thanks:</strong> <span id="credits-special-thanks"></span></p>
         </div>
       </div>
@@ -448,6 +448,32 @@
       </div>
     </div>
 
+    <!-- ASTRAL BLACKSMITH POST-BOSS FORGE MODAL -->
+    <div id="modal-blacksmith" class="modal-backdrop hidden" style="display:none;">
+      <div class="modal-card shop-modal-card bs-modal-card">
+        <div class="modal-header bs-modal-header">
+          <span>🔨 THE ASTRAL BLACKSMITH</span>
+          <span class="shop-ruby-badge">◆ <span id="blacksmith-ruby-val">0</span></span>
+          <button id="btn-close-blacksmith" type="button" class="modal-close-btn">✕</button>
+        </div>
+        <div class="shop-barnaby-banner bs-forge-banner">
+          <img id="blacksmith-avatar" class="shop-barnaby-avatar bs-avatar" src="assets/npcs/npc_02_spectral_blacksmith.png" alt="Astral Blacksmith" />
+          <div class="shop-barnaby-quote-wrap">
+            <div class="shop-barnaby-name" style="color:#38bdf8;">Titan of the Astral Anvil • Permanent Slot Tempering</div>
+            <div id="blacksmith-quote" class="shop-barnaby-quote">"Lay your worn arms upon the anvil—let us temper your steel in true starlight."</div>
+            <div id="blacksmith-realm-tag" class="bs-forge-progress">🔥 T13 Relics in Forge: Raw Star-Iron Billets</div>
+          </div>
+        </div>
+        <div style="padding:8px 12px 4px;background:#090d16;border-bottom:1px solid #334155;">
+          <div id="blacksmith-hero-tabs" class="sheet-hero-switcher"></div>
+        </div>
+        <div id="blacksmith-slots-list" class="modal-body shop-items-list"></div>
+        <div style="padding:10px 14px;background:#090d16;border-top:1px solid #334155;">
+          <button id="btn-blacksmith-leave" type="button" class="title-btn gold">DEPART FOR NEXT REALM ▶</button>
+        </div>
+      </div>
+    </div>
+
     <!-- PEDDLER MODAL -->
     <div id="modal-peddler" class="modal-backdrop hidden" style="display:none;">
       <div class="modal-card">
@@ -456,7 +482,7 @@
           <span class="shop-ruby-badge">◆ <span id="peddler-ruby-val">0</span></span>
         </div>
         <div class="modal-body">
-          <p id="peddler-sub" class="modal-desc">Rare relics smuggled from beyond the Astral Veil.</p>
+          <p id="peddler-sub" class="modal-desc">One forbidden Mastery Relic per Rift — pay the Ruby Toll or sign the Blood Pact.</p>
           <div id="peddler-deals-list"></div>
           <button id="btn-peddler-leave" type="button" class="title-btn">LEAVE PEDDLER</button>
         </div>
@@ -478,6 +504,7 @@
             <button id="dbg-boss" type="button" class="debug-action-btn gold">👑 Jump to Boss</button>
             <button id="dbg-mimic" type="button" class="debug-action-btn">🎁 Force Mimic</button>
             <button id="dbg-event" type="button" class="debug-action-btn">✨ Draw Event</button>
+            <button id="dbg-blacksmith" type="button" class="debug-action-btn gold">🔨 Blacksmith</button>
           </div>
           <div class="debug-section-label">Party &amp; Economy</div>
           <div class="debug-btn-grid">
@@ -501,16 +528,16 @@
     <div id="toast-container"></div>
   </div>
 
-  <script src="boards_data.js?v=7.0.93"></script>
-  <script src="board.js?v=7.0.93"></script>
+  <script src="boards_data.js?v=7.0.96"></script>
+  <script src="board.js?v=7.0.96"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="cloud_save.js?v=7.0.93"></script>
-  <script src="main.js?v=7.0.93"></script>
-  <script src="loot.js?v=7.0.93"></script>
-  <script src="shop.js?v=7.0.93"></script>
-  <script src="events.js?v=7.0.93"></script>
-  <script src="rest.js?v=7.0.93"></script>
-  <script src="arena_placements.js?v=7.0.93"></script>
-  <script src="combat.js?v=7.0.93"></script>
+  <script src="cloud_save.js?v=7.0.96"></script>
+  <script src="main.js?v=7.0.96"></script>
+  <script src="loot.js?v=7.0.96"></script>
+  <script src="shop.js?v=7.0.96"></script>
+  <script src="events.js?v=7.0.96"></script>
+  <script src="rest.js?v=7.0.96"></script>
+  <script src="arena_placements.js?v=7.0.96"></script>
+  <script src="combat.js?v=7.0.96"></script>
 </body>
 </html>

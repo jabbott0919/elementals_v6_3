@@ -71,7 +71,7 @@ window.getHeroStanceFallbackPaths = function (hero, stance = "idle") {
 
 function createDefaultSave() {
   return {
-    version: "7.0.93",
+    version: "7.0.96",
     boardIndex: 1,
     tileIndex: 1,
     level: 1,
@@ -365,6 +365,521 @@ async function fetchCSV(candidates) {
 }
 
 
+
+// ==================== T00 STARTER WEAPON METADATA & PLAYTHROUGH WORLD-TIER GATING (v7.0.94) ====================
+const STARTER_T00_WEAPONS = {
+  WPN_MAL_T00: {
+    item_id: "WPN_MAL_T00",
+    hero: "Mal",
+    hero_id: "HERO_MAL",
+    tier: "T00",
+    tier_num: 0,
+    board: "B1",
+    req_level: 1,
+    rarity: "Common",
+    weapon_name: "Practice Timber Shortsword",
+    item_name: "Practice Timber Shortsword",
+    weapon_type: "Greatsword",
+    element: "Fire",
+    elements: "Fire / Holy / Radiation",
+    sprite_filename: "wpn_mal_t00.png",
+    shop_cost_rubies: 0,
+    atk_bonus: 2,
+    int_bonus: 1,
+    def_bonus: 0,
+    hp_bonus: 0,
+    spd_bonus: 0,
+    acc_bonus: 0,
+    passive_bonus: ""
+  },
+  WPN_GEN_T00: {
+    item_id: "WPN_GEN_T00",
+    hero: "Gen",
+    hero_id: "HERO_GEN",
+    tier: "T00",
+    tier_num: 0,
+    board: "B1",
+    req_level: 1,
+    rarity: "Common",
+    weapon_name: "Forager's Bough Shortbow",
+    item_name: "Forager's Bough Shortbow",
+    weapon_type: "Bow",
+    element: "Water",
+    elements: "Ice / Water / Wind",
+    sprite_filename: "wpn_gen_t00.png",
+    shop_cost_rubies: 0,
+    atk_bonus: 1,
+    int_bonus: 2,
+    def_bonus: 0,
+    hp_bonus: 0,
+    spd_bonus: 1,
+    acc_bonus: 0,
+    passive_bonus: ""
+  },
+  WPN_BEEFSTEW_T00: {
+    item_id: "WPN_BEEFSTEW_T00",
+    hero: "Beefstew",
+    hero_id: "HERO_BEEFSTEW",
+    tier: "T00",
+    tier_num: 0,
+    board: "B1",
+    req_level: 1,
+    rarity: "Common",
+    weapon_name: "Oak-Band Timber Mallet",
+    item_name: "Oak-Band Timber Mallet",
+    weapon_type: "Warhammer",
+    element: "Earth",
+    elements: "Earth / Lightning",
+    sprite_filename: "wpn_beefstew_t00.png",
+    shop_cost_rubies: 0,
+    atk_bonus: 2,
+    int_bonus: 0,
+    def_bonus: 1,
+    hp_bonus: 8,
+    spd_bonus: 0,
+    acc_bonus: 0,
+    passive_bonus: ""
+  },
+  WPN_LAMBCHOP_T00: {
+    item_id: "WPN_LAMBCHOP_T00",
+    hero: "Lambchop",
+    hero_id: "HERO_LAMBCHOP",
+    tier: "T00",
+    tier_num: 0,
+    board: "B1",
+    req_level: 1,
+    rarity: "Common",
+    weapon_name: "Bound Driftwood Scythe",
+    item_name: "Bound Driftwood Scythe",
+    weapon_type: "Scythe",
+    element: "Dark",
+    elements: "Dark / Void",
+    sprite_filename: "wpn_lambchop_t00.png",
+    shop_cost_rubies: 0,
+    atk_bonus: 1,
+    int_bonus: 2,
+    def_bonus: 0,
+    hp_bonus: 0,
+    spd_bonus: 0,
+    acc_bonus: 0,
+    passive_bonus: ""
+  }
+};
+
+window.getStarterWeaponMeta = function (weaponId) {
+  const key = String(weaponId || "").trim().toUpperCase();
+  return STARTER_T00_WEAPONS[key] || null;
+};
+
+window.getWeaponSpriteCandidates = function (weaponId, rawRow = null) {
+  const clean = String(weaponId || "").trim().toLowerCase();
+  const list = [];
+  if (rawRow && rawRow.sprite_filename) {
+    const sf = String(rawRow.sprite_filename).trim().toLowerCase();
+    list.push(`assets/weapons/${sf}`);
+  }
+  if (clean) {
+    list.push(`assets/weapons/${clean}.png`);
+    list.push(`assets/weapons/${clean}.PNG`);
+    list.push(`assets/armory/weapons/${clean}.png`);
+  }
+  return Array.from(new Set(list));
+};
+
+// Playthrough-Gated Tier Ceiling ("World Tier" system):
+// Run 1 (0 clears): Base set per board (B1:T1, B2:T4, B3:T7, B4:T10, B5:T11-12; Bosses drop +1 tier up to T12; T13 locked in Blacksmith Forge!)
+// Run 2-3 (1-2 clears): Mid tiers awaken (B1:T1-2, B2:T4-5, B3:T7-8, B4:T10-11, B5:T12 + T13 enters Board 5 drop pool!)
+// Run 4+ (3+ clears): Full board tiers awaken (B1:T1-3, B2:T4-6, B3:T7-9, B4:T10-12, B5:T12-13)
+window.getUnlockedBoardTierBand = function (boardIdx = 1, sdObj = null, opts = {}) {
+  const sd = sdObj || saveData;
+  const clears = Math.max(0, Number((sd && sd.clearCount) || 0));
+  const b = Math.min(5, Math.max(1, Number(boardIdx || 1)));
+  const isBoss = Boolean(opts.isBoss);
+  const forShopWeapon = Boolean(opts.forShopWeapon);
+
+  if (b <= 4) {
+    const bandStart = (b - 1) * 3 + 1; // 1, 4, 7, 10
+    const bandCap = b * 3;             // 3, 6, 9, 12
+    const clearBonus = clears >= 3 ? 2 : (clears >= 1 ? 1 : 0);
+    let maxTier = Math.min(bandCap, bandStart + clearBonus);
+    if (isBoss) {
+      maxTier = Math.min(bandCap, maxTier + 1);
+    }
+    return [bandStart, maxTier];
+  }
+
+  // Board 5:
+  // Shop weapons NEVER include T13 (T13 weapons are forged by the Astral Blacksmith & strictly Board 5 drop-only on clearCount >= 1)
+  if (forShopWeapon) {
+    return [11, 12];
+  }
+  if (clears >= 1) {
+    return isBoss ? [12, 13] : [11, 13];
+  }
+  return [11, 12];
+};
+
+window.getRelicLuxuryShopPrice = function (relicRow) {
+  const rarity = String((relicRow && relicRow.rarity) || "Uncommon").toLowerCase();
+  if (rarity.includes("legend")) return 5000;
+  if (rarity.includes("epic")) return 3200;
+  if (rarity.includes("rare")) return 2000;
+  return 1200;
+};
+
+// Normalizes CSV slot names (Helmet, Gloves, Cape, Necklace) to Character Sheet / Hero Armor keys (Head, Hands, Cloak, Neck)
+window.normalizeArmorSlotKey = function (rawSlot) {
+  const s = String(rawSlot || "").trim().toLowerCase();
+  if (s === "helmet" || s === "head") return "Head";
+  if (s === "chest" || s === "body") return "Chest";
+  if (s === "gloves" || s === "hands") return "Hands";
+  if (s === "legs" || s === "greaves") return "Legs";
+  if (s === "feet" || s === "boots") return "Feet";
+  if (s === "cape" || s === "cloak") return "Cloak";
+  if (s === "necklace" || s === "neck" || s === "amulet") return "Neck";
+  if (s === "ring 1" || s === "ring1") return "Ring 1";
+  if (s === "ring 2" || s === "ring2") return "Ring 2";
+  return rawSlot || "Chest";
+};
+
+window.autoEquipRelicIfSlotOpen = function (relicId) {
+  if (!saveData || !relicId) return false;
+  if (!Array.isArray(saveData.equippedRelics)) saveData.equippedRelics = [];
+  if (saveData.equippedRelics.includes(relicId)) return false;
+  if (!saveData.equippedRelics[0]) {
+    saveData.equippedRelics[0] = relicId;
+    return true;
+  }
+  if (!saveData.equippedRelics[1]) {
+    saveData.equippedRelics[1] = relicId;
+    return true;
+  }
+  return false;
+};
+
+window.equipUnlockedItem = function (itemId, targetHeroIdx = null, preferredSlot = null) {
+  if (!saveData || !itemId) return false;
+  const tables = (window.GameData && window.GameData.tables) || {};
+  const cleanUpper = String(itemId).trim().toUpperCase();
+
+  // 1. Check Weapons (including T00 starters)
+  const wpnRow = (tables.weapons || []).find(w => String(w.item_id || w.weapon_id || "").toUpperCase() === cleanUpper)
+    || window.getStarterWeaponMeta(cleanUpper);
+  if (wpnRow) {
+    const ownerRaw = String(wpnRow.hero || wpnRow.hero_id || "").toLowerCase().replace(/^hero_/, "");
+    const hero = (saveData.party || []).find(h => String(h.id || "").toLowerCase() === ownerRaw)
+      || (targetHeroIdx !== null ? saveData.party[targetHeroIdx] : null);
+    if (!hero) return false;
+    hero.weaponId = wpnRow.item_id || wpnRow.weapon_id || itemId;
+    window.syncPartyMaxStats(false);
+    writeLocalSave(saveData);
+    return { equipped: true, label: `${hero.name} equipped ${wpnRow.weapon_name || wpnRow.item_name || itemId}!` };
+  }
+
+  // 2. Check Armor
+  const eqRow = (tables.armor || []).find(a => String(a.item_id || a.armor_id || "").toUpperCase() === cleanUpper);
+  if (eqRow) {
+    const ownerRaw = String(eqRow.hero || eqRow.hero_id || "").toLowerCase().replace(/^hero_/, "");
+    const hero = (saveData.party || []).find(h => String(h.id || "").toLowerCase() === ownerRaw)
+      || (targetHeroIdx !== null ? saveData.party[targetHeroIdx] : null);
+    if (!hero) return false;
+    if (!hero.armor || typeof hero.armor !== "object") hero.armor = {};
+    const slotKey = preferredSlot && (preferredSlot === "Ring 1" || preferredSlot === "Ring 2") && String(eqRow.slot || "").toLowerCase().startsWith("ring")
+      ? preferredSlot
+      : window.normalizeArmorSlotKey(eqRow.slot);
+    hero.armor[slotKey] = eqRow.item_id || eqRow.armor_id || itemId;
+    window.syncPartyMaxStats(false);
+    writeLocalSave(saveData);
+    return { equipped: true, label: `${hero.name} equipped ${eqRow.item_name || eqRow.armor_name || itemId} (${slotKey})!` };
+  }
+
+  // 3. Check Relics
+  const relRow = (tables.relics || []).find(r => String(r.relic_id || r.item_id || "").toUpperCase() === cleanUpper);
+  if (relRow) {
+    if (!Array.isArray(saveData.equippedRelics)) saveData.equippedRelics = [];
+    const rid = relRow.relic_id || relRow.item_id || itemId;
+    const existingIdx = saveData.equippedRelics.indexOf(rid);
+    if (existingIdx >= 0) {
+      saveData.equippedRelics[existingIdx] = null;
+      saveData.equippedRelics = saveData.equippedRelics.filter(Boolean);
+      writeLocalSave(saveData);
+      return { equipped: false, label: `Unequipped ${relRow.relic_name || rid}.` };
+    }
+    let slotIdx = preferredSlot === "Relic 2" ? 1 : (preferredSlot === "Relic 1" ? 0 : (saveData.equippedRelics[0] ? 1 : 0));
+    saveData.equippedRelics[slotIdx] = rid;
+    writeLocalSave(saveData);
+    return { equipped: true, label: `Equipped ${relRow.relic_name || rid} in Relic ${slotIdx + 1}!` };
+  }
+  return false;
+};
+
+
+// ==================== ASTRAL BLACKSMITH & CANONICAL SLOT TEMPER ENGINE (+1 TO +5 SOVEREIGN — v7.0.96) ====================
+const CANONICAL_TEMPER_CURVE = {
+  1: { rank: 1, cost: 50,  flatPri: 4,  flatSec: 2,  pctSlot: 3,  label: "+1 Star-Tempered" },
+  2: { rank: 2, cost: 125, flatPri: 8,  flatSec: 4,  pctSlot: 6,  label: "+2 Astral-Forged" },
+  3: { rank: 3, cost: 250, flatPri: 12, flatSec: 6,  pctSlot: 9,  label: "+3 Rune-Etched" },
+  4: { rank: 4, cost: 450, flatPri: 16, flatSec: 8,  pctSlot: 12, label: "+4 Celestial" },
+  5: { rank: 5, cost: 750, flatPri: 20, flatSec: 10, pctSlot: 15, label: "+5 Sovereign" }
+};
+
+const BLACKSMITH_SLOTS = [
+  { key: "weapon", label: "Weapon", icon: "⚔️", defaultPri: "ATK", defaultSec: "INT" },
+  { key: "Head",   label: "Head",   icon: "👑", defaultPri: "P_DEF", defaultSec: "M_DEF", legacyKey: "Helmet" },
+  { key: "Chest",  label: "Chest",  icon: "🛡️", defaultPri: "P_DEF", defaultSec: "HP" },
+  { key: "Hands",  label: "Gloves", icon: "🧤", defaultPri: "STR", defaultSec: "ACC", legacyKey: "Gloves" },
+  { key: "Legs",   label: "Legs",   icon: "🦵", defaultPri: "P_DEF", defaultSec: "SPD" },
+  { key: "Feet",   label: "Feet",   icon: "🥾", defaultPri: "SPD", defaultSec: "EVA" },
+  { key: "Cloak",  label: "Cloak",  icon: "🧥", defaultPri: "M_DEF", defaultSec: "EVA", legacyKey: "Cape" },
+  { key: "Neck",   label: "Neck",   icon: "📿", defaultPri: "INT", defaultSec: "WIS", legacyKey: "Necklace" },
+  { key: "Ring 1", label: "Ring 1", icon: "💍", defaultPri: "STR", defaultSec: "INT" },
+  { key: "Ring 2", label: "Ring 2", icon: "💎", defaultPri: "WIS", defaultSec: "SPD" }
+];
+
+window.getTemperStepMeta = function (targetRank) {
+  const r = Math.min(5, Math.max(1, Number(targetRank || 1)));
+  const row = (window.GameData && window.GameData.economy || []).find(
+    e => String(e.rule_id || "").toUpperCase() === `TEMPER_0${r}`
+  );
+  const base = CANONICAL_TEMPER_CURVE[r] || CANONICAL_TEMPER_CURVE[1];
+  if (!row) return base;
+  return {
+    rank: r,
+    cost: Math.max(1, Math.round(Number(row.ruby_cost ?? base.cost))),
+    flatPri: Number(row.flat_primary_bonus ?? base.flatPri),
+    flatSec: Number(row.flat_secondary_bonus ?? base.flatSec),
+    pctSlot: Number(row.pct_slot_bonus ?? base.pctSlot),
+    label: base.label
+  };
+};
+
+window.getSlotTemperRank = function (heroIdOrObj, rawSlotName, sdObj = null) {
+  const sd = sdObj || saveData;
+  if (!sd || !sd.slotTemper || typeof sd.slotTemper !== "object") return 0;
+  const rawHero = typeof heroIdOrObj === "object" && heroIdOrObj
+    ? (heroIdOrObj.id || heroIdOrObj.hero_id || "mal")
+    : String(heroIdOrObj || "mal");
+  const shortId = String(rawHero).toLowerCase().replace(/^hero_/, "");
+  const canonicalHero = `hero_${shortId}`;
+  const isWpn = String(rawSlotName || "").toLowerCase() === "weapon";
+  if (isWpn) {
+    return Math.min(5, Math.max(0, Number(sd.slotTemper[`${canonicalHero}_weapon`] || sd.slotTemper[`${canonicalHero}_Weapon`] || 0)));
+  }
+  const normSlot = window.normalizeArmorSlotKey(rawSlotName);
+  const def = BLACKSMITH_SLOTS.find(s => s.key === normSlot);
+  const direct = Number(sd.slotTemper[`${canonicalHero}_${normSlot}`] || 0);
+  const legacy = def && def.legacyKey ? Number(sd.slotTemper[`${canonicalHero}_${def.legacyKey}`] || 0) : 0;
+  return Math.min(5, Math.max(0, Math.max(direct, legacy)));
+};
+
+window.playAnvilStrikeSfx = function () {
+  if (saveData && saveData.audioMuted) return;
+  const sfxMult = typeof window.getSfxVolumeGain === "function" ? window.getSfxVolumeGain() : 1;
+  if (sfxMult <= 0) return;
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    if (!uiAudioCtx) uiAudioCtx = new Ctx();
+    if (uiAudioCtx.state === "suspended") uiAudioCtx.resume();
+    const now = uiAudioCtx.currentTime;
+
+    [1320, 1980, 2640].forEach((freq, i) => {
+      const osc = uiAudioCtx.createOscillator();
+      const g = uiAudioCtx.createGain();
+      osc.type = i === 0 ? "triangle" : "sine";
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.exponentialRampToValueAtTime(freq * 0.92, now + 0.36);
+      g.gain.setValueAtTime((0.14 / (i + 1)) * sfxMult, now);
+      g.gain.exponentialRampToValueAtTime(0.0008, now + 0.38);
+      osc.connect(g);
+      g.connect(uiAudioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.4);
+    });
+
+    const sub = uiAudioCtx.createOscillator();
+    const subG = uiAudioCtx.createGain();
+    sub.type = "sine";
+    sub.frequency.setValueAtTime(165, now);
+    sub.frequency.exponentialRampToValueAtTime(42, now + 0.18);
+    subG.gain.setValueAtTime(0.24 * sfxMult, now);
+    subG.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+    sub.connect(subG);
+    subG.connect(uiAudioCtx.destination);
+    sub.start(now);
+    sub.stop(now + 0.21);
+  } catch (e) {}
+};
+
+window.openBlacksmithModal = function (opts = {}) {
+  const modal = document.getElementById("modal-blacksmith");
+  const listEl = document.getElementById("blacksmith-slots-list");
+  const heroTabsEl = document.getElementById("blacksmith-hero-tabs");
+  const rubyEl = document.getElementById("blacksmith-ruby-val");
+  const quoteEl = document.getElementById("blacksmith-quote");
+  const avatarEl = document.getElementById("blacksmith-avatar");
+  const realmTagEl = document.getElementById("blacksmith-realm-tag");
+  const leaveBtn = document.getElementById("btn-blacksmith-leave");
+  const closeBtn = document.getElementById("btn-close-blacksmith");
+  const onClose = typeof opts.onClose === "function" ? opts.onClose : null;
+
+  if (!modal || !listEl || !saveData) {
+    if (onClose) onClose();
+    return;
+  }
+
+  const bIdx = Math.min(5, Math.max(1, Number(opts.boardIndex || saveData.boardIndex || 1)));
+  let selectedHeroIdx = 0;
+
+  if (quoteEl) {
+    const bark = opts.keepCutinBark && window.lastBlacksmithBark
+      ? window.lastBlacksmithBark
+      : (typeof window.getNextBlacksmithBarkEntry === "function"
+        ? window.getNextBlacksmithBarkEntry(bIdx).text
+        : '"Lay your worn arms upon the rune-anvil—let us temper them in true starlight."');
+    quoteEl.textContent = bark;
+  }
+
+  if (realmTagEl) {
+    const forgeProgressNotes = {
+      1: "🔥 T13 Relics in Forge: Raw Star-Iron Billets (20%)",
+      2: "🔥 T13 Relics in Forge: Blades & Frames Shaped (40%)",
+      3: "🔥 T13 Relics in Forge: Gilded Filigree & Cores Set (60%)",
+      4: "🔥 T13 Relics in Forge: Elemental Cores Awakening (80%)",
+      5: "🌟 T13 Sovereign Relics Forged! (Unlocked in Board 5 Drops Next Run!)"
+    };
+    realmTagEl.textContent = forgeProgressNotes[bIdx] || forgeProgressNotes[1];
+  }
+
+  if (avatarEl && !avatarEl._fallbackBound) {
+    avatarEl._fallbackBound = true;
+    const fallbacks = [
+      "assets/npcs/npc_02_spectral_blacksmith.png",
+      "assets/npcs/astral_blacksmith.png",
+      "assets/npcs/blacksmith.png"
+    ];
+    let fIdx = 1;
+    avatarEl.onerror = () => {
+      if (fIdx < fallbacks.length) {
+        avatarEl.src = fallbacks[fIdx++];
+      } else {
+        avatarEl.onerror = null;
+        avatarEl.style.display = "none";
+      }
+    };
+  }
+
+  const renderForge = () => {
+    if (rubyEl) rubyEl.textContent = String(saveData.rubies ?? 0);
+    const party = saveData.party || [];
+    const hero = party[selectedHeroIdx] || party[0];
+    if (!hero) return;
+
+    const shortId = String(hero.id || "mal").toLowerCase().replace(/^hero_/, "");
+    const canonicalHero = `hero_${shortId}`;
+    const tables = (window.GameData && window.GameData.tables) || {};
+
+    if (heroTabsEl) {
+      heroTabsEl.innerHTML = party.map((h, i) => `
+        <button type="button" class="sheet-hero-pill ${i === selectedHeroIdx ? "active" : ""}" data-bshero="${i}">${h.name}</button>
+      `).join("");
+      heroTabsEl.querySelectorAll("button[data-bshero]").forEach(btn => {
+        btn.onclick = () => {
+          selectedHeroIdx = Number(btn.dataset.bshero) || 0;
+          renderForge();
+        };
+      });
+    }
+
+    listEl.innerHTML = BLACKSMITH_SLOTS.map((slotDef, sIdx) => {
+      const curRank = window.getSlotTemperRank(hero, slotDef.key, saveData);
+      const isMax = curRank >= 5;
+      const nextMeta = !isMax ? window.getTemperStepMeta(curRank + 1) : window.getTemperStepMeta(5);
+      const canAfford = !isMax && Number(saveData.rubies || 0) >= nextMeta.cost;
+
+      let eqName = "Empty Slot (Bonus Still Active)";
+      if (slotDef.key === "weapon") {
+        const wid = hero.weaponId || `WPN_${shortId.toUpperCase()}_T00`;
+        const wRow = (tables.weapons || []).find(w => String(w.item_id || w.weapon_id || "").toUpperCase() === String(wid).toUpperCase())
+          || window.getStarterWeaponMeta(wid);
+        eqName = wRow ? (wRow.weapon_name || wRow.item_name || wid) : wid;
+      } else {
+        const aid = hero.armor && (hero.armor[slotDef.key] || (slotDef.legacyKey && hero.armor[slotDef.legacyKey]));
+        if (aid) {
+          const aRow = (tables.armor || []).find(a => (a.item_id || a.armor_id) === aid);
+          eqName = aRow ? (aRow.item_name || aRow.armor_name || aid) : aid;
+        }
+      }
+
+      const pipsHtml = [1, 2, 3, 4, 5].map(r =>
+        `<span class="bs-pip ${r <= curRank ? (curRank === 5 ? "max" : "lit") : ""}"></span>`
+      ).join("");
+
+      const subText = isMax
+        ? `🌟 +5 Sovereign Max (+${nextMeta.flatPri} Pri / +${nextMeta.flatSec} Sec / +${nextMeta.pctSlot}% Slot)`
+        : `Next +${curRank + 1}: +${nextMeta.flatPri} Pri / +${nextMeta.flatSec} Sec / +${nextMeta.pctSlot}% Slot`;
+
+      return `
+        <div class="shop-item-row bs-slot-row ${curRank === 5 ? "bs-sovereign" : ""}">
+          <div style="min-width:0;flex:1;">
+            <div class="shop-item-title">${slotDef.icon} ${slotDef.label} ${curRank > 0 ? `<span class="stat-bonus-pos">+${curRank}</span>` : ""} <span class="bs-pips">${pipsHtml}</span></div>
+            <div class="shop-item-sub" style="color:#e2e8f0;">${eqName}</div>
+            <div class="shop-item-sub">${subText}</div>
+          </div>
+          <button type="button" class="hud-chip-btn bs-temper-btn" data-sidx="${sIdx}" ${isMax || !canAfford ? "disabled" : ""}>
+            ${isMax ? "MAX +5" : `🔨 ◆ ${nextMeta.cost}`}
+          </button>
+        </div>
+      `;
+    }).join("");
+
+    listEl.querySelectorAll(".bs-temper-btn").forEach(btn => {
+      btn.onclick = () => {
+        const slotDef = BLACKSMITH_SLOTS[Number(btn.dataset.sidx)];
+        if (!slotDef) return;
+        const curRank = window.getSlotTemperRank(hero, slotDef.key, saveData);
+        if (curRank >= 5) return;
+        const nextMeta = window.getTemperStepMeta(curRank + 1);
+        if (Number(saveData.rubies || 0) < nextMeta.cost) {
+          window.showToast("Not enough Rubies to temper!");
+          return;
+        }
+        saveData.rubies -= nextMeta.cost;
+        if (!saveData.slotTemper || typeof saveData.slotTemper !== "object") saveData.slotTemper = {};
+        const saveKey = slotDef.key === "weapon" ? `${canonicalHero}_weapon` : `${canonicalHero}_${slotDef.key}`;
+        saveData.slotTemper[saveKey] = curRank + 1;
+        if (slotDef.legacyKey && saveData.slotTemper[`${canonicalHero}_${slotDef.legacyKey}`]) {
+          delete saveData.slotTemper[`${canonicalHero}_${slotDef.legacyKey}`];
+        }
+        window.playAnvilStrikeSfx();
+        window.syncPartyMaxStats(false);
+        writeLocalSave(saveData);
+        updateBoardHud();
+        window.showToast(`🔨 ${hero.name}'s ${slotDef.label} tempered to +${curRank + 1}!`);
+        renderForge();
+      };
+    });
+  };
+
+  const finishForge = () => {
+    modal.classList.add("hidden");
+    modal.style.display = "none";
+    writeLocalSave(saveData);
+    updateBoardHud();
+    if (onClose) onClose();
+  };
+
+  if (leaveBtn) {
+    leaveBtn.textContent = bIdx < 5 ? `DEPART FOR BOARD ${bIdx + 1} ▶` : "SEAL ASTRAL FORGE ▶";
+    leaveBtn.onclick = finishForge;
+  }
+  if (closeBtn) closeBtn.onclick = finishForge;
+
+  renderForge();
+  modal.classList.remove("hidden");
+  modal.style.display = "flex";
+};
+
 // ==================== DIFFICULTY MODIFIERS & AUDIO/CUT-IN HELPERS (v7.0.92) ====================
 const DEFAULT_DIFFICULTY_MODIFIERS = [
   {
@@ -507,6 +1022,11 @@ async function loadAllGameData() {
     fetchCSV(["assets/events/elementals_events_v6.2.csv", "assets/data/elementals_events_v6.2.csv", "assets/data/events.csv"]),
     fetchCSV(["assets/data/difficulty_modifiers.csv", "assets/data/elementals_difficulty_modifiers.csv"])
   ]);
+
+  const existingWpnIds = new Set((weapons || []).map(w => String(w.item_id || w.weapon_id || "").toUpperCase()));
+  Object.values(STARTER_T00_WEAPONS).forEach(t00 => {
+    if (!existingWpnIds.has(t00.item_id)) weapons.unshift(Object.assign({}, t00));
+  });
 
   const tablesMap = {
     heroes,
@@ -731,40 +1251,53 @@ window.getHeroComputedStats = function (hero) {
     stats.matk = Math.round((stats.matk + flatSec) * (1 + pctBonus));
   }
 
-  // Equipped 9-slot Armor bonuses (elementals_equipment_v6.3.csv: primary_stat, primary_val, secondary_stat, secondary_val)
+  // Equipped 9-slot Armor bonuses + Permanent Slot Temper bonuses (active even before a slot has armor equipped!)
+  const applyStat = (key, val) => {
+    const k = String(key || "").toUpperCase();
+    const v = Number(val || 0);
+    if (k === "P_DEF" || k === "DEF") stats.def += v;
+    else if (k === "M_DEF" || k === "MRES") stats.mres += v;
+    else if (k === "STR" || k === "ATK") stats.atk += v;
+    else if (k === "INT" || k === "MATK") stats.matk += v;
+    else if (k === "WIS") stats.wis += v;
+    else if (k === "SPD") stats.spd += v;
+    else if (k === "EVA") stats.eva += v;
+    else if (k === "ACC") stats.acc += v;
+    else if (k === "HP") stats.maxHp += v;
+  };
+
+  const temperedSlotsHandled = new Set();
   if (hero.armor && typeof hero.armor === "object") {
     Object.entries(hero.armor).forEach(([slotName, eqId]) => {
       if (!eqId) return;
       const eq = (window.GameData.armor || []).find(a => (a.item_id || a.armor_id) === eqId);
       if (!eq) return;
-      const applyStat = (key, val) => {
-        const k = String(key || "").toUpperCase();
-        const v = Number(val || 0);
-        if (k === "P_DEF" || k === "DEF") stats.def += v;
-        else if (k === "M_DEF" || k === "MRES") stats.mres += v;
-        else if (k === "STR" || k === "ATK") stats.atk += v;
-        else if (k === "INT" || k === "MATK") stats.matk += v;
-        else if (k === "WIS") stats.wis += v;
-        else if (k === "SPD") stats.spd += v;
-        else if (k === "EVA") stats.eva += v;
-        else if (k === "ACC") stats.acc += v;
-        else if (k === "HP") stats.maxHp += v;
-      };
       applyStat(eq.primary_stat, eq.primary_val);
       applyStat(eq.secondary_stat, eq.secondary_val);
 
-      const sRank = Math.min(5, Math.max(0, Number((saveData.slotTemper && saveData.slotTemper[`${canonicalId}_${slotName}`]) || 0)));
+      const normKey = window.normalizeArmorSlotKey(slotName);
+      temperedSlotsHandled.add(normKey);
+      const sRank = window.getSlotTemperRank(hero, normKey, saveData);
       if (sRank > 0) {
-        const tRow = (window.GameData.economy || []).find(
-          r => String(r.rule_id || "").toUpperCase() === `TEMPER_0${sRank}`
-        );
-        const flatPri = tRow ? Number(tRow.flat_primary_bonus || sRank * 4) : sRank * 4;
-        const flatSec = tRow ? Number(tRow.flat_secondary_bonus || sRank * 2) : sRank * 2;
-        const pctSlot = tRow ? Number(tRow.pct_slot_bonus || sRank * 3) / 100 : (sRank * 0.03);
-        applyStat(eq.primary_stat, Math.round(flatPri + Number(eq.primary_val || 0) * pctSlot));
-        applyStat(eq.secondary_stat, Math.round(flatSec + Number(eq.secondary_val || 0) * pctSlot));
+        const tMeta = window.getTemperStepMeta(sRank);
+        const pctSlot = Number(tMeta.pctSlot || 0) / 100;
+        applyStat(eq.primary_stat, Math.round(tMeta.flatPri + Number(eq.primary_val || 0) * pctSlot));
+        applyStat(eq.secondary_stat, Math.round(tMeta.flatSec + Number(eq.secondary_val || 0) * pctSlot));
       }
     });
+  }
+
+  BLACKSMITH_SLOTS.forEach(sDef => {
+    if (sDef.key === "weapon" || temperedSlotsHandled.has(sDef.key)) return;
+    const sRank = window.getSlotTemperRank(hero, sDef.key, saveData);
+    if (sRank > 0) {
+      const tMeta = window.getTemperStepMeta(sRank);
+      applyStat(sDef.defaultPri, tMeta.flatPri);
+      applyStat(sDef.defaultSec, tMeta.flatSec);
+    }
+  });
+
+  if (hero.armor && typeof hero.armor === "object") {
 
     // 2-Piece Set Bonus (+6% Primary Stats per elementals_equipment_v6.3.csv)
     const setCounts = {};
@@ -774,13 +1307,14 @@ window.getHeroComputedStats = function (hero) {
       if (eq && eq.set_name) setCounts[eq.set_name] = (setCounts[eq.set_name] || 0) + 1;
     });
     const maxSetPieces = Math.max(0, ...Object.values(setCounts));
+    hero.activeSetPieces = maxSetPieces;
     if (maxSetPieces >= 2) {
       if (shortId === "mal") {
         stats.atk = Math.round(stats.atk * 1.06);
         stats.def = Math.round(stats.def * 1.04);
       } else if (shortId === "gen") {
         stats.matk = Math.round(stats.matk * 1.06);
-        stats.acc += 2;
+        stats.acc = Math.max(stats.acc + 1, Math.round(stats.acc * 1.04));
       } else if (shortId === "beefstew") {
         stats.maxHp = Math.round(stats.maxHp * 1.08);
         stats.def = Math.round(stats.def * 1.06);
@@ -991,45 +1525,52 @@ window.showToast = function (msg) {
 window.buildPeddlerDeals = function (boardIndex, opts = {}) {
   const sd = saveData;
   const bIdx = Math.max(1, Number(boardIndex || (sd && sd.boardIndex) || 1));
-  const crateBase = typeof window.getEconParam === "function" ? window.getEconParam("PEDDLER_CRATE", 150) : 150;
   const discountMult = opts.discountPct ? Math.max(0.25, 1 - Number(opts.discountPct) / 100) : 1.0;
-  const crateCost = Math.max(10, Math.round(crateBase * bIdx * discountMult)); // PEDDLER_CRATE: 150 x board_index
+  // Smuggler's Vault Ruby Toll: 550 x board_index (550 / 1100 / 1650 / 2200 / 2750 — cheaper than Barnaby's 1200-5000 luxury counter, rewarding saved Ruby war chests)
+  const vaultCost = Math.max(150, Math.round(550 * bIdx * discountMult));
+
+  const claimPeddlerRelic = () => {
+    if (!window.LootSystem) return "Relic";
+    const rel = window.LootSystem.rollSmartRelicDrop(50, { maxBoardIndex: bIdx + 1 });
+    if (rel.item) {
+      window.autoEquipRelicIfSlotOpen(rel.item.id);
+      return rel.item.name;
+    }
+    if (rel.bonusRubies > 0 && sd) {
+      sd.rubies = (sd.rubies || 0) + rel.bonusRubies;
+      return `+${rel.bonusRubies} Rubies (All Relics Owned)`;
+    }
+    return "Mastery Relic";
+  };
 
   return [
     {
-      id: "PEDDLER_CRATE",
-      name: "Mystery Astral Crate",
-      desc: `Unowned Board ${bIdx}..${Math.min(5, bIdx + 1)} Armor/Accessory + Rare Tonic`,
-      price: crateCost,
-      onAccept: () => {
-        if (window.LootSystem) {
-          const tMin = Math.max(1, (bIdx - 1) * 3 + 1);
-          const tMax = Math.min(13, (bIdx + 1) * 3);
-          const res = window.LootSystem.rollSmartArmorDrop(tMin, tMax, 50);
-          if (!res.item && res.bonusRubies > 0 && sd) {
-            sd.rubies = (sd.rubies || 0) + res.bonusRubies;
-          }
-          window.LootSystem.grantItemToSave("itm_hybrid_01", 1);
-        }
-      }
+      id: "PEDDLER_VAULT",
+      exclusiveRelicChoice: true,
+      name: "1. The Smuggler's Vault (Ruby Toll)",
+      desc: `Pay ◆ ${vaultCost} Rubies to claim 1 unowned Elemental Mastery Relic cleanly (no curse).`,
+      price: vaultCost,
+      onAccept: () => claimPeddlerRelic()
     },
     {
       id: "PEDDLER_SHADOW",
-      name: "The Shadow Bargain",
-      desc: "Drops living party to 1 HP in exchange for 1 random unowned Mastery Relic",
+      exclusiveRelicChoice: true,
+      name: "2. The Blood Pact (Flesh Toll)",
+      desc: "0 Rubies — drops living party to 1 HP & 0 MP, drains -100 Limit, and inflicts [Void Hex] (2 fights) for 1 unowned Mastery Relic.",
       price: 0,
       onAccept: () => {
         if (sd && Array.isArray(sd.party)) {
           sd.party.forEach(h => {
             if ((h.hp || 0) > 0) h.hp = 1;
+            h.mp = 0;
+            h.lb = Math.max(0, Number(h.lb || 0) - 100);
           });
         }
-        if (window.LootSystem) {
-          const rel = window.LootSystem.rollSmartRelicDrop(50);
-          if (!rel.item && rel.bonusRubies > 0 && sd) {
-            sd.rubies = (sd.rubies || 0) + rel.bonusRubies;
-          }
+        if (sd && sd.pendingModifiers) {
+          sd.pendingModifiers.startStatuses = [{ id: "sts_void_hex", name: "Void Hex", turns: 2 }];
+          sd.pendingModifiers.startStatusEncounters = Math.max(2, Number(sd.pendingModifiers.startStatusEncounters || 0));
         }
+        return claimPeddlerRelic();
       }
     }
   ];
@@ -1057,7 +1598,7 @@ window.openPeddlerModal = function (deals, onComplete) {
           <div class="shop-item-sub">${d.desc || "Rare Astral Bargain"}</div>
         </div>
         <button type="button" class="hud-chip-btn peddler-buy-btn" data-idx="${idx}" ${d.sold || (saveData.rubies || 0) < d.price ? "disabled" : ""}>
-          ${d.sold ? "TAKEN" : (d.price === 0 ? "ACCEPT" : `◆ ${d.price}`)}
+          ${d.sealedByChoice ? "SEALED" : (d.sold ? "CLAIMED" : (d.price === 0 ? "BLOOD PACT" : `◆ ${d.price}`))}
         </button>
       </div>
     `).join("");
@@ -1068,15 +1609,25 @@ window.openPeddlerModal = function (deals, onComplete) {
         if (!deal || deal.sold || (saveData.rubies || 0) < deal.price) return;
         saveData.rubies -= deal.price;
         deal.sold = true;
+        if (deal.exclusiveRelicChoice) {
+          (deals || []).forEach(other => {
+            if (other !== deal && other.exclusiveRelicChoice) {
+              other.sold = true;
+              other.sealedByChoice = true;
+            }
+          });
+        }
+        let rewardLabel = deal.name;
         if (typeof deal.onAccept === "function") {
-          deal.onAccept();
+          const out = deal.onAccept();
+          if (typeof out === "string" && out) rewardLabel = out;
         } else if (deal.id && saveData.inventory && Array.isArray(saveData.inventory.relics)) {
           saveData.inventory.relics.push(deal.id);
           saveData.armoryUnlocked[deal.id] = true;
         }
         writeLocalSave(saveData);
         updateBoardHud();
-        window.showToast(`Claimed ${deal.name}!`);
+        window.showToast(`🔮 Relic Claimed: ${rewardLabel}!`);
         refreshDeals();
       });
     });
@@ -1721,6 +2272,21 @@ document.addEventListener("DOMContentLoaded", async () => {
       window.EventSystem.trigger({ boardIndex: Number(saveData.boardIndex || 1) });
     } else {
       window.showToast("EventSystem unavailable");
+    }
+  });
+
+  bindDbg("dbg-blacksmith", () => {
+    if (currentState === GAME_STATE.COMBAT) setScreen(GAME_STATE.BOARD);
+    const bNum = Number(saveData.boardIndex || 1);
+    const openForge = () => {
+      if (typeof window.openBlacksmithModal === "function") {
+        window.openBlacksmithModal({ boardIndex: bNum, keepCutinBark: true });
+      }
+    };
+    if (typeof BoardEngine !== "undefined" && typeof BoardEngine.playTileCutin === "function") {
+      BoardEngine.playTileCutin("BLACKSMITH", openForge, { boardIndex: bNum });
+    } else {
+      openForge();
     }
   });
 

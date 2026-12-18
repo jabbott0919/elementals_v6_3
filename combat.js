@@ -502,6 +502,46 @@ const CombatEngine = (() => {
     return 1.0;
   }
 
+  
+  // ==================== ACTIVE PARTY RELIC ENGINE (ALL 32 OP MASTERY RELICS — v7.0.94) ====================
+  function getEquippedRelicRows() {
+    const sd = getSave();
+    if (!sd || !Array.isArray(sd.equippedRelics) || sd.equippedRelics.length === 0) return [];
+    const catalog = getTables().relics || [];
+    return sd.equippedRelics
+      .filter(Boolean)
+      .map(rid => catalog.find(r => String(r.relic_id || r.item_id || "").toUpperCase() === String(rid).toUpperCase()))
+      .filter(Boolean);
+  }
+
+  function getPartyRelicHookSum(hookKey) {
+    const rows = getEquippedRelicRows();
+    let total = 0;
+    rows.forEach(r => {
+      if (String(r.passive_hook_key || "").toLowerCase() === String(hookKey).toLowerCase()) {
+        total += Number(r.passive_hook_val || 0);
+      }
+      if (String(r.primary_stat_key || "").toLowerCase() === String(hookKey).toLowerCase()) {
+        total += Number(r.primary_stat_val || 0);
+      }
+    });
+    return total;
+  }
+
+  function getPartyRelicElementDamageBonus(atkElem) {
+    if (!atkElem) return 0;
+    const el = String(atkElem).toLowerCase();
+    let bonus = 0;
+    getEquippedRelicRows().forEach(r => {
+      const k = String(r.primary_stat_key || "").toLowerCase();
+      const v = Number(r.primary_stat_val || 0);
+      if (k === `${el}_dmg_pct`) bonus += v;
+      else if (k === "fire_radiation_dmg_pct" && (el === "fire" || el === "radiation")) bonus += v;
+      else if (k === "water_ice_dmg_pct" && (el === "water" || el === "ice")) bonus += v;
+    });
+    return bonus;
+  }
+
   function getUnitElementalResistance(unit, element) {
     if (!unit || !element) return 0;
     const el = String(element).toLowerCase();
@@ -517,6 +557,9 @@ const CombatEngine = (() => {
         const val = Number(rel.primary_stat_val || 0);
         if (key === `${el}_res_pct` || key === "all_ele_res_pct") {
           res += val;
+        }
+        if (String(rel.passive_hook_key || "").toLowerCase() === "all_ele_res_pct") {
+          res += Number(rel.passive_hook_val || 0);
         }
       });
     }
@@ -1341,14 +1384,19 @@ const CombatEngine = (() => {
       });
       const activeSets = Object.entries(setCounts).filter(([, cnt]) => cnt >= 2);
 
-      // Featured equipped weapon
-      const wpnId = hero.weaponId || "";
-      const wpnObj = wpnId ? weaponCatalog.find(w => (w.item_id || w.weapon_id) === wpnId) : null;
-      const wpnTemper = Number((sd && sd.slotTemper && sd.slotTemper[`hero_${shortId}_weapon`]) || 0);
-      const wpnName = wpnObj ? (wpnObj.item_name || wpnObj.weapon_name || wpnId) : (wpnId || "Standard Elemental Armament");
+      // Featured equipped weapon (supports T00 starter weapons + T01..T13 catalog weapons)
+      const wpnId = hero.weaponId || `WPN_${shortId.toUpperCase()}_T00`;
+      const wpnObj = (wpnId ? weaponCatalog.find(w => String(w.item_id || w.weapon_id || "").toUpperCase() === String(wpnId).toUpperCase()) : null)
+        || (typeof window.getStarterWeaponMeta === "function" ? window.getStarterWeaponMeta(wpnId) : null);
+      const wpnTemper = typeof window.getSlotTemperRank === "function" ? window.getSlotTemperRank(hero, "weapon", sd) : Number((sd && sd.slotTemper && sd.slotTemper[`hero_${shortId}_weapon`]) || 0);
+      const wpnName = wpnObj ? (wpnObj.weapon_name || wpnObj.item_name || wpnId) : (wpnId || "Standard Elemental Armament");
+      const wpnTierTag = wpnObj ? String(wpnObj.tier || `T${String(wpnObj.tier_num ?? 0).padStart(2, "0")}`).replace(/^TT/i, "T") : "T00";
       const wpnSub = wpnObj
-        ? `${wpnObj.element || hero.primary_element} • Tier T${wpnObj.tier || "00"}${wpnObj.atk_bonus ? ` • +${wpnObj.atk_bonus} ATK` : ""}${wpnObj.int_bonus ? ` • +${wpnObj.int_bonus} INT` : ""}`
+        ? `${wpnObj.elements || wpnObj.element || hero.primary_element} • Tier ${wpnTierTag}${Number(wpnObj.atk_bonus || 0) ? ` • +${wpnObj.atk_bonus} ATK` : ""}${Number(wpnObj.int_bonus || 0) ? ` • +${wpnObj.int_bonus} INT` : ""}${wpnObj.passive_bonus ? ` • ${wpnObj.passive_bonus}` : ""}`
         : `${hero.primary_element} • Equipped Weapon`;
+      const wpnSpriteCandidates = typeof window.getWeaponSpriteCandidates === "function"
+        ? window.getWeaponSpriteCandidates(wpnId, wpnObj)
+        : [`assets/weapons/${String(wpnId).toLowerCase()}.png`];
 
       const armoryBgCandidates = [
         `assets/armory/${shortId}_armory_bg.png`,
@@ -1360,8 +1408,8 @@ const CombatEngine = (() => {
 
       const getRarityClass = (r) => {
         const low = String(r || "").toLowerCase();
-        if (low.includes("legend")) return "rarity-legendary";
-        if (low.includes("rare")) return "rarity-rare";
+        if (low.includes("divine") || low.includes("mythic") || low.includes("legend")) return "rarity-legendary";
+        if (low.includes("epic") || low.includes("rare")) return "rarity-rare";
         if (low.includes("uncommon")) return "rarity-uncommon";
         return "rarity-common";
       };
@@ -1371,7 +1419,8 @@ const CombatEngine = (() => {
         if (def.isWeapon) {
           return `
             <button type="button" class="astral-slot-btn ${wpnId ? "equipped" : "empty"} ${wpnObj ? getRarityClass(wpnObj.rarity) : ""} ${isSel}" data-bslot="Weapon">
-              <span class="asb-icon">${def.icon}</span>
+              <img class="asb-wpn-img" src="${wpnSpriteCandidates[0]}" alt="${wpnName}" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='inline';" />
+              <span class="asb-icon" style="display:none;">${def.icon}</span>
               <span class="asb-label">${def.label}</span>
               ${wpnTemper > 0 ? `<span class="bsn-temper">+${wpnTemper}</span>` : ""}
             </button>
@@ -1389,7 +1438,7 @@ const CombatEngine = (() => {
         }
         const eqId = equippedMap[def.slot];
         const eqObj = eqId ? armorCatalog.find(a => (a.item_id || a.armor_id) === eqId) : null;
-        const tRank = Number((sd && sd.slotTemper && sd.slotTemper[`hero_${shortId}_${def.slot}`]) || 0);
+        const tRank = typeof window.getSlotTemperRank === "function" ? window.getSlotTemperRank(hero, def.slot, sd) : Number((sd && sd.slotTemper && sd.slotTemper[`hero_${shortId}_${def.slot}`]) || 0);
         return `
           <button type="button" class="astral-slot-btn ${eqId ? "equipped" : "empty"} ${eqObj ? getRarityClass(eqObj.rarity) : ""} ${isSel}" data-bslot="${def.slot}">
             <span class="asb-icon">${def.icon}</span>
@@ -1415,8 +1464,8 @@ const CombatEngine = (() => {
         detailHtml = rObj
           ? `
             <div class="sheet-slot-inspector">
-              <div class="ssi-title">🔮 ${rObj.relic_name || rObj.item_name || rid}</div>
-              <div class="ssi-meta">Slot: <strong>${sheetSelectedSlot}</strong> • Party-Wide Relic${rObj.primary_stat_key ? ` • <strong>${rObj.primary_stat_key}</strong> <em class="stat-bonus-pos">+${rObj.primary_stat_val}</em>` : ""}</div>
+              <div class="ssi-title">🔮 ${rObj.relic_name || rObj.item_name || rid} <span class="inspect-badge gold">${rObj.rarity || "Relic"}</span></div>
+              <div class="ssi-meta">Slot: <strong>${sheetSelectedSlot}</strong> • ${rObj.effect_description || "Party-Wide Elemental Mastery Relic"}</div>
             </div>
           `
           : `
@@ -1428,7 +1477,7 @@ const CombatEngine = (() => {
       } else {
         const selId = equippedMap[sheetSelectedSlot];
         const selEq = selId ? armorCatalog.find(a => (a.item_id || a.armor_id) === selId) : null;
-        const selTemper = Number((sd && sd.slotTemper && sd.slotTemper[`hero_${shortId}_${sheetSelectedSlot}`]) || 0);
+        const selTemper = typeof window.getSlotTemperRank === "function" ? window.getSlotTemperRank(hero, sheetSelectedSlot, sd) : Number((sd && sd.slotTemper && sd.slotTemper[`hero_${shortId}_${sheetSelectedSlot}`]) || 0);
         detailHtml = selEq
           ? `
             <div class="sheet-slot-inspector">
@@ -1448,43 +1497,78 @@ const CombatEngine = (() => {
           `;
       }
 
-      // Build Persistent Astral Armory Collection Vault (unlocked lit, unearned grayed out)
+      // Build Persistent Astral Armory Collection Vault (all 14 Hero Weapons T00-T13, Hero Armor Sets, & all 32 Mastery Relics)
+      const clearsNow = Math.max(0, Number((sd && sd.clearCount) || 0));
+      const heroWeapons = weaponCatalog
+        .filter(w => {
+          const owner = String(w.hero || w.hero_id || "").toLowerCase().replace(/^hero_/, "");
+          return owner === shortId || owner.includes(shortId);
+        })
+        .sort((a, b) => Number(a.tier_num ?? 0) - Number(b.tier_num ?? 0));
+
       const heroArmorPool = armorCatalog.filter(a => {
-        const owner = String(a.hero_id || a.allowed_hero || "").toLowerCase();
+        const owner = String(a.hero || a.hero_id || a.allowed_hero || "").toLowerCase().replace(/^hero_/, "");
+        if (shortId === "beefstew" && owner === "bee") return true;
+        if (shortId === "lambchop" && owner === "lam") return true;
         return !owner || owner.includes(shortId) || owner === "all";
-      }).slice(0, 36);
+      });
+
+      const equippedArmorIds = new Set(Object.values(equippedMap).filter(Boolean));
+      const equippedRelicIds = new Set(equippedRelics.filter(Boolean));
+
       const collectionItems = [
-        ...weaponCatalog.filter(w => String(w.hero_id || "").toLowerCase().includes(shortId)).slice(0, 14).map(w => ({
-          id: w.item_id || w.weapon_id,
-          name: w.item_name || w.weapon_name || w.item_id,
-          tag: `WPN T${w.tier || "00"}`,
-          rarity: w.rarity,
-          icon: "⚔️"
-        })),
-        ...heroArmorPool.map(a => ({
-          id: a.item_id || a.armor_id,
-          name: a.item_name || a.armor_name || a.item_id,
-          tag: a.slot || "Armor",
-          rarity: a.rarity,
-          icon: "🛡️"
-        })),
-        ...relicCatalog.slice(0, 16).map(r => ({
-          id: r.relic_id || r.item_id,
-          name: r.relic_name || r.item_name || r.relic_id,
-          tag: "Relic",
-          rarity: r.rarity,
-          icon: "🔮"
-        }))
+        ...heroWeapons.map(w => {
+          const wid = w.item_id || w.weapon_id;
+          const tNum = Number(w.tier_num ?? 0);
+          const tLabel = String(w.tier || `T${String(tNum).padStart(2, "0")}`).replace(/^TT/i, "T");
+          return {
+            id: wid,
+            name: w.weapon_name || w.item_name || wid,
+            tag: tNum === 13 && clearsNow < 1 ? "🔥 Forging (1 Clear)" : `WPN ${tLabel}`,
+            rarity: w.rarity,
+            icon: "⚔️",
+            imgSrc: `assets/weapons/${String(wid).toLowerCase()}.png`,
+            isEquipped: String(wpnId).toUpperCase() === String(wid).toUpperCase()
+          };
+        }),
+        ...relicCatalog.map(r => {
+          const rid = r.relic_id || r.item_id;
+          return {
+            id: rid,
+            name: r.relic_name || r.item_name || rid,
+            tag: `Relic • ${r.rarity || "Astral"}`,
+            rarity: r.rarity,
+            icon: "🔮",
+            imgSrc: "",
+            isEquipped: equippedRelicIds.has(rid)
+          };
+        }),
+        ...heroArmorPool.map(a => {
+          const aid = a.item_id || a.armor_id;
+          return {
+            id: aid,
+            name: a.item_name || a.armor_name || aid,
+            tag: `T${a.tier_num || a.tier || 1} ${a.slot || "Armor"}`,
+            rarity: a.rarity,
+            icon: "🛡️",
+            imgSrc: "",
+            isEquipped: equippedArmorIds.has(aid)
+          };
+        })
       ];
+
       const unlockedCount = collectionItems.filter(it => Boolean(unlockedMap[it.id])).length;
       const collectionGridHtml = collectionItems.length > 0
         ? collectionItems.map(it => {
             const isOwned = Boolean(unlockedMap[it.id]);
+            const visualHtml = isOwned && it.imgSrc
+              ? `<img class="vic-thumb" src="${it.imgSrc}" alt="${it.name}" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='block';" /><div class="vic-icon" style="display:none;">${it.icon}</div>`
+              : `<div class="vic-icon">${isOwned ? it.icon : "🔒"}</div>`;
             return `
-              <div class="vault-item-card ${isOwned ? `unlocked ${getRarityClass(it.rarity)}` : "locked"}">
-                <div class="vic-icon">${isOwned ? it.icon : "🔒"}</div>
+              <div class="vault-item-card ${isOwned ? `unlocked ${getRarityClass(it.rarity)}` : "locked"} ${it.isEquipped ? "is-equipped" : ""}" data-vid="${it.id}" data-vowned="${isOwned ? "1" : "0"}">
+                ${visualHtml}
                 <div class="vic-name">${isOwned ? it.name : "???"}</div>
-                <div class="vic-tag">${it.tag}</div>
+                <div class="vic-tag">${it.isEquipped ? "✅ EQUIPPED" : it.tag}</div>
               </div>
             `;
           }).join("")
@@ -1497,7 +1581,10 @@ const CombatEngine = (() => {
             <div class="astral-armory-scrim"></div>
 
             <div class="astral-weapon-banner">
-              <div class="awb-icon">⚔️</div>
+              <div class="awb-thumb-wrap">
+                <img class="awb-wpn-img" src="${wpnSpriteCandidates[0]}" alt="${wpnName}" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='block';" />
+                <div class="awb-icon" style="display:none;">⚔️</div>
+              </div>
               <div class="awb-meta">
                 <div class="awb-kicker">CURRENT WEAPON</div>
                 <div class="awb-title">${wpnName}${wpnTemper > 0 ? ` <span class="stat-bonus-pos">+${wpnTemper}</span>` : ""}</div>
@@ -1536,10 +1623,11 @@ const CombatEngine = (() => {
       `;
     } else if (sheetActiveTab === "abilities") {
       // Tab 3: Equipped Weapon + Both Basic Attacks + Full Spellbook + Limit Break Tiers
-      const wpnId = hero.weaponId || "";
-      const wpnObj = wpnId ? (getTables().weapons || []).find(w => (w.item_id || w.weapon_id) === wpnId) : null;
-      const wpnTemper = Number((sd && sd.slotTemper && sd.slotTemper[`hero_${shortId}_weapon`]) || 0);
-      const wpnName = wpnObj ? (wpnObj.item_name || wpnObj.weapon_name || wpnId) : (wpnId || "Standard Elemental Armament");
+      const wpnId = hero.weaponId || `WPN_${shortId.toUpperCase()}_T00`;
+      const wpnObj = (wpnId ? (getTables().weapons || []).find(w => String(w.item_id || w.weapon_id || "").toUpperCase() === String(wpnId).toUpperCase()) : null)
+        || (typeof window.getStarterWeaponMeta === "function" ? window.getStarterWeaponMeta(wpnId) : null);
+      const wpnTemper = typeof window.getSlotTemperRank === "function" ? window.getSlotTemperRank(hero, "weapon", sd) : Number((sd && sd.slotTemper && sd.slotTemper[`hero_${shortId}_weapon`]) || 0);
+      const wpnName = wpnObj ? (wpnObj.weapon_name || wpnObj.item_name || wpnId) : (wpnId || "Standard Elemental Armament");
 
       const canonicalId = `hero_${shortId}`;
       const allHeroRows = (getTables().hero_spells || []).filter(s => String(s.hero_id || "").toLowerCase() === canonicalId);
@@ -1681,6 +1769,20 @@ const CombatEngine = (() => {
       ];
       attachSpriteFallbackChain(armoryBgImg, bgList, "🛡️");
     }
+
+    bodyEl.querySelectorAll(".vault-item-card.unlocked").forEach(card => {
+      card.onclick = () => {
+        const vid = card.dataset.vid;
+        if (!vid || typeof window.equipUnlockedItem !== "function") return;
+        const res = window.equipUnlockedItem(vid, safeIdx, sheetSelectedSlot);
+        if (res && res.label) {
+          if (typeof window.showToast === "function") window.showToast(`⚡ ${res.label}`);
+          if (typeof window.updateBoardHud === "function") window.updateBoardHud();
+          if (state.active) renderCombatScene();
+          openHeroCharacterSheet(safeIdx);
+        }
+      };
+    });
 
     const scrollColBtn = bodyEl.querySelector("#btn-scroll-collection");
     if (scrollColBtn) {
@@ -1829,7 +1931,15 @@ const CombatEngine = (() => {
       h.statuses = [];
       h.defending = false;
       h.stance = (h.hp || 0) <= 0 ? "ko" : "idle";
-      h.shieldHp = (h.hp || 0) > 0 && shieldPct > 0 ? Math.round((h.maxHp || 100) * shieldPct) : 0;
+      h._cheatDeathUsed = false;
+      h._umbralShieldUsed = false;
+      const relicShieldPct = getPartyRelicHookSum("start_shield_hp_pct");
+      const totalStartShieldPct = shieldPct + relicShieldPct;
+      h.shieldHp = (h.hp || 0) > 0 && totalStartShieldPct > 0 ? Math.round((h.maxHp || 100) * totalStartShieldPct) : 0;
+      const relicRegenTurns = Math.round(getPartyRelicHookSum("start_regen_rounds"));
+      if ((h.hp || 0) > 0 && relicRegenTurns > 0) {
+        h.statuses.push({ id: "sts_radiant_regen", name: "Radiant Regen", turns: relicRegenTurns, casterAtk: h.atk || 18 });
+      }
       if ((h.hp || 0) > 0 && hasStartStatuses) {
         mods.startStatuses.forEach(st => {
           h.statuses.push({ id: st.id, name: st.name || st.id, turns: Number(st.turns || 1), casterAtk: 16 });
@@ -1896,6 +2006,10 @@ const CombatEngine = (() => {
     let spd = Number(unit.spd || 10);
     if (isHero && mods && mods.spdEncounters > 0) {
       spd += Number(mods.spdMod || 0);
+    }
+    if (isHero) {
+      const spdBonusPct = getPartyRelicHookSum("spd_pct");
+      if (spdBonusPct > 0) spd *= (1 + spdBonusPct);
     }
     if (hasStatus(unit, "sts_slow")) spd *= 0.70;
     if (hasStatus(unit, "sts_chill")) spd *= 0.80;
@@ -2035,7 +2149,7 @@ const CombatEngine = (() => {
             state.turnIndex++;
             continue;
           }
-          if (hasStatus(hero, "sts_paralyze") && Math.random() < 0.35) {
+          if (hasStatus(hero, "sts_paralyze") && getPartyRelicHookSum("shock_skip_immunity") <= 0 && Math.random() < 0.35) {
             const msg = `⚡ ${hero.name} is Paralyzed and cannot move!`;
             logCombat(msg);
             showActionCallout(msg);
@@ -2153,6 +2267,10 @@ const CombatEngine = (() => {
       if (targetIsHero && mods.accEvaEncounters > 0) {
         targetEva = Math.max(0, targetEva + Number(mods.accEvaModPct || 0));
       }
+      if (targetIsHero && !isMagical) {
+        const relicPhysEva = Math.round(getPartyRelicHookSum("phys_st_evasion_pct") * 100);
+        if (relicPhysEva > 0) targetEva += relicPhysEva;
+      }
 
       let effAcc = attackerAcc + accBonus;
       if (hasStatus(attackerUnit, "sts_blind")) effAcc = Math.round(effAcc * 0.75) - 5;
@@ -2188,6 +2306,10 @@ const CombatEngine = (() => {
 
     let effDef = Number(defStat || 8);
     if (hasStatus(targetUnit, "sts_void_hex")) effDef *= 0.75;
+    if (attackerIsHero && !isMagical) {
+      const ignorePct = Math.min(0.5, getPartyRelicHookSum("phys_def_ignore_pct"));
+      if (ignorePct > 0) effDef *= (1 - ignorePct);
+    }
     if (!isMagical && hasStatus(targetUnit, "sts_stone_guard")) effDef *= 1.20;
     if (isMagical && hasStatus(targetUnit, "sts_null_ward")) effDef *= 1.25;
     if (targetIsHero) {
@@ -2200,10 +2322,18 @@ const CombatEngine = (() => {
     const elemMult = getElementMultiplier(atkElem, defElem);
     const fieldMult = getArenaFieldMultiplier(state.arena, atkElem);
     const resPct = getUnitElementalResistance(targetUnit, atkElem);
-    const freezeMult = (isMagical && hasStatus(targetUnit, "sts_freeze")) ? 1.10 : 1.0;
+    const relicFreezeVuln = getPartyRelicHookSum("freeze_magic_vuln_pct");
+    const freezeMult = (isMagical && hasStatus(targetUnit, "sts_freeze")) ? (1 + Math.max(0.10, relicFreezeVuln)) : 1.0;
 
     let eventElemMult = 1.0;
     if (attackerIsHero && atkElem) {
+      eventElemMult += getPartyRelicElementDamageBonus(atkElem);
+      if (targetUnit && ["Dark", "Void"].includes(String(targetUnit.element || ""))) {
+        eventElemMult += getPartyRelicHookSum("vs_dark_void_dmg_pct");
+      }
+      if (targetUnit && hasStatus(targetUnit, "sts_void_hex")) {
+        eventElemMult += getPartyRelicHookSum("voidmark_party_vuln_pct");
+      }
       if (mods.fireHolyEncounters > 0 && ["Fire", "Holy", "Radiation"].includes(atkElem)) {
         eventElemMult += Number(mods.fireHolyBonusPct || 0);
       }
@@ -2285,7 +2415,7 @@ const CombatEngine = (() => {
     return rem;
   }
 
-  function applyDamageToEnemy(enemy, result, casterAtk = 18) {
+  function applyDamageToEnemy(enemy, result, casterAtk = 18, actingHero = null, atkElem = "") {
     const netDmg = absorbWithShield(enemy, result.dmg);
     enemy.hp = Math.max(0, enemy.hp - netDmg);
     if (result.bonusStatusId) {
@@ -2301,6 +2431,43 @@ const CombatEngine = (() => {
       triggerEnemyHitFlash(enemy);
       playHitConfirmSfx(result.isCrit);
       spawnTargetVfx(card, "spell", result.bonusStatusId ? "fire" : "slash");
+
+      // Active OP Relic On-Hit / On-Crit Hooks
+      const actHero = actingHero || (() => {
+        const act = getActiveActor();
+        const sdNow = getSave();
+        return (act && act.side === "HERO" && sdNow && sdNow.party) ? sdNow.party[act.index] : null;
+      })();
+      if (actHero && (actHero.hp || 0) > 0) {
+        const elLow = String(atkElem || actHero.primary_element || "").toLowerCase();
+        const waterMp = getPartyRelicHookSum("mp_on_water_hit");
+        if (waterMp > 0 && (elLow === "water" || elLow === "ice")) {
+          actHero.mp = Math.min(actHero.maxMp, (actHero.mp || 0) + Math.round(waterMp));
+        }
+        const darkLeech = getPartyRelicHookSum("dark_lifesteal_pct");
+        if (darkLeech > 0 && (elLow === "dark" || elLow === "void")) {
+          const heal = Math.max(1, Math.round(result.dmg * darkLeech));
+          actHero.hp = Math.min(actHero.maxHp, actHero.hp + heal);
+        }
+        if (result.isCrit && getPartyRelicHookSum("crit_cleanse_count") > 0 && Array.isArray(actHero.statuses)) {
+          const negIdx = actHero.statuses.findIndex(st => !["sts_stone_guard", "sts_null_ward", "sts_empower", "sts_radiant_regen"].includes(st.id));
+          if (negIdx >= 0) actHero.statuses.splice(negIdx, 1);
+        }
+        if (result.d20 === 20 && !result._isChainProc) {
+          const chainPct = getPartyRelicHookSum("nat20_chain_lightning_pct");
+          if (chainPct > 0) {
+            const chainDmg = Math.max(1, Math.round(result.dmg * chainPct));
+            state.enemies.forEach(other => {
+              if (other.hp > 0 && other !== enemy) {
+                other.hp = Math.max(0, other.hp - absorbWithShield(other, chainDmg));
+                const oCard = document.querySelector(`.enemy-slot[data-uid="${other.uid}"]`);
+                spawnPopup(oCard, `⚡${chainDmg}`, "#fde047");
+              }
+            });
+            logCombat(`⚡ Arc-Storm Conduit chains ${chainDmg} Lightning DMG across enemy ranks!`);
+          }
+        }
+      }
     }
 
     const activeDiffP2 = typeof window.getActiveDifficulty === "function" ? window.getActiveDifficulty(getSave()) : null;
@@ -2424,7 +2591,9 @@ const CombatEngine = (() => {
   function applyAllyHealOrBuff(hero, sp, chosenAlly = null) {
     const sd = getSave();
     const mods = (sd && sd.pendingModifiers) || {};
-    const healMod = mods.healRecvEncounters > 0 ? Math.max(0.2, 1 + Number(mods.healRecvModPct || 0) / 100) : 1.0;
+    const relicHealBonus = getPartyRelicHookSum("healing_received_pct");
+    const healMod = Math.max(0.2, (mods.healRecvEncounters > 0 ? (1 + Number(mods.healRecvModPct || 0) / 100) : 1.0) + relicHealBonus);
+    const overhealToShieldPct = getPartyRelicHookSum("overheal_to_shield_pct");
     const wisMult = mods.magicEncounters > 0 ? (1 + Number(mods.magicPowerPct || 0)) : 1.0;
     const offStat = sp.scalingStat === "ATK"
       ? Number(hero.atk || 18)
@@ -2443,7 +2612,11 @@ const CombatEngine = (() => {
       }
       if (ally.hp > 0) {
         if (healAmt > 0) {
+          const excess = Math.max(0, (ally.hp + healAmt) - ally.maxHp);
           ally.hp = Math.min(ally.maxHp, ally.hp + healAmt);
+          if (excess > 0 && overhealToShieldPct > 0) {
+            ally.shieldHp = (ally.shieldHp || 0) + Math.round(excess * overhealToShieldPct);
+          }
           const card = document.querySelector(`.hero-slot[data-hero-id="${ally.id}"]`);
           spawnPopup(card, `+${healAmt}`, "#4ade80");
         }
@@ -2964,9 +3137,30 @@ const CombatEngine = (() => {
       const shieldAbsorbed = Math.max(0, prevShield - Number(target.shieldHp || 0));
       let revived = false;
 
+      if (totalDmg > 0 && String(abElem).toLowerCase() === "lightning") {
+        const mpConv = getPartyRelicHookSum("lightning_dmg_to_mp_pct");
+        if (mpConv > 0) target.mp = Math.min(target.maxMp, (target.mp || 0) + Math.max(1, Math.round(totalDmg * mpConv)));
+      }
+      if (target.hp > 0 && target.hp <= target.maxHp * 0.35 && !target._umbralShieldUsed) {
+        const lowShieldPct = getPartyRelicHookSum("low_hp_shield_pct");
+        if (lowShieldPct > 0) {
+          target._umbralShieldUsed = true;
+          const shGain = Math.max(1, Math.round(target.maxHp * lowShieldPct));
+          target.shieldHp = (target.shieldHp || 0) + shGain;
+          logCombat(`🌑 Umbral Shroud Cowl cloaks ${target.name} in a +${shGain} HP Shield!`);
+        }
+      }
       if (target.hp <= 0) {
+        const cheatHpPct = getPartyRelicHookSum("cheat_death_hp_pct");
         const mods = (sd && sd.pendingModifiers) || {};
-        if (mods.autoReviveNextBattle) {
+        if (!target._cheatDeathUsed && cheatHpPct > 0) {
+          target._cheatDeathUsed = true;
+          target.hp = Math.max(1, Math.round(target.maxHp * cheatHpPct));
+          target.stance = "idle";
+          revived = true;
+          applyStatus(enemy, "sts_burn", 3, target.atk || 18);
+          logCombat(`🔥 Phoenix Ember Heart saves ${target.name} from lethal damage (${target.hp} HP) and scorches ${enemy.name}!`);
+        } else if (mods.autoReviveNextBattle) {
           mods.autoReviveNextBattle = false;
           target.hp = Math.max(1, Math.round(target.maxHp * 0.50));
           target.stance = "idle";

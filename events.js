@@ -324,8 +324,9 @@ const EventSystem = (() => {
         sd.pendingModifiers.magicEncounters = 3;
         return "Party Magic Power & WIS increased by +15% for 3 encounters!";
       case "BLESS_07": {
-        const topTier = Math.min(13, bIdx === 5 ? 13 : bIdx * 3);
-        const minTier = Math.max(1, topTier - 2);
+        const [minTier, topTier] = typeof window.getUnlockedBoardTierBand === "function"
+          ? window.getUnlockedBoardTierBand(bIdx, sd)
+          : [Math.max(1, (bIdx - 1) * 3 + 1), Math.min(12, bIdx * 3)];
         if (window.LootSystem && typeof window.LootSystem.rollSmartArmorDrop === "function") {
           const res = window.LootSystem.rollSmartArmorDrop(minTier, topTier, 50);
           if (res.item) return `Unlocked Armory piece: ${res.item.name}!`;
@@ -571,13 +572,14 @@ const EventSystem = (() => {
           }, "🧳 VISIT MYSTERIOUS PEDDLER");
         }
         if (high && window.LootSystem) {
-          const res = Math.random() < 0.5
-            ? window.LootSystem.rollSmartRelicDrop(50)
-            : window.LootSystem.rollSmartArmorDrop(1, Math.min(13, bIdx * 3), 50);
-          if (res.item) return `${rollPrefix}Mystery Box yielded ${res.item.name} — and the Mysterious Peddler opens his Rift Wares (-25% Crate)!`;
+          const [tMin, tMax] = typeof window.getUnlockedBoardTierBand === "function"
+            ? window.getUnlockedBoardTierBand(bIdx, sd)
+            : [1, Math.min(12, bIdx * 3)];
+          const res = window.LootSystem.rollSmartArmorDrop(tMin, tMax, 50);
+          if (res.item) return `${rollPrefix}Mystery Box yielded ${res.item.name} — and the Mysterious Peddler opens his Rift Relic Bargains (-25% Ruby Toll)!`;
         }
-        sd.rubies = (sd.rubies || 0) + 10;
-        return `${rollPrefix}Found 10 Rubies inside the Mystery Box — and the Mysterious Peddler emerges from the Rift!`;
+        sd.rubies = (sd.rubies || 0) + 25 * bIdx;
+        return `${rollPrefix}Found ${25 * bIdx} Rubies inside the Mystery Box — and the Mysterious Peddler emerges with 2 Relic Bargains!`;
       }
       case "WILD_05": {
         const cur = sd.rubies || 0;
@@ -611,7 +613,7 @@ const EventSystem = (() => {
       case "WILD_08": {
         // Updated GDD v6.7 Section 4.4: +1 Random Slot Temper Rank (up to +5 cap) on 11-20; 15% Max HP anvil backlash on 1-10
         if (high) {
-          const slots = ["weapon", "Helmet", "Chest", "Gloves", "Legs", "Feet", "Cape", "Necklace", "Ring 1", "Ring 2"];
+          const slots = ["weapon", "Head", "Chest", "Hands", "Legs", "Feet", "Cloak", "Neck", "Ring 1", "Ring 2"];
           const heroes = sd.party || [];
           const hero = heroes[Math.floor(Math.random() * heroes.length)];
           const slot = slots[Math.floor(Math.random() * slots.length)];
