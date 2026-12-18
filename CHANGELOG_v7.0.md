@@ -1,9 +1,14 @@
 # Elementals — Official v7.0.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.89` (`?v=7.0.89`)  
+**Current Published Version:** `v7.0.90` (`?v=7.0.90`)  
 **Last Updated:** December 18, 2026
 
 ---
+
+## v7.0.90 — Updated Credits Modal (`index.html`, `main.js`, `CHANGELOG_v7.0.md`)
+**Published:** December 18, 2026 (`?v=7.0.90`)
+- **Credits Modal (`index.html`):** Updated the Credits text to **A Bad Habbott Production**, **Creator: Jerry Abbott**, **Version: v7.0.90**, and a blank **Special Thanks:** line ready for playtester names.
+- **Version Bump (`index.html`, `main.js`):** Incremented cache-busters and app version to `7.0.90` (`?v=7.0.90`).
 
 ## v7.0.89 — Moved `SAVE / LOAD` Button Below `NEW GAME` on Title Screen (`index.html`, `main.js`, `CHANGELOG_v7.0.md`)
 **Published:** December 18, 2026 (`?v=7.0.89`)
