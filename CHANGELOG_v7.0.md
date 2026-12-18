@@ -1,9 +1,15 @@
 # Elementals — Official v7.0.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.90` (`?v=7.0.90`)  
+**Current Published Version:** `v7.0.91` (`?v=7.0.91`)  
 **Last Updated:** December 18, 2026
 
 ---
+
+## v7.0.91 — Fixed Debug Force Event Button & Added Standalone Enemy Stat Editor (`main.js`, `enemy_editor.html`, `index.html`, `CHANGELOG_v7.0.md`)
+**Published:** December 18, 2026 (`?v=7.0.91`)
+- **Fixed Debug `Draw Event` Button (`main.js`):** Fixed `#dbg-event` calling the non-existent `EventSystem.triggerRandomEvent()` method so it now calls `EventSystem.trigger({ boardIndex })` directly.
+- **Standalone Enemy Stat Editor (`enemy_editor.html`):** Added an off-game HTML tool (`enemy_editor.html`) that auto-loads `assets/data/enemies.csv` (with local file-upload fallback), filters by Board 1–5 or Bosses, previews live Lv.1–25 scaled combat stats, provides `-10% / +10% / +25%` quick-scale buttons, and exports a ready-to-upload `enemies.csv`.
+- **Version Bump (`index.html`, `main.js`):** Incremented cache-busters, Credits version, and app version to `7.0.91` (`?v=7.0.91`).
 
 ## v7.0.90 — Updated Credits Modal (`index.html`, `main.js`, `CHANGELOG_v7.0.md`)
 **Published:** December 18, 2026 (`?v=7.0.90`)

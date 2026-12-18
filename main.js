@@ -71,7 +71,7 @@ window.getHeroStanceFallbackPaths = function (hero, stance = "idle") {
 
 function createDefaultSave() {
   return {
-    version: "7.0.90",
+    version: "7.0.91",
     boardIndex: 1,
     tileIndex: 1,
     level: 1,
@@ -1463,8 +1463,8 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   bindDbg("dbg-event", () => {
     if (currentState === GAME_STATE.COMBAT) setScreen(GAME_STATE.BOARD);
-    if (window.EventSystem && typeof window.EventSystem.triggerRandomEvent === "function") {
-      window.EventSystem.triggerRandomEvent({ boardIndex: Number(saveData.boardIndex || 1) });
+    if (window.EventSystem && typeof window.EventSystem.trigger === "function") {
+      window.EventSystem.trigger({ boardIndex: Number(saveData.boardIndex || 1) });
     } else {
       window.showToast("EventSystem unavailable");
     }
