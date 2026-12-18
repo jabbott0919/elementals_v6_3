@@ -71,13 +71,14 @@ window.getHeroStanceFallbackPaths = function (hero, stance = "idle") {
 
 function createDefaultSave() {
   return {
-    version: "7.0.86",
+    version: "7.0.89",
     boardIndex: 1,
     tileIndex: 1,
     level: 1,
     xp: 0,
     rubies: 150,
     audioMuted: false,
+    masterVolume: 100,
     shopDiscountPct: 0,
     shopPriceModPct: 0,
     pendingModifiers: {
@@ -1233,12 +1234,55 @@ document.addEventListener("DOMContentLoaded", async () => {
   const saveBox = document.getElementById("save-code-box");
   const saveStatus = document.getElementById("save-status");
 
-  if (btnMenu && modalMenu) {
-    btnMenu.addEventListener("click", () => {
+  const btnSaveLoad = document.getElementById("btn-save-load");
+  if (btnSaveLoad && modalMenu) {
+    btnSaveLoad.addEventListener("click", () => {
       modalMenu.classList.remove("hidden");
       modalMenu.style.display = "flex";
       if (saveBox) saveBox.value = btoa(unescape(encodeURIComponent(JSON.stringify(saveData))));
       if (saveStatus) saveStatus.textContent = "";
+    });
+  }
+
+  const modalSettings = document.getElementById("modal-settings");
+  const btnCloseSettings = document.getElementById("btn-close-settings");
+  const btnSettingsMute = document.getElementById("btn-settings-mute");
+  const volSlider = document.getElementById("settings-volume-slider");
+  const volVal = document.getElementById("settings-volume-val");
+
+  const syncSettingsUi = () => {
+    const vol = Math.max(0, Math.min(100, Number(saveData.masterVolume ?? 100)));
+    if (volSlider) volSlider.value = String(vol);
+    if (volVal) volVal.textContent = `${vol}%`;
+    if (btnSettingsMute) btnSettingsMute.textContent = saveData.audioMuted ? "🔇 MUTED" : "🔊 ON";
+    const bgmEl = document.getElementById("title-bgm");
+    if (bgmEl) bgmEl.volume = vol / 100;
+  };
+
+  if (btnMenu && modalSettings) {
+    btnMenu.addEventListener("click", () => {
+      syncSettingsUi();
+      modalSettings.classList.remove("hidden");
+      modalSettings.style.display = "flex";
+    });
+  }
+  if (btnCloseSettings && modalSettings) {
+    btnCloseSettings.addEventListener("click", () => {
+      modalSettings.classList.add("hidden");
+      modalSettings.style.display = "none";
+    });
+  }
+  if (btnSettingsMute) {
+    btnSettingsMute.addEventListener("click", () => {
+      toggleAudio();
+      syncSettingsUi();
+    });
+  }
+  if (volSlider) {
+    volSlider.addEventListener("input", () => {
+      saveData.masterVolume = Number(volSlider.value);
+      syncSettingsUi();
+      writeLocalSave(saveData);
     });
   }
   if (btnCloseMenu && modalMenu) {

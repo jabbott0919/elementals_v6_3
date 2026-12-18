@@ -1,9 +1,27 @@
 # Elementals — Official v7.0.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.86` (`?v=7.0.86`)  
+**Current Published Version:** `v7.0.89` (`?v=7.0.89`)  
 **Last Updated:** December 18, 2026
 
 ---
+
+## v7.0.89 — Moved `SAVE / LOAD` Button Below `NEW GAME` on Title Screen (`index.html`, `main.js`, `CHANGELOG_v7.0.md`)
+**Published:** December 18, 2026 (`?v=7.0.89`)
+- **Title Screen Button Order (`index.html`):** Swapped `#btn-save-load` below `#btn-new-game` so the primary play actions sit together at the top (`CONTINUE` → `NEW GAME` → `SAVE / LOAD` → `MENU` → `CREDITS`).
+- **Version Bump (`index.html`, `main.js`):** Incremented cache-busters and app version to `7.0.89` (`?v=7.0.89`).
+
+## v7.0.88 — Custom Art `SAVE / LOAD` Title Button Between `CONTINUE` and `NEW GAME` (`index.html`, `style.css`, `main.js`, `CHANGELOG_v7.0.md`)
+**Published:** December 18, 2026 (`?v=7.0.88`)
+- **Custom Art `SAVE / LOAD` Button (`index.html`, `style.css`):** Wired `#btn-save-load` directly to `assets/ui/btn_save_load.png` (matching `btn_continue.png`, `btn_new_game.png`, `btn_menu.png`, and `btn_credits.png`) and positioned it between **`CONTINUE`** and **`NEW GAME`** with staggered `titleBtnFloat` animation.
+- **Version Bump (`index.html`, `main.js`):** Incremented cache-busters and app version to `7.0.88` (`?v=7.0.88`).
+
+## v7.0.87 — Dedicated Settings Menu, Fantasy Save/Load Button, Button Text Fix & Armory Silhouette Filename Fix (`index.html`, `main.js`, `style.css`, `combat.js`, `CHANGELOG_v7.0.md`)
+**Published:** December 18, 2026 (`?v=7.0.87`)
+- **Dedicated `MENU` / Settings Modal (`index.html`, `main.js`):** Separated `MENU` into its own **Game Settings** modal with an Audio Mute toggle, Master Volume slider (`0–100%`), and Cloud Auto-Sync status.
+- **Fantasy `SAVE / LOAD` Title Button (`index.html`, `style.css`, `main.js`):** Added a styled gold-bordered **`SAVE / LOAD`** button above `CONTINUE` on the Title Screen that opens the `SAVE / LOAD DATA` modal (Supabase Cloud Account + Base64 export/import).
+- **Fixed `SIGN UP` Button Text Overflow (`index.html`):** Renamed the clipped two-line `CREATE ACCOUNT` button to `SIGN UP` with clean padding and `min-height: 38px`.
+- **Armory Silhouette Filename Fix (`combat.js`):** Updated `armoryBgSrc` from `_armor_bg.png` to `_armory_bg.png` (`mal_armory_bg.png`, etc.).
+- **Version Bump (`index.html`, `main.js`):** Incremented cache-busters and app version to `7.0.87` (`?v=7.0.87`).
 
 ## v7.0.86 — Astral Armory 6+6 Watercolor Layout, Weapon Banner & Collection Vault (`combat.js`, `style.css`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
 **Published:** December 18, 2026 (`?v=7.0.86`)

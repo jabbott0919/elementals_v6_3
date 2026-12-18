@@ -174,6 +174,7 @@ html, body {
 .title-menu-stack .title-btn:nth-child(2) { animation-delay: 0.35s; }
 .title-menu-stack .title-btn:nth-child(3) { animation-delay: 0.7s; }
 .title-menu-stack .title-btn:nth-child(4) { animation-delay: 1.05s; }
+.title-menu-stack .title-btn:nth-child(5) { animation-delay: 1.4s; }
 
 .title-menu-stack .title-btn:active:not(:disabled) {
   animation-play-state: paused;
@@ -183,6 +184,10 @@ html, body {
 
 #btn-continue {
   background-image: url("assets/ui/btn_continue.png");
+}
+
+#btn-save-load {
+  background-image: url("assets/ui/btn_save_load.png");
 }
 
 #btn-new-game {
@@ -3155,3 +3160,6 @@ html, body {
 .vic-icon { font-size: 1rem; }
 .vic-name { font-size: 0.62rem; font-weight: 800; color: #f8fafc; line-height: 1.2; }
 .vic-tag { font-size: 0.54rem; color: #94a3b8; font-weight: 700; }
+
+
+
