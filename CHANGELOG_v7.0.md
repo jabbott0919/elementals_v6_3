@@ -1,9 +1,15 @@
 # Elementals — Official v7.0.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.92` (`?v=7.0.92`)  
+**Current Published Version:** `v7.0.93` (`?v=7.0.93`)  
 **Last Updated:** December 18, 2026
 
 ---
+
+## v7.0.93 — Fixed `assets/armory/` Silhouette Path & Cache-Busted Uniform Elemental Title Buttons (`combat.js`, `style.css`, `index.html`, `main.js`, `CHANGELOG_v7.0.md`)
+**Published:** December 18, 2026 (`?v=7.0.93`)
+- **Fixed Armory Silhouette Folder Path (`combat.js`):** Updated the Astral Armory background lookup to prioritize `assets/armory/<hero>_armory_bg.png` (matching the repository folder layout) with a multi-path fallback chain (`assets/heroes/armory/`, `.PNG`, `.jpg`) before falling back to the character sheet.
+- **Uniform Elemental Title Buttons & Cache-Busters (`style.css`):** Added `?v=7.0.93` query cache-busters to all five `assets/ui/btn_*.png` URLs so mobile browsers immediately load the newly uploaded button art, and locked `.title-menu-stack .title-btn` to a uniform `158px × 44px` footprint matching the cropped button aspect ratio.
+- **Version Bump (`index.html`, `main.js`):** Incremented cache-busters, Credits version, and app version to `7.0.93` (`?v=7.0.93`).
 
 ## v7.0.92 — Expanded Game Settings (`MENU`): Music/SFX Sliders, 4-Tier Gated Difficulty, `1x/2x/3x` Speed & Once-Per-Run Cut-Ins (`index.html`, `style.css`, `main.js`, `board.js`, `combat.js`, `loot.js`, `events.js`, `assets/data/difficulty_modifiers.csv`, `CHANGELOG_v7.0.md`)
 **Published:** December 18, 2026 (`?v=7.0.92`)

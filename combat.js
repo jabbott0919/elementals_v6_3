@@ -1350,8 +1350,13 @@ const CombatEngine = (() => {
         ? `${wpnObj.element || hero.primary_element} • Tier T${wpnObj.tier || "00"}${wpnObj.atk_bonus ? ` • +${wpnObj.atk_bonus} ATK` : ""}${wpnObj.int_bonus ? ` • +${wpnObj.int_bonus} INT` : ""}`
         : `${hero.primary_element} • Equipped Weapon`;
 
-      const armoryBgSrc = `assets/heroes/armory/${shortId}_armory_bg.png`;
-      const armoryBgFallback = loreMeta.sheetImg || window.getHeroPortraitPath(hero.id);
+      const armoryBgCandidates = [
+        `assets/armory/${shortId}_armory_bg.png`,
+        `assets/heroes/armory/${shortId}_armory_bg.png`,
+        `assets/armory/${shortId}_armory_bg.PNG`,
+        `assets/armory/${shortId}_armory_bg.jpg`,
+        loreMeta.sheetImg || window.getHeroPortraitPath(hero.id)
+      ];
 
       const getRarityClass = (r) => {
         const low = String(r || "").toLowerCase();
@@ -1488,7 +1493,7 @@ const CombatEngine = (() => {
       tabContentHtml = `
         <div class="astral-armory-wrap">
           <div class="astral-armory-stage">
-            <img class="astral-armory-bg" src="${armoryBgSrc}" alt="${hero.name} Astral Armory" onerror="this.onerror=null;this.src='${armoryBgFallback}';" />
+            <img class="astral-armory-bg" src="${armoryBgCandidates[0]}" alt="${hero.name} Astral Armory" />
             <div class="astral-armory-scrim"></div>
 
             <div class="astral-weapon-banner">
@@ -1664,6 +1669,18 @@ const CombatEngine = (() => {
         openHeroCharacterSheet(safeIdx);
       };
     });
+
+    const armoryBgImg = bodyEl.querySelector(".astral-armory-bg");
+    if (armoryBgImg) {
+      const bgList = [
+        `assets/armory/${shortId}_armory_bg.png`,
+        `assets/heroes/armory/${shortId}_armory_bg.png`,
+        `assets/armory/${shortId}_armory_bg.PNG`,
+        `assets/armory/${shortId}_armory_bg.jpg`,
+        loreMeta.sheetImg || window.getHeroPortraitPath(hero.id)
+      ];
+      attachSpriteFallbackChain(armoryBgImg, bgList, "🛡️");
+    }
 
     const scrollColBtn = bodyEl.querySelector("#btn-scroll-collection");
     if (scrollColBtn) {

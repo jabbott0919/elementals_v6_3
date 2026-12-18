@@ -154,10 +154,11 @@ html, body {
 
 /* Title Screen Custom Art Buttons (assets/ui/btn_*.png) */
 .title-menu-stack .title-btn {
-  height: 33px;
+  width: 158px;
+  height: 44px;
   padding: 0;
   border: none;
-  border-radius: 0;
+  border-radius: 6px;
   background-color: transparent;
   background-repeat: no-repeat;
   background-position: center;
@@ -183,23 +184,23 @@ html, body {
 }
 
 #btn-continue {
-  background-image: url("assets/ui/btn_continue.png");
+  background-image: url("assets/ui/btn_continue.png?v=7.0.93");
 }
 
 #btn-save-load {
-  background-image: url("assets/ui/btn_save_load.png");
+  background-image: url("assets/ui/btn_save_load.png?v=7.0.93");
 }
 
 #btn-new-game {
-  background-image: url("assets/ui/btn_new_game.png");
+  background-image: url("assets/ui/btn_new_game.png?v=7.0.93");
 }
 
 #btn-menu {
-  background-image: url("assets/ui/btn_menu.png");
+  background-image: url("assets/ui/btn_menu.png?v=7.0.93");
 }
 
 #btn-credits {
-  background-image: url("assets/ui/btn_credits.png");
+  background-image: url("assets/ui/btn_credits.png?v=7.0.93");
 }
 
 /* ==========================================================================
