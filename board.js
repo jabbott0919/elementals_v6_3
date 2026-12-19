@@ -254,14 +254,13 @@ const BoardEngine = (() => {
   function initAssets() {
     for (let b = 1; b <= BOARD_COUNT; b++) {
       if (!boardImages[b]) {
-        const img = new Image();
-        img.src = `assets/boards/bg_board_0${b}.png`;
-        img._loaded = false;
-        img.onload = () => {
-          img._loaded = true;
+        boardImages[b] = loadImageWithFallbacks([
+          `assets/boards/bg_board_0${b}.png`,
+          `assets/boards/bg_board_0${b}.jpg`,
+          `assets/boards/bg_board_0${b}.webp`
+        ], () => {
           cam.initialized = false;
-        };
-        boardImages[b] = img;
+        });
       }
     }
 
@@ -1158,7 +1157,7 @@ const BoardEngine = (() => {
     ],
     2: [
       { id: "b2_01", text: '"You shattered the Frostscale Wyrm without yielding an inch. Commit your gear to the astral flame before the Ashen Caldera tests its limits."' },
-      { id: "b2_02", text: '"That wyrm's final roar echoed clear across the veil. Set your weapons down—it is time we etched caldera-worthy wards into every plate and blade."' }
+      { id: "b2_02", text: '"That wyrm\'s final roar echoed clear across the veil. Set your weapons down—it is time we etched caldera-worthy wards into every plate and blade."' }
     ],
     3: [
       { id: "b3_01", text: '"Hah! Even the Magma Colossus could not break my handiwork. Offer up your Ruby spoils, and watch mortal plate awaken into mythic armament."' },
@@ -1642,7 +1641,7 @@ const BoardEngine = (() => {
     }
 
     // START or NORMAL/SAFE/EMPTY tile — Story difficulty heals +25% Max HP/MP on Safe Tiles
-    if (type === "SAFE" && window.saveData && Array.isArray(window.saveData.party)) {
+    if ((tType === "SAFE" || tType === "NORMAL") && window.saveData && Array.isArray(window.saveData.party)) {
       const diff = typeof window.getActiveDifficulty === "function" ? window.getActiveDifficulty(window.saveData) : null;
       if (diff && diff.difficulty_id === "diff_story") {
         window.saveData.party.forEach(h => {

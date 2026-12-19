@@ -1,9 +1,15 @@
 # Elementals — Official v7.0.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.97` (`?v=7.0.97`)  
+**Current Published Version:** `v7.0.98` (`?v=7.0.98`)  
 **Last Updated:** December 19, 2026
 
 ---
+
+## v7.0.98 — Fixed `board.js` Syntax Error & Safe-Tile Variable Bug Blocking Board Canvas (`board.js`, `index.html`, `main.js`, `style.css`, `CHANGELOG_v7.0.md`)
+**Published:** December 19, 2026 (`?v=7.0.98`)
+- **Fixed Unescaped Apostrophe in `BLACKSMITH_BARKS` (`board.js`):** Escaped `'wyrm\'s'` inside the single-quoted `b2_02` bark string in `board.js` that caused a `SyntaxError` on load and prevented `BoardEngine` from rendering the board canvas.
+- **Fixed Safe-Tile Landing `ReferenceError` & Board Image Fallbacks (`board.js`):** Replaced the undefined `type === "SAFE"` check in `onLandedOnTile()` with `(tType === "SAFE" || tType === "NORMAL")` so landing on Safe/Normal tiles never aborts `finishTurn()` (keeping the Roll Dice button active), and added `.png` → `.jpg` → `.webp` fallback loading for `assets/boards/bg_board_01..05`.
+- **Version Bump (`index.html`, `main.js`, `style.css`):** Incremented cache-busters, Credits version, and app version to `7.0.98` (`?v=7.0.98`).
 
 ## v7.0.97 — Post-Boss Realm Dissolve Transitions Into Astral Blacksmith (`board_dissolve_b1..b5.mp4`) (`board.js`, `main.js`, `index.html`, `style.css`, `CHANGELOG_v7.0.md`)
 **Published:** December 19, 2026 (`?v=7.0.97`)
