@@ -383,11 +383,19 @@ const LootSystem = (() => {
     }
     for (const it of items) {
       const canQuickEquip = (it.category === "weapon" || it.category === "armor" || it.category === "relic") && typeof window.equipUnlockedItem === "function";
+      const recObj = findItemRecord(it.id);
+      const iconList = (recObj && typeof window.getItemIconCandidates === "function") ? window.getItemIconCandidates(recObj.raw, it.category) : [];
+      const thumbHtml = iconList.length > 0
+        ? `<img class="shop-wpn-thumb" src="${iconList[0]}" data-fallbacks="${iconList.slice(1).join("|")}" data-fidx="0" alt="${it.name}" onerror="const l=(this.dataset.fallbacks||'').split('|').filter(Boolean);const fi=Number(this.dataset.fidx||0);if(fi<l.length){this.dataset.fidx=String(fi+1);this.src=l[fi];}else{this.style.display='none';}" />`
+        : "";
       rowsHtml.push(`
         <div class="shop-item-row">
-          <div>
-            <div class="shop-item-title">${it.name}${it.qty > 1 ? ` x${it.qty}` : ""}</div>
-            <div class="shop-item-sub">${it.category.toUpperCase()} • ${it.rarity}</div>
+          <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">
+            ${thumbHtml}
+            <div style="min-width:0;">
+              <div class="shop-item-title">${it.name}${it.qty > 1 ? ` x${it.qty}` : ""}</div>
+              <div class="shop-item-sub">${it.category.toUpperCase()} • ${it.rarity}</div>
+            </div>
           </div>
           ${canQuickEquip
             ? `<button type="button" class="hud-chip-btn loot-quick-equip-btn" data-eqid="${it.id}" style="border-color:#4ade80;color:#bbf7d0;">⚡ EQUIP</button>`

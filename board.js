@@ -966,6 +966,7 @@ const BoardEngine = (() => {
       }
     }
     lastDiceRoll = finalRoll;
+    if (typeof window.updateBoardHud === "function") window.updateBoardHud();
 
     playTabletopDiceAnimation(baseRoll, finalRoll, modParts.join(" "), () => {
       diceRolling = false;
@@ -1394,7 +1395,7 @@ const BoardEngine = (() => {
       npcImg.src = pList[0];
 
       // Hold Barnaby's animated cut-in & rotating bark on screen for 2.5s (or until tapped)
-      fallbackTimer = setTimeout(cleanupAndFinish, 2500);
+      fallbackTimer = setTimeout(() => { if (typeof handleSkipOrEnd === 'function') handleSkipOrEnd(); else cleanupAndFinish(); }, 2500);
     };
 
     const tryPlayCandidate = () => {
@@ -1439,14 +1440,34 @@ const BoardEngine = (() => {
     if (label) label.textContent = cfg.label || "";
     video.style.transition = "opacity 0.22s ease";
     video.style.opacity = "1";
+    overlay.style.transition = "opacity 0.35s ease";
     overlay.classList.remove("hidden");
     overlay.style.display = "flex";
     overlay.style.opacity = "1";
 
-    video.onended = cleanupAndFinish;
+    const fadeCtrl = typeof window.attachUnifiedCutinFade === "function"
+      ? window.attachUnifiedCutinFade({
+          overlay,
+          video,
+          extraAudioGetter: () => barkVoiceAudio,
+          keepOverlayOpen: Boolean(opts && opts.keepOverlayOpen),
+          onComplete: cleanupAndFinish
+        })
+      : null;
+
+    const handleSkipOrEnd = () => {
+      if (fallbackTimer) clearTimeout(fallbackTimer);
+      if (fadeCtrl) fadeCtrl.triggerFadeOut();
+      else cleanupAndFinish();
+    };
+
+    video.onended = () => {
+      if (fadeCtrl && !fadeCtrl.isFading()) fadeCtrl.triggerFadeOut();
+      else if (!fadeCtrl) cleanupAndFinish();
+    };
     video.onerror = tryPlayCandidate;
-    overlay.onclick = cleanupAndFinish;
-    if (skipBtn) skipBtn.onclick = cleanupAndFinish;
+    overlay.onclick = handleSkipOrEnd;
+    if (skipBtn) skipBtn.onclick = handleSkipOrEnd;
 
     tryPlayCandidate();
   }

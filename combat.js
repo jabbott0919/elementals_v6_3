@@ -51,7 +51,9 @@ const CombatEngine = (() => {
   }
 
   function delayMs(ms) {
-    return Math.max(80, Math.round(Number(ms || 0) / (state.speedMult || 1)));
+    const paceMap = { 1: 3.0, 2: 1.8, 3: 1.15 };
+    const mult = paceMap[state.speedMult] || 3.0;
+    return Math.max(180, Math.round(Number(ms || 0) * mult));
   }
 
   function getActionMenuHost() {
@@ -151,6 +153,14 @@ const CombatEngine = (() => {
   function playHeroAttackSfx(heroId) {
     const sfxMult = typeof window.getSfxVolumeGain === "function" ? window.getSfxVolumeGain() : 1;
     if (sfxMult <= 0) return;
+    const hidKey = String(heroId || "mal").toLowerCase().replace(/^hero_/, "");
+    if (typeof window.tryPlayCustomSfxMp3 === "function" && !playHeroAttackSfx._inFallback) {
+      window.tryPlayCustomSfxMp3(`sfx_atk_${hidKey}`, () => {
+        playHeroAttackSfx._inFallback = true;
+        try { playHeroAttackSfx(heroId); } finally { playHeroAttackSfx._inFallback = false; }
+      });
+      return;
+    }
     const ctx = getCombatAudioCtx();
     if (!ctx) return;
     const hid = String(heroId || "").toLowerCase();
@@ -211,6 +221,14 @@ const CombatEngine = (() => {
   function playSpellCastSfx(element = "Fire") {
     const sfxMult = typeof window.getSfxVolumeGain === "function" ? window.getSfxVolumeGain() : 1;
     if (sfxMult <= 0) return;
+    const elKey = String(element || "Fire").toLowerCase();
+    if (typeof window.tryPlayCustomSfxMp3 === "function" && !playSpellCastSfx._inFallback) {
+      window.tryPlayCustomSfxMp3(`sfx_elem_${elKey}`, () => {
+        playSpellCastSfx._inFallback = true;
+        try { playSpellCastSfx(element); } finally { playSpellCastSfx._inFallback = false; }
+      });
+      return;
+    }
     const ctx = getCombatAudioCtx();
     if (!ctx) return;
     const t0 = ctx.currentTime;
@@ -244,9 +262,17 @@ const CombatEngine = (() => {
     osc.stop(t0 + 0.26);
   }
 
-  function playHitConfirmSfx(isCrit = false) {
+  function playHitConfirmSfx(isCrit = false, isSuperCrit = false) {
     const sfxMult = typeof window.getSfxVolumeGain === "function" ? window.getSfxVolumeGain() : 1;
     if (sfxMult <= 0) return;
+    const hitKey = isSuperCrit ? "sfx_crit_super" : (isCrit ? "sfx_crit_normal" : "sfx_hit_normal");
+    if (typeof window.tryPlayCustomSfxMp3 === "function" && !playHitConfirmSfx._inFallback) {
+      window.tryPlayCustomSfxMp3(hitKey, () => {
+        playHitConfirmSfx._inFallback = true;
+        try { playHitConfirmSfx(isCrit, isSuperCrit); } finally { playHitConfirmSfx._inFallback = false; }
+      });
+      return;
+    }
     const ctx = getCombatAudioCtx();
     if (!ctx) return;
     const t0 = ctx.currentTime;
@@ -416,10 +442,26 @@ const CombatEngine = (() => {
 
     overlay.classList.remove("hidden");
     overlay.style.display = "flex";
+    overlay.style.transition = "opacity 0.35s ease";
     overlay.style.opacity = "1";
-    video.onended = cleanup;
+    const lbFadeCtrl = typeof window.attachUnifiedCutinFade === "function"
+      ? window.attachUnifiedCutinFade({
+          overlay,
+          video,
+          onComplete: cleanup
+        })
+      : null;
+    const skipOrFinishLb = () => {
+      if (bannerTimer) clearTimeout(bannerTimer);
+      if (lbFadeCtrl) lbFadeCtrl.triggerFadeOut();
+      else cleanup();
+    };
+    video.onended = () => {
+      if (lbFadeCtrl && !lbFadeCtrl.isFading()) lbFadeCtrl.triggerFadeOut();
+      else if (!lbFadeCtrl) cleanup();
+    };
     video.onerror = tryNextVideo;
-    overlay.onclick = cleanup;
+    overlay.onclick = skipOrFinishLb;
     tryNextVideo();
   }
 
@@ -592,16 +634,140 @@ const CombatEngine = (() => {
     logBox.scrollTop = logBox.scrollHeight;
   }
 
-  function spawnPopup(targetEl, text, color = "#ffd166") {
-    if (!targetEl) return;
+  const COMBAT_POPUP_COLORS = {
+    dmg:  "#ff4d5a", // Crimson Direct Hit: -28 HP!
+    dot:  "#ff9f1c", // Amber-Orange DoT Tick: -14 HP!
+    heal: "#39e58c", // Emerald Healing: +28 HP!
+    lb:   "#ffd166", // Astral Gold Limit Gain: +15 LB!
+    miss: "#cbd5e1"
+  };
+
+  function spawnPopup(targetEl, text, color = "#ffd166", offsetSlot = 0) {
+    if (!targetEl || !text) return;
+    const activeCount = targetEl.querySelectorAll(".combat-dmg-popup").length + offsetSlot;
     const pop = document.createElement("div");
     pop.className = "combat-dmg-popup";
-    pop.style.cssText = "position:absolute;top:2px;left:50%;transform:translateX(-50%);font-weight:900;font-size:0.86rem;pointer-events:none;text-shadow:0 2px 6px #000;z-index:24;white-space:nowrap;";
-    pop.textContent = text;
+    pop.style.top = `${Math.max(-22, 4 - activeCount * 20)}px`;
     pop.style.color = color;
-    targetEl.style.position = "relative";
+    pop.textContent = text;
     targetEl.appendChild(pop);
-    setTimeout(() => pop.remove(), delayMs(920));
+    setTimeout(() => pop.remove(), Math.min(1850, Math.max(1150, delayMs(460))));
+  }
+
+  const _limitOverlayQueue = [];
+  let _limitOverlayPlaying = false;
+
+  function triggerLimitReadyBattlefieldOverlay(hero, tier) {
+    _limitOverlayQueue.push({ hero, tier });
+    if (!_limitOverlayPlaying) playNextLimitReadyOverlay();
+  }
+
+  function playNextLimitReadyOverlay() {
+    if (!_limitOverlayQueue.length) {
+      _limitOverlayPlaying = false;
+      return;
+    }
+    _limitOverlayPlaying = true;
+    const { hero, tier } = _limitOverlayQueue.shift();
+    let layer = document.getElementById("combat-limit-ready-layer");
+    const uiCombat = document.getElementById("ui-combat");
+    if (!layer && uiCombat) {
+      layer = document.createElement("div");
+      layer.id = "combat-limit-ready-layer";
+      layer.className = "combat-limit-ready-layer hidden";
+      layer.innerHTML = `
+        <video id="combat-limit-ready-video" muted playsinline webkit-playsinline preload="auto"></video>
+        <div id="combat-limit-ready-fallback" class="combat-limit-ready-fallback hidden"></div>
+      `;
+      uiCombat.appendChild(layer);
+    }
+    const vid = document.getElementById("combat-limit-ready-video");
+    const fb = document.getElementById("combat-limit-ready-fallback");
+    const bangs = tier === 3 ? "!!!" : (tier === 2 ? "!!" : "!");
+    const calloutText = `${hero.name} Limit x${tier}${bangs}`;
+
+    if (!layer || !vid || !fb) {
+      _limitOverlayPlaying = false;
+      return;
+    }
+    const hid = String(hero.id || "mal").toLowerCase().replace(/^hero_/, "");
+    const candidates = [
+      `assets/vfx/limit_ready_${hid}_t${tier}.mp4`,
+      `assets/videos/limit_ready_${hid}_t${tier}.mp4`
+    ];
+    let idx = 0;
+    let finished = false;
+    let fadeTriggered = false;
+
+    const done = () => {
+      if (finished) return;
+      finished = true;
+      vid.ontimeupdate = null;
+      vid.onended = null;
+      vid.onerror = null;
+      vid.pause();
+      vid.removeAttribute("src");
+      layer.classList.add("hidden");
+      fb.classList.add("hidden");
+      layer.style.transition = "";
+      layer.style.opacity = "1";
+      playNextLimitReadyOverlay();
+    };
+
+    const startSoftFade = () => {
+      if (fadeTriggered || finished) return;
+      fadeTriggered = true;
+      const fadeSec = Number(window.CUTIN_FADE_SEC || 1.0);
+      layer.style.transition = `opacity ${fadeSec}s ease`;
+      layer.style.opacity = "0";
+      const sVol = Number(vid.volume || 0);
+      const t0 = performance.now();
+      const stepV = (now) => {
+        if (finished) return;
+        const p = Math.min(1, (now - t0) / (fadeSec * 1000));
+        try { vid.volume = sVol * (1 - p); } catch (_) {}
+        if (p < 1) requestAnimationFrame(stepV);
+        else done();
+      };
+      requestAnimationFrame(stepV);
+    };
+
+    const showBannerFallback = () => {
+      vid.style.display = "none";
+      fb.textContent = `⚡ ${calloutText.toUpperCase()}`;
+      fb.className = `combat-limit-ready-fallback tier-${tier}`;
+      setTimeout(startSoftFade, 950);
+    };
+
+    layer.classList.remove("hidden");
+    layer.style.opacity = "1";
+    fb.classList.add("hidden");
+    vid.style.display = "block";
+
+    vid.ontimeupdate = () => {
+      if (fadeTriggered || finished) return;
+      if (Number.isFinite(vid.duration) && vid.duration > 0.4) {
+        const fw = Math.min(Number(window.CUTIN_FADE_SEC || 1.0), vid.duration * 0.45);
+        if (vid.duration - vid.currentTime <= fw) startSoftFade();
+      }
+    };
+
+    const trySrc = () => {
+      if (idx >= candidates.length) {
+        showBannerFallback();
+        return;
+      }
+      const mGain = typeof window.getMusicVolumeGain === "function" ? window.getMusicVolumeGain() : 1;
+      const muted = Boolean((getSave() && getSave().audioMuted) || mGain <= 0);
+      vid.volume = mGain;
+      vid.muted = muted;
+      vid.src = candidates[idx++];
+      vid.onended = () => { if (!fadeTriggered) startSoftFade(); };
+      vid.onerror = trySrc;
+      const p = vid.play();
+      if (p && typeof p.catch === "function") p.catch(trySrc);
+    };
+    trySrc();
   }
 
   function computeEnemyLevel(boardIndex, tileId, isBoss) {
@@ -1429,19 +1595,21 @@ const CombatEngine = (() => {
         if (typeof def.relicIdx === "number") {
           const rid = equippedRelics[def.relicIdx];
           const rObj = rid ? relicCatalog.find(r => (r.relic_id || r.item_id) === rid) : null;
+          const rIcons = (rObj && typeof window.getItemIconCandidates === "function") ? window.getItemIconCandidates(rObj, "relics") : [];
           return `
             <button type="button" class="astral-slot-btn ${rid ? "equipped" : "empty"} ${rObj ? getRarityClass(rObj.rarity) : ""} ${isSel}" data-bslot="${def.slot}">
-              <span class="asb-icon">${def.icon}</span>
+              ${rIcons.length ? `<img class="asb-wpn-img" src="${rIcons[0]}" data-fallbacks="${rIcons.slice(1).join("|")}" data-fidx="0" alt="${def.label}" onerror="if(window.stepImgFallback){window.stepImgFallback(this);}else{this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='inline';}" /><span class="asb-icon" style="display:none;">${def.icon}</span>` : `<span class="asb-icon">${def.icon}</span>`}
               <span class="asb-label">${def.label}</span>
             </button>
           `;
         }
         const eqId = equippedMap[def.slot];
         const eqObj = eqId ? armorCatalog.find(a => (a.item_id || a.armor_id) === eqId) : null;
+        const eqIcons = (eqObj && typeof window.getEquipmentIconCandidates === "function") ? window.getEquipmentIconCandidates(eqObj) : [];
         const tRank = typeof window.getSlotTemperRank === "function" ? window.getSlotTemperRank(hero, def.slot, sd) : Number((sd && sd.slotTemper && sd.slotTemper[`hero_${shortId}_${def.slot}`]) || 0);
         return `
           <button type="button" class="astral-slot-btn ${eqId ? "equipped" : "empty"} ${eqObj ? getRarityClass(eqObj.rarity) : ""} ${isSel}" data-bslot="${def.slot}">
-            <span class="asb-icon">${def.icon}</span>
+            ${eqIcons.length ? `<img class="asb-wpn-img" src="${eqIcons[0]}" data-fallbacks="${eqIcons.slice(1).join("|")}" data-fidx="0" alt="${def.label}" onerror="if(window.stepImgFallback){window.stepImgFallback(this);}else{this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='inline';}" /><span class="asb-icon" style="display:none;">${def.icon}</span>` : `<span class="asb-icon">${def.icon}</span>`}
             <span class="asb-label">${def.label}</span>
             ${tRank > 0 ? `<span class="bsn-temper">+${tRank}</span>` : ""}
           </button>
@@ -1533,25 +1701,29 @@ const CombatEngine = (() => {
         }),
         ...relicCatalog.map(r => {
           const rid = r.relic_id || r.item_id;
+          const rIcons = typeof window.getItemIconCandidates === "function" ? window.getItemIconCandidates(r, "relics") : [];
           return {
             id: rid,
             name: r.relic_name || r.item_name || rid,
             tag: `Relic • ${r.rarity || "Astral"}`,
             rarity: r.rarity,
             icon: "🔮",
-            imgSrc: "",
+            imgSrc: rIcons[0] || "",
+            imgFallbacks: rIcons.slice(1).join("|"),
             isEquipped: equippedRelicIds.has(rid)
           };
         }),
         ...heroArmorPool.map(a => {
           const aid = a.item_id || a.armor_id;
+          const aIcons = typeof window.getEquipmentIconCandidates === "function" ? window.getEquipmentIconCandidates(a) : [];
           return {
             id: aid,
             name: a.item_name || a.armor_name || aid,
             tag: `T${a.tier_num || a.tier || 1} ${a.slot || "Armor"}`,
             rarity: a.rarity,
             icon: "🛡️",
-            imgSrc: "",
+            imgSrc: aIcons[0] || "",
+            imgFallbacks: aIcons.slice(1).join("|"),
             isEquipped: equippedArmorIds.has(aid)
           };
         })
@@ -1562,7 +1734,7 @@ const CombatEngine = (() => {
         ? collectionItems.map(it => {
             const isOwned = Boolean(unlockedMap[it.id]);
             const visualHtml = isOwned && it.imgSrc
-              ? `<img class="vic-thumb" src="${it.imgSrc}" alt="${it.name}" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='block';" /><div class="vic-icon" style="display:none;">${it.icon}</div>`
+              ? `<img class="vic-thumb" src="${it.imgSrc}" data-fallbacks="${it.imgFallbacks || ""}" data-fidx="0" alt="${it.name}" onerror="if(window.stepImgFallback){window.stepImgFallback(this);}else{this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='block';}" /><div class="vic-icon" style="display:none;">${it.icon}</div>`
               : `<div class="vic-icon">${isOwned ? it.icon : "🔒"}</div>`;
             return `
               <div class="vault-item-card ${isOwned ? `unlocked ${getRarityClass(it.rarity)}` : "locked"} ${it.isEquipped ? "is-equipped" : ""}" data-vid="${it.id}" data-vowned="${isOwned ? "1" : "0"}">
@@ -2050,18 +2222,29 @@ const CombatEngine = (() => {
     return state.turnQueue[state.turnIndex] || null;
   }
 
+  function getUnitArenaSlotEl(unit) {
+    if (!unit) return null;
+    return unit.side === "HERO"
+      ? document.querySelector(`.hero-slot[data-hero-id="${unit.id}"]`)
+      : document.querySelector(`.enemy-slot[data-uid="${unit.uid}"]`);
+  }
+
   function processStartOfTurnEffects(unit) {
     if (!unit || unit.hp <= 0) return;
     unit.defending = false;
     if (!Array.isArray(unit.statuses)) return;
     if (hasStatus(unit, "sts_radiant_regen")) {
+      const beforeHp = Number(unit.hp || 0);
       const hpGain = Math.max(1, Math.round((unit.maxHp || 100) * 0.10));
-      unit.hp = Math.min(unit.maxHp, unit.hp + hpGain);
+      unit.hp = Math.min(unit.maxHp, beforeHp + hpGain);
+      const actualHeal = Math.max(0, unit.hp - beforeHp);
       if (typeof unit.maxMp === "number") {
         const mpGain = Math.max(1, Math.round((unit.maxMp || 40) * 0.05));
         unit.mp = Math.min(unit.maxMp, (unit.mp || 0) + mpGain);
       }
-      logCombat(`✨ ${unit.name} regenerates +${hpGain} HP from Radiant Regen!`);
+      const shownHeal = actualHeal > 0 ? actualHeal : hpGain;
+      spawnPopup(getUnitArenaSlotEl(unit), `+${shownHeal} HP!`, COMBAT_POPUP_COLORS.heal);
+      logCombat(`✨ ${unit.name} regenerates +${shownHeal} HP! (${unit.hp}/${unit.maxHp} HP) from Radiant Regen.`);
     }
   }
 
@@ -2074,9 +2257,12 @@ const CombatEngine = (() => {
         if (unit.isBoss) {
           dot = Math.min(dot, Math.max(1, Math.round(unit.maxHp * 0.05)));
         }
-        unit.hp = Math.max(0, unit.hp - dot);
+        const beforeHp = Number(unit.hp || 0);
+        unit.hp = Math.max(0, beforeHp - dot);
+        const lost = Math.max(0, beforeHp - unit.hp);
         if (unit.side === "HERO" && unit.hp <= 0) unit.stance = "ko";
-        logCombat(`${unit.name} suffers ${dot} ${st.name} DoT!`);
+        spawnPopup(getUnitArenaSlotEl(unit), `-${lost || dot} HP!`, COMBAT_POPUP_COLORS.dot);
+        logCombat(`🔥 ${unit.name} suffers [${st.name}] DoT for -${lost || dot} HP! (${unit.hp}/${unit.maxHp} HP)`);
       } else if (st.id === "sts_void_hex" && typeof unit.maxMp === "number") {
         const drain = Math.max(1, Math.round(unit.maxMp * 0.05));
         unit.mp = Math.max(0, (unit.mp || 0) - drain);
@@ -2416,20 +2602,27 @@ const CombatEngine = (() => {
   }
 
   function applyDamageToEnemy(enemy, result, casterAtk = 18, actingHero = null, atkElem = "") {
+    const prevHp = Number(enemy.hp || 0);
+    const prevShield = Number(enemy.shieldHp || 0);
     const netDmg = absorbWithShield(enemy, result.dmg);
-    enemy.hp = Math.max(0, enemy.hp - netDmg);
+    enemy.hp = Math.max(0, prevHp - netDmg);
+    const hpLost = Math.max(0, prevHp - enemy.hp);
+    const shieldAbsorbed = Math.max(0, prevShield - Number(enemy.shieldHp || 0));
+    enemy._lastHitDelta = { hpLost, shieldAbsorbed, rawDmg: result.dmg };
+
     if (result.bonusStatusId) {
       applyStatus(enemy, result.bonusStatusId, result.bonusStatusDur, casterAtk);
     }
 
     const card = document.querySelector(`.enemy-slot[data-uid="${enemy.uid}"]`);
     if (result.dmg === 0) {
-      spawnPopup(card, result.label || "EVADED!", "#94a3b8");
+      spawnPopup(card, "MISS!", COMBAT_POPUP_COLORS.miss);
     } else {
-      const tag = result.primerTriggered ? `${result.dmg} 💥` : `${result.dmg}`;
-      spawnPopup(card, tag, result.isCrit ? "#ff6b6b" : "#ffd166");
+      const shownDmg = hpLost > 0 ? hpLost : result.dmg;
+      const tag = `-${shownDmg} HP!${result.primerTriggered ? " 💥" : ""}`;
+      spawnPopup(card, tag, COMBAT_POPUP_COLORS.dmg);
       triggerEnemyHitFlash(enemy);
-      playHitConfirmSfx(result.isCrit);
+      playHitConfirmSfx(result.isCrit, result.d20 === 20);
       spawnTargetVfx(card, "spell", result.bonusStatusId ? "fire" : "slash");
 
       // Active OP Relic On-Hit / On-Crit Hooks
@@ -2446,8 +2639,14 @@ const CombatEngine = (() => {
         }
         const darkLeech = getPartyRelicHookSum("dark_lifesteal_pct");
         if (darkLeech > 0 && (elLow === "dark" || elLow === "void")) {
+          const bHp = actHero.hp;
           const heal = Math.max(1, Math.round(result.dmg * darkLeech));
-          actHero.hp = Math.min(actHero.maxHp, actHero.hp + heal);
+          actHero.hp = Math.min(actHero.maxHp, bHp + heal);
+          const actualLeech = Math.max(0, actHero.hp - bHp);
+          if (actualLeech > 0) {
+            spawnPopup(document.querySelector(`.hero-slot[data-hero-id="${actHero.id}"]`), `+${actualLeech} HP!`, COMBAT_POPUP_COLORS.heal);
+            logCombat(`🌑 Eclipse Reaver Orb siphons +${actualLeech} HP! (${actHero.hp}/${actHero.maxHp} HP) to ${actHero.name}.`);
+          }
         }
         if (result.isCrit && getPartyRelicHookSum("crit_cleanse_count") > 0 && Array.isArray(actHero.statuses)) {
           const negIdx = actHero.statuses.findIndex(st => !["sts_stone_guard", "sts_null_ward", "sts_empower", "sts_radiant_regen"].includes(st.id));
@@ -2459,12 +2658,14 @@ const CombatEngine = (() => {
             const chainDmg = Math.max(1, Math.round(result.dmg * chainPct));
             state.enemies.forEach(other => {
               if (other.hp > 0 && other !== enemy) {
-                other.hp = Math.max(0, other.hp - absorbWithShield(other, chainDmg));
+                const obHp = other.hp;
+                other.hp = Math.max(0, obHp - absorbWithShield(other, chainDmg));
+                const oLost = Math.max(0, obHp - other.hp);
                 const oCard = document.querySelector(`.enemy-slot[data-uid="${other.uid}"]`);
-                spawnPopup(oCard, `⚡${chainDmg}`, "#fde047");
+                spawnPopup(oCard, `-${oLost || chainDmg} HP! ⚡`, COMBAT_POPUP_COLORS.dmg);
               }
             });
-            logCombat(`⚡ Arc-Storm Conduit chains ${chainDmg} Lightning DMG across enemy ranks!`);
+            logCombat(`⚡ Arc-Storm Conduit chains -${chainDmg} HP! Lightning DMG across enemy ranks!`);
           }
         }
       }
@@ -2509,7 +2710,26 @@ const CombatEngine = (() => {
   }
 
   function addLimitGauge(hero, amount) {
-    hero.lb = Math.min(300, Math.max(0, (hero.lb || 0) + amount));
+    if (!hero || !amount) return 0;
+    const prev = Math.max(0, Math.min(300, Number(hero.lb || 0)));
+    const next = Math.max(0, Math.min(300, prev + Math.round(amount)));
+    const gained = next - prev;
+    hero.lb = next;
+
+    if (gained > 0 && state.active) {
+      setTimeout(() => {
+        const heroSlot = document.querySelector(`.hero-slot[data-hero-id="${hero.id}"]`);
+        spawnPopup(heroSlot, `+${gained} LB!`, COMBAT_POPUP_COLORS.lb, 1);
+      }, 90);
+
+      const prevTier = Math.floor(prev / 100);
+      const nextTier = Math.floor(next / 100);
+      if (nextTier > prevTier && nextTier >= 1 && nextTier <= 3) {
+        triggerLimitReadyBattlefieldOverlay(hero, nextTier);
+        logCombat(`⚡ ${hero.name} Limit x${nextTier}${"!".repeat(nextTier)} Ready (${next}/300 LB)!`);
+      }
+    }
+    return gained;
   }
 
   function heroExecuteBasicAttack(hero, isAccurate = false) {
@@ -2536,13 +2756,21 @@ const CombatEngine = (() => {
     });
 
     const baseLb = isAccurate ? 10 : 15;
-    addLimitGauge(hero, baseLb + (res.isCrit ? 20 : 0) + (res.primerTriggered ? 5 : 0));
+    const lbGain = baseLb + (res.d20 === 20 ? 20 : 0) + (res.primerTriggered ? 5 : 0);
     if (hero.id === "lambchop" && res.dmg > 0) {
       hero.mp = Math.min(hero.maxMp, (hero.mp || 0) + Math.max(1, Math.round(hero.maxMp * 0.04)));
     }
 
-    applyDamageToEnemy(target, res, hero.atk);
+    const prevEnemyHp = target.hp;
+    const prevEnemyShield = target.shieldHp || 0;
+    const netDmg = absorbWithShield(target, res.dmg);
+    target.hp = Math.max(0, prevEnemyHp - netDmg);
+    const hpLost = Math.max(0, prevEnemyHp - target.hp);
+    const shieldLost = Math.max(0, prevEnemyShield - (target.shieldHp || 0));
+    if (res.bonusStatusId) applyStatus(target, res.bonusStatusId, res.bonusStatusDur, hero.atk);
+
     renderCombatScene();
+    addLimitGauge(hero, lbGain);
     triggerHeroFlash(hero);
     playHeroAttackSfx(hero.id);
     const atkVfxMap = { mal: "slash", lambchop: "slice", gen: "whoosh", beefstew: "thud" };
@@ -2550,14 +2778,20 @@ const CombatEngine = (() => {
     const targetSlotEl = document.querySelector(`.enemy-slot[data-uid="${target.uid}"]`);
     spawnTargetVfx(targetSlotEl, atkVfxType, elem);
     if (res.dmg > 0) {
+      spawnPopup(targetSlotEl, `-${hpLost || res.dmg} HP!${res.primerTriggered ? " 💥" : ""}`, COMBAT_POPUP_COLORS.dmg);
       triggerEnemyHitFlash(target);
-      playHitConfirmSfx(res.isCrit);
+      playHitConfirmSfx(res.isCrit, res.d20 === 20);
+    } else {
+      spawnPopup(targetSlotEl, "MISS!", COMBAT_POPUP_COLORS.miss);
     }
+
     const atkVerb = isAccurate ? "accurately strikes" : "attacks";
-    const actualEnemyHpLost = Math.max(0, target.hp);
-    const line = `${hero.name} ${atkVerb} ${target.name} for ${res.dmg} dmg (d20:${res.d20}, +${baseLb + (res.isCrit ? 20 : 0) + (res.primerTriggered ? 5 : 0)} LB)${res.label ? ` [${res.label}]` : ""}${res.primerTriggered ? ` ⚡ ${res.primerTriggered}` : ""}${target.hp <= 0 ? ` 💀 ${target.name} is defeated!` : ` (${target.hp}/${target.maxHp} HP left)`}`.trim();
+    const deltaTxt = res.dmg > 0
+      ? `for -${hpLost} HP!${shieldLost > 0 ? ` (-${shieldLost} Shield)` : ""}`
+      : `(EVADED)`;
+    const line = `${hero.name} ${atkVerb} ${target.name} ${deltaTxt} (d20:${res.d20}, +${lbGain} LB)${res.label ? ` [${res.label}]` : ""}${res.primerTriggered ? ` ⚡ ${res.primerTriggered}` : ""}${target.hp <= 0 ? ` 💀 ${target.name} is defeated!` : ` (${target.hp}/${target.maxHp} HP)`}`.trim();
     logCombat(line);
-    showActionCallout(res.dmg > 0 ? `${hero.name} hits ${target.name} for ${res.dmg}!` : `${target.name} evades ${hero.name}!`);
+    showActionCallout(res.dmg > 0 ? `${hero.name} hits ${target.name} for -${hpLost || res.dmg} HP!` : `${target.name} evades ${hero.name}!`);
     setTimeout(() => nextActor(hero), delayMs(650));
   }
 
@@ -2605,43 +2839,52 @@ const CombatEngine = (() => {
       : (tType === "SINGLE_ALLY" ? [chosenAlly || ensureValidAllyTarget(sp.id === "spl_lmb_drk_04")] : (sd.party || []));
     const healAmt = sp.mult > 0 ? Math.max(10, Math.round(offStat * sp.mult * healMod)) : 0;
 
+    const healPopQueue = [];
+    const healedDetails = [];
+    const buffedDetails = [];
+
     targets.filter(Boolean).forEach(ally => {
+      const beforeHp = Math.max(0, Number(ally.hp || 0));
       if (sp.id === "spl_lmb_drk_04" && ally.hp <= 0) {
         ally.hp = Math.max(1, Math.round(ally.maxHp * 0.35));
         ally.stance = "idle";
       }
       if (ally.hp > 0) {
-        if (healAmt > 0) {
+        if (healAmt > 0 || sp.id === "spl_lmb_drk_04") {
           const excess = Math.max(0, (ally.hp + healAmt) - ally.maxHp);
-          ally.hp = Math.min(ally.maxHp, ally.hp + healAmt);
+          if (healAmt > 0) ally.hp = Math.min(ally.maxHp, ally.hp + healAmt);
           if (excess > 0 && overhealToShieldPct > 0) {
             ally.shieldHp = (ally.shieldHp || 0) + Math.round(excess * overhealToShieldPct);
           }
-          const card = document.querySelector(`.hero-slot[data-hero-id="${ally.id}"]`);
-          spawnPopup(card, `+${healAmt}`, "#4ade80");
+          const actualHealed = Math.max(0, ally.hp - beforeHp);
+          const shownHeal = actualHealed > 0 ? actualHealed : healAmt;
+          if (shownHeal > 0) {
+            healPopQueue.push({ id: ally.id, val: shownHeal });
+            healedDetails.push(`${ally.name}: +${shownHeal} HP! (${ally.hp}/${ally.maxHp} HP)`);
+          }
         }
         if (sp.id === "spl_lmb_drk_03" && Array.isArray(ally.statuses)) {
           ally.statuses = ally.statuses.filter(st => ["sts_stone_guard", "sts_null_ward", "sts_empower", "sts_radiant_regen"].includes(st.id));
         }
-        if (sp.statusId) applyStatus(ally, sp.statusId, sp.statusDuration, hero.atk);
+        if (sp.statusId) {
+          applyStatus(ally, sp.statusId, sp.statusDuration, hero.atk);
+          buffedDetails.push(`${ally.name} [${sp.statusId.replace(/^sts_/, "")} ${sp.statusDuration}t]`);
+        }
       }
     });
 
-    addLimitGauge(hero, 15);
-    const healedDetails = [];
-    const buffedDetails = [];
-    targets.filter(Boolean).forEach(ally => {
-      if (ally.hp > 0 && healAmt > 0) healedDetails.push(`${ally.name} +${healAmt} HP (${ally.hp}/${ally.maxHp})`);
-      if (ally.hp > 0 && sp.statusId) buffedDetails.push(`${ally.name} [${sp.statusId.replace(/^sts_/, "")} ${sp.statusDuration}t]`);
-    });
     const targetDesc = tType === "SINGLE_ALLY" && targets[0] ? ` on ${targets[0].name}` : "";
     const parts = [`${hero.name} casts ${sp.name}${targetDesc} (-${sp.mpCost} MP, +15 LB)`];
-    if (healedDetails.length) parts.push(`Healed: ${healedDetails.join(", ")}`);
+    if (healedDetails.length) parts.push(`Healed ${healedDetails.join(", ")}`);
     if (buffedDetails.length) parts.push(`Buffed: ${buffedDetails.join(", ")}`);
     const msg = parts.join(" • ");
     logCombat(msg);
     showActionCallout(`${hero.name} casts ${sp.name}${targetDesc}`);
     renderCombatScene();
+    healPopQueue.forEach(p => {
+      spawnPopup(document.querySelector(`.hero-slot[data-hero-id="${p.id}"]`), `+${p.val} HP!`, COMBAT_POPUP_COLORS.heal);
+    });
+    addLimitGauge(hero, 15);
     setTimeout(() => nextActor(hero), delayMs(700));
   }
 
@@ -2704,10 +2947,14 @@ const CombatEngine = (() => {
       return;
     }
 
+    const postRenderPopups = [];
     if (tType.includes("ALL_ENEMIES")) {
+      const hitDetails = [];
       state.enemies.forEach(enm => {
         if (enm.hp > 0) {
+          const hpBefore = enm.hp;
           let totalDmg = 0;
+          let anyPrimer = false;
           for (let h = 0; h < sp.hitCount; h++) {
             const res = calculateDamage({
               mult: sp.mult,
@@ -2724,29 +2971,39 @@ const CombatEngine = (() => {
               attackerAcc: Number(hero.acc || 2)
             });
             totalDmg += res.dmg;
-            if (res.isCrit) totalLbGain += 20;
-            if (res.primerTriggered) totalLbGain += 5;
-            applyDamageToEnemy(enm, res, hero.atk);
+            if (res.d20 === 20) totalLbGain += 20;
+            if (res.primerTriggered) { totalLbGain += 5; anyPrimer = true; }
+            applyDamageToEnemy(enm, res, hero.atk, hero, sp.element);
           }
           if (totalDmg > 0 && sp.statusId && Math.random() < sp.statusChance) {
             applyStatus(enm, sp.statusId, sp.statusDuration, hero.atk);
           }
+          const lost = Math.max(0, hpBefore - enm.hp);
+          postRenderPopups.push({
+            sel: `.enemy-slot[data-uid="${enm.uid}"]`,
+            txt: totalDmg > 0 ? `-${lost || totalDmg} HP!${anyPrimer ? " 💥" : ""}` : "MISS!",
+            col: totalDmg > 0 ? COMBAT_POPUP_COLORS.dmg : COMBAT_POPUP_COLORS.miss
+          });
+          hitDetails.push(totalDmg > 0
+            ? `${enm.name}: -${lost || totalDmg} HP! (${enm.hp}/${enm.maxHp} HP${enm.hp <= 0 ? " 💀 KO" : ""})`
+            : `${enm.name}: EVADED`);
         }
       });
+      const msg = `${hero.name} casts ${sp.name} on all foes (-${sp.mpCost} MP, +${totalLbGain} LB) -> ${hitDetails.join(", ")}`;
+      logCombat(msg);
+      showActionCallout(`${hero.name} casts ${sp.name}!`);
+      renderCombatScene();
+      postRenderPopups.forEach(p => spawnPopup(document.querySelector(p.sel), p.txt, p.col));
       if (sp.id === "spl_lmb_vod_03") {
-        (sd.party || []).forEach(a => addLimitGauge(a, 10));
+        (sd.party || []).forEach(a => { if (a !== hero) addLimitGauge(a, 10); });
+        totalLbGain += 10;
       }
       addLimitGauge(hero, totalLbGain);
-      const hitSummary = state.enemies
-        .filter(e => e.hp >= 0)
-        .map(e => `${e.name} (${e.hp}/${e.maxHp} HP${e.hp <= 0 ? " 💀 KO" : ""})`)
-        .join(", ");
-      const msg = `${hero.name} casts ${sp.name} on all foes (-${sp.mpCost} MP, +${totalLbGain} LB) -> ${hitSummary}`;
-      logCombat(msg);
-      showActionCallout(msg);
     } else {
       const target = ensureValidTarget();
       if (target) {
+        const hpBefore = target.hp;
+        const shBefore = target.shieldHp || 0;
         let totalDmg = 0;
         let lastLabel = "";
         let lastPrimer = "";
@@ -2771,30 +3028,49 @@ const CombatEngine = (() => {
           totalDmg += res.dmg;
           if (res.label) lastLabel = res.label;
           if (res.primerTriggered) lastPrimer = res.primerTriggered;
-          if (res.isCrit) totalLbGain += 20;
+          if (res.d20 === 20) totalLbGain += 20;
           if (res.primerTriggered) totalLbGain += 5;
-          applyDamageToEnemy(target, res, hero.atk);
+          applyDamageToEnemy(target, res, hero.atk, hero, sp.element);
         }
         if (totalDmg > 0 && sp.statusId && Math.random() < sp.statusChance) {
           applyStatus(target, sp.statusId, sp.statusDuration, hero.atk);
         }
+        let siphonNote = "";
         if (sp.id === "spl_lmb_vod_01" && totalDmg > 0) {
           const lowest = (sd.party || [])[findLowestHpAliveAllyIndex()];
-          if (lowest && lowest.hp > 0) lowest.hp = Math.min(lowest.maxHp, lowest.hp + Math.round(totalDmg * 0.5));
+          if (lowest && lowest.hp > 0) {
+            const bHp = lowest.hp;
+            const siphonAmt = Math.round(totalDmg * 0.5);
+            lowest.hp = Math.min(lowest.maxHp, bHp + siphonAmt);
+            const healedSiphon = Math.max(0, lowest.hp - bHp) || siphonAmt;
+            postRenderPopups.push({ sel: `.hero-slot[data-hero-id="${lowest.id}"]`, txt: `+${healedSiphon} HP!`, col: COMBAT_POPUP_COLORS.heal });
+            siphonNote = ` • Siphoned +${healedSiphon} HP! to ${lowest.name} (${lowest.hp}/${lowest.maxHp} HP)`;
+          }
         }
         if (sp.id === "spl_lmb_vod_02" && totalDmg > 0) {
           hero.mp = Math.min(hero.maxMp, (hero.mp || 0) + 12);
         }
-        addLimitGauge(hero, totalLbGain);
+        const hpLost = Math.max(0, hpBefore - target.hp);
+        const shLost = Math.max(0, shBefore - (target.shieldHp || 0));
+        postRenderPopups.push({
+          sel: `.enemy-slot[data-uid="${target.uid}"]`,
+          txt: totalDmg > 0 ? `-${hpLost || totalDmg} HP!${lastPrimer ? " 💥" : ""}` : "MISS!",
+          col: totalDmg > 0 ? COMBAT_POPUP_COLORS.dmg : COMBAT_POPUP_COLORS.miss
+        });
         const statusNote = totalDmg > 0 && sp.statusId ? ` +${sp.statusId.replace(/^sts_/, "")} (${sp.statusDuration}t)` : "";
-        const koNote = target.hp <= 0 ? ` 💀 ${target.name} is defeated!` : ` (${target.hp}/${target.maxHp} HP left)`;
-        const msg = `${hero.name} casts ${sp.name} on ${target.name} for ${totalDmg} dmg (-${sp.mpCost} MP, +${totalLbGain} LB)${statusNote}${lastLabel ? ` [${lastLabel}]` : ""}${lastPrimer ? ` ⚡ ${lastPrimer}` : ""}${koNote}`;
+        const koNote = target.hp <= 0 ? ` 💀 ${target.name} is defeated!` : ` (${target.hp}/${target.maxHp} HP)`;
+        const deltaPart = totalDmg > 0 ? `for -${hpLost || totalDmg} HP!${shLost > 0 ? ` (-${shLost} Shield)` : ""}` : "(EVADED)";
+        const msg = `${hero.name} casts ${sp.name} on ${target.name} ${deltaPart} (-${sp.mpCost} MP, +${totalLbGain} LB)${statusNote}${lastLabel ? ` [${lastLabel}]` : ""}${lastPrimer ? ` ⚡ ${lastPrimer}` : ""}${koNote}${siphonNote}`;
         logCombat(msg);
-        showActionCallout(`${hero.name} casts ${sp.name} (${totalDmg})!`);
+        showActionCallout(`${hero.name} casts ${sp.name} (${totalDmg > 0 ? `-${hpLost || totalDmg} HP!` : "MISS!"})`);
+        renderCombatScene();
+        postRenderPopups.forEach(p => spawnPopup(document.querySelector(p.sel), p.txt, p.col));
+        addLimitGauge(hero, totalLbGain);
+      } else {
+        renderCombatScene();
       }
     }
 
-    renderCombatScene();
     setTimeout(() => nextActor(hero), delayMs(700));
   }
 
@@ -2852,7 +3128,10 @@ const CombatEngine = (() => {
         : (tier === 2 ? hero.secondary_element : hero.primary_element);
 
       const targets = isSingle ? [ensureValidTarget()].filter(Boolean) : state.enemies.filter(e => e.hp > 0);
+      const lbSummaries = [];
+      const lbPopups = [];
       targets.forEach(enm => {
+        const hpBefore = enm.hp;
         const res = calculateDamage({
           mult,
           atkStat: Math.max(Number(hero.atk || 20), Number(hero.matk || 20)),
@@ -2867,9 +3146,10 @@ const CombatEngine = (() => {
           accBonus: 25,
           attackerAcc: Number(hero.acc || 2)
         });
-        applyDamageToEnemy(enm, res, hero.atk);
-        const enmEl = document.querySelector(`.enemy-slot[data-uid="${enm.uid}"]`);
-        spawnTargetVfx(enmEl, "spell", elem);
+        applyDamageToEnemy(enm, res, hero.atk, hero, elem);
+        const lost = Math.max(0, hpBefore - enm.hp);
+        lbPopups.push({ uid: enm.uid, lost: lost || res.dmg });
+        lbSummaries.push(`${enm.name}: -${lost || res.dmg} HP! (${enm.hp}/${enm.maxHp} HP${enm.hp <= 0 ? " 💀 KO" : ""})`);
         if (code === "MAL") applyStatus(enm, tier === 1 ? "sts_burn" : "sts_irradiate", 3, hero.atk);
         if (code === "GEN") applyStatus(enm, "sts_freeze", 2, hero.atk);
         if (code === "LMB" && tier === 1) applyStatus(enm, "sts_void_hex", 3, hero.atk);
@@ -2881,13 +3161,15 @@ const CombatEngine = (() => {
         });
       }
 
-      const targetSummary = targets
-        .map(e => `${e.name} (${e.hp}/${e.maxHp} HP${e.hp <= 0 ? " 💀 KO" : ""})`)
-        .join(", ");
-      const msg = `⚡ ${hero.name} unleashes ${lbName} (Tier ${tier}, -${gaugeCost} LB, ${mult}x ${elem}) -> ${targetSummary || "No targets"}`;
+      const msg = `⚡ ${hero.name} unleashes ${lbName} (Tier ${tier}, -${gaugeCost} LB, ${mult}x ${elem}) -> ${lbSummaries.join(", ") || "No targets"}`;
       logCombat(msg);
-      showActionCallout(msg);
+      showActionCallout(`⚡ ${hero.name}: ${lbName}!`);
       renderCombatScene();
+      lbPopups.forEach(p => {
+        const enmEl = document.querySelector(`.enemy-slot[data-uid="${p.uid}"]`);
+        spawnTargetVfx(enmEl, "spell", elem);
+        spawnPopup(enmEl, `-${p.lost} HP!`, COMBAT_POPUP_COLORS.dmg);
+      });
       setTimeout(() => nextActor(hero), delayMs(850));
     });
   }
@@ -2896,12 +3178,12 @@ const CombatEngine = (() => {
     closeAllMenus();
     hero.defending = true;
     hero.mp = Math.min(hero.maxMp, (hero.mp || 0) + 4);
-    addLimitGauge(hero, 10);
     setHeroStance(hero, "idle", 500);
-    const msg = `🛡️ ${hero.name} defends (-50% incoming DMG, +10 LB, +4 MP -> ${hero.mp}/${hero.maxMp} MP, ${hero.lb}/300 LB)!`;
+    renderCombatScene();
+    addLimitGauge(hero, 10);
+    const msg = `🛡️ ${hero.name} defends (-50% incoming DMG, +10 LB!, +4 MP -> ${hero.mp}/${hero.maxMp} MP, ${hero.lb}/300 LB)!`;
     logCombat(msg);
     showActionCallout(`${hero.name} Defends!`);
-    renderCombatScene();
     setTimeout(() => nextActor(hero), delayMs(550));
   }
 
@@ -2933,6 +3215,7 @@ const CombatEngine = (() => {
     if (bag[itemId] === 0) delete bag[itemId];
 
     const targetAlly = ally || ensureValidAllyTarget(itemId === "itm_revive_01" || itemId === "itm_revive_02") || hero;
+    const hpBeforeMap = new Map((sd.party || []).map(a => [a.id, Math.max(0, Number(a.hp || 0))]));
 
     if (itemId === "itm_hp_01") {
       targetAlly.hp = Math.min(targetAlly.maxHp, targetAlly.hp + Math.round(targetAlly.maxHp * 0.35));
@@ -2987,10 +3270,19 @@ const CombatEngine = (() => {
       targetAlly.hp = Math.min(targetAlly.maxHp, targetAlly.hp + Math.round(targetAlly.maxHp * 0.35));
     }
 
-    const msg = `${hero.name} uses ${itemName} on ${targetAlly.name} (${targetAlly.hp}/${targetAlly.maxHp} HP, ${targetAlly.mp}/${targetAlly.maxMp} MP, ${targetAlly.lb || 0}/300 LB)!`;
-    logCombat(msg);
-    showActionCallout(msg);
     renderCombatScene();
+    const healLogBits = [];
+    (sd.party || []).forEach(a => {
+      const gainedHp = Math.max(0, Number(a.hp || 0) - (hpBeforeMap.get(a.id) || 0));
+      if (gainedHp > 0) {
+        spawnPopup(document.querySelector(`.hero-slot[data-hero-id="${a.id}"]`), `+${gainedHp} HP!`, COMBAT_POPUP_COLORS.heal);
+        healLogBits.push(`${a.name}: +${gainedHp} HP! (${a.hp}/${a.maxHp} HP)`);
+      }
+    });
+    const deltaSummary = healLogBits.length ? ` -> ${healLogBits.join(", ")}` : ` (${targetAlly.hp}/${targetAlly.maxHp} HP, ${targetAlly.mp}/${targetAlly.maxMp} MP, ${targetAlly.lb || 0}/300 LB)`;
+    const msg = `${hero.name} uses ${itemName} on ${targetAlly.name}${deltaSummary}!`;
+    logCombat(msg);
+    showActionCallout(`${hero.name} uses ${itemName}!`);
     setTimeout(() => nextActor(hero), delayMs(600));
   }
 
@@ -3089,12 +3381,19 @@ const CombatEngine = (() => {
           buffTag = ` +${chosenAbility.status_id.replace(/^sts_/, "")} (${dur}t)`;
         }
         const bits = [];
-        if (healedAmt > 0) bits.push(`+${healedAmt} HP (${rec.hp}/${rec.maxHp})`);
+        if (healedAmt > 0) bits.push(`+${healedAmt} HP! (${rec.hp}/${rec.maxHp} HP)`);
         if (buffTag) bits.push(`Buff${buffTag}`);
         actionNotes.push(`${rec.name}${bits.length ? `: ${bits.join(", ")}` : ""}`);
+        rec._pendingSelfHeal = healedAmt;
       });
       logCombat(`${enemy.name} uses ${abName}! ${actionNotes.join(" | ")}`);
       renderCombatScene();
+      recipients.forEach(rec => {
+        if (rec._pendingSelfHeal > 0) {
+          spawnPopup(document.querySelector(`.enemy-slot[data-uid="${rec.uid}"]`), `+${rec._pendingSelfHeal} HP!`, COMBAT_POPUP_COLORS.heal);
+          rec._pendingSelfHeal = 0;
+        }
+      });
       setTimeout(() => nextActor(enemy), delayMs(700));
       return;
     }
@@ -3183,21 +3482,33 @@ const CombatEngine = (() => {
         }
       }
 
-      const heroCard = document.querySelector(`.hero-slot[data-hero-id="${target.id}"]`);
-      spawnPopup(heroCard, totalDmg === 0 ? "EVADED!" : `-${totalDmg}`, "#ff4d6d");
+      target._pendingHitPopup = totalDmg === 0
+        ? { text: "MISS!", color: COMBAT_POPUP_COLORS.miss }
+        : { text: `-${hpLost > 0 ? hpLost : totalDmg} HP!`, color: COMBAT_POPUP_COLORS.dmg };
 
       if (totalDmg === 0) {
-        targetLogLines.push(`${target.name} evaded (${abElem})`);
+        targetLogLines.push(`${target.name}: EVADED (${abElem})`);
       } else {
-        const shieldTxt = shieldAbsorbed > 0 ? ` [${shieldAbsorbed} shielded]` : "";
+        const shownDelta = hpLost > 0 ? hpLost : totalDmg;
+        const shieldTxt = shieldAbsorbed > 0 ? ` (-${shieldAbsorbed} Shield)` : "";
         const critTxt = anyCrit ? " [CRIT]" : "";
-        const koTxt = (!revived && target.hp <= 0) ? ` 💀 ${target.name} is KO'd!` : ` (${target.hp}/${target.maxHp} HP)`;
-        targetLogLines.push(`${target.name} takes ${hpLost} DMG${shieldTxt}${critTxt}${inflictedStatus}${koTxt}`);
+        const koTxt = (!revived && target.hp <= 0) ? ` 💀 ${target.name} is KO'd! (0/${target.maxHp} HP)` : ` (${target.hp}/${target.maxHp} HP)`;
+        targetLogLines.push(`${target.name}: -${shownDelta} HP!${shieldTxt}${critTxt}${inflictedStatus}${koTxt}`);
       }
     });
 
-    logCombat(`${enemy.name} uses ${abName}! ${targetLogLines.join(" • ")}`);
+    logCombat(`${enemy.name} uses ${abName}! -> ${targetLogLines.join(" • ")}`);
     renderCombatScene();
+    targets.forEach(target => {
+      if (target._pendingHitPopup) {
+        const heroCard = document.querySelector(`.hero-slot[data-hero-id="${target.id}"]`);
+        spawnPopup(heroCard, target._pendingHitPopup.text, target._pendingHitPopup.color);
+        if (target._pendingHitPopup.color === COMBAT_POPUP_COLORS.dmg) {
+          playHitConfirmSfx(false, false);
+        }
+        target._pendingHitPopup = null;
+      }
+    });
     setTimeout(() => nextActor(enemy), delayMs(700));
   }
 

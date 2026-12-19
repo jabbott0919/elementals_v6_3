@@ -1,9 +1,18 @@
-# Elementals — Official v7.0.x Release & Master Changelog
+# Elementals — Official v7.1.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.100` (`?v=7.0.100`)  
+**Current Published Version:** `v7.1.1` (`?v=7.1.1`)  
 **Last Updated:** December 19, 2026
 
 ---
+
+## v7.1.1 — 6-Tab Portrait Bag UI, 468 Equipment Sprites, `1.0s` Universal Cut-In Fade, Deliberate `3x` Slower Combat Pacing, Custom `.mp3` SFX Hooks, Color-Coded Floating Popups (`-HP! / +HP! / DoT / +LB!`), Exact Log Deltas & Battlefield `Limit x1! / x2!! / x3!!!` Overlay (`index.html`, `style.css`, `main.js`, `bag.js`, `board.js`, `combat.js`, `shop.js`, `loot.js`)
+**Published:** December 19, 2026 (`?v=7.1.1`)
+- **Universal `1.0s` Soft Cut-In Fade-Out (`main.js`, `board.js`, `combat.js`):** Added `window.attachUnifiedCutinFade()` (`CUTIN_FADE_SEC = 1.0`) across `#cutinOverlay`, `intro_cutscene.mp4`, all Tile/Boss/Dissolve/Shop/Blacksmith/Peddler/Mimic cut-ins, and `<hero>_lb_t1..t3.mp4` Limit Break cut-ins. Ramps both visual opacity and audio volume smoothly to zero over the final `1.0s` of playback—or immediately upon tapping to skip.
+- **6-Tab Portrait Bag UI & Board Consumable Activations (`bag.js`, `index.html`, `style.css`, `main.js`):** Added a **`🎒 BAG`** button on `#ui-board` launching `#modal-bag` styled in dark-slate and antique-gold filigree with a pinned top **Item Details** inspector (`EQUIP`, `USE ITEM`, `Loaded 1d6` `[1–6]` die-face picker, `Ward of Passage`, `Zephyr Boots`, `Fortune's Magnet`, and 4-hero out-of-combat recovery strip), active Board HUD modifier pills (`#board-active-buffs`), search/sort controls, and a 5-column scrollable grid across **All, Weapons, Armor, Accessories, Consumables, and Relics** (completing Roadmap Step 7).
+- **468-Piece Equipment Sprite Wiring + Custom Icon Fallbacks (`main.js`, `bag.js`, `combat.js`, `shop.js`, `loot.js`):** Wired `assets/equipment/<hero>/<hero>_t<01-13>_sprites/<hero>_t<01-13>_<slot>.png` across the Bag UI, 6+6 Astral Armory rails & Collection Vault, Barnaby's Emporium, and Loot Spoils, alongside pre-wired `assets/consumables/<item_id>.png` and `assets/relics/<relic_id>.png` lookups with automatic fallback badges.
+- **Re-Anchored Deliberate `1x / 2x / 3x` Combat Speed & Custom `.mp3` SFX Loader (`combat.js`, `main.js`):** Slowed `1x` combat pacing by `3.0x` so animations and custom sound tails breathe cleanly (`2x` = brisk `1.8x`; `3x` = fast non-turbo `1.15x`), and added sample-first `assets/audio/sfx/*.mp3` playback (`sfx_atk_<hero>.mp3`, `sfx_elem_<element>.mp3`, `sfx_crit_normal.mp3`, `sfx_crit_super.mp3`) scaled to the Sound FX slider with Web Audio synth fallbacks.
+- **Color-Coded Arena Popups, Exact Battle Log Deltas & `Limit x1! / x2!! / x3!!!` Overlay (`combat.js`, `style.css`, `index.html`):** Added crimson `-28 HP!` direct-damage popups, amber-orange `-14 HP!` DoT popups, emerald `+28 HP!` healing popups, and gold `+15 LB!` Limit gain popups; fixed Boss, enemy, AoE spell, and Limit Break Battle Log entries to always print signed `-X HP! (current/max HP)` deltas; and added the `mix-blend-mode: screen` `#combat-limit-ready-layer` (`assets/vfx/limit_ready_<hero>_t<1-3>.mp4` with stylized banner fallback) whenever a hero crosses `100`, `200`, or `300` LB.
+
 
 ## v7.0.100 — Balanced Barnaby's Emporium Stock: 2 Rare Weapons & Guaranteed Per-Hero Armor Coverage (`shop.js`, `index.html`, `main.js`, `style.css`, `enemy_editor.html`, `CHANGELOG_v7.0.md`)
 **Published:** December 19, 2026 (`?v=7.0.100`)

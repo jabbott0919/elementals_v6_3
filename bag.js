@@ -1,0 +1,430 @@
+// bag.js — Elementals v7.1.1 6-Tab Portrait Inventory & Board Utility Modal (All, Weapons, Armor, Accessories, Consumables, Relics)
+(function () {
+  let activeBagTab = "all";
+  let selectedKey = "";
+  let searchQuery = "";
+  let sortMode = "tier_desc";
+  let subPickerMode = null; // "DICE" | "ALLY"
+
+  function getSave() { return window.saveData || window.GameState; }
+  function getTables() { return (window.GameData && window.GameData.tables) || {}; }
+
+  const FALLBACK_GLYPHS = {
+    weapons: "⚔️", armor: "🛡️", accessories: "💍", consumables: "🧪", relics: "🔮"
+  };
+
+  function rarityRank(r) {
+    const low = String(r || "").toLowerCase();
+    if (low.includes("divine") || low.includes("sovereign") || low.includes("mythic")) return 5;
+    if (low.includes("legend")) return 4;
+    if (low.includes("epic")) return 3;
+    if (low.includes("rare")) return 2;
+    if (low.includes("uncommon")) return 1;
+    return 0;
+  }
+
+  function rarityClass(r) {
+    const rk = rarityRank(r);
+    if (rk >= 4) return "rarity-legendary";
+    if (rk === 3) return "rarity-epic";
+    if (rk === 2) return "rarity-rare";
+    if (rk === 1) return "rarity-uncommon";
+    return "rarity-common";
+  }
+
+  window.stepImgFallback = function (imgEl) {
+    const list = (imgEl.dataset.fallbacks || "").split("|").filter(Boolean);
+    const idx = Number(imgEl.dataset.fidx || 0);
+    if (idx < list.length) {
+      imgEl.dataset.fidx = String(idx + 1);
+      imgEl.src = list[idx];
+    } else {
+      imgEl.style.display = "none";
+      if (imgEl.nextElementSibling) imgEl.nextElementSibling.style.display = "flex";
+    }
+  };
+
+  function renderIconHtml(candidates, glyph, altText) {
+    if (!candidates || !candidates.length) {
+      return `<span class="bag-fallback-glyph" style="display:flex;">${glyph}</span>`;
+    }
+    const [first, ...rest] = candidates;
+    return `
+      <img class="bag-slot-img" src="${first}" alt="${altText}" data-fallbacks="${rest.join("|")}" data-fidx="0" onerror="window.stepImgFallback(this)" />
+      <span class="bag-fallback-glyph" style="display:none;">${glyph}</span>
+    `;
+  }
+
+  function collectOwnedBagItems() {
+    const sd = getSave();
+    const t = getTables();
+    if (!sd) return [];
+    const unlocked = (sd.armoryUnlocked && typeof sd.armoryUnlocked === "object") ? sd.armoryUnlocked : {};
+    const party = sd.party || [];
+    const eqWeaponIds = new Set(party.map(h => String(h.weaponId || "").toUpperCase()).filter(Boolean));
+    const eqArmorIds = new Set();
+    party.forEach(h => Object.values(h.armor || {}).forEach(id => { if (id) eqArmorIds.add(String(id).toUpperCase()); }));
+    const eqRelicIds = new Set((sd.equippedRelics || []).map(r => String(r || "").toUpperCase()).filter(Boolean));
+
+    const items = [];
+
+    // 1. Weapons (owned in armoryUnlocked, inventory.weapons, or T00 starters)
+    (t.weapons || []).forEach(w => {
+      const id = String(w.item_id || w.weapon_id || "").trim();
+      const up = id.toUpperCase();
+      const isT00 = Number(w.tier_num ?? -1) === 0 || up.endsWith("_T00");
+      const owned = isT00 || unlocked[id] || unlocked[up] || eqWeaponIds.has(up) || ((sd.inventory && Array.isArray(sd.inventory.weapons)) && sd.inventory.weapons.includes(id));
+      if (!owned) return;
+      items.push({
+        key: `weapons:${id}`, id, tab: "weapons", raw: w,
+        name: w.weapon_name || w.item_name || id,
+        rarity: w.rarity || "Common",
+        tier: Number(w.tier_num ?? 0),
+        hero: String(w.hero || "").toLowerCase(),
+        qty: 1,
+        equipped: eqWeaponIds.has(up),
+        typeLabel: `${(w.rarity || "Standard").toUpperCase()} ${(w.weapon_type || "WEAPON").toUpperCase()} • ${String(w.hero || "").toUpperCase()}`,
+        desc: w.passive_bonus ? `Passive: ${w.passive_bonus}` : `Elemental ${w.elements || ""} armament forged for ${w.hero || "party"}.`,
+        stats: [
+          Number(w.atk_bonus || 0) ? ["ATK BONUS", `+${w.atk_bonus}`] : null,
+          Number(w.int_bonus || 0) ? ["INT BONUS", `+${w.int_bonus}`] : null,
+          Number(w.def_bonus || 0) ? ["DEF BONUS", `+${w.def_bonus}`] : null,
+          Number(w.spd_bonus || 0) ? ["SPD BONUS", `+${w.spd_bonus}`] : null,
+          ["TIER", `T${String(w.tier_num ?? 0).padStart(2, "0")}`]
+        ].filter(Boolean),
+        icons: typeof window.getItemIconCandidates === "function" ? window.getItemIconCandidates(w, "weapons") : [`assets/weapons/${id.toLowerCase()}.png`]
+      });
+    });
+
+    // 2. Armor & 3. Accessories
+    (t.armor || []).forEach(a => {
+      const id = String(a.item_id || a.armor_id || "").trim();
+      const up = id.toUpperCase();
+      const owned = unlocked[id] || unlocked[up] || eqArmorIds.has(up) || ((sd.inventory && Array.isArray(sd.inventory.armor)) && sd.inventory.armor.includes(id));
+      if (!owned) return;
+      const isAcc = typeof window.isAccessorySlot === "function" ? window.isAccessorySlot(a.slot) : false;
+      const tab = isAcc ? "accessories" : "armor";
+      const normSlot = typeof window.normalizeArmorSlotKey === "function" ? window.normalizeArmorSlotKey(a.slot) : (a.slot || "Chest");
+      items.push({
+        key: `${tab}:${id}`, id, tab, raw: a,
+        name: a.item_name || a.armor_name || id,
+        rarity: a.rarity || "Common",
+        tier: Number(a.tier_num || 1),
+        hero: String(a.hero || "").toLowerCase(),
+        qty: 1,
+        equipped: eqArmorIds.has(up),
+        typeLabel: `${(a.rarity || "Common").toUpperCase()} ${normSlot.toUpperCase()} • ${String(a.hero || "").toUpperCase()}`,
+        desc: a.set_name ? `${a.set_name} Set${a.set_bonus_2pc ? ` (2pc: ${a.set_bonus_2pc})` : ""}` : `${normSlot} equipment piece.`,
+        stats: [
+          a.primary_stat ? [String(a.primary_stat).toUpperCase(), `+${a.primary_val}`] : null,
+          a.secondary_stat ? [String(a.secondary_stat).toUpperCase(), `+${a.secondary_val}`] : null,
+          ["SLOT", normSlot],
+          ["TIER", `T${String(a.tier_num || 1).padStart(2, "0")}`]
+        ].filter(Boolean),
+        icons: typeof window.getItemIconCandidates === "function" ? window.getItemIconCandidates(a, tab) : []
+      });
+    });
+
+    // 4. Consumables
+    const bagMap = (sd.inventory && sd.inventory.consumables) || {};
+    (t.consumables || []).forEach(c => {
+      const id = String(c.item_id || c.id || "").trim();
+      const qty = Number(bagMap[id] || 0);
+      if (qty <= 0) return;
+      const onBoard = String(c.usable_on_board || "").toLowerCase() === "true"
+        || /^(itm_board_|itm_hp_|itm_mp_|itm_hybrid_|itm_revive_|itm_cure_)/.test(id);
+      items.push({
+        key: `consumables:${id}`, id, tab: "consumables", raw: c,
+        name: c.item_name || c.name || id,
+        rarity: id.startsWith("itm_board_") ? "Rare" : (Number(c.ruby_cost || 0) >= 120 ? "Epic" : "Uncommon"),
+        tier: Math.max(1, Math.round(Number(c.ruby_cost || 25) / 25)),
+        hero: "party",
+        qty,
+        equipped: false,
+        usableOnBoard: onBoard,
+        typeLabel: `${(c.category || "CONSUMABLE").toUpperCase()} • OWNED: ${qty}/${c.max_stack || 10}`,
+        desc: c.effect_description || "Astral consumable item.",
+        stats: [
+          ["OWNED STACK", `${qty} / ${c.max_stack || 10}`],
+          ["BOARD USE", onBoard ? "READY" : "BATTLE ONLY"]
+        ],
+        icons: typeof window.getItemIconCandidates === "function" ? window.getItemIconCandidates(c, "consumables") : []
+      });
+    });
+
+    // 5. Mastery Relics
+    (t.relics || []).forEach(r => {
+      const id = String(r.relic_id || r.item_id || "").trim();
+      const up = id.toUpperCase();
+      const owned = unlocked[id] || unlocked[up] || eqRelicIds.has(up) || ((sd.inventory && Array.isArray(sd.inventory.relics)) && sd.inventory.relics.includes(id));
+      if (!owned) return;
+      items.push({
+        key: `relics:${id}`, id, tab: "relics", raw: r,
+        name: r.relic_name || r.item_name || id,
+        rarity: r.rarity || "Rare",
+        tier: 10 + rarityRank(r.rarity),
+        hero: "party",
+        qty: 1,
+        equipped: eqRelicIds.has(up),
+        typeLabel: `${(r.rarity || "RARE").toUpperCase()} ${(r.element || "ASTRAL").toUpperCase()} RELIC`,
+        desc: r.effect_description || "Party-wide Elemental Mastery Relic.",
+        stats: [
+          r.primary_stat_key ? [String(r.primary_stat_key).replace(/_/g, " ").toUpperCase(), `+${r.primary_stat_val}`] : null,
+          ["ELEMENT", r.element || "Astral"]
+        ].filter(Boolean),
+        icons: typeof window.getItemIconCandidates === "function" ? window.getItemIconCandidates(r, "relics") : []
+      });
+    });
+
+    return items;
+  }
+
+  function consumeOne(itemId) {
+    const sd = getSave();
+    if (!sd || !sd.inventory || !sd.inventory.consumables) return false;
+    const cur = Number(sd.inventory.consumables[itemId] || 0);
+    if (cur <= 0) return false;
+    sd.inventory.consumables[itemId] = cur - 1;
+    if (sd.inventory.consumables[itemId] <= 0) delete sd.inventory.consumables[itemId];
+    return true;
+  }
+
+  function activateBoardConsumable(item, chosenArg = null) {
+    const sd = getSave();
+    if (!sd) return;
+    if (!sd.pendingModifiers) sd.pendingModifiers = {};
+    const pm = sd.pendingModifiers;
+    const id = item.id;
+
+    if (id === "itm_board_01") {
+      if (!chosenArg) { subPickerMode = "DICE"; render(); return; }
+      if (!consumeOne(id)) return;
+      pm.forcedNextDiceRoll = Number(chosenArg);
+      subPickerMode = null;
+      if (typeof window.showToast === "function") window.showToast(`🎲 Loaded 1d6 armed! Next roll locked to ${chosenArg}.`);
+    } else if (id === "itm_board_02") {
+      if (pm.wardOfPassageActive) {
+        if (typeof window.showToast === "function") window.showToast("🛡️ Ward of Passage is already armed!");
+        return;
+      }
+      if (!consumeOne(id)) return;
+      pm.wardOfPassageActive = true;
+      if (typeof window.showToast === "function") window.showToast("🛡️ Ward of Passage armed! Next Hazard penalty shatters.");
+    } else if (id === "itm_board_03") {
+      if (!consumeOne(id)) return;
+      pm.nextMoveBonus = Number(pm.nextMoveBonus || 0) + 3;
+      if (typeof window.showToast === "function") window.showToast("🥾 Zephyr Boots! +3 tiles added to your next roll.");
+    } else if (id === "itm_board_04") {
+      if (!consumeOne(id)) return;
+      pm.doubleRubyTilesRemaining = Number(pm.doubleRubyTilesRemaining || 0) + 3;
+      if (typeof window.showToast === "function") window.showToast(`🧲 Fortune's Magnet! 2x Ruby rewards for the next ${pm.doubleRubyTilesRemaining} reward tiles.`);
+    } else if (id === "itm_revive_02" || id === "itm_cure_02") {
+      if (!consumeOne(id)) return;
+      (sd.party || []).forEach(h => {
+        if (id === "itm_revive_02") { h.hp = h.maxHp; h.mp = h.maxMp; h.stance = "idle"; }
+        if (id === "itm_cure_02") { h.statuses = []; }
+      });
+      if (typeof window.showToast === "function") window.showToast(`✨ Used ${item.name} on the entire party!`);
+    } else {
+      if (chosenArg === null) { subPickerMode = "ALLY"; render(); return; }
+      const ally = (sd.party || [])[Number(chosenArg)];
+      if (!ally) return;
+      if (id === "itm_revive_01" && (ally.hp || 0) > 0) {
+        if (typeof window.showToast === "function") window.showToast(`${ally.name} is not KO'd!`);
+        return;
+      }
+      if (!consumeOne(id)) return;
+      if (id === "itm_hp_01") ally.hp = Math.min(ally.maxHp, (ally.hp || 0) + Math.round(ally.maxHp * 0.35));
+      else if (id === "itm_hp_02") ally.hp = Math.min(ally.maxHp, (ally.hp || 0) + Math.round(ally.maxHp * 0.70));
+      else if (id === "itm_hp_03") ally.hp = ally.maxHp;
+      else if (id === "itm_mp_01") ally.mp = Math.min(ally.maxMp, (ally.mp || 0) + Math.round(ally.maxMp * 0.35));
+      else if (id === "itm_mp_02") ally.mp = Math.min(ally.maxMp, (ally.mp || 0) + Math.round(ally.maxMp * 0.70));
+      else if (id === "itm_hybrid_01") {
+        ally.hp = Math.min(ally.maxHp, (ally.hp || 0) + Math.round(ally.maxHp * 0.50));
+        ally.mp = Math.min(ally.maxMp, (ally.mp || 0) + Math.round(ally.maxMp * 0.50));
+      } else if (id === "itm_revive_01") {
+        ally.hp = Math.max(1, Math.round(ally.maxHp * 0.50));
+        ally.mp = Math.max(ally.mp || 0, Math.round(ally.maxMp * 0.25));
+        ally.stance = "idle";
+      } else if (id === "itm_cure_01") {
+        ally.statuses = [];
+      }
+      subPickerMode = null;
+      if (typeof window.showToast === "function") window.showToast(`💚 Used ${item.name} on ${ally.name}!`);
+    }
+
+    if (typeof window.writeLocalSave === "function") window.writeLocalSave(sd);
+    if (typeof window.updateBoardHud === "function") window.updateBoardHud();
+    render();
+  }
+
+  function render() {
+    const sd = getSave();
+    const rubyEl = document.getElementById("bag-ruby-val");
+    if (rubyEl && sd) rubyEl.textContent = String(sd.rubies || 0);
+
+    document.querySelectorAll("#bag-tabs .bag-tab-btn").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.bagtab === activeBagTab);
+    });
+
+    const allItems = collectOwnedBagItems();
+    let filtered = activeBagTab === "all" ? allItems : allItems.filter(it => it.tab === activeBagTab);
+    if (searchQuery) {
+      const q = searchQuery.toLowerCase();
+      filtered = filtered.filter(it => it.name.toLowerCase().includes(q) || it.typeLabel.toLowerCase().includes(q) || it.desc.toLowerCase().includes(q));
+    }
+
+    filtered.sort((a, b) => {
+      if (sortMode === "rarity_desc") return (rarityRank(b.rarity) - rarityRank(a.rarity)) || (b.tier - a.tier);
+      if (sortMode === "hero") return a.hero.localeCompare(b.hero) || (b.tier - a.tier);
+      if (sortMode === "name") return a.name.localeCompare(b.name);
+      return (b.tier - a.tier) || (rarityRank(b.rarity) - rarityRank(a.rarity));
+    });
+
+    const sel = filtered.find(it => it.key === selectedKey) || allItems.find(it => it.key === selectedKey) || filtered[0] || null;
+    if (sel) selectedKey = sel.key;
+
+    const gridEl = document.getElementById("bag-grid");
+    if (gridEl) {
+      if (!filtered.length) {
+        gridEl.innerHTML = `<div class="bag-empty-note" style="grid-column:1 / -1;text-align:center;padding:18px 8px;color:#94a3b8;font-size:0.76rem;">No items in this tab yet.</div>`;
+      } else {
+        gridEl.innerHTML = filtered.map(it => `
+          <button type="button" class="bag-slot-cell ${rarityClass(it.rarity)} ${sel && sel.key === it.key ? "selected" : ""}" data-bkey="${it.key}">
+            ${renderIconHtml(it.icons, FALLBACK_GLYPHS[it.tab] || "✦", it.name)}
+            ${it.equipped ? `<span class="bag-eq-badge">E</span>` : ""}
+            ${it.qty > 1 ? `<span class="bag-qty-badge">${it.qty}</span>` : ""}
+          </button>
+        `).join("");
+        gridEl.querySelectorAll(".bag-slot-cell").forEach(cell => {
+          cell.onclick = () => {
+            selectedKey = cell.dataset.bkey;
+            subPickerMode = null;
+            render();
+          };
+        });
+      }
+    }
+
+    const cntEl = document.getElementById("bag-count-label");
+    if (cntEl) cntEl.textContent = `${filtered.length} / ${allItems.length} Items`;
+
+    const modsEl = document.getElementById("bag-active-mods-label");
+    if (modsEl && sd && sd.pendingModifiers) {
+      const pm = sd.pendingModifiers;
+      const tags = [];
+      if (pm.forcedNextDiceRoll) tags.push(`🎲${pm.forcedNextDiceRoll}`);
+      if (pm.wardOfPassageActive) tags.push("🛡️Ward");
+      if (pm.nextMoveBonus) tags.push(`🥾+${pm.nextMoveBonus}`);
+      if (pm.doubleRubyTilesRemaining) tags.push(`🧲2x(${pm.doubleRubyTilesRemaining})`);
+      modsEl.textContent = tags.length ? `Armed: ${tags.join(" • ")}` : "";
+    }
+
+    const artEl = document.getElementById("bag-detail-art");
+    const nameEl = document.getElementById("bag-detail-name");
+    const typeEl = document.getElementById("bag-detail-type");
+    const descEl = document.getElementById("bag-detail-desc");
+    const statsEl = document.getElementById("bag-detail-stats");
+    const subEl = document.getElementById("bag-subpicker");
+    const actBtn = document.getElementById("btn-bag-primary-action");
+
+    if (!sel) {
+      if (artEl) { artEl.className = "bag-detail-art rarity-common"; artEl.innerHTML = `<span class="bag-fallback-glyph" style="display:flex;">🎒</span>`; }
+      if (nameEl) nameEl.textContent = "Empty Category";
+      if (typeEl) typeEl.textContent = "NO ITEMS FOUND";
+      if (descEl) descEl.textContent = "Visit Barnaby's Emporium, claim Board Chests, or defeat monsters to expand your inventory.";
+      if (statsEl) statsEl.innerHTML = "";
+      if (subEl) subEl.classList.add("hidden");
+      if (actBtn) { actBtn.textContent = "NO ITEM"; actBtn.disabled = true; actBtn.onclick = null; }
+      return;
+    }
+
+    if (artEl) {
+      artEl.className = `bag-detail-art ${rarityClass(sel.rarity)}`;
+      artEl.innerHTML = renderIconHtml(sel.icons, FALLBACK_GLYPHS[sel.tab] || "✦", sel.name);
+    }
+    if (nameEl) nameEl.textContent = sel.name;
+    if (typeEl) typeEl.textContent = sel.typeLabel;
+    if (descEl) descEl.textContent = sel.desc;
+    if (statsEl) {
+      statsEl.innerHTML = (sel.stats || []).map(([k, v]) => `
+        <div class="bag-stat-line"><span>${k}</span><strong>${v}</strong></div>
+      `).join("");
+    }
+
+    if (subEl) {
+      if (subPickerMode === "DICE" && sel.id === "itm_board_01") {
+        subEl.classList.remove("hidden");
+        subEl.innerHTML = `<div class="bag-sub-title">Choose Next 1d6 Face:</div><div class="bag-dice-row">${[1,2,3,4,5,6].map(n => `<button type="button" class="bag-mini-choice" data-dface="${n}">🎲 ${n}</button>`).join("")}</div>`;
+        subEl.querySelectorAll("[data-dface]").forEach(b => { b.onclick = () => activateBoardConsumable(sel, Number(b.dataset.dface)); });
+      } else if (subPickerMode === "ALLY" && sel.tab === "consumables") {
+        subEl.classList.remove("hidden");
+        subEl.innerHTML = `<div class="bag-sub-title">Use ${sel.name} on Who?</div><div class="bag-ally-row">${(sd.party || []).map((h, i) => `<button type="button" class="bag-mini-choice" data-aidx="${i}">${h.name}<br><small>${h.hp}/${h.maxHp} HP • ${h.mp}/${h.maxMp} MP</small></button>`).join("")}</div>`;
+        subEl.querySelectorAll("[data-aidx]").forEach(b => { b.onclick = () => activateBoardConsumable(sel, Number(b.dataset.aidx)); });
+      } else {
+        subEl.classList.add("hidden");
+        subEl.innerHTML = "";
+      }
+    }
+
+    if (actBtn) {
+      if (sel.tab === "consumables") {
+        if (!sel.usableOnBoard) {
+          actBtn.textContent = "BATTLE ONLY";
+          actBtn.disabled = true;
+          actBtn.onclick = null;
+        } else {
+          actBtn.textContent = subPickerMode ? "CANCEL SELECTION" : "USE ITEM";
+          actBtn.disabled = false;
+          actBtn.onclick = () => {
+            if (subPickerMode) { subPickerMode = null; render(); }
+            else activateBoardConsumable(sel, null);
+          };
+        }
+      } else {
+        const isRelic = sel.tab === "relics";
+        actBtn.textContent = sel.equipped ? (isRelic ? "UNEQUIP RELIC" : "EQUIPPED") : "EQUIP";
+        actBtn.disabled = sel.equipped && !isRelic;
+        actBtn.onclick = () => {
+          if (typeof window.equipUnlockedItem === "function") {
+            const res = window.equipUnlockedItem(sel.id);
+            if (res && res.label && typeof window.showToast === "function") window.showToast(`⚡ ${res.label}`);
+            if (typeof window.updateBoardHud === "function") window.updateBoardHud();
+            render();
+          }
+        };
+      }
+    }
+  }
+
+  function open(initialTab = "all") {
+    const modal = document.getElementById("modal-bag");
+    if (!modal) return;
+    activeBagTab = initialTab || "all";
+    subPickerMode = null;
+    modal.classList.remove("hidden");
+    modal.style.display = "flex";
+
+    document.querySelectorAll("#bag-tabs .bag-tab-btn").forEach(btn => {
+      btn.onclick = () => { activeBagTab = btn.dataset.bagtab || "all"; subPickerMode = null; render(); };
+    });
+    const closeBtn = document.getElementById("btn-close-bag");
+    if (closeBtn) closeBtn.onclick = close;
+    modal.onclick = (ev) => { if (ev.target === modal) close(); };
+    const searchEl = document.getElementById("bag-search-input");
+    if (searchEl) searchEl.oninput = () => { searchQuery = searchEl.value.trim(); render(); };
+    const sortEl = document.getElementById("bag-sort-select");
+    if (sortEl) sortEl.onchange = () => { sortMode = sortEl.value; render(); };
+
+    render();
+  }
+
+  function close() {
+    const modal = document.getElementById("modal-bag");
+    if (!modal) return;
+    modal.classList.add("hidden");
+    modal.style.display = "none";
+  }
+
+  window.BagModal = { open, close, render };
+})();

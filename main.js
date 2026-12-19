@@ -71,7 +71,7 @@ window.getHeroStanceFallbackPaths = function (hero, stance = "idle") {
 
 function createDefaultSave() {
   return {
-    version: "7.0.100",
+    version: "7.1.1",
     boardIndex: 1,
     tileIndex: 1,
     level: 1,
@@ -540,6 +540,166 @@ window.normalizeArmorSlotKey = function (rawSlot) {
   if (s === "ring 1" || s === "ring1") return "Ring 1";
   if (s === "ring 2" || s === "ring2") return "Ring 2";
   return rawSlot || "Chest";
+};
+
+// ==================== v7.1.1 UNIVERSAL 1.0s CUT-IN FADE, ASSET ICON RESOLVER & MP3 SFX LOADER ====================
+window.CUTIN_FADE_SEC = 1.0;
+
+window.attachUnifiedCutinFade = function ({ overlay, video, extraAudioGetter, onComplete, keepOverlayOpen = false }) {
+  let fading = false;
+  let completed = false;
+  let rafId = null;
+
+  const finalize = () => {
+    if (completed) return;
+    completed = true;
+    if (rafId) cancelAnimationFrame(rafId);
+    video.ontimeupdate = null;
+    video.onended = null;
+    video.onerror = null;
+    overlay.onclick = null;
+    video.style.transition = "";
+    video.style.opacity = "1";
+    if (typeof onComplete === "function") onComplete();
+  };
+
+  const triggerFadeOut = () => {
+    if (fading || completed) return;
+    fading = true;
+    const fadeMs = Math.round((window.CUTIN_FADE_SEC || 1.0) * 1000);
+    const startVol = Number(video.volume || 0);
+    const extraAudio = typeof extraAudioGetter === "function" ? extraAudioGetter() : null;
+    const extraStartVol = extraAudio ? Number(extraAudio.volume || 0) : 0;
+    const tStart = performance.now();
+
+    const dlg = document.getElementById("cutin-dialogue-card");
+    const npc = document.getElementById("cutin-npc-stage");
+    video.style.transition = `opacity ${window.CUTIN_FADE_SEC}s ease`;
+    video.style.opacity = "0";
+    if (dlg) { dlg.style.transition = `opacity ${window.CUTIN_FADE_SEC}s ease`; dlg.style.opacity = "0"; }
+    if (npc) { npc.style.transition = `opacity ${window.CUTIN_FADE_SEC}s ease`; npc.style.opacity = "0"; }
+    if (!keepOverlayOpen) {
+      overlay.style.transition = `opacity ${window.CUTIN_FADE_SEC}s ease`;
+      overlay.style.opacity = "0";
+    }
+
+    const stepAudio = (now) => {
+      if (completed) return;
+      const pct = Math.min(1, (now - tStart) / fadeMs);
+      const rem = Math.max(0, 1 - pct);
+      try { video.volume = startVol * rem; } catch (_) {}
+      if (extraAudio) {
+        try { extraAudio.volume = extraStartVol * rem; } catch (_) {}
+      }
+      if (pct < 1) {
+        rafId = requestAnimationFrame(stepAudio);
+      } else {
+        if (dlg) { dlg.style.transition = ""; dlg.style.opacity = "1"; }
+        if (npc) { npc.style.transition = ""; npc.style.opacity = "1"; }
+        finalize();
+      }
+    };
+    rafId = requestAnimationFrame(stepAudio);
+  };
+
+  video.ontimeupdate = () => {
+    if (fading || completed) return;
+    if (Number.isFinite(video.duration) && video.duration > 0.4) {
+      const fadeWindow = Math.min(window.CUTIN_FADE_SEC, video.duration * 0.45);
+      if (video.duration - video.currentTime <= fadeWindow) {
+        triggerFadeOut();
+      }
+    }
+  };
+
+  return { triggerFadeOut, finalize, isFading: () => fading };
+};
+
+window.getEquipmentIconCandidates = function (eqRow) {
+  if (!eqRow) return [];
+  const rawHero = String(eqRow.hero || eqRow.hero_id || "").toLowerCase().replace(/^hero_/, "").trim();
+  const heroMap = { mal: "mal", gen: "gen", bee: "beefstew", beefstew: "beefstew", lam: "lambchop", lambchop: "lambchop" };
+  const heroKey = heroMap[rawHero] || rawHero || "mal";
+  const capHero = heroKey.charAt(0).toUpperCase() + heroKey.slice(1);
+
+  const idMatch = String(eqRow.item_id || eqRow.armor_id || "").match(/T(\d{1,2})/i);
+  const tNum = Number(eqRow.tier_num || (idMatch ? idMatch[1] : 1));
+  const tPad = `t${String(Math.max(1, Math.min(13, tNum))).padStart(2, "0")}`;
+
+  const normSlot = window.normalizeArmorSlotKey(eqRow.slot);
+  const slotFileMap = {
+    "Head": "head",
+    "Chest": "chest",
+    "Hands": "gloves",
+    "Legs": "legs",
+    "Feet": "boots",
+    "Cloak": "cloak",
+    "Neck": "neck",
+    "Ring 1": "ring1",
+    "Ring 2": "ring2"
+  };
+  const slotSuffix = slotFileMap[normSlot] || "chest";
+  const fileName = `${heroKey}_${tPad}_${slotSuffix}.png`;
+
+  return [
+    `assets/equipment/${heroKey}/${heroKey}_${tPad}_sprites/${fileName}`,
+    `assets/equipment/${capHero}/${heroKey}_${tPad}_sprites/${fileName}`,
+    `assets/equipment/${heroKey}_${tPad}_sprites/${fileName}`,
+    `assets/equipment/${fileName}`
+  ];
+};
+
+window.isAccessorySlot = function (rawSlot) {
+  const norm = window.normalizeArmorSlotKey(rawSlot);
+  return norm === "Cloak" || norm === "Neck" || norm === "Ring 1" || norm === "Ring 2";
+};
+
+window.getItemIconCandidates = function (itemRow, category = "") {
+  if (!itemRow) return [];
+  const id = String(itemRow.item_id || itemRow.weapon_id || itemRow.armor_id || itemRow.relic_id || itemRow.id || "").trim();
+  const lowId = id.toLowerCase();
+  const cat = String(category || "").toLowerCase();
+
+  if (cat === "weapon" || cat === "weapons" || lowId.startsWith("wpn_")) {
+    return typeof window.getWeaponSpriteCandidates === "function"
+      ? window.getWeaponSpriteCandidates(id, itemRow)
+      : [`assets/weapons/${lowId}.png`];
+  }
+  if (cat === "armor" || cat === "accessories" || lowId.startsWith("eq_") || lowId.startsWith("arm_")) {
+    return window.getEquipmentIconCandidates(itemRow);
+  }
+  if (cat === "relic" || cat === "relics" || lowId.startsWith("rel_")) {
+    return [`assets/relics/${lowId}.png`, `assets/relics/${id}.png`];
+  }
+  return [`assets/consumables/${lowId}.png`, `assets/items/${lowId}.png`];
+};
+
+const _sfxProbeCache = {};
+window.tryPlayCustomSfxMp3 = function (soundKey, fallbackFn) {
+  const sfxGain = typeof window.getSfxVolumeGain === "function" ? window.getSfxVolumeGain() : 1;
+  if (!saveData || saveData.audioMuted || sfxGain <= 0) return;
+  const path = `assets/audio/sfx/${soundKey}.mp3`;
+  if (_sfxProbeCache[path] === false) {
+    if (typeof fallbackFn === "function") fallbackFn();
+    return;
+  }
+  try {
+    const aud = new Audio(path);
+    aud.volume = Math.max(0, Math.min(1, sfxGain));
+    aud.onerror = () => {
+      _sfxProbeCache[path] = false;
+      if (typeof fallbackFn === "function") fallbackFn();
+    };
+    const p = aud.play();
+    if (p && typeof p.then === "function") {
+      p.then(() => { _sfxProbeCache[path] = true; }).catch(() => {
+        _sfxProbeCache[path] = false;
+        if (typeof fallbackFn === "function") fallbackFn();
+      });
+    }
+  } catch (_) {
+    if (typeof fallbackFn === "function") fallbackFn();
+  }
 };
 
 window.autoEquipRelicIfSlotOpen = function (relicId) {
@@ -1511,6 +1671,17 @@ function updateBoardHud() {
   if (elRubies) elRubies.textContent = String(saveData.rubies ?? 0);
   if (elLevel) elLevel.textContent = String(saveData.level || 1);
 
+  const buffStrip = document.getElementById("board-active-buffs");
+  if (buffStrip && saveData && saveData.pendingModifiers) {
+    const pm = saveData.pendingModifiers;
+    const pills = [];
+    if (Number(pm.forcedNextDiceRoll || 0) >= 1) pills.push(`<span class="board-buff-pill">🎲 Loaded: ${pm.forcedNextDiceRoll}</span>`);
+    if (pm.wardOfPassageActive) pills.push(`<span class="board-buff-pill">🛡️ Ward Armed</span>`);
+    if (Number(pm.nextMoveBonus || 0) !== 0) pills.push(`<span class="board-buff-pill">🥾 ${pm.nextMoveBonus > 0 ? `+${pm.nextMoveBonus}` : pm.nextMoveBonus} Move</span>`);
+    if (Number(pm.doubleRubyTilesRemaining || 0) > 0) pills.push(`<span class="board-buff-pill">🧲 2x Rubies (${pm.doubleRubyTilesRemaining})</span>`);
+    buffStrip.innerHTML = pills.join("");
+  }
+
   renderBoardPartyStrip();
 }
 window.updateBoardHud = updateBoardHud;
@@ -1877,8 +2048,21 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (dlgCard) dlgCard.classList.add("hidden");
         overlay.classList.remove("hidden");
         overlay.style.display = "flex";
+        overlay.style.transition = "opacity 0.35s ease";
         requestAnimationFrame(() => { overlay.style.opacity = "1"; });
-        overlay.onclick = finishCutscene;
+
+        const introFadeCtrl = typeof window.attachUnifiedCutinFade === "function"
+          ? window.attachUnifiedCutinFade({
+              overlay,
+              video,
+              onComplete: finishCutscene
+            })
+          : null;
+        overlay.onclick = () => {
+          clearTimeout(fallbackTimer);
+          if (introFadeCtrl) introFadeCtrl.triggerFadeOut();
+          else finishCutscene();
+        };
 
         window.markCutinSeen("INTRO_CUTSCENE");
         video.preload = "auto";
@@ -1900,7 +2084,10 @@ document.addEventListener("DOMContentLoaded", async () => {
           startedPlaying = true;
           clearTimeout(fallbackTimer);
         };
-        video.onended = finishCutscene;
+        video.onended = () => {
+          if (introFadeCtrl && !introFadeCtrl.isFading()) introFadeCtrl.triggerFadeOut();
+          else if (!introFadeCtrl) finishCutscene();
+        };
         video.onerror = () => {
           if (!startedPlaying) {
             clearTimeout(fallbackTimer);
@@ -2197,6 +2384,15 @@ document.addEventListener("DOMContentLoaded", async () => {
         window.CombatEngine.openCharacterSheet(0);
       } else {
         window.showToast("🛡️ Astral Armory — Coming next!");
+      }
+    });
+  }
+
+  const btnOpenBag = document.getElementById("btn-open-bag");
+  if (btnOpenBag) {
+    btnOpenBag.addEventListener("click", () => {
+      if (window.BagModal && typeof window.BagModal.open === "function") {
+        window.BagModal.open("all");
       }
     });
   }

@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Elementals v7.0.100</title>
-  <link rel="stylesheet" href="style.css?v=7.0.100" />
+  <title>Elementals v7.1.1</title>
+  <link rel="stylesheet" href="style.css?v=7.1.1" />
 </head>
 <body>
   <div id="game-shell">
@@ -42,6 +42,7 @@
         <div class="hud-pill gold">◆ <span id="hud-rubies">150</span></div>
         <div class="hud-pill">Lv.<span id="hud-level">1</span></div>
       </div>
+      <div id="board-active-buffs" class="board-active-buffs"></div>
 
       <div class="board-side-controls">
         <button id="btn-prev-board" type="button" class="cam-btn" title="Previous Board">◀B</button>
@@ -76,7 +77,8 @@
         <div id="board-party-strip" class="board-party-strip"></div>
         <div class="board-action-bar">
           <button id="btn-open-shop" type="button" class="board-sub-btn">🛒 SHOP</button>
-          <button id="btn-roll-dice" type="button" class="dice-roll-btn">🎲 ROLL DICE</button>
+          <button id="btn-open-bag" type="button" class="board-sub-btn">🎒 BAG</button>
+          <button id="btn-roll-dice" type="button" class="dice-roll-btn">🎲 ROLL</button>
           <button id="btn-open-armory" type="button" class="board-sub-btn">🛡️ PARTY</button>
         </div>
       </div>
@@ -101,6 +103,11 @@
       <div id="combat-battlefield-stage" class="combat-battlefield-stage">
         <div id="combat-party" class="combat-party-grid"></div>
         <div id="combat-enemies" class="combat-enemies-zone"></div>
+      </div>
+
+      <div id="combat-limit-ready-layer" class="combat-limit-ready-layer hidden" aria-hidden="true">
+        <video id="combat-limit-ready-video" muted playsinline webkit-playsinline preload="auto"></video>
+        <div id="combat-limit-ready-fallback" class="combat-limit-ready-fallback hidden"></div>
       </div>
 
       <div id="combat-commands" class="combat-command-dock"></div>
@@ -241,7 +248,7 @@
         <div class="modal-body">
           <p class="modal-desc"><strong>A Bad Habbott Production</strong></p>
           <p class="modal-desc"><strong>Creator:</strong> Jerry Abbott</p>
-          <p class="modal-desc"><strong>Version:</strong> <span id="credits-version">v7.0.100</span></p>
+          <p class="modal-desc"><strong>Version:</strong> <span id="credits-version">v7.1.1</span></p>
           <p class="modal-desc"><strong>Special Thanks:</strong> <span id="credits-special-thanks"></span></p>
         </div>
       </div>
@@ -525,20 +532,77 @@
       </div>
     </div>
 
+    <!-- 6-TAB PORTRAIT INVENTORY / BAG MODAL (v7.1.1) -->
+    <div id="modal-bag" class="modal-backdrop hidden" style="display:none;">
+      <div class="modal-card bag-modal-card">
+        <div class="modal-header bag-modal-header">
+          <span class="bag-header-title">INVENTORY</span>
+          <span class="shop-ruby-badge">◆ <span id="bag-ruby-val">0</span></span>
+          <button id="btn-close-bag" type="button" class="modal-close-btn">✕</button>
+        </div>
+
+        <!-- Pinned Top Item Details Card (Phone-Friendly Vertical Split) -->
+        <div id="bag-inspector-panel" class="bag-inspector-panel">
+          <div class="bag-inspector-main">
+            <div id="bag-detail-art" class="bag-detail-art rarity-common">
+              <span class="bag-fallback-glyph" style="display:flex;">🎒</span>
+            </div>
+            <div class="bag-detail-info">
+              <div id="bag-detail-name" class="bag-detail-name">Select an Item</div>
+              <div id="bag-detail-type" class="bag-detail-type">ASTRAL INVENTORY</div>
+              <p id="bag-detail-desc" class="bag-detail-desc">Tap any weapon, armor piece, accessory, consumable, or Mastery Relic below to inspect stats, equip gear, or activate board utilities.</p>
+            </div>
+          </div>
+          <div id="bag-detail-stats" class="bag-detail-stats"></div>
+          <div id="bag-subpicker" class="bag-subpicker hidden"></div>
+          <button id="btn-bag-primary-action" type="button" class="bag-primary-btn" disabled>SELECT ITEM</button>
+        </div>
+
+        <!-- 6 Category Tabs -->
+        <div id="bag-tabs" class="bag-tabs">
+          <button type="button" class="bag-tab-btn active" data-bagtab="all">All</button>
+          <button type="button" class="bag-tab-btn" data-bagtab="weapons">Weapons</button>
+          <button type="button" class="bag-tab-btn" data-bagtab="armor">Armor</button>
+          <button type="button" class="bag-tab-btn" data-bagtab="accessories">Access.</button>
+          <button type="button" class="bag-tab-btn" data-bagtab="consumables">Consum.</button>
+          <button type="button" class="bag-tab-btn" data-bagtab="relics">Relics</button>
+        </div>
+
+        <!-- Search & Sort Filter Bar -->
+        <div class="bag-filter-row">
+          <input id="bag-search-input" type="search" class="bag-search-input" placeholder="Search items..." />
+          <select id="bag-sort-select" class="bag-sort-select">
+            <option value="tier_desc">Sort: Highest Tier</option>
+            <option value="rarity_desc">Sort: Rarity</option>
+            <option value="hero">Sort: Hero</option>
+            <option value="name">Sort: A–Z</option>
+          </select>
+        </div>
+
+        <!-- Scrollable 5-Column Slot Grid -->
+        <div id="bag-grid" class="bag-grid"></div>
+        <div class="bag-footer-bar">
+          <span id="bag-count-label">0 Items</span>
+          <span id="bag-active-mods-label"></span>
+        </div>
+      </div>
+    </div>
+
     <!-- TOAST CONTAINER -->
     <div id="toast-container"></div>
   </div>
 
-  <script src="boards_data.js?v=7.0.100"></script>
-  <script src="board.js?v=7.0.100"></script>
+  <script src="boards_data.js?v=7.1.1"></script>
+  <script src="board.js?v=7.1.1"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="cloud_save.js?v=7.0.100"></script>
-  <script src="main.js?v=7.0.100"></script>
-  <script src="loot.js?v=7.0.100"></script>
-  <script src="shop.js?v=7.0.100"></script>
-  <script src="events.js?v=7.0.100"></script>
-  <script src="rest.js?v=7.0.100"></script>
-  <script src="arena_placements.js?v=7.0.100"></script>
-  <script src="combat.js?v=7.0.100"></script>
+  <script src="cloud_save.js?v=7.1.1"></script>
+  <script src="main.js?v=7.1.1"></script>
+  <script src="loot.js?v=7.1.1"></script>
+  <script src="shop.js?v=7.1.1"></script>
+  <script src="bag.js?v=7.1.1"></script>
+  <script src="events.js?v=7.1.1"></script>
+  <script src="rest.js?v=7.1.1"></script>
+  <script src="arena_placements.js?v=7.1.1"></script>
+  <script src="combat.js?v=7.1.1"></script>
 </body>
 </html>
