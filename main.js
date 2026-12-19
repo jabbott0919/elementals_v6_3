@@ -71,7 +71,7 @@ window.getHeroStanceFallbackPaths = function (hero, stance = "idle") {
 
 function createDefaultSave() {
   return {
-    version: "7.0.96",
+    version: "7.0.97",
     boardIndex: 1,
     tileIndex: 1,
     level: 1,
@@ -2255,8 +2255,26 @@ document.addEventListener("DOMContentLoaded", async () => {
       BoardEngine.syncFromSave();
     }
     updateBoardHud();
-    if (typeof window.startCombatEncounter === "function") {
-      window.startCombatEncounter({ type: "BOSS", boardId: bNum, tileId: 100 });
+    const startBoss = () => {
+      if (typeof window.startCombatEncounter === "function") {
+        window.startCombatEncounter({
+          type: "BOSS",
+          boardId: bNum,
+          tileId: 100,
+          onVictory: () => {
+            if (typeof BoardEngine !== "undefined" && typeof BoardEngine.handleBossRealmVictory === "function") {
+              BoardEngine.handleBossRealmVictory(bNum);
+            }
+          }
+        });
+      }
+    };
+    if (typeof BoardEngine !== "undefined" && typeof BoardEngine.playTileCutin === "function") {
+      BoardEngine.playTileCutin("BOSS", () => {
+        BoardEngine.playTileCutin(`BOSS_B${bNum}`, startBoss, { boardIndex: bNum });
+      }, { boardIndex: bNum, keepOverlayOpen: true });
+    } else {
+      startBoss();
     }
   });
 
@@ -2285,6 +2303,23 @@ document.addEventListener("DOMContentLoaded", async () => {
     };
     if (typeof BoardEngine !== "undefined" && typeof BoardEngine.playTileCutin === "function") {
       BoardEngine.playTileCutin("BLACKSMITH", openForge, { boardIndex: bNum });
+    } else {
+      openForge();
+    }
+  });
+
+  bindDbg("dbg-dissolve", () => {
+    if (currentState === GAME_STATE.COMBAT) setScreen(GAME_STATE.BOARD);
+    const bNum = Number(saveData.boardIndex || 1);
+    const openForge = () => {
+      if (typeof window.openBlacksmithModal === "function") {
+        window.openBlacksmithModal({ boardIndex: bNum, keepCutinBark: true });
+      }
+    };
+    if (typeof BoardEngine !== "undefined" && typeof BoardEngine.playTileCutin === "function") {
+      BoardEngine.playTileCutin("BOARD_DISSOLVE", () => {
+        BoardEngine.playTileCutin("BLACKSMITH", openForge, { boardIndex: bNum });
+      }, { boardIndex: bNum, keepOverlayOpen: true });
     } else {
       openForge();
     }

@@ -141,6 +141,13 @@ const BoardEngine = (() => {
       speaker: "THE ASTRAL BLACKSMITH",
       label: "ASTRAL FORGE"
     },
+    BOARD_DISSOLVE: {
+      // Post-Boss Realm Dissolve Transitions into Astral Forge: assets/videos/board_dissolve_b1.mp4 .. b5.mp4
+      srcs: [
+        "assets/videos/board_dissolve_b1.mp4"
+      ],
+      label: "REALM UNRAVELING..."
+    },
     BOSS: {
       srcs: ["assets/vfx/tile_animation_boss.mp4", "assets/videos/boss_cutin.mp4"],
       label: "BOSS ENCOUNTER!"
@@ -1239,10 +1246,17 @@ const BoardEngine = (() => {
         `assets/vfx/blacksmith_b${bNum}.mp4`,
         "assets/videos/blacksmith_cutin.mp4"
       ];
+    } else if (cutinKey === "BOARD_DISSOLVE") {
+      candidates = [
+        `assets/videos/board_dissolve_b${bNum}.mp4`,
+        `assets/vfx/board_dissolve_b${bNum}.mp4`
+      ];
     }
     const hasNpcFallback = Boolean(cfg && Array.isArray(cfg.npcPortraits) && cfg.npcPortraits.length > 0);
 
-    const cutinToken = (cutinKey === "SHOP" || cutinKey === "BLACKSMITH") ? `TILE_${cutinKey}_B${bNum}` : `TILE_${cutinKey}`;
+    const cutinToken = (cutinKey === "SHOP" || cutinKey === "BLACKSMITH" || cutinKey === "BOARD_DISSOLVE")
+      ? `TILE_${cutinKey}_B${bNum}`
+      : `TILE_${cutinKey}`;
     if (typeof window.shouldSkipSeenCutin === "function" && window.shouldSkipSeenCutin(cutinToken)) {
       if (typeof onFinished === "function") onFinished();
       return;
@@ -1337,6 +1351,14 @@ const BoardEngine = (() => {
         dlgCard.classList.add("hidden");
         dlgCard.style.display = "none";
       }
+      if (opts && opts.keepOverlayOpen) {
+        video.style.opacity = "0";
+        setTimeout(() => {
+          video.style.opacity = "1";
+          if (typeof onFinished === "function") onFinished();
+        }, 120);
+        return;
+      }
       overlay.style.opacity = "0";
       setTimeout(() => {
         overlay.classList.add("hidden");
@@ -1414,6 +1436,8 @@ const BoardEngine = (() => {
     };
 
     if (label) label.textContent = cfg.label || "";
+    video.style.transition = "opacity 0.22s ease";
+    video.style.opacity = "1";
     overlay.classList.remove("hidden");
     overlay.style.display = "flex";
     overlay.style.opacity = "1";
@@ -1428,7 +1452,71 @@ const BoardEngine = (() => {
 
   function triggerBoard5MalakorVictoryChain(onDone) {
     playTileCutin("BOSS_B5_VICTORY", () => {
-      if (typeof onDone === "function") onDone();
+      playTileCutin("BOARD_DISSOLVE", () => {
+        if (typeof onDone === "function") onDone();
+      }, { boardIndex: 5 });
+    }, { boardIndex: 5, keepOverlayOpen: true });
+  }
+
+  function handleBossRealmVictory(boardNum, onComplete) {
+    const bNum = Math.min(BOARD_COUNT, Math.max(1, Number(boardNum || currentBoardId || 1)));
+    if (window.saveData && window.saveData.bossesDefeated) {
+      window.saveData.bossesDefeated[`B${bNum}`] = true;
+    }
+    const victoryCutinKey = `BOSS_B${bNum}_VICTORY`;
+    const advanceRealm = () => {
+      // LBG_01: Limit Gauge persists across battles on the same board and resets on board clear
+      if (window.saveData && Array.isArray(window.saveData.party)) {
+        window.saveData.party.forEach(h => { h.lb = 0; });
+      }
+      if (bNum < BOARD_COUNT) {
+        currentBoardId = bNum + 1;
+        currentTileId = 1;
+        cam.manualPan = false;
+        cam.initialized = false;
+        if (typeof window.showToast === "function") {
+          window.showToast(`🌟 Realm Cleared! Advancing to Board ${currentBoardId}!`);
+        }
+      } else {
+        if (window.saveData) {
+          window.saveData.clearCount = Number(window.saveData.clearCount || 0) + 1;
+          window.saveData.seenCutins = {};
+        }
+        if (typeof window.syncSettingsUi === "function") window.syncSettingsUi();
+        if (typeof window.showToast === "function") {
+          window.showToast("👑 Malakor Vanquished! T13 Sovereign Relics & New World Tiers Awakened!");
+        }
+      }
+      savePosition();
+      if (typeof window.updateBoardHud === "function") window.updateBoardHud();
+      setRollButtonEnabled(true);
+      if (typeof onComplete === "function") onComplete();
+    };
+
+    const visitAstralBlacksmith = () => {
+      playTileCutin("BLACKSMITH", () => {
+        if (typeof window.openBlacksmithModal === "function") {
+          window.openBlacksmithModal({
+            boardIndex: bNum,
+            keepCutinBark: true,
+            onClose: advanceRealm
+          });
+        } else {
+          advanceRealm();
+        }
+      }, { boardIndex: bNum });
+    };
+
+    const playRealmDissolve = () => {
+      playTileCutin("BOARD_DISSOLVE", visitAstralBlacksmith, {
+        boardIndex: bNum,
+        keepOverlayOpen: true
+      });
+    };
+
+    playTileCutin(victoryCutinKey, playRealmDissolve, {
+      boardIndex: bNum,
+      keepOverlayOpen: true
     });
   }
 
@@ -1492,49 +1580,7 @@ const BoardEngine = (() => {
             boardId: bNum,
             tileId: tNum,
             onVictory: () => {
-              if (window.saveData && window.saveData.bossesDefeated) {
-                window.saveData.bossesDefeated[`B${bNum}`] = true;
-              }
-              const victoryCutinKey = `BOSS_B${bNum}_VICTORY`;
-              const advanceRealm = () => {
-                // LBG_01: Limit Gauge persists across battles on the same board and resets on board clear
-                if (window.saveData && Array.isArray(window.saveData.party)) {
-                  window.saveData.party.forEach(h => { h.lb = 0; });
-                }
-                if (bNum < BOARD_COUNT) {
-                  currentBoardId = bNum + 1;
-                  currentTileId = 1;
-                  cam.manualPan = false;
-                  cam.initialized = false;
-                  if (typeof window.showToast === "function") {
-                    window.showToast(`🌟 Realm Cleared! Advancing to Board ${currentBoardId}!`);
-                  }
-                } else {
-                  if (window.saveData) {
-                    window.saveData.clearCount = Number(window.saveData.clearCount || 0) + 1;
-                    window.saveData.seenCutins = {};
-                  }
-                  if (typeof window.syncSettingsUi === "function") window.syncSettingsUi();
-                  if (typeof window.showToast === "function") {
-                    window.showToast("👑 Malakor Vanquished! T13 Sovereign Relics & New World Tiers Awakened!");
-                  }
-                }
-                finishTurn();
-              };
-              const visitAstralBlacksmith = () => {
-                playTileCutin("BLACKSMITH", () => {
-                  if (typeof window.openBlacksmithModal === "function") {
-                    window.openBlacksmithModal({
-                      boardIndex: bNum,
-                      keepCutinBark: true,
-                      onClose: advanceRealm
-                    });
-                  } else {
-                    advanceRealm();
-                  }
-                }, { boardIndex: bNum });
-              };
-              playTileCutin(victoryCutinKey, visitAstralBlacksmith);
+              handleBossRealmVictory(bNum, finishTurn);
             },
             onDefeat: finishTurn
           });
@@ -1873,6 +1919,7 @@ const BoardEngine = (() => {
     render,
     playTileCutin,
     triggerBoard5MalakorVictoryChain,
+    handleBossRealmVictory,
     getState: () => ({ currentBoardId, currentTileId, isMoving, waitingForBranchChoice, lastDiceRoll })
   };
 })();

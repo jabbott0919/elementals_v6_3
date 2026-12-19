@@ -1,9 +1,16 @@
 # Elementals — Official v7.0.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.96` (`?v=7.0.96`)  
-**Last Updated:** December 18, 2026
+**Current Published Version:** `v7.0.97` (`?v=7.0.97`)  
+**Last Updated:** December 19, 2026
 
 ---
+
+## v7.0.97 — Post-Boss Realm Dissolve Transitions Into Astral Blacksmith (`board_dissolve_b1..b5.mp4`) (`board.js`, `main.js`, `index.html`, `style.css`, `CHANGELOG_v7.0.md`)
+**Published:** December 19, 2026 (`?v=7.0.97`)
+- **Post-Boss Realm Dissolve Chain (`board.js`):** Wired `BOARD_DISSOLVE` (`assets/videos/board_dissolve_b1.mp4`–`board_dissolve_b5.mp4`, with `assets/vfx/` fallback) directly between each Realm Boss's defeat cut-in (`BOSS_B1_VICTORY`–`BOSS_B5_VICTORY`) and the Astral Blacksmith's progressive forge cut-in (`blacksmith_b1.mp4`–`blacksmith_b5.mp4`) before opening `#modal-blacksmith`.
+- **Seamless Dark-Void Crossfade Between Chained Cutscenes (`board.js`):** Added `keepOverlayOpen` transition handling in `playTileCutin()` so chained post-boss videos (`Boss Victory → Realm Dissolve → Astral Blacksmith`) crossfade cleanly over the `#050811` astral void backdrop without flashing the board canvas in between, while remaining tap-to-skip at each stage and respecting the Once-Per-Run Cut-Ins toggle (`TILE_BOARD_DISSOLVE_B1`–`B5`).
+- **Debug Testing Hooks (`main.js`, `index.html`, `board.js`):** Exported `BoardEngine.handleBossRealmVictory()` and wired `#dbg-boss` (**👑 Jump to Boss**) to run the full Boss Intro → Combat → Boss Victory → Realm Dissolve → Astral Blacksmith → Next Board progression chain on win, plus added a **`🌌 Dissolve → Forge`** shortcut button in the Debug Menu to preview the current board's dissolve-to-blacksmith transition immediately.
+- **Version Bump (`index.html`, `main.js`, `style.css`):** Incremented cache-busters, Credits version, and app version to `7.0.97` (`?v=7.0.97`).
 
 ## v7.0.96 — Post-Boss Astral Blacksmith (`blacksmith_b1..b5.mp4`, 10 Fantasy Barks, Voiceover Hook & `+1` to `+5` Slot Tempering Forge Modal) (`board.js`, `main.js`, `combat.js`, `events.js`, `index.html`, `style.css`, `CHANGELOG_v7.0.md`)
 **Published:** December 18, 2026 (`?v=7.0.96`)
