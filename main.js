@@ -71,7 +71,7 @@ window.getHeroStanceFallbackPaths = function (hero, stance = "idle") {
 
 function createDefaultSave() {
   return {
-    version: "7.1.1",
+    version: "7.1.3",
     boardIndex: 1,
     tileIndex: 1,
     level: 1,
@@ -165,6 +165,7 @@ function createDefaultSave() {
         portrait: PORTRAIT_MAP.mal,
         weaponId: "WPN_MAL_T00",
         armor: {},
+        relics: [null, null],
         statuses: []
       },
       {
@@ -192,6 +193,7 @@ function createDefaultSave() {
         portrait: PORTRAIT_MAP.gen,
         weaponId: "WPN_GEN_T00",
         armor: {},
+        relics: [null, null],
         statuses: []
       },
       {
@@ -219,6 +221,7 @@ function createDefaultSave() {
         portrait: PORTRAIT_MAP.beefstew,
         weaponId: "WPN_BEEFSTEW_T00",
         armor: {},
+        relics: [null, null],
         statuses: []
       },
       {
@@ -246,6 +249,7 @@ function createDefaultSave() {
         portrait: PORTRAIT_MAP.lambchop,
         weaponId: "WPN_LAMBCHOP_T00",
         armor: {},
+        relics: [null, null],
         statuses: []
       }
     ],
@@ -654,11 +658,20 @@ window.isAccessorySlot = function (rawSlot) {
   return norm === "Cloak" || norm === "Neck" || norm === "Ring 1" || norm === "Ring 2";
 };
 
+window.slugifyAssetName = function (rawName) {
+  return String(rawName || "")
+    .toLowerCase()
+    .replace(/['’]/g, "")
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "");
+};
+
 window.getItemIconCandidates = function (itemRow, category = "") {
   if (!itemRow) return [];
   const id = String(itemRow.item_id || itemRow.weapon_id || itemRow.armor_id || itemRow.relic_id || itemRow.id || "").trim();
   const lowId = id.toLowerCase();
   const cat = String(category || "").toLowerCase();
+  const slug = window.slugifyAssetName(itemRow.relic_name || itemRow.item_name || itemRow.weapon_name || itemRow.armor_name || itemRow.name || "");
 
   if (cat === "weapon" || cat === "weapons" || lowId.startsWith("wpn_")) {
     return typeof window.getWeaponSpriteCandidates === "function"
@@ -669,9 +682,17 @@ window.getItemIconCandidates = function (itemRow, category = "") {
     return window.getEquipmentIconCandidates(itemRow);
   }
   if (cat === "relic" || cat === "relics" || lowId.startsWith("rel_")) {
-    return [`assets/relics/${lowId}.png`, `assets/relics/${id}.png`];
+    return Array.from(new Set([
+      slug ? `assets/relics/${lowId}_${slug}.png` : "",
+      `assets/relics/${lowId}.png`,
+      `assets/relics/${id}.png`
+    ].filter(Boolean)));
   }
-  return [`assets/consumables/${lowId}.png`, `assets/items/${lowId}.png`];
+  return Array.from(new Set([
+    `assets/consumables/${lowId}.png`,
+    slug ? `assets/consumables/${lowId}_${slug}.png` : "",
+    `assets/items/${lowId}.png`
+  ].filter(Boolean)));
 };
 
 const _sfxProbeCache = {};
@@ -702,17 +723,77 @@ window.tryPlayCustomSfxMp3 = function (soundKey, fallbackFn) {
   }
 };
 
-window.autoEquipRelicIfSlotOpen = function (relicId) {
-  if (!saveData || !relicId) return false;
-  if (!Array.isArray(saveData.equippedRelics)) saveData.equippedRelics = [];
-  if (saveData.equippedRelics.includes(relicId)) return false;
-  if (!saveData.equippedRelics[0]) {
-    saveData.equippedRelics[0] = relicId;
-    return true;
+window.ensureHeroRelicsArray = function (hero) {
+  if (!hero) return [null, null];
+  if (!Array.isArray(hero.relics)) {
+    hero.relics = [null, null];
+  } else {
+    hero.relics = [hero.relics[0] || null, hero.relics[1] || null];
   }
-  if (!saveData.equippedRelics[1]) {
-    saveData.equippedRelics[1] = relicId;
-    return true;
+  return hero.relics;
+};
+
+window.findRelicWearer = function (relicId, sdObj = null) {
+  const sd = sdObj || saveData;
+  if (!sd || !relicId || !Array.isArray(sd.party)) return null;
+  const targetUp = String(relicId).trim().toUpperCase();
+  for (let i = 0; i < sd.party.length; i++) {
+    const h = sd.party[i];
+    const slots = window.ensureHeroRelicsArray(h);
+    for (let s = 0; s < 2; s++) {
+      if (slots[s] && String(slots[s]).trim().toUpperCase() === targetUp) {
+        return { hero: h, heroIdx: i, slotIdx: s };
+      }
+    }
+  }
+  return null;
+};
+
+window.getAllPartyEquippedRelicIds = function (sdObj = null) {
+  const sd = sdObj || saveData;
+  if (!sd || !Array.isArray(sd.party)) return [];
+  const out = [];
+  sd.party.forEach(h => {
+    const slots = window.ensureHeroRelicsArray(h);
+    slots.forEach(rid => { if (rid) out.push(rid); });
+  });
+  return out;
+};
+
+window.autoEquipRelicIfSlotOpen = function (relicId, preferredHeroIdx = null) {
+  if (!saveData || !relicId || !Array.isArray(saveData.party)) return false;
+  if (window.findRelicWearer(relicId, saveData)) return false;
+
+  const tables = (window.GameData && window.GameData.tables) || {};
+  const relRow = (tables.relics || []).find(r => String(r.relic_id || r.item_id || "").toUpperCase() === String(relicId).trim().toUpperCase());
+  const relElem = String((relRow && relRow.element) || "").toLowerCase();
+
+  const candidateIndices = [];
+  if (preferredHeroIdx !== null && saveData.party[preferredHeroIdx]) {
+    candidateIndices.push(Number(preferredHeroIdx));
+  }
+  // Prefer a hero with matching elemental affinity if they have an open relic slot
+  if (relElem) {
+    saveData.party.forEach((h, idx) => {
+      const elems = [h.primary_element, h.secondary_element, h.sub_element].map(e => String(e || "").toLowerCase());
+      if (elems.includes(relElem) && !candidateIndices.includes(idx)) candidateIndices.push(idx);
+    });
+  }
+  saveData.party.forEach((_, idx) => {
+    if (!candidateIndices.includes(idx)) candidateIndices.push(idx);
+  });
+
+  for (const idx of candidateIndices) {
+    const hero = saveData.party[idx];
+    const slots = window.ensureHeroRelicsArray(hero);
+    if (!slots[0]) {
+      slots[0] = relicId;
+      return { equipped: true, heroName: hero.name, heroIdx: idx, slotNum: 1 };
+    }
+    if (!slots[1]) {
+      slots[1] = relicId;
+      return { equipped: true, heroName: hero.name, heroIdx: idx, slotNum: 2 };
+    }
   }
   return false;
 };
@@ -753,22 +834,82 @@ window.equipUnlockedItem = function (itemId, targetHeroIdx = null, preferredSlot
     return { equipped: true, label: `${hero.name} equipped ${eqRow.item_name || eqRow.armor_name || itemId} (${slotKey})!` };
   }
 
-  // 3. Check Relics
+  // 3. Check Relics (2 personal slots per hero, up to 8 unique relics across the 4-hero party)
   const relRow = (tables.relics || []).find(r => String(r.relic_id || r.item_id || "").toUpperCase() === cleanUpper);
   if (relRow) {
-    if (!Array.isArray(saveData.equippedRelics)) saveData.equippedRelics = [];
     const rid = relRow.relic_id || relRow.item_id || itemId;
-    const existingIdx = saveData.equippedRelics.indexOf(rid);
-    if (existingIdx >= 0) {
-      saveData.equippedRelics[existingIdx] = null;
-      saveData.equippedRelics = saveData.equippedRelics.filter(Boolean);
-      writeLocalSave(saveData);
-      return { equipped: false, label: `Unequipped ${relRow.relic_name || rid}.` };
+    const relName = relRow.relic_name || relRow.item_name || rid;
+    const currentWearer = window.findRelicWearer(rid, saveData);
+
+    // Explicit unequip call or toggle when no target hero was specified
+    if (preferredSlot === "UNEQUIP" || (targetHeroIdx === null && currentWearer)) {
+      if (currentWearer) {
+        currentWearer.hero.relics[currentWearer.slotIdx] = null;
+        window.syncPartyMaxStats(false);
+        writeLocalSave(saveData);
+        return { equipped: false, label: `Unequipped ${relName} from ${currentWearer.hero.name}.` };
+      }
+      return false;
     }
-    let slotIdx = preferredSlot === "Relic 2" ? 1 : (preferredSlot === "Relic 1" ? 0 : (saveData.equippedRelics[0] ? 1 : 0));
-    saveData.equippedRelics[slotIdx] = rid;
+
+    // Quick-equip without specific target hero (e.g. Loot Spoils button): find open slot or fallback to Mal Slot 1
+    if (targetHeroIdx === null) {
+      const autoRes = window.autoEquipRelicIfSlotOpen(rid);
+      if (autoRes) {
+        window.syncPartyMaxStats(false);
+        writeLocalSave(saveData);
+        return { equipped: true, label: `${autoRes.heroName} equipped ${relName} (Relic ${autoRes.slotNum})!` };
+      }
+      const firstHero = (saveData.party || [])[0];
+      if (!firstHero) return false;
+      const slots = window.ensureHeroRelicsArray(firstHero);
+      slots[0] = rid;
+      window.syncPartyMaxStats(false);
+      writeLocalSave(saveData);
+      return { equipped: true, label: `${firstHero.name} equipped ${relName} (Relic 1)!` };
+    }
+
+    const hero = (saveData.party || [])[Number(targetHeroIdx)];
+    if (!hero) return false;
+    const slots = window.ensureHeroRelicsArray(hero);
+
+    // If this exact hero is already wearing this relic:
+    if (currentWearer && currentWearer.heroIdx === Number(targetHeroIdx)) {
+      if (preferredSlot === "Relic 1" || preferredSlot === "Relic 2") {
+        const wantIdx = preferredSlot === "Relic 2" ? 1 : 0;
+        if (currentWearer.slotIdx === wantIdx) {
+          slots[wantIdx] = null;
+          window.syncPartyMaxStats(false);
+          writeLocalSave(saveData);
+          return { equipped: false, label: `Unequipped ${relName} from ${hero.name}.` };
+        }
+        const swapOther = slots[wantIdx];
+        slots[wantIdx] = rid;
+        slots[currentWearer.slotIdx] = swapOther || null;
+        window.syncPartyMaxStats(false);
+        writeLocalSave(saveData);
+        return { equipped: true, label: `Moved ${relName} to ${hero.name}'s ${preferredSlot}!` };
+      }
+      slots[currentWearer.slotIdx] = null;
+      window.syncPartyMaxStats(false);
+      writeLocalSave(saveData);
+      return { equipped: false, label: `Unequipped ${relName} from ${hero.name}.` };
+    }
+
+    // If another party hero was wearing this unique relic, unequip from them first
+    let movedNote = "";
+    if (currentWearer && currentWearer.heroIdx !== Number(targetHeroIdx)) {
+      currentWearer.hero.relics[currentWearer.slotIdx] = null;
+      movedNote = ` (moved from ${currentWearer.hero.name})`;
+    }
+
+    let slotIdx = preferredSlot === "Relic 2"
+      ? 1
+      : (preferredSlot === "Relic 1" ? 0 : (!slots[0] ? 0 : (!slots[1] ? 1 : 0)));
+    slots[slotIdx] = rid;
+    window.syncPartyMaxStats(false);
     writeLocalSave(saveData);
-    return { equipped: true, label: `Equipped ${relRow.relic_name || rid} in Relic ${slotIdx + 1}!` };
+    return { equipped: true, label: `${hero.name} equipped ${relName} in Relic ${slotIdx + 1}${movedNote}!` };
   }
   return false;
 };
@@ -1264,9 +1405,37 @@ function normalizeSave(raw) {
       h.portrait = PORTRAIT_MAP[h.id.toLowerCase()] || defHero.portrait;
       if (!h.weaponId) h.weaponId = defHero.weaponId;
       if (!h.armor || typeof h.armor !== "object") h.armor = {};
+      h.relics = Array.isArray(h.relics) ? [h.relics[0] || null, h.relics[1] || null] : [null, null];
       if (!Array.isArray(h.statuses)) h.statuses = [];
     });
   }
+
+  // Migrate legacy shared saveData.equippedRelics onto personal per-hero h.relics slots & enforce uniqueness
+  if (Array.isArray(merged.equippedRelics) && merged.equippedRelics.some(Boolean)) {
+    const anyHeroHasRelic = merged.party.some(h => Array.isArray(h.relics) && h.relics.some(Boolean));
+    if (!anyHeroHasRelic) {
+      const legacyQueue = merged.equippedRelics.filter(Boolean);
+      let qIdx = 0;
+      for (let hi = 0; hi < merged.party.length && qIdx < legacyQueue.length; hi++) {
+        for (let si = 0; si < 2 && qIdx < legacyQueue.length; si++) {
+          if (!merged.party[hi].relics[si]) {
+            merged.party[hi].relics[si] = legacyQueue[qIdx++];
+          }
+        }
+      }
+    }
+    merged.equippedRelics = [];
+  }
+  const seenEquippedRelics = new Set();
+  merged.party.forEach(h => {
+    h.relics = [h.relics[0] || null, h.relics[1] || null].map(rid => {
+      if (!rid) return null;
+      const up = String(rid).trim().toUpperCase();
+      if (seenEquippedRelics.has(up)) return null;
+      seenEquippedRelics.add(up);
+      return rid;
+    });
+  });
 
   if (!merged.inventory || typeof merged.inventory !== "object") {
     merged.inventory = base.inventory;
@@ -2345,17 +2514,22 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   const btnPrevBoard = document.getElementById("btn-prev-board");
   const btnNextBoard = document.getElementById("btn-next-board");
-  if (btnPrevBoard) {
-    btnPrevBoard.addEventListener("click", () => {
-      if (typeof BoardEngine !== "undefined") BoardEngine.switchBoard(-1);
-      updateBoardHud();
-    });
-  }
-  if (btnNextBoard) {
-    btnNextBoard.addEventListener("click", () => {
-      if (typeof BoardEngine !== "undefined") BoardEngine.switchBoard(1);
-      updateBoardHud();
-    });
+  if (!window.ENABLE_DEBUG_MENU) {
+    if (btnPrevBoard) btnPrevBoard.style.display = "none";
+    if (btnNextBoard) btnNextBoard.style.display = "none";
+  } else {
+    if (btnPrevBoard) {
+      btnPrevBoard.addEventListener("click", () => {
+        if (typeof BoardEngine !== "undefined") BoardEngine.switchBoard(-1);
+        updateBoardHud();
+      });
+    }
+    if (btnNextBoard) {
+      btnNextBoard.addEventListener("click", () => {
+        if (typeof BoardEngine !== "undefined") BoardEngine.switchBoard(1);
+        updateBoardHud();
+      });
+    }
   }
 
   const btnOpenShop = document.getElementById("btn-open-shop");
@@ -2426,6 +2600,10 @@ document.addEventListener("DOMContentLoaded", async () => {
       btnDebugMenu.addEventListener("click", window.openDebugMenu);
     }
   }
+  if (!window.ENABLE_DEBUG_MENU && modalDebug) {
+    modalDebug.classList.add("hidden");
+    modalDebug.style.display = "none";
+  }
   if (btnCloseDebug) btnCloseDebug.addEventListener("click", closeDebugMenu);
   if (modalDebug) {
     modalDebug.addEventListener("click", (ev) => {
@@ -2434,8 +2612,100 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   const bindDbg = (id, fn) => {
+    if (!window.ENABLE_DEBUG_MENU) return;
     const el = document.getElementById(id);
-    if (el) el.addEventListener("click", () => { closeDebugMenu(); fn(); });
+    if (el) el.addEventListener("click", () => {
+      if (!window.ENABLE_DEBUG_MENU) return;
+      closeDebugMenu();
+      fn();
+    });
+  };
+
+  const FALLBACK_CONSUMABLE_IDS = [
+    "itm_hp_01", "itm_hp_02", "itm_hp_03", "itm_mp_01", "itm_mp_02",
+    "itm_hybrid_01", "itm_revive_01", "itm_revive_02", "itm_cure_01", "itm_cure_02",
+    "itm_buff_01", "itm_buff_02", "itm_tact_01", "itm_tact_02", "itm_tact_03", "itm_tact_04",
+    "itm_board_01", "itm_board_02", "itm_board_03", "itm_board_04"
+  ];
+
+  const debugGrantCategory = (opts = {}) => {
+    if (!saveData) return;
+    if (!saveData.inventory || typeof saveData.inventory !== "object") {
+      saveData.inventory = { consumables: {}, weapons: [], armor: [], relics: [] };
+    }
+    if (!saveData.inventory.consumables || Array.isArray(saveData.inventory.consumables)) {
+      saveData.inventory.consumables = {};
+    }
+    if (!Array.isArray(saveData.inventory.weapons)) saveData.inventory.weapons = [];
+    if (!Array.isArray(saveData.inventory.armor)) saveData.inventory.armor = [];
+    if (!Array.isArray(saveData.inventory.relics)) saveData.inventory.relics = [];
+    if (!saveData.armoryUnlocked || typeof saveData.armoryUnlocked !== "object") saveData.armoryUnlocked = {};
+
+    const tables = (window.GameData && window.GameData.tables) || {};
+    let cCnt = 0, wCnt = 0, aCnt = 0, rCnt = 0;
+
+    if (opts.consumables) {
+      const cRows = Array.isArray(tables.consumables) && tables.consumables.length > 0
+        ? tables.consumables
+        : FALLBACK_CONSUMABLE_IDS.map(cid => ({ item_id: cid, max_stack: 10 }));
+      cRows.forEach(c => {
+        const cid = String(c.item_id || c.consumable_id || c.id || "").trim();
+        if (!cid) return;
+        const stack = Math.max(1, Number(c.max_stack || 10));
+        saveData.inventory.consumables[cid] = stack;
+        cCnt++;
+      });
+    }
+
+    if (opts.weapons) {
+      const wSet = new Set(saveData.inventory.weapons);
+      (tables.weapons || []).forEach(w => {
+        const wid = String(w.item_id || w.weapon_id || "").trim();
+        if (!wid) return;
+        wSet.add(wid);
+        saveData.armoryUnlocked[wid] = true;
+        wCnt++;
+      });
+      Object.keys(STARTER_T00_WEAPONS).forEach(wid => {
+        wSet.add(wid);
+        saveData.armoryUnlocked[wid] = true;
+      });
+      saveData.inventory.weapons = Array.from(wSet);
+    }
+
+    if (opts.armor) {
+      const aSet = new Set(saveData.inventory.armor);
+      (tables.armor || []).forEach(a => {
+        const aid = String(a.item_id || a.armor_id || "").trim();
+        if (!aid) return;
+        aSet.add(aid);
+        saveData.armoryUnlocked[aid] = true;
+        aCnt++;
+      });
+      saveData.inventory.armor = Array.from(aSet);
+    }
+
+    if (opts.relics) {
+      const rSet = new Set(saveData.inventory.relics);
+      const rRows = Array.isArray(tables.relics) && tables.relics.length > 0
+        ? tables.relics
+        : Array.from({ length: 32 }, (_, idx) => ({ relic_id: `REL_${String(idx + 1).padStart(2, "0")}` }));
+      rRows.forEach(r => {
+        const rid = String(r.relic_id || r.item_id || "").trim();
+        if (!rid) return;
+        rSet.add(rid);
+        saveData.armoryUnlocked[rid] = true;
+        rCnt++;
+      });
+      saveData.inventory.relics = Array.from(rSet);
+    }
+
+    window.syncPartyMaxStats(false);
+    writeLocalSave(saveData);
+    updateBoardHud();
+    if (window.BagModal && typeof window.BagModal.render === "function") window.BagModal.render();
+    if (window.CombatEngine && currentState === GAME_STATE.COMBAT) window.CombatEngine.renderCombatScene();
+    return { cCnt, wCnt, aCnt, rCnt };
   };
 
   bindDbg("dbg-battle", () => {
@@ -2592,6 +2862,52 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (window.CombatEngine && typeof window.CombatEngine.debugSetEnemiesOneHp === "function" && window.CombatEngine.debugSetEnemiesOneHp()) {
       window.showToast("💀 All active enemies dropped to 1 HP!");
     }
+  });
+
+  bindDbg("dbg-unlock-everything", () => {
+    const counts = debugGrantCategory({ consumables: true, weapons: true, armor: true, relics: true });
+    if (counts) {
+      window.showToast(`🎒 Unlocked All: ${counts.cCnt} Items, ${counts.wCnt} Weapons, ${counts.aCnt} Gear & ${counts.rCnt} Relics!`);
+    }
+  });
+
+  bindDbg("dbg-all-consumables", () => {
+    const counts = debugGrantCategory({ consumables: true });
+    if (counts) window.showToast(`🧪 Filled all ${counts.cCnt} Consumables to Max Stack!`);
+  });
+
+  bindDbg("dbg-all-weapons", () => {
+    const counts = debugGrantCategory({ weapons: true });
+    if (counts) window.showToast(`⚔️ Unlocked all ${counts.wCnt} Hero Weapons (T00–T13)!`);
+  });
+
+  bindDbg("dbg-all-armor", () => {
+    const counts = debugGrantCategory({ armor: true });
+    if (counts) window.showToast(`🛡️ Unlocked all ${counts.aCnt} Armor & Accessories!`);
+  });
+
+  bindDbg("dbg-all-relics", () => {
+    const counts = debugGrantCategory({ relics: true });
+    if (counts) window.showToast(`🔮 Unlocked all ${counts.rCnt} Mastery Relics!`);
+  });
+
+  bindDbg("dbg-reset-inventory", () => {
+    const def = createDefaultSave();
+    saveData.inventory = JSON.parse(JSON.stringify(def.inventory));
+    saveData.armoryUnlocked = Object.assign({}, def.armoryUnlocked);
+    saveData.equippedRelics = [];
+    (saveData.party || []).forEach((h, idx) => {
+      const defHero = def.party[idx] || def.party[0];
+      h.weaponId = defHero.weaponId;
+      h.armor = {};
+      h.relics = [null, null];
+    });
+    window.syncPartyMaxStats(true);
+    writeLocalSave(saveData);
+    updateBoardHud();
+    if (window.BagModal && typeof window.BagModal.render === "function") window.BagModal.render();
+    if (window.CombatEngine && currentState === GAME_STATE.COMBAT) window.CombatEngine.renderCombatScene();
+    window.showToast("🧹 Reset Bag, Armory & Equipped Gear to T00 Starters!");
   });
 
   bindDbg("dbg-win", () => {

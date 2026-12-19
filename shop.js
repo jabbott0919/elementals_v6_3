@@ -311,8 +311,9 @@ const ShopModal = (() => {
           }
         }
       } else if (tab === "relics") {
-        if (typeof window.autoEquipRelicIfSlotOpen === "function" && window.autoEquipRelicIfSlotOpen(id)) {
-          autoEquipMsg = " (Equipped in Relic Slot!)";
+        const eqRes = typeof window.autoEquipRelicIfSlotOpen === "function" ? window.autoEquipRelicIfSlotOpen(id) : false;
+        if (eqRes) {
+          autoEquipMsg = eqRes.heroName ? ` (Equipped on ${eqRes.heroName}!)` : " (Equipped in Relic Slot!)";
         }
       }
     }

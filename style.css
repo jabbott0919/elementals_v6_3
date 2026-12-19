@@ -184,23 +184,23 @@ html, body {
 }
 
 #btn-continue {
-  background-image: url("assets/ui/btn_continue.png?v=7.1.1");
+  background-image: url("assets/ui/btn_continue.png?v=7.1.3");
 }
 
 #btn-save-load {
-  background-image: url("assets/ui/btn_save_load.png?v=7.1.1");
+  background-image: url("assets/ui/btn_save_load.png?v=7.1.3");
 }
 
 #btn-new-game {
-  background-image: url("assets/ui/btn_new_game.png?v=7.1.1");
+  background-image: url("assets/ui/btn_new_game.png?v=7.1.3");
 }
 
 #btn-menu {
-  background-image: url("assets/ui/btn_menu.png?v=7.1.1");
+  background-image: url("assets/ui/btn_menu.png?v=7.1.3");
 }
 
 #btn-credits {
-  background-image: url("assets/ui/btn_credits.png?v=7.1.1");
+  background-image: url("assets/ui/btn_credits.png?v=7.1.3");
 }
 
 /* ==========================================================================
@@ -3103,10 +3103,11 @@ html, body {
   box-shadow: 0 0 10px rgba(251, 191, 36, 0.25);
 }
 
-.astral-slot-btn.rarity-common { border-color: rgba(74, 222, 128, 0.8); }
-.astral-slot-btn.rarity-uncommon { border-color: rgba(56, 189, 248, 0.85); }
-.astral-slot-btn.rarity-rare { border-color: rgba(192, 132, 252, 0.9); }
-.astral-slot-btn.rarity-legendary { border-color: rgba(251, 146, 60, 0.95); }
+.astral-slot-btn.rarity-common { border-color: rgba(148, 163, 184, 0.65); }
+.astral-slot-btn.rarity-uncommon { border-color: rgba(34, 197, 94, 0.88); }
+.astral-slot-btn.rarity-rare { border-color: rgba(56, 189, 248, 0.9); }
+.astral-slot-btn.rarity-epic { border-color: rgba(192, 132, 252, 0.92); }
+.astral-slot-btn.rarity-legendary { border-color: rgba(245, 158, 11, 0.96); }
 
 .astral-slot-btn.selected {
   border-color: #fde047;
@@ -3153,10 +3154,11 @@ html, body {
   filter: grayscale(1);
 }
 
-.vault-item-card.unlocked.rarity-common { border-color: rgba(74, 222, 128, 0.75); }
-.vault-item-card.unlocked.rarity-uncommon { border-color: rgba(56, 189, 248, 0.8); }
-.vault-item-card.unlocked.rarity-rare { border-color: rgba(192, 132, 252, 0.85); }
-.vault-item-card.unlocked.rarity-legendary { border-color: rgba(251, 146, 60, 0.9); }
+.vault-item-card.unlocked.rarity-common { border-color: rgba(148, 163, 184, 0.65); }
+.vault-item-card.unlocked.rarity-uncommon { border-color: rgba(34, 197, 94, 0.85); }
+.vault-item-card.unlocked.rarity-rare { border-color: rgba(56, 189, 248, 0.88); }
+.vault-item-card.unlocked.rarity-epic { border-color: rgba(192, 132, 252, 0.9); }
+.vault-item-card.unlocked.rarity-legendary { border-color: rgba(245, 158, 11, 0.95); }
 
 .vic-icon { font-size: 1rem; }
 .vic-name { font-size: 0.62rem; font-weight: 800; color: #f8fafc; line-height: 1.2; }

@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Elementals v7.1.1</title>
-  <link rel="stylesheet" href="style.css?v=7.1.1" />
+  <title>Elementals v7.1.3</title>
+  <link rel="stylesheet" href="style.css?v=7.1.3" />
 </head>
 <body>
   <div id="game-shell">
@@ -248,7 +248,7 @@
         <div class="modal-body">
           <p class="modal-desc"><strong>A Bad Habbott Production</strong></p>
           <p class="modal-desc"><strong>Creator:</strong> Jerry Abbott</p>
-          <p class="modal-desc"><strong>Version:</strong> <span id="credits-version">v7.1.1</span></p>
+          <p class="modal-desc"><strong>Version:</strong> <span id="credits-version">v7.1.3</span></p>
           <p class="modal-desc"><strong>Special Thanks:</strong> <span id="credits-special-thanks"></span></p>
         </div>
       </div>
@@ -514,6 +514,15 @@
             <button id="dbg-blacksmith" type="button" class="debug-action-btn gold">🔨 Blacksmith</button>
             <button id="dbg-dissolve" type="button" class="debug-action-btn gold">🌌 Dissolve → Forge</button>
           </div>
+          <div class="debug-section-label">Inventory &amp; Armory (Balance Test)</div>
+          <div class="debug-btn-grid">
+            <button id="dbg-unlock-everything" type="button" class="debug-action-btn gold" style="grid-column:1 / -1;">🎒 Unlock ALL Items, Weapons, Gear &amp; Relics</button>
+            <button id="dbg-all-consumables" type="button" class="debug-action-btn">🧪 All 20 Consumables</button>
+            <button id="dbg-all-weapons" type="button" class="debug-action-btn">⚔️ All Weapons</button>
+            <button id="dbg-all-armor" type="button" class="debug-action-btn">🛡️ All 468 Gear</button>
+            <button id="dbg-all-relics" type="button" class="debug-action-btn">🔮 All 32 Relics</button>
+            <button id="dbg-reset-inventory" type="button" class="debug-action-btn danger" style="grid-column:1 / -1;">🧹 Reset Bag &amp; Gear to T00 Starters</button>
+          </div>
           <div class="debug-section-label">Party &amp; Economy</div>
           <div class="debug-btn-grid">
             <button id="dbg-lb-300" type="button" class="debug-action-btn gold">⚡ Limit 300</button>
@@ -532,7 +541,7 @@
       </div>
     </div>
 
-    <!-- 6-TAB PORTRAIT INVENTORY / BAG MODAL (v7.1.1) -->
+    <!-- 6-TAB PORTRAIT INVENTORY / BAG MODAL (v7.1.3) -->
     <div id="modal-bag" class="modal-backdrop hidden" style="display:none;">
       <div class="modal-card bag-modal-card">
         <div class="modal-header bag-modal-header">
@@ -592,17 +601,17 @@
     <div id="toast-container"></div>
   </div>
 
-  <script src="boards_data.js?v=7.1.1"></script>
-  <script src="board.js?v=7.1.1"></script>
+  <script src="boards_data.js?v=7.1.3"></script>
+  <script src="board.js?v=7.1.3"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="cloud_save.js?v=7.1.1"></script>
-  <script src="main.js?v=7.1.1"></script>
-  <script src="loot.js?v=7.1.1"></script>
-  <script src="shop.js?v=7.1.1"></script>
-  <script src="bag.js?v=7.1.1"></script>
-  <script src="events.js?v=7.1.1"></script>
-  <script src="rest.js?v=7.1.1"></script>
-  <script src="arena_placements.js?v=7.1.1"></script>
-  <script src="combat.js?v=7.1.1"></script>
+  <script src="cloud_save.js?v=7.1.3"></script>
+  <script src="main.js?v=7.1.3"></script>
+  <script src="loot.js?v=7.1.3"></script>
+  <script src="shop.js?v=7.1.3"></script>
+  <script src="bag.js?v=7.1.3"></script>
+  <script src="events.js?v=7.1.3"></script>
+  <script src="rest.js?v=7.1.3"></script>
+  <script src="arena_placements.js?v=7.1.3"></script>
+  <script src="combat.js?v=7.1.3"></script>
 </body>
 </html>

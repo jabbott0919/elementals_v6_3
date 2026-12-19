@@ -545,36 +545,50 @@ const CombatEngine = (() => {
   }
 
   
-  // ==================== ACTIVE PARTY RELIC ENGINE (ALL 32 OP MASTERY RELICS — v7.0.94) ====================
-  function getEquippedRelicRows() {
-    const sd = getSave();
-    if (!sd || !Array.isArray(sd.equippedRelics) || sd.equippedRelics.length === 0) return [];
+  // ==================== PER-HERO RELIC ENGINE (2 SLOTS PER HERO / ALL 32 OP MASTERY RELICS — v7.1.2) ====================
+  function getHeroEquippedRelicRows(hero) {
+    if (!hero) return [];
     const catalog = getTables().relics || [];
-    return sd.equippedRelics
-      .filter(Boolean)
-      .map(rid => catalog.find(r => String(r.relic_id || r.item_id || "").toUpperCase() === String(rid).toUpperCase()))
+    const ids = Array.isArray(hero.relics) ? hero.relics.filter(Boolean) : [];
+    return ids
+      .map(rid => catalog.find(r => String(r.relic_id || r.item_id || "").toUpperCase() === String(rid).trim().toUpperCase()))
       .filter(Boolean);
   }
 
-  function getPartyRelicHookSum(hookKey) {
-    const rows = getEquippedRelicRows();
+  function getHeroRelicHookSum(hero, hookKey) {
+    if (!hero || !hookKey) return 0;
+    const rows = getHeroEquippedRelicRows(hero);
+    const targetKey = String(hookKey).toLowerCase();
     let total = 0;
     rows.forEach(r => {
-      if (String(r.passive_hook_key || "").toLowerCase() === String(hookKey).toLowerCase()) {
+      if (String(r.passive_hook_key || "").toLowerCase() === targetKey) {
         total += Number(r.passive_hook_val || 0);
       }
-      if (String(r.primary_stat_key || "").toLowerCase() === String(hookKey).toLowerCase()) {
+      if (String(r.primary_stat_key || "").toLowerCase() === targetKey) {
         total += Number(r.primary_stat_val || 0);
       }
     });
     return total;
   }
 
-  function getPartyRelicElementDamageBonus(atkElem) {
-    if (!atkElem) return 0;
+  // Used for party-wide debuff-vulnerability relics (REL_06 Glacial Apex Shard & REL_30 Singularity Core)
+  function getLivingPartyRelicHookMax(hookKey) {
+    const sd = getSave();
+    if (!sd || !Array.isArray(sd.party)) return 0;
+    let best = 0;
+    sd.party.forEach(h => {
+      if ((h.hp || 0) > 0) {
+        best = Math.max(best, getHeroRelicHookSum(h, hookKey));
+      }
+    });
+    return best;
+  }
+
+  function getHeroRelicElementDamageBonus(hero, atkElem) {
+    if (!hero || !atkElem) return 0;
     const el = String(atkElem).toLowerCase();
     let bonus = 0;
-    getEquippedRelicRows().forEach(r => {
+    getHeroEquippedRelicRows(hero).forEach(r => {
       const k = String(r.primary_stat_key || "").toLowerCase();
       const v = Number(r.primary_stat_val || 0);
       if (k === `${el}_dmg_pct`) bonus += v;
@@ -590,11 +604,8 @@ const CombatEngine = (() => {
     const sd = getSave();
     let res = 0;
 
-    if (unit.side === "HERO" && sd && Array.isArray(sd.equippedRelics)) {
-      const relics = getTables().relics || [];
-      sd.equippedRelics.forEach(rid => {
-        const rel = relics.find(r => (r.relic_id || r.item_id) === rid);
-        if (!rel) return;
+    if (unit.side === "HERO") {
+      getHeroEquippedRelicRows(unit).forEach(rel => {
         const key = String(rel.primary_stat_key || "").toLowerCase();
         const val = Number(rel.primary_stat_val || 0);
         if (key === `${el}_res_pct` || key === "all_ele_res_pct") {
@@ -604,6 +615,10 @@ const CombatEngine = (() => {
           res += Number(rel.passive_hook_val || 0);
         }
       });
+      // REL_12 Bedrock Bastion Seal: -15% incoming elemental DMG while [Taunt] / [Stone Guard] is active
+      if (hasStatus(unit, "sts_taunt") || hasStatus(unit, "sts_stone_guard")) {
+        res += getHeroRelicHookSum(unit, "taunt_dmg_reduction_pct");
+      }
     }
 
     if (unit.side === "ENEMY") {
@@ -1539,7 +1554,9 @@ const CombatEngine = (() => {
       const weaponCatalog = getTables().weapons || [];
       const relicCatalog = getTables().relics || [];
       const equippedMap = (hero.armor && typeof hero.armor === "object") ? hero.armor : {};
-      const equippedRelics = Array.isArray(sd && sd.equippedRelics) ? sd.equippedRelics : [];
+      const heroRelicSlots = typeof window.ensureHeroRelicsArray === "function"
+        ? window.ensureHeroRelicsArray(hero)
+        : (Array.isArray(hero.relics) ? [hero.relics[0] || null, hero.relics[1] || null] : [null, null]);
       const unlockedMap = (sd && sd.armoryUnlocked && typeof sd.armoryUnlocked === "object") ? sd.armoryUnlocked : {};
 
       const setCounts = {};
@@ -1574,8 +1591,9 @@ const CombatEngine = (() => {
 
       const getRarityClass = (r) => {
         const low = String(r || "").toLowerCase();
-        if (low.includes("divine") || low.includes("mythic") || low.includes("legend")) return "rarity-legendary";
-        if (low.includes("epic") || low.includes("rare")) return "rarity-rare";
+        if (low.includes("divine") || low.includes("sovereign") || low.includes("mythic") || low.includes("legend")) return "rarity-legendary";
+        if (low.includes("epic")) return "rarity-epic";
+        if (low.includes("rare")) return "rarity-rare";
         if (low.includes("uncommon")) return "rarity-uncommon";
         return "rarity-common";
       };
@@ -1593,8 +1611,8 @@ const CombatEngine = (() => {
           `;
         }
         if (typeof def.relicIdx === "number") {
-          const rid = equippedRelics[def.relicIdx];
-          const rObj = rid ? relicCatalog.find(r => (r.relic_id || r.item_id) === rid) : null;
+          const rid = heroRelicSlots[def.relicIdx];
+          const rObj = rid ? relicCatalog.find(r => String(r.relic_id || r.item_id || "").toUpperCase() === String(rid).toUpperCase()) : null;
           const rIcons = (rObj && typeof window.getItemIconCandidates === "function") ? window.getItemIconCandidates(rObj, "relics") : [];
           return `
             <button type="button" class="astral-slot-btn ${rid ? "equipped" : "empty"} ${rObj ? getRarityClass(rObj.rarity) : ""} ${isSel}" data-bslot="${def.slot}">
@@ -1627,19 +1645,22 @@ const CombatEngine = (() => {
         `;
       } else if (sheetSelectedSlot === "Relic 1" || sheetSelectedSlot === "Relic 2") {
         const rIdx = sheetSelectedSlot === "Relic 1" ? 0 : 1;
-        const rid = equippedRelics[rIdx];
-        const rObj = rid ? relicCatalog.find(r => (r.relic_id || r.item_id) === rid) : null;
+        const rid = heroRelicSlots[rIdx];
+        const rObj = rid ? relicCatalog.find(r => String(r.relic_id || r.item_id || "").toUpperCase() === String(rid).toUpperCase()) : null;
         detailHtml = rObj
           ? `
             <div class="sheet-slot-inspector">
-              <div class="ssi-title">🔮 ${rObj.relic_name || rObj.item_name || rid} <span class="inspect-badge gold">${rObj.rarity || "Relic"}</span></div>
-              <div class="ssi-meta">Slot: <strong>${sheetSelectedSlot}</strong> • ${rObj.effect_description || "Party-Wide Elemental Mastery Relic"}</div>
+              <div class="ssi-title" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                <span>🔮 ${rObj.relic_name || rObj.item_name || rid} <span class="inspect-badge gold">${rObj.rarity || "Relic"}</span></span>
+                <button type="button" class="hud-chip-btn btn-armory-unequip-relic" data-urid="${rid}" data-uslot="${sheetSelectedSlot}" style="padding:3px 8px;font-size:0.62rem;">UNEQUIP</button>
+              </div>
+              <div class="ssi-meta">Wearer: <strong>${hero.name} (${sheetSelectedSlot})</strong> • ${rObj.effect_description || "Elemental Mastery Relic"}</div>
             </div>
           `
           : `
             <div class="sheet-slot-inspector">
-              <div class="ssi-title">${sheetSelectedSlot} — Empty</div>
-              <div class="ssi-meta">Equip a Mastery Relic from Barnaby's Emporium or Peddler events for party-wide bonuses.</div>
+              <div class="ssi-title">${hero.name} — ${sheetSelectedSlot} Empty</div>
+              <div class="ssi-meta">Tap any unlocked Mastery Relic in the Collection Vault below (or open your Bag) to equip up to 2 Relics on ${hero.name}.</div>
             </div>
           `;
       } else {
@@ -1682,7 +1703,7 @@ const CombatEngine = (() => {
       });
 
       const equippedArmorIds = new Set(Object.values(equippedMap).filter(Boolean));
-      const equippedRelicIds = new Set(equippedRelics.filter(Boolean));
+      const equippedRelicIds = new Set(heroRelicSlots.filter(Boolean).map(x => String(x).toUpperCase()));
 
       const collectionItems = [
         ...heroWeapons.map(w => {
@@ -1702,15 +1723,18 @@ const CombatEngine = (() => {
         ...relicCatalog.map(r => {
           const rid = r.relic_id || r.item_id;
           const rIcons = typeof window.getItemIconCandidates === "function" ? window.getItemIconCandidates(r, "relics") : [];
+          const wearer = typeof window.findRelicWearer === "function" ? window.findRelicWearer(rid, sd) : null;
+          const onThisHero = equippedRelicIds.has(String(rid || "").toUpperCase());
+          const otherWearerTag = (!onThisHero && wearer && wearer.hero) ? `🔮 On ${wearer.hero.name}` : `Relic • ${r.rarity || "Astral"}`;
           return {
             id: rid,
             name: r.relic_name || r.item_name || rid,
-            tag: `Relic • ${r.rarity || "Astral"}`,
+            tag: otherWearerTag,
             rarity: r.rarity,
             icon: "🔮",
             imgSrc: rIcons[0] || "",
             imgFallbacks: rIcons.slice(1).join("|"),
-            isEquipped: equippedRelicIds.has(rid)
+            isEquipped: onThisHero
           };
         }),
         ...heroArmorPool.map(a => {
@@ -1942,11 +1966,27 @@ const CombatEngine = (() => {
       attachSpriteFallbackChain(armoryBgImg, bgList, "🛡️");
     }
 
+    bodyEl.querySelectorAll(".btn-armory-unequip-relic").forEach(ubtn => {
+      ubtn.onclick = () => {
+        const urid = ubtn.dataset.urid;
+        const uslot = ubtn.dataset.uslot;
+        if (!urid || typeof window.equipUnlockedItem !== "function") return;
+        const res = window.equipUnlockedItem(urid, safeIdx, uslot);
+        if (res && res.label && typeof window.showToast === "function") window.showToast(`⚡ ${res.label}`);
+        if (typeof window.updateBoardHud === "function") window.updateBoardHud();
+        if (state.active) renderCombatScene();
+        openHeroCharacterSheet(safeIdx);
+      };
+    });
+
     bodyEl.querySelectorAll(".vault-item-card.unlocked").forEach(card => {
       card.onclick = () => {
         const vid = card.dataset.vid;
         if (!vid || typeof window.equipUnlockedItem !== "function") return;
-        const res = window.equipUnlockedItem(vid, safeIdx, sheetSelectedSlot);
+        const pref = (sheetSelectedSlot === "Relic 1" || sheetSelectedSlot === "Relic 2" || sheetSelectedSlot === "Ring 1" || sheetSelectedSlot === "Ring 2")
+          ? sheetSelectedSlot
+          : null;
+        const res = window.equipUnlockedItem(vid, safeIdx, pref);
         if (res && res.label) {
           if (typeof window.showToast === "function") window.showToast(`⚡ ${res.label}`);
           if (typeof window.updateBoardHud === "function") window.updateBoardHud();
@@ -2105,10 +2145,10 @@ const CombatEngine = (() => {
       h.stance = (h.hp || 0) <= 0 ? "ko" : "idle";
       h._cheatDeathUsed = false;
       h._umbralShieldUsed = false;
-      const relicShieldPct = getPartyRelicHookSum("start_shield_hp_pct");
+      const relicShieldPct = getHeroRelicHookSum(h, "start_shield_hp_pct");
       const totalStartShieldPct = shieldPct + relicShieldPct;
       h.shieldHp = (h.hp || 0) > 0 && totalStartShieldPct > 0 ? Math.round((h.maxHp || 100) * totalStartShieldPct) : 0;
-      const relicRegenTurns = Math.round(getPartyRelicHookSum("start_regen_rounds"));
+      const relicRegenTurns = Math.round(getHeroRelicHookSum(h, "start_regen_rounds"));
       if ((h.hp || 0) > 0 && relicRegenTurns > 0) {
         h.statuses.push({ id: "sts_radiant_regen", name: "Radiant Regen", turns: relicRegenTurns, casterAtk: h.atk || 18 });
       }
@@ -2180,9 +2220,10 @@ const CombatEngine = (() => {
       spd += Number(mods.spdMod || 0);
     }
     if (isHero) {
-      const spdBonusPct = getPartyRelicHookSum("spd_pct");
+      const spdBonusPct = getHeroRelicHookSum(unit, "spd_pct");
       if (spdBonusPct > 0) spd *= (1 + spdBonusPct);
     }
+    if (hasStatus(unit, "sts_haste")) spd *= 1.25;
     if (hasStatus(unit, "sts_slow")) spd *= 0.70;
     if (hasStatus(unit, "sts_chill")) spd *= 0.80;
     return Math.max(1, Math.round(spd));
@@ -2252,8 +2293,13 @@ const CombatEngine = (() => {
     if (!unit || unit.hp <= 0 || !Array.isArray(unit.statuses)) return;
     for (let i = unit.statuses.length - 1; i >= 0; i--) {
       const st = unit.statuses[i];
-      if (st.id === "sts_burn" || st.id === "sts_irradiate") {
-        let dot = Math.max(1, Math.round((st.casterAtk || 18) * 0.08));
+      if (st.id === "sts_burn" || st.id === "sts_irradiate" || st.id === "sts_poison" || st.id === "sts_bleed") {
+        const irrBonus = st.id === "sts_irradiate" ? Number(st.extraAtkPct || 0) : 0;
+        let dot = Math.max(1, Math.round((st.casterAtk || 18) * (0.08 + irrBonus)));
+        if (unit.side === "HERO" && st.id === "sts_burn") {
+          const burnRed = Math.min(0.85, getHeroRelicHookSum(unit, "burn_dot_reduction"));
+          if (burnRed > 0) dot = Math.max(1, Math.round(dot * (1 - burnRed)));
+        }
         if (unit.isBoss) {
           dot = Math.min(dot, Math.max(1, Math.round(unit.maxHp * 0.05)));
         }
@@ -2275,11 +2321,11 @@ const CombatEngine = (() => {
     }
   }
 
-  function applyStatus(unit, statusId, duration = 2, casterAtk = 18) {
+  function applyStatus(unit, statusId, duration = 2, casterAtk = 18, sourceHero = null) {
     if (!unit || !statusId || statusId === "none") return;
     if (!Array.isArray(unit.statuses)) unit.statuses = [];
     const meta = (getTables().status_effects || []).find(s => s.status_id === statusId);
-    const isNegative = meta ? String(meta.category || "").toLowerCase().includes("negative") : !["sts_stone_guard", "sts_null_ward", "sts_empower", "sts_radiant_regen"].includes(statusId);
+    const isNegative = meta ? String(meta.category || "").toLowerCase().includes("negative") : !["sts_stone_guard", "sts_null_ward", "sts_empower", "sts_radiant_regen", "sts_haste"].includes(statusId);
 
     if (isNegative) {
       const wardIdx = unit.statuses.findIndex(s => s.id === "sts_null_ward");
@@ -2287,6 +2333,20 @@ const CombatEngine = (() => {
         unit.statuses.splice(wardIdx, 1);
         logCombat(`🛡️ ${unit.name}'s Null Ward blocked ${meta ? meta.status_name : statusId}!`);
         return;
+      }
+      if (unit.side === "HERO") {
+        if (["sts_poison", "sts_bleed", "sts_burn"].includes(statusId)) {
+          const red = Math.round(getHeroRelicHookSum(unit, "bleed_poison_duration_red"));
+          if (red > 0) duration = Math.max(0, duration - red);
+        }
+        if (["sts_stun", "sts_slow", "sts_chill"].includes(statusId)) {
+          const red = Math.round(getHeroRelicHookSum(unit, "stun_slow_duration_red"));
+          if (red > 0) duration = Math.max(0, duration - red);
+        }
+        if (duration <= 0) {
+          logCombat(`🔮 ${unit.name}'s Mastery Relic negated [${meta ? meta.status_name : statusId}]!`);
+          return;
+        }
       }
     }
 
@@ -2298,12 +2358,17 @@ const CombatEngine = (() => {
       unit.shieldHp = Math.max(unit.shieldHp || 0, Math.round((unit.maxHp || 100) * 0.25));
     }
 
+    const extraAtkPct = (statusId === "sts_irradiate")
+      ? (sourceHero ? getHeroRelicHookSum(sourceHero, "irradiate_atk_bonus") : getLivingPartyRelicHookMax("irradiate_atk_bonus"))
+      : 0;
+
     const name = meta ? meta.status_name : statusId.replace(/^sts_/, "");
     const existing = unit.statuses.find(s => s.id === statusId);
     if (existing) {
       existing.turns = Math.max(existing.turns, duration);
+      if (extraAtkPct > 0) existing.extraAtkPct = Math.max(existing.extraAtkPct || 0, extraAtkPct);
     } else {
-      unit.statuses.push({ id: statusId, name, turns: duration, casterAtk });
+      unit.statuses.push({ id: statusId, name, turns: duration, casterAtk, extraAtkPct });
     }
   }
 
@@ -2335,7 +2400,7 @@ const CombatEngine = (() => {
             state.turnIndex++;
             continue;
           }
-          if (hasStatus(hero, "sts_paralyze") && getPartyRelicHookSum("shock_skip_immunity") <= 0 && Math.random() < 0.35) {
+          if (hasStatus(hero, "sts_paralyze") && getHeroRelicHookSum(hero, "shock_skip_immunity") <= 0 && Math.random() < 0.35) {
             const msg = `⚡ ${hero.name} is Paralyzed and cannot move!`;
             logCombat(msg);
             showActionCallout(msg);
@@ -2388,7 +2453,10 @@ const CombatEngine = (() => {
   }
 
   function nextActor(actingUnit) {
-    if (actingUnit) processEndOfTurnDoTs(actingUnit);
+    if (actingUnit) {
+      if (actingUnit.side === "HERO") actingUnit._wasHitSinceLastTurn = false;
+      processEndOfTurnDoTs(actingUnit);
+    }
     state.turnIndex++;
     advanceTurn();
   }
@@ -2454,7 +2522,7 @@ const CombatEngine = (() => {
         targetEva = Math.max(0, targetEva + Number(mods.accEvaModPct || 0));
       }
       if (targetIsHero && !isMagical) {
-        const relicPhysEva = Math.round(getPartyRelicHookSum("phys_st_evasion_pct") * 100);
+        const relicPhysEva = Math.round(getHeroRelicHookSum(targetUnit, "phys_st_evasion_pct") * 100);
         if (relicPhysEva > 0) targetEva += relicPhysEva;
       }
 
@@ -2493,7 +2561,7 @@ const CombatEngine = (() => {
     let effDef = Number(defStat || 8);
     if (hasStatus(targetUnit, "sts_void_hex")) effDef *= 0.75;
     if (attackerIsHero && !isMagical) {
-      const ignorePct = Math.min(0.5, getPartyRelicHookSum("phys_def_ignore_pct"));
+      const ignorePct = Math.min(0.5, getHeroRelicHookSum(attackerUnit, "phys_def_ignore_pct"));
       if (ignorePct > 0) effDef *= (1 - ignorePct);
     }
     if (!isMagical && hasStatus(targetUnit, "sts_stone_guard")) effDef *= 1.20;
@@ -2508,17 +2576,26 @@ const CombatEngine = (() => {
     const elemMult = getElementMultiplier(atkElem, defElem);
     const fieldMult = getArenaFieldMultiplier(state.arena, atkElem);
     const resPct = getUnitElementalResistance(targetUnit, atkElem);
-    const relicFreezeVuln = getPartyRelicHookSum("freeze_magic_vuln_pct");
+    const relicFreezeVuln = Math.max(
+      attackerIsHero ? getHeroRelicHookSum(attackerUnit, "freeze_magic_vuln_pct") : 0,
+      getLivingPartyRelicHookMax("freeze_magic_vuln_pct")
+    );
     const freezeMult = (isMagical && hasStatus(targetUnit, "sts_freeze")) ? (1 + Math.max(0.10, relicFreezeVuln)) : 1.0;
 
     let eventElemMult = 1.0;
     if (attackerIsHero && atkElem) {
-      eventElemMult += getPartyRelicElementDamageBonus(atkElem);
+      eventElemMult += getHeroRelicElementDamageBonus(attackerUnit, atkElem);
+      if (String(atkElem).toLowerCase() === "earth" && attackerUnit._wasHitSinceLastTurn) {
+        eventElemMult += getHeroRelicHookSum(attackerUnit, "counter_earth_bonus_pct");
+      }
       if (targetUnit && ["Dark", "Void"].includes(String(targetUnit.element || ""))) {
-        eventElemMult += getPartyRelicHookSum("vs_dark_void_dmg_pct");
+        eventElemMult += getHeroRelicHookSum(attackerUnit, "vs_dark_void_dmg_pct");
       }
       if (targetUnit && hasStatus(targetUnit, "sts_void_hex")) {
-        eventElemMult += getPartyRelicHookSum("voidmark_party_vuln_pct");
+        eventElemMult += Math.max(
+          getHeroRelicHookSum(attackerUnit, "voidmark_party_vuln_pct"),
+          getLivingPartyRelicHookMax("voidmark_party_vuln_pct")
+        );
       }
       if (mods.fireHolyEncounters > 0 && ["Fire", "Holy", "Radiation"].includes(atkElem)) {
         eventElemMult += Number(mods.fireHolyBonusPct || 0);
@@ -2633,11 +2710,11 @@ const CombatEngine = (() => {
       })();
       if (actHero && (actHero.hp || 0) > 0) {
         const elLow = String(atkElem || actHero.primary_element || "").toLowerCase();
-        const waterMp = getPartyRelicHookSum("mp_on_water_hit");
+        const waterMp = getHeroRelicHookSum(actHero, "mp_on_water_hit");
         if (waterMp > 0 && (elLow === "water" || elLow === "ice")) {
           actHero.mp = Math.min(actHero.maxMp, (actHero.mp || 0) + Math.round(waterMp));
         }
-        const darkLeech = getPartyRelicHookSum("dark_lifesteal_pct");
+        const darkLeech = getHeroRelicHookSum(actHero, "dark_lifesteal_pct");
         if (darkLeech > 0 && (elLow === "dark" || elLow === "void")) {
           const bHp = actHero.hp;
           const heal = Math.max(1, Math.round(result.dmg * darkLeech));
@@ -2648,12 +2725,28 @@ const CombatEngine = (() => {
             logCombat(`🌑 Eclipse Reaver Orb siphons +${actualLeech} HP! (${actHero.hp}/${actHero.maxHp} HP) to ${actHero.name}.`);
           }
         }
-        if (result.isCrit && getPartyRelicHookSum("crit_cleanse_count") > 0 && Array.isArray(actHero.statuses)) {
-          const negIdx = actHero.statuses.findIndex(st => !["sts_stone_guard", "sts_null_ward", "sts_empower", "sts_radiant_regen"].includes(st.id));
-          if (negIdx >= 0) actHero.statuses.splice(negIdx, 1);
+        if (enemy.hp > 0) {
+          const burnBonus = elLow === "fire" ? getHeroRelicHookSum(actHero, "burn_chance_bonus") : 0;
+          if (burnBonus > 0 && Math.random() < burnBonus) applyStatus(enemy, "sts_burn", 2, actHero.atk, actHero);
+          const shockBonus = elLow === "lightning" ? getHeroRelicHookSum(actHero, "shock_chance_bonus") : 0;
+          if (shockBonus > 0 && Math.random() < shockBonus) applyStatus(enemy, "sts_paralyze", 2, actHero.atk, actHero);
+          const bleedBonus = getHeroRelicHookSum(actHero, "bleed_poison_chance_bonus");
+          if (bleedBonus > 0 && Math.random() < bleedBonus) applyStatus(enemy, "sts_burn", 2, actHero.atk, actHero);
+          const voidBonus = elLow === "void" ? getHeroRelicHookSum(actHero, "voidmark_chance_bonus") : 0;
+          if (voidBonus > 0 && Math.random() < voidBonus) applyStatus(enemy, "sts_void_hex", 2, actHero.atk, actHero);
+        }
+        if (result.isCrit) {
+          if (getHeroRelicHookSum(actHero, "crit_cleanse_count") > 0 && Array.isArray(actHero.statuses)) {
+            const negIdx = actHero.statuses.findIndex(st => !["sts_stone_guard", "sts_null_ward", "sts_empower", "sts_radiant_regen", "sts_haste"].includes(st.id));
+            if (negIdx >= 0) actHero.statuses.splice(negIdx, 1);
+          }
+          const hasteRounds = Math.round(getHeroRelicHookSum(actHero, "crit_haste_rounds"));
+          if (hasteRounds > 0) {
+            applyStatus(actHero, "sts_haste", hasteRounds, actHero.atk, actHero);
+          }
         }
         if (result.d20 === 20 && !result._isChainProc) {
-          const chainPct = getPartyRelicHookSum("nat20_chain_lightning_pct");
+          const chainPct = getHeroRelicHookSum(actHero, "nat20_chain_lightning_pct");
           if (chainPct > 0) {
             const chainDmg = Math.max(1, Math.round(result.dmg * chainPct));
             state.enemies.forEach(other => {
@@ -2825,9 +2918,8 @@ const CombatEngine = (() => {
   function applyAllyHealOrBuff(hero, sp, chosenAlly = null) {
     const sd = getSave();
     const mods = (sd && sd.pendingModifiers) || {};
-    const relicHealBonus = getPartyRelicHookSum("healing_received_pct");
-    const healMod = Math.max(0.2, (mods.healRecvEncounters > 0 ? (1 + Number(mods.healRecvModPct || 0) / 100) : 1.0) + relicHealBonus);
-    const overhealToShieldPct = getPartyRelicHookSum("overheal_to_shield_pct");
+    const baseHealMod = mods.healRecvEncounters > 0 ? (1 + Number(mods.healRecvModPct || 0) / 100) : 1.0;
+    const overhealToShieldPct = getHeroRelicHookSum(hero, "overheal_to_shield_pct");
     const wisMult = mods.magicEncounters > 0 ? (1 + Number(mods.magicPowerPct || 0)) : 1.0;
     const offStat = sp.scalingStat === "ATK"
       ? Number(hero.atk || 18)
@@ -2837,13 +2929,15 @@ const CombatEngine = (() => {
     const targets = tType === "SELF"
       ? [hero]
       : (tType === "SINGLE_ALLY" ? [chosenAlly || ensureValidAllyTarget(sp.id === "spl_lmb_drk_04")] : (sd.party || []));
-    const healAmt = sp.mult > 0 ? Math.max(10, Math.round(offStat * sp.mult * healMod)) : 0;
 
     const healPopQueue = [];
     const healedDetails = [];
     const buffedDetails = [];
 
     targets.filter(Boolean).forEach(ally => {
+      const allyRelicHealBonus = getHeroRelicHookSum(ally, "healing_received_pct");
+      const healMod = Math.max(0.2, baseHealMod + allyRelicHealBonus);
+      const healAmt = sp.mult > 0 ? Math.max(10, Math.round(offStat * sp.mult * healMod)) : 0;
       const beforeHp = Math.max(0, Number(ally.hp || 0));
       if (sp.id === "spl_lmb_drk_04" && ally.hp <= 0) {
         ally.hp = Math.max(1, Math.round(ally.maxHp * 0.35));
@@ -2873,8 +2967,9 @@ const CombatEngine = (() => {
       }
     });
 
+    const supLbGain = Math.round(15 * (1 + getHeroRelicHookSum(hero, "support_limit_charge_pct")));
     const targetDesc = tType === "SINGLE_ALLY" && targets[0] ? ` on ${targets[0].name}` : "";
-    const parts = [`${hero.name} casts ${sp.name}${targetDesc} (-${sp.mpCost} MP, +15 LB)`];
+    const parts = [`${hero.name} casts ${sp.name}${targetDesc} (-${sp.mpCost} MP, +${supLbGain} LB)`];
     if (healedDetails.length) parts.push(`Healed ${healedDetails.join(", ")}`);
     if (buffedDetails.length) parts.push(`Buffed: ${buffedDetails.join(", ")}`);
     const msg = parts.join(" • ");
@@ -2884,7 +2979,7 @@ const CombatEngine = (() => {
     healPopQueue.forEach(p => {
       spawnPopup(document.querySelector(`.hero-slot[data-hero-id="${p.id}"]`), `+${p.val} HP!`, COMBAT_POPUP_COLORS.heal);
     });
-    addLimitGauge(hero, 15);
+    addLimitGauge(hero, supLbGain);
     setTimeout(() => nextActor(hero), delayMs(700));
   }
 
@@ -2955,9 +3050,10 @@ const CombatEngine = (() => {
           const hpBefore = enm.hp;
           let totalDmg = 0;
           let anyPrimer = false;
+          const mhBonus = getHeroRelicHookSum(hero, "multihit_bonus_pct");
           for (let h = 0; h < sp.hitCount; h++) {
             const res = calculateDamage({
-              mult: sp.mult,
+              mult: sp.mult * (h > 0 && mhBonus > 0 ? (1 + mhBonus) : 1),
               atkStat: offStat,
               defStat: isMagical ? Number(enm.mres || 8) : Number(enm.def || 8),
               atkElem: sp.element,
@@ -2976,7 +3072,7 @@ const CombatEngine = (() => {
             applyDamageToEnemy(enm, res, hero.atk, hero, sp.element);
           }
           if (totalDmg > 0 && sp.statusId && Math.random() < sp.statusChance) {
-            applyStatus(enm, sp.statusId, sp.statusDuration, hero.atk);
+            applyStatus(enm, sp.statusId, sp.statusDuration, hero.atk, hero);
           }
           const lost = Math.max(0, hpBefore - enm.hp);
           postRenderPopups.push({
@@ -3007,10 +3103,11 @@ const CombatEngine = (() => {
         let totalDmg = 0;
         let lastLabel = "";
         let lastPrimer = "";
+        const mhBonusSt = getHeroRelicHookSum(hero, "multihit_bonus_pct");
         for (let h = 0; h < sp.hitCount; h++) {
           if (target.hp <= 0) break;
           const res = calculateDamage({
-            mult: sp.mult,
+            mult: sp.mult * (h > 0 && mhBonusSt > 0 ? (1 + mhBonusSt) : 1),
             atkStat: offStat,
             defStat: isMagical
               ? Number(target.mres || 8) * (sp.id === "spl_mal_rad_01" ? 0.70 : (sp.id === "spl_lmb_vod_04" ? 0.75 : 1.0))
@@ -3033,7 +3130,7 @@ const CombatEngine = (() => {
           applyDamageToEnemy(target, res, hero.atk, hero, sp.element);
         }
         if (totalDmg > 0 && sp.statusId && Math.random() < sp.statusChance) {
-          applyStatus(target, sp.statusId, sp.statusDuration, hero.atk);
+          applyStatus(target, sp.statusId, sp.statusDuration, hero.atk, hero);
         }
         let siphonNote = "";
         if (sp.id === "spl_lmb_vod_01" && totalDmg > 0) {
@@ -3436,12 +3533,15 @@ const CombatEngine = (() => {
       const shieldAbsorbed = Math.max(0, prevShield - Number(target.shieldHp || 0));
       let revived = false;
 
+      if (totalDmg > 0) {
+        target._wasHitSinceLastTurn = true;
+      }
       if (totalDmg > 0 && String(abElem).toLowerCase() === "lightning") {
-        const mpConv = getPartyRelicHookSum("lightning_dmg_to_mp_pct");
+        const mpConv = getHeroRelicHookSum(target, "lightning_dmg_to_mp_pct");
         if (mpConv > 0) target.mp = Math.min(target.maxMp, (target.mp || 0) + Math.max(1, Math.round(totalDmg * mpConv)));
       }
       if (target.hp > 0 && target.hp <= target.maxHp * 0.35 && !target._umbralShieldUsed) {
-        const lowShieldPct = getPartyRelicHookSum("low_hp_shield_pct");
+        const lowShieldPct = getHeroRelicHookSum(target, "low_hp_shield_pct");
         if (lowShieldPct > 0) {
           target._umbralShieldUsed = true;
           const shGain = Math.max(1, Math.round(target.maxHp * lowShieldPct));
@@ -3450,7 +3550,7 @@ const CombatEngine = (() => {
         }
       }
       if (target.hp <= 0) {
-        const cheatHpPct = getPartyRelicHookSum("cheat_death_hp_pct");
+        const cheatHpPct = getHeroRelicHookSum(target, "cheat_death_hp_pct");
         const mods = (sd && sd.pendingModifiers) || {};
         if (!target._cheatDeathUsed && cheatHpPct > 0) {
           target._cheatDeathUsed = true;

@@ -1,10 +1,10 @@
-// bag.js — Elementals v7.1.1 6-Tab Portrait Inventory & Board Utility Modal (All, Weapons, Armor, Accessories, Consumables, Relics)
+// bag.js — Elementals v7.1.2 6-Tab Portrait Inventory & Board Utility Modal (Per-Hero Relic Equipping & Descriptive Relic Slugs)
 (function () {
   let activeBagTab = "all";
   let selectedKey = "";
   let searchQuery = "";
   let sortMode = "tier_desc";
-  let subPickerMode = null; // "DICE" | "ALLY"
+  let subPickerMode = null; // "DICE" | "ALLY" | "RELIC_HERO"
 
   function getSave() { return window.saveData || window.GameState; }
   function getTables() { return (window.GameData && window.GameData.tables) || {}; }
@@ -64,7 +64,11 @@
     const eqWeaponIds = new Set(party.map(h => String(h.weaponId || "").toUpperCase()).filter(Boolean));
     const eqArmorIds = new Set();
     party.forEach(h => Object.values(h.armor || {}).forEach(id => { if (id) eqArmorIds.add(String(id).toUpperCase()); }));
-    const eqRelicIds = new Set((sd.equippedRelics || []).map(r => String(r || "").toUpperCase()).filter(Boolean));
+    const eqRelicIds = new Set(
+      (typeof window.getAllPartyEquippedRelicIds === "function" ? window.getAllPartyEquippedRelicIds(sd) : [])
+        .map(r => String(r || "").toUpperCase())
+        .filter(Boolean)
+    );
 
     const items = [];
 
@@ -152,25 +156,29 @@
       });
     });
 
-    // 5. Mastery Relics
+    // 5. Mastery Relics (2 personal slots per hero, up to 8 unique relics across the party)
     (t.relics || []).forEach(r => {
       const id = String(r.relic_id || r.item_id || "").trim();
       const up = id.toUpperCase();
       const owned = unlocked[id] || unlocked[up] || eqRelicIds.has(up) || ((sd.inventory && Array.isArray(sd.inventory.relics)) && sd.inventory.relics.includes(id));
       if (!owned) return;
+      const wearer = typeof window.findRelicWearer === "function" ? window.findRelicWearer(id, sd) : null;
+      const wearerLabel = wearer && wearer.hero ? `${wearer.hero.name} (Relic ${wearer.slotIdx + 1})` : "";
       items.push({
         key: `relics:${id}`, id, tab: "relics", raw: r,
         name: r.relic_name || r.item_name || id,
         rarity: r.rarity || "Rare",
         tier: 10 + rarityRank(r.rarity),
-        hero: "party",
+        hero: wearer && wearer.hero ? String(wearer.hero.id || "party").toLowerCase() : "party",
+        wearerInfo: wearer,
         qty: 1,
-        equipped: eqRelicIds.has(up),
-        typeLabel: `${(r.rarity || "RARE").toUpperCase()} ${(r.element || "ASTRAL").toUpperCase()} RELIC`,
-        desc: r.effect_description || "Party-wide Elemental Mastery Relic.",
+        equipped: Boolean(wearer),
+        typeLabel: `${(r.rarity || "RARE").toUpperCase()} ${(r.element || "ASTRAL").toUpperCase()} RELIC${wearerLabel ? ` • ON ${wearerLabel.toUpperCase()}` : ""}`,
+        desc: r.effect_description || "Elemental Mastery Relic (up to 2 per hero).",
         stats: [
-          r.primary_stat_key ? [String(r.primary_stat_key).replace(/_/g, " ").toUpperCase(), `+${r.primary_stat_val}`] : null,
-          ["ELEMENT", r.element || "Astral"]
+          r.primary_stat_key ? [String(r.primary_stat_key).replace(/_/g, " ").toUpperCase(), `+${Math.round(Number(r.primary_stat_val || 0) * 100)}%`] : null,
+          ["ELEMENT", r.element || "Astral"],
+          ["WEARER", wearerLabel || "Unequipped"]
         ].filter(Boolean),
         icons: typeof window.getItemIconCandidates === "function" ? window.getItemIconCandidates(r, "relics") : []
       });
@@ -361,6 +369,33 @@
         subEl.classList.remove("hidden");
         subEl.innerHTML = `<div class="bag-sub-title">Use ${sel.name} on Who?</div><div class="bag-ally-row">${(sd.party || []).map((h, i) => `<button type="button" class="bag-mini-choice" data-aidx="${i}">${h.name}<br><small>${h.hp}/${h.maxHp} HP • ${h.mp}/${h.maxMp} MP</small></button>`).join("")}</div>`;
         subEl.querySelectorAll("[data-aidx]").forEach(b => { b.onclick = () => activateBoardConsumable(sel, Number(b.dataset.aidx)); });
+      } else if (subPickerMode === "RELIC_HERO" && sel.tab === "relics") {
+        subEl.classList.remove("hidden");
+        const curWearerIdx = sel.wearerInfo ? Number(sel.wearerInfo.heroIdx) : -1;
+        subEl.innerHTML = `
+          <div class="bag-sub-title">${sel.equipped ? `Move or Unequip ${sel.name}:` : `Equip ${sel.name} on Which Hero?`}</div>
+          <div class="bag-ally-row">
+            ${(sd.party || []).map((h, i) => {
+              const slots = Array.isArray(h.relics) ? h.relics : [null, null];
+              const usedCnt = (slots[0] ? 1 : 0) + (slots[1] ? 1 : 0);
+              const isWearingThis = i === curWearerIdx;
+              const subTxt = isWearingThis ? "✓ Wearing — Tap to Unequip" : `Relics: ${usedCnt}/2 Equipped`;
+              return `<button type="button" class="bag-mini-choice" style="${isWearingThis ? "border-color:#fde047;color:#fef08a;" : ""}" data-rhidx="${i}">${h.name}<br><small>${subTxt}</small></button>`;
+            }).join("")}
+          </div>
+        `;
+        subEl.querySelectorAll("[data-rhidx]").forEach(b => {
+          b.onclick = () => {
+            const hIdx = Number(b.dataset.rhidx);
+            if (typeof window.equipUnlockedItem === "function") {
+              const res = window.equipUnlockedItem(sel.id, hIdx);
+              if (res && res.label && typeof window.showToast === "function") window.showToast(`⚡ ${res.label}`);
+              if (typeof window.updateBoardHud === "function") window.updateBoardHud();
+            }
+            subPickerMode = null;
+            render();
+          };
+        });
       } else {
         subEl.classList.add("hidden");
         subEl.innerHTML = "";
@@ -381,10 +416,19 @@
             else activateBoardConsumable(sel, null);
           };
         }
+      } else if (sel.tab === "relics") {
+        const wName = sel.wearerInfo && sel.wearerInfo.hero ? sel.wearerInfo.hero.name.toUpperCase() : "";
+        actBtn.textContent = subPickerMode === "RELIC_HERO"
+          ? "CANCEL SELECTION"
+          : (sel.equipped ? `CHANGE / UNEQUIP (${wName})` : "EQUIP ON HERO...");
+        actBtn.disabled = false;
+        actBtn.onclick = () => {
+          subPickerMode = subPickerMode === "RELIC_HERO" ? null : "RELIC_HERO";
+          render();
+        };
       } else {
-        const isRelic = sel.tab === "relics";
-        actBtn.textContent = sel.equipped ? (isRelic ? "UNEQUIP RELIC" : "EQUIPPED") : "EQUIP";
-        actBtn.disabled = sel.equipped && !isRelic;
+        actBtn.textContent = sel.equipped ? "EQUIPPED" : "EQUIP";
+        actBtn.disabled = sel.equipped;
         actBtn.onclick = () => {
           if (typeof window.equipUnlockedItem === "function") {
             const res = window.equipUnlockedItem(sel.id);

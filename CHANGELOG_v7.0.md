@@ -1,9 +1,24 @@
 # Elementals — Official v7.1.x Release & Master Changelog
 
-**Current Published Version:** `v7.1.1` (`?v=7.1.1`)  
+**Current Published Version:** `v7.1.3` (`?v=7.1.3`)  
 **Last Updated:** December 19, 2026
 
 ---
+
+## v7.1.3 — Combat Balance Debug Inventory Suite (Unlock All / Category Unlocks / T00 Reset) & Strict Single-Switch Debug Deactivation (`main.js`, `index.html`, `style.css`, `enemy_editor.html`)
+**Published:** December 19, 2026 (`?v=7.1.3`)
+- **Combat Balance Inventory & Armory Debug Buttons (`index.html`, `main.js`):** Added an **Inventory & Armory (Balance Test)** section inside `#modal-debug` with one-tap **`🎒 Unlock ALL Items, Weapons, Gear & Relics`**, individual category buttons (**`🧪 All 20 Consumables`** to max stack, **`⚔️ All Weapons`**, **`🛡️ All 468 Gear`**, **`🔮 All 32 Relics`**—letting you test weapons/relics without triggering the 468-piece Armory Milestone stat bonus unless desired), and **`🧹 Reset Bag & Gear to T00 Starters`** to strip back to baseline loadouts cleanly at any time.
+- **Complete Single-Line Release Toggle (`main.js`):** Verified and tightened `window.ENABLE_DEBUG_MENU` (`line 6` of `main.js`) so setting it to `false` hides and unbinds `#btn-debug-menu` (`🛠️` on Board), `#btn-combat-debug` (`🛠️` in Combat), `#modal-debug`, all `dbg-*` handlers, and the board-skip buttons `#btn-prev-board` (`◀B`) / `#btn-next-board` (`B▶`) with zero impact on core gameplay.
+
+
+## v7.1.2 — Per-Hero 2-Slot Mastery Relic System (`hero.relics`, 8 Party Slots Total), Descriptive Relic Slug Filenames (`rel_01_<slug>.png`), Full 32-Relic Passive Hook Parity, Unified Rarity Borders & Universal GitHub Actions Zip Unpacker (`main.js`, `combat.js`, `bag.js`, `shop.js`, `style.css`, `index.html`, `.github/workflows/unzip-equipment.yml`)
+**Published:** December 19, 2026 (`?v=7.1.2`)
+- **Per-Hero 2-Slot Mastery Relics (`main.js`, `combat.js`, `bag.js`, `shop.js`):** Refactored `Relic 1` and `Relic 2` from the legacy shared 2-slot array (`saveData.equippedRelics`) to **2 personal relic slots per hero (`hero.relics = [slot1, slot2]`, up to 8 unique relics equipped simultaneously across Mal, Gen, Beefstew, and Lambchop)** with automatic legacy save migration, 1-copy uniqueness across the party, affinity-aware auto-equipping, a 4-Hero Relic Picker in the Bag, and an inline `UNEQUIP` button + `"🔮 On <Hero>"` badges in the Astral Armory.
+- **Descriptive Relic & Consumable Slug Filenames (`main.js`):** Updated `window.getItemIconCandidates()` to check `assets/relics/rel_<01-32>_<slug>.png` (e.g., `rel_01_cinderfang_prism.png`) first with automatic fallback to `rel_01.png` (and matching optional slug fallback on `assets/consumables/`).
+- **Complete 32-Relic Passive Hook Parity (`combat.js`):** Scoped personal offensive/defensive relic stats and triggers to each wearing hero while preserving party-wide debuff-vulnerability auras (`REL_06` *Glacial Apex Shard* `[Freeze]` magic vulnerability & `REL_30` *Singularity Core* `[VoidMark]` vulnerability), and wired all remaining CSV hooks (`REL_01` Burn chance, `REL_02` Irradiate +ATK%, `REL_03` -50% Burn DoT, `REL_10` Earth counter bonus, `REL_12` Taunt/Guard elemental mitigation, `REL_14` multi-hit follow-up bonus, `REL_16` Crit `[Haste]`, `REL_17` Shock chance, `REL_24` +10% support Limit charge, `REL_25` Dark DoT chance, `REL_27` DoT duration reduction, `REL_29` VoidMark chance, and `REL_31` Stun/Slow duration reduction).
+- **Unified Bag & Armory Rarity Colors (`combat.js`, `style.css`):** Aligned Astral Armory rail & Collection Vault rarity borders with the Bag UI (`Uncommon` Emerald, `Rare` Sky Blue, `Epic` Amethyst, `Legendary` Gold).
+- **Universal GitHub Actions Asset & Bundle Unzipper (`.github/workflows/unzip-equipment.yml`):** Expanded the automated GitHub Actions unzipper to extract `.zip` bundles dropped into **any** `assets/**` subfolder (images, `.mp3` SFX, `.mp4` videos/VFX, `.csv` data), smart-route combined `assets/*.zip` archives by subfolder or filename prefix, and unpack `updates/*.zip` code/asset bundles on mobile.
+
 
 ## v7.1.1 — 6-Tab Portrait Bag UI, 468 Equipment Sprites, `1.0s` Universal Cut-In Fade, Deliberate `3x` Slower Combat Pacing, Custom `.mp3` SFX Hooks, Color-Coded Floating Popups (`-HP! / +HP! / DoT / +LB!`), Exact Log Deltas & Battlefield `Limit x1! / x2!! / x3!!!` Overlay (`index.html`, `style.css`, `main.js`, `bag.js`, `board.js`, `combat.js`, `shop.js`, `loot.js`)
 **Published:** December 19, 2026 (`?v=7.1.1`)
