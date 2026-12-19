@@ -1,0 +1,48 @@
+name: Unzip Equipment Sprites
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'assets/equipment/*.zip'
+      - '.github/workflows/unzip-equipment.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Extract hero sprite zips & normalize folder casing
+        run: |
+          cd assets/equipment
+          shopt -s nullglob
+          for z in *.zip; do
+            hero=$(basename "$z" .zip | tr '[:upper:]' '[:lower:]')
+            tmp_dir="_tmp_${hero}"
+            mkdir -p "$tmp_dir"
+            unzip -oq "$z" -d "$tmp_dir"
+            rm -rf "$tmp_dir/__MACOSX"
+            find "$tmp_dir" -name ".DS_Store" -delete
+
+            # Handle zips created from either the hero folder or its contents
+            mkdir -p "$hero"
+            for set_dir in $(find "$tmp_dir" -type d -name "*_sprites"); do
+              cp -rn "$set_dir" "$hero/" || cp -r "$set_dir" "$hero/"
+            done
+
+            rm -rf "$tmp_dir" "$z"
+          done
+
+      - name: Commit extracted PNGs back to main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/equipment
+          if ! git diff --cached --quiet; then
+            git commit -m "Unpack 468 equipment sprites into lowercase hero folders"
+            git push
+          fi
