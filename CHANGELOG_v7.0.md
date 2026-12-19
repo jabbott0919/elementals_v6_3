@@ -1,9 +1,15 @@
 # Elementals — Official v7.0.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.99` (`?v=7.0.99`)  
+**Current Published Version:** `v7.0.100` (`?v=7.0.100`)  
 **Last Updated:** December 19, 2026
 
 ---
+
+## v7.0.100 — Balanced Barnaby's Emporium Stock: 2 Rare Weapons & Guaranteed Per-Hero Armor Coverage (`shop.js`, `index.html`, `main.js`, `style.css`, `enemy_editor.html`, `CHANGELOG_v7.0.md`)
+**Published:** December 19, 2026 (`?v=7.0.100`)
+- **2 Rare Rotating Weapons Per Shop Visit (`shop.js`):** Capped Barnaby's weapon rack to **2 rotating weapons** per visit drawn from **2 distinct heroes** (prioritizing unowned weapons in the unlocked `T01–T12` World Tier band) so weapon upgrades feel special while rotating cleanly across Tiles `25 / 50 / 75`.
+- **Guaranteed Per-Hero Armor Coverage (`shop.js`):** Rebuilt Barnaby's 6-slot Armor curation so every shop stop stocks **at least 1 unowned armor piece for each of the 4 party heroes** (`Mal`, `Gen`, `Beefstew`, and `Lambchop`), then fills the remaining **2 slots** with random unowned wildcards from the active World Tier band—preventing any hero from getting shut out on a stop.
+- **Version Bump (`index.html`, `main.js`, `style.css`, `enemy_editor.html`):** Incremented cache-busters, Credits version, and app version to `7.0.100` (`?v=7.0.100`).
 
 ## v7.0.99 — Fixed Enemy Stat Editor & Astral Blacksmith Modal PNG Sprite Lookups (`enemy_editor.html`, `main.js`, `index.html`, `board.js`, `shop.js`, `style.css`, `CHANGELOG_v7.0.md`)
 **Published:** December 19, 2026 (`?v=7.0.99`)

@@ -1,4 +1,4 @@
-// shop.js — Elementals v7.0.94 Curated Rotating 4-Tab Shop Engine (World-Tier Gated Weapons/Armor, 1 Luxury Relic Per Visit & Auto-Equip)
+// shop.js — Elementals v7.0.100 Curated Rotating 4-Tab Shop Engine (2 Distinct-Hero Weapons, 6 Armor [1 Per Hero + 2 Wildcards], 1 Luxury Relic & Auto-Equip)
 
 const ShopModal = (() => {
   let activeTab = "weapons";
@@ -18,10 +18,14 @@ const ShopModal = (() => {
     return Number(row.tier_num ?? row.tier ?? 1);
   }
 
+  const PARTY_HERO_KEYS = ["hero_mal", "hero_gen", "hero_beefstew", "hero_lambchop"];
+
   function getHeroKey(row) {
-    const raw = String(row.hero_id ?? row.hero ?? "").trim().toLowerCase();
+    let raw = String(row.hero_id ?? row.hero ?? row.hero_owner ?? "").trim().toLowerCase().replace(/^hero_/, "");
     if (!raw || raw === "any") return "any";
-    return raw.startsWith("hero_") ? raw : `hero_${raw}`;
+    if (raw === "bee" || raw === "bef") raw = "beefstew";
+    if (raw === "lam" || raw === "lmb") raw = "lambchop";
+    return `hero_${raw}`;
   }
 
   function getItemId(row) {
@@ -97,28 +101,94 @@ const ShopModal = (() => {
       ? window.getUnlockedBoardTierBand(currentBoardIndex, sd, { forShopWeapon: false })
       : [wpnMin, wpnMax];
 
-    // Never sell T00 starter weapons or T13 Blacksmith Sovereign weapons in Barnaby's Emporium
+    // Never sell T00 starter weapons or T13 Blacksmith Sovereign weapons in Barnaby's Emporium.
+    // Curate strictly 2 rotating weapon options per stop from distinct heroes (preferring unowned weapons).
     const eligibleWeapons = (t.weapons || []).filter(row => {
       const tier = getTierNum(row);
       return tier >= Math.max(1, wpnMin) && tier <= Math.min(12, wpnMax);
     });
     const unownedWeapons = eligibleWeapons.filter(r => !isOwned(getItemId(r), "weapons"));
-    visitStockCache.weapons = pickRandomSample(
-      unownedWeapons.length > 0 ? unownedWeapons : eligibleWeapons,
-      Math.min(4, Math.max(2, unownedWeapons.length > 0 ? 3 : 2))
-    );
+    const selectedWeapons = [];
+    const selectedWeaponIds = new Set();
+    const usedWeaponHeroes = new Set();
 
-    // Curate 6 random unowned armor pieces from the currently unlocked World Tier band (no 108-item wall!)
+    // Pass 1: Pick up to 2 unowned weapons from 2 different heroes
+    pickRandomSample(unownedWeapons, unownedWeapons.length).forEach(w => {
+      if (selectedWeapons.length >= 2) return;
+      const wid = getItemId(w);
+      const hKey = getHeroKey(w);
+      if (!selectedWeaponIds.has(wid) && !usedWeaponHeroes.has(hKey)) {
+        selectedWeapons.push(w);
+        selectedWeaponIds.add(wid);
+        usedWeaponHeroes.add(hKey);
+      }
+    });
+    // Pass 2: If only 1 hero still needs an unowned weapon in this tier band, fill slot 2 from remaining unowned weapons
+    if (selectedWeapons.length < 2) {
+      pickRandomSample(unownedWeapons, unownedWeapons.length).forEach(w => {
+        if (selectedWeapons.length >= 2) return;
+        const wid = getItemId(w);
+        if (!selectedWeaponIds.has(wid)) {
+          selectedWeapons.push(w);
+          selectedWeaponIds.add(wid);
+        }
+      });
+    }
+    // Pass 3: If all weapons in this tier band are already owned, show 2 distinct-hero shelf weapons (shown as OWNED)
+    if (selectedWeapons.length < 2) {
+      pickRandomSample(eligibleWeapons, eligibleWeapons.length).forEach(w => {
+        if (selectedWeapons.length >= 2) return;
+        const wid = getItemId(w);
+        const hKey = getHeroKey(w);
+        if (!selectedWeaponIds.has(wid) && (!usedWeaponHeroes.has(hKey) || eligibleWeapons.length <= 2)) {
+          selectedWeapons.push(w);
+          selectedWeaponIds.add(wid);
+          usedWeaponHeroes.add(hKey);
+        }
+      });
+    }
+    visitStockCache.weapons = selectedWeapons;
+
+    // Curate 6 armor pieces per stop from the unlocked World Tier band:
+    // Guarantee at least 1 piece per hero (Mal, Gen, Beefstew, Lambchop = 4 slots) + 2 random wildcard slots!
     const shopArmMax = Math.min(12, armMax); // T13 Divine armor is drop-only on Board 5 Run 2+
     const eligibleArmor = (t.armor || []).filter(row => {
       const tier = getTierNum(row);
       return tier >= Math.max(1, armMin) && tier <= shopArmMax;
     });
     const unownedArmor = eligibleArmor.filter(r => !isOwned(getItemId(r), "armor"));
-    visitStockCache.armor = pickRandomSample(
-      unownedArmor.length > 0 ? unownedArmor : eligibleArmor,
-      6
-    );
+    const selectedArmor = [];
+    const selectedArmorIds = new Set();
+
+    // Pass 1: 1 piece per party hero (unowned first; fallback to eligible if that hero mastered the tier band)
+    pickRandomSample(PARTY_HERO_KEYS, PARTY_HERO_KEYS.length).forEach(hKey => {
+      const heroUnowned = unownedArmor.filter(r => getHeroKey(r) === hKey && !selectedArmorIds.has(getItemId(r)));
+      const heroPool = heroUnowned.length > 0
+        ? heroUnowned
+        : eligibleArmor.filter(r => getHeroKey(r) === hKey && !selectedArmorIds.has(getItemId(r)));
+      if (heroPool.length > 0) {
+        const pick = heroPool[Math.floor(Math.random() * heroPool.length)];
+        selectedArmor.push(pick);
+        selectedArmorIds.add(getItemId(pick));
+      }
+    });
+
+    // Pass 2: Fill remaining slots up to 6 with random unowned pieces across the party
+    const remUnownedArmor = unownedArmor.filter(r => !selectedArmorIds.has(getItemId(r)));
+    pickRandomSample(remUnownedArmor, 6 - selectedArmor.length).forEach(r => {
+      selectedArmor.push(r);
+      selectedArmorIds.add(getItemId(r));
+    });
+
+    // Pass 3: Fallback to any remaining eligible armor if fewer than 6 unowned pieces exist in the band
+    if (selectedArmor.length < 6) {
+      const remEligibleArmor = eligibleArmor.filter(r => !selectedArmorIds.has(getItemId(r)));
+      pickRandomSample(remEligibleArmor, 6 - selectedArmor.length).forEach(r => {
+        selectedArmor.push(r);
+        selectedArmorIds.add(getItemId(r));
+      });
+    }
+    visitStockCache.armor = selectedArmor;
 
     // Strictly 1 Featured Unowned Mastery Relic per Barnaby visit!
     const allRelics = t.relics || [];
@@ -277,9 +347,11 @@ const ShopModal = (() => {
 
     const headerNote = activeTab === "relics"
       ? `<div class="modal-desc" style="font-size:0.72rem;color:#fde047;margin-bottom:4px;">🔮 Barnaby carries only <strong>1 rare Mastery Relic</strong> per stop. Save your Rubies or seek the Mysterious Peddler!</div>`
-      : ((activeTab === "weapons" || activeTab === "armor")
-        ? `<div class="modal-desc" style="font-size:0.7rem;color:#94a3b8;margin-bottom:4px;">Curated Emporium Stock • World Tier T${bMin}${bMax > bMin ? `–T${bMax}` : ""}${clears === 0 ? " (Clear campaign to awaken higher tiers!)" : ""}</div>`
-        : "");
+      : (activeTab === "weapons"
+        ? `<div class="modal-desc" style="font-size:0.7rem;color:#94a3b8;margin-bottom:4px;">⚔️ Rare Weapon Rack (2 per stop) • World Tier T${bMin}${bMax > bMin ? `–T${bMax}` : ""}${clears === 0 ? " (Clear campaign to awaken higher tiers!)" : ""}</div>`
+        : (activeTab === "armor"
+          ? `<div class="modal-desc" style="font-size:0.7rem;color:#94a3b8;margin-bottom:4px;">🛡️ Party Outfitter (1+ per hero) • World Tier T${bMin}${bMax > bMin ? `–T${bMax}` : ""}${clears === 0 ? " (Clear campaign to awaken higher tiers!)" : ""}</div>`
+          : ""));
 
     listEl.innerHTML = headerNote + rows.map((row, idx) => {
       const id = getItemId(row);
