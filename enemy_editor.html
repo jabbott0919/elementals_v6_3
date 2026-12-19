@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Elementals — Enemy Stat Editor (v7.0.91)</title>
+  <title>Elementals — Enemy Stat Editor (v7.0.99)</title>
   <style>
     *, *::before, *::after { box-sizing: border-box; }
     body {
@@ -259,6 +259,165 @@
       { key: "element_primary", label: "Primary Element", type: "text" }
     ];
 
+    const CANONICAL_ENEMY_CATALOG = {
+      ENEMY_B1_01: { name: "Sylvan Imp", element: "Wind", secondary: "Earth" },
+      ENEMY_B1_02: { name: "Mossback Boar", element: "Earth", secondary: "None" },
+      ENEMY_B1_03: { name: "Dewdrop Slime", element: "Water", secondary: "Ice" },
+      ENEMY_B1_04: { name: "Canopy Stalker", element: "Wind", secondary: "Dark" },
+      ENEMY_B1_05: { name: "Thornvine Creeper", element: "Earth", secondary: "Wind" },
+      ENEMY_B1_06: { name: "Grove Wisps", element: "Holy", secondary: "Wind" },
+      ENEMY_B1_07: { name: "Bramble Golem", element: "Earth", secondary: "None" },
+      ENEMY_B1_08: { name: "Sunpetal Dryad", element: "Holy", secondary: "Earth" },
+      ENEMY_B1_09: { name: "Emerald Stag", element: "Earth", secondary: "Holy" },
+      BOSS_B1_100: { name: "Elder Thornbark", element: "Earth", secondary: "Wind" },
+
+      ENEMY_B2_01: { name: "Quartz Skitterer", element: "Earth", secondary: "None" },
+      ENEMY_B2_02: { name: "Frostbite Bat", element: "Ice", secondary: "Wind" },
+      ENEMY_B2_03: { name: "Prism Jelly", element: "Water", secondary: "Holy" },
+      ENEMY_B2_04: { name: "Cavern Lurker", element: "Dark", secondary: "Earth" },
+      ENEMY_B2_05: { name: "Glacial Elemental", element: "Ice", secondary: "Water" },
+      ENEMY_B2_06: { name: "Geode Basilisk", element: "Earth", secondary: "Void" },
+      ENEMY_B2_07: { name: "Subzero Banshee", element: "Ice", secondary: "Dark" },
+      ENEMY_B2_08: { name: "Diamond Golem", element: "Earth", secondary: "Holy" },
+      ENEMY_B2_09: { name: "Astral Moth", element: "Holy", secondary: "Void" },
+      BOSS_B2_100: { name: "Frostscale Wyrm", element: "Ice", secondary: "Water" },
+
+      ENEMY_B3_01: { name: "Cinder Hound", element: "Fire", secondary: "None" },
+      ENEMY_B3_02: { name: "Magma Slug", element: "Fire", secondary: "Earth" },
+      ENEMY_B3_03: { name: "Pyre Imp", element: "Fire", secondary: "Dark" },
+      ENEMY_B3_04: { name: "Obsidian Ravager", element: "Earth", secondary: "Fire" },
+      ENEMY_B3_05: { name: "Sulfur Wraith", element: "Fire", secondary: "Void" },
+      ENEMY_B3_06: { name: "Brimstone Drake", element: "Fire", secondary: "Wind" },
+      ENEMY_B3_07: { name: "Charred Colossus", element: "Earth", secondary: "Fire" },
+      ENEMY_B3_08: { name: "Ignis Phoenix", element: "Fire", secondary: "Holy" },
+      ENEMY_B3_09: { name: "Isotope Fiend", element: "Radiation", secondary: "Fire" },
+      BOSS_B3_100: { name: "Magma Core Colossus", element: "Fire", secondary: "Earth" },
+
+      ENEMY_B4_01: { name: "Cloud Striker", element: "Wind", secondary: "Lightning" },
+      ENEMY_B4_02: { name: "Volt Harpy", element: "Lightning", secondary: "Wind" },
+      ENEMY_B4_03: { name: "Aether Elemental", element: "Holy", secondary: "Wind" },
+      ENEMY_B4_04: { name: "Zephyr Knight", element: "Wind", secondary: "Holy" },
+      ENEMY_B4_05: { name: "Storm Weaver", element: "Lightning", secondary: "Water" },
+      ENEMY_B4_06: { name: "Thunder Roc", element: "Lightning", secondary: "Wind" },
+      ENEMY_B4_07: { name: "Valkyrie Sentinel", element: "Holy", secondary: "Lightning" },
+      ENEMY_B4_08: { name: "Stratos Leviathan", element: "Water", secondary: "Wind" },
+      ENEMY_B4_09: { name: "Radiant Seraph", element: "Holy", secondary: "None" },
+      BOSS_B4_100: { name: "Storm Sovereign Gryphon", element: "Lightning", secondary: "Wind" },
+
+      ENEMY_B5_01: { name: "Rift Stalker", element: "Void", secondary: "Dark" },
+      ENEMY_B5_02: { name: "Null Shade", element: "Dark", secondary: "Void" },
+      ENEMY_B5_03: { name: "Abyssal Hound", element: "Void", secondary: "Dark" },
+      ENEMY_B5_04: { name: "Chrono Wraith", element: "Void", secondary: "Radiation" },
+      ENEMY_B5_05: { name: "Dread Knight", element: "Dark", secondary: "Void" },
+      ENEMY_B5_06: { name: "Singularity Eye", element: "Void", secondary: "Radiation" },
+      ENEMY_B5_07: { name: "Oblivion Weaver", element: "Dark", secondary: "Void" },
+      ENEMY_B5_08: { name: "Chaos Behemoth", element: "Void", secondary: "Radiation" },
+      ENEMY_B5_09: { name: "Eclipse Archon", element: "Dark", secondary: "Holy" },
+      BOSS_B5_100_P1: { name: "Malakor, Sovereign of Void (Phase 1)", element: "Void", secondary: "Dark" },
+      BOSS_B5_100_P2: { name: "Malakor, Ascendant Singularity (Phase 2)", element: "Void", secondary: "Radiation" }
+    };
+
+    const LEGACY_ENEMY_ID_MAP = {
+      mob_b1_bramble_imp: "ENEMY_B1_01",
+      mob_b1_moss_slime: "ENEMY_B1_03",
+      mob_b1_thorn_wolf: "ENEMY_B1_04",
+      mob_b1_vine_crawler: "ENEMY_B1_05",
+      mob_b1_fern_wisp: "ENEMY_B1_06",
+      mob_b1_spore_shroom: "ENEMY_B1_07",
+      mob_b1_brook_sprite: "ENEMY_B1_08",
+      mob_b1_bark_beetle: "ENEMY_B1_09",
+      mob_b1_bog_toad: "ENEMY_B1_02",
+      mob_b2_quartz_crawler: "ENEMY_B2_01",
+      mob_b2_prism_bat: "ENEMY_B2_02",
+      mob_b2_lumina_slime: "ENEMY_B2_03",
+      mob_b2_shard_hound: "ENEMY_B2_04",
+      mob_b2_deep_gnome: "ENEMY_B2_05",
+      mob_b2_opal_serpent: "ENEMY_B2_06",
+      mob_b2_echo_wraith: "ENEMY_B2_07",
+      mob_b2_geode_golem: "ENEMY_B2_08",
+      mob_b2_spark_mite: "ENEMY_B2_09",
+      mob_b3_magma_hound: "ENEMY_B3_01",
+      mob_b3_sulfur_ooze: "ENEMY_B3_02",
+      mob_b3_ember_imp: "ENEMY_B3_03",
+      mob_b3_slag_golem: "ENEMY_B3_04",
+      mob_b3_cinder_wraith: "ENEMY_B3_05",
+      mob_b3_basalt_wyvern: "ENEMY_B3_06",
+      mob_b3_forge_knight: "ENEMY_B3_07",
+      mob_b3_smoke_stalker: "ENEMY_B3_08",
+      mob_b3_lava_beetle: "ENEMY_B3_09",
+      mob_b4_gale_griffin: "ENEMY_B4_01",
+      mob_b4_volt_harpy: "ENEMY_B4_02",
+      mob_b4_cloud_elemental: "ENEMY_B4_03",
+      mob_b4_storm_sentinel: "ENEMY_B4_04",
+      mob_b4_sun_acolyte: "ENEMY_B4_05",
+      mob_b4_arc_hawk: "ENEMY_B4_06",
+      mob_b4_marble_lion: "ENEMY_B4_07",
+      mob_b4_halo_serpent: "ENEMY_B4_08",
+      mob_b4_star_wisp: "ENEMY_B4_09",
+      mob_b5_void_stalker: "ENEMY_B5_01",
+      mob_b5_shadow_reaper: "ENEMY_B5_02",
+      mob_b5_dread_hound: "ENEMY_B5_03",
+      mob_b5_astral_horror: "ENEMY_B5_04",
+      mob_b5_abyssal_knight: "ENEMY_B5_05",
+      mob_b5_star_eater: "ENEMY_B5_06",
+      mob_b5_null_mage: "ENEMY_B5_07",
+      mob_b5_chaos_armor: "ENEMY_B5_08",
+      mob_b5_dusk_seraph: "ENEMY_B5_09"
+    };
+
+    function resolveCanonicalEnemyKey(rawEnemy) {
+      const eid = String((rawEnemy && (rawEnemy.entity_id || rawEnemy.enemy_id)) || "").trim();
+      const upperEid = eid.toUpperCase();
+      const boardNum = Number((rawEnemy && rawEnemy.board_index) || 1);
+      const isBoss = String((rawEnemy && rawEnemy.is_boss) || "").toLowerCase() === "true";
+
+      if (isBoss) {
+        if (boardNum === 5) {
+          return eid.toLowerCase().includes("_p2") ? "BOSS_B5_100_P2" : "BOSS_B5_100_P1";
+        }
+        return `BOSS_B${boardNum}_100`;
+      }
+      if (CANONICAL_ENEMY_CATALOG[upperEid]) return upperEid;
+      const enmMatch = upperEid.match(/^ENM_B(\d)_0(\d)$/);
+      if (enmMatch) return `ENEMY_B${enmMatch[1]}_0${enmMatch[2]}`;
+      if (LEGACY_ENEMY_ID_MAP[eid.toLowerCase()]) return LEGACY_ENEMY_ID_MAP[eid.toLowerCase()];
+
+      const rawNameLower = String((rawEnemy && rawEnemy.enemy_name) || "").trim().toLowerCase();
+      const byName = Object.entries(CANONICAL_ENEMY_CATALOG).find(
+        ([k, meta]) => k.startsWith(`ENEMY_B${boardNum}_`) && meta.name.toLowerCase() === rawNameLower
+      );
+      if (byName) return byName[0];
+
+      const boardMobs = rows.filter(
+        e => Number(e.board_index) === Number(boardNum) && String(e.is_boss || "").toLowerCase() !== "true"
+      );
+      const catIdx = boardMobs.findIndex(e => String(e.entity_id || "").trim() === eid);
+      const num = ((catIdx >= 0 ? catIdx : 0) % 9) + 1;
+      return `ENEMY_B${boardNum}_${String(num).padStart(2, "0")}`;
+    }
+
+    function getCanonicalDisplayName(r) {
+      const cKey = resolveCanonicalEnemyKey(r);
+      const meta = CANONICAL_ENEMY_CATALOG[cKey];
+      const csvName = r.enemy_name || r.entity_id || "";
+      if (meta && meta.name && meta.name.toLowerCase() !== csvName.toLowerCase()) {
+        return `${meta.name} (${csvName})`;
+      }
+      return (meta && meta.name) || csvName;
+    }
+
+    function buildEnemySpriteCandidates(r) {
+      const cKey = resolveCanonicalEnemyKey(r);
+      const lowerKey = String(cKey).toLowerCase();
+      const rawId = String((r && (r.entity_id || r.enemy_id)) || "").trim().toLowerCase();
+      const list = [];
+      if (r && r.sprite_asset) list.push(String(r.sprite_asset).replace(/^\//, ""));
+      list.push(`assets/enemies/${lowerKey}.png`);
+      list.push(`assets/enemies/${cKey}.png`);
+      if (rawId && rawId !== lowerKey) list.push(`assets/enemies/${rawId}.png`);
+      return Array.from(new Set(list));
+    }
+
     let csvHeaders = [];
     let rows = [];
     let boardFilter = "ALL";
@@ -325,7 +484,9 @@
         const isBoss = String(r.is_boss || "").toLowerCase() === "true";
         if (boardFilter === "BOSS" && !isBoss) return;
         if (boardFilter !== "ALL" && boardFilter !== "BOSS" && b !== boardFilter) return;
-        const hay = `${r.entity_id || ""} ${r.enemy_name || ""}`.toLowerCase();
+        const cKey = resolveCanonicalEnemyKey(r);
+        const cMeta = CANONICAL_ENEMY_CATALOG[cKey];
+        const hay = `${r.entity_id || ""} ${r.enemy_name || ""} ${cKey} ${(cMeta && cMeta.name) || ""}`.toLowerCase();
         if (q && !hay.includes(q)) return;
         idxs.push(i);
       });
@@ -338,7 +499,8 @@
       sel.innerHTML = idxs.map(i => {
         const r = rows[i];
         const bossTag = String(r.is_boss || "").toLowerCase() === "true" ? "👑 " : "";
-        return `<option value="${i}">${bossTag}[B${r.board_index || "?"}] ${r.enemy_name || r.entity_id} (${r.entity_id})</option>`;
+        const cKey = resolveCanonicalEnemyKey(r).toLowerCase();
+        return `<option value="${i}">${bossTag}[B${r.board_index || "?"}] ${getCanonicalDisplayName(r)} [${cKey}]</option>`;
       }).join("");
       if (idxs.length > 0) {
         if (!idxs.includes(selectedIdx)) selectedIdx = idxs[0];
@@ -373,17 +535,25 @@
       const r = rows[selectedIdx];
       if (!r) return;
       document.getElementById("editor-panel").style.display = "flex";
-      document.getElementById("enemy-title").textContent = r.enemy_name || r.entity_id;
+      const cKey = resolveCanonicalEnemyKey(r);
+      document.getElementById("enemy-title").textContent = getCanonicalDisplayName(r);
       document.getElementById("enemy-sub").textContent =
-        `${r.entity_id} • Board ${r.board_index || "?"} • ${String(r.is_boss || "").toLowerCase() === "true" ? "Realm Boss" : "Regular Mob"}`;
+        `${cKey.toLowerCase()}.png (${r.entity_id}) • Board ${r.board_index || "?"} • ${String(r.is_boss || "").toLowerCase() === "true" ? "Realm Boss" : "Regular Mob"}`;
 
       const img = document.getElementById("enemy-sprite-img");
-      const rawSprite = r.sprite_asset ? String(r.sprite_asset).replace(/^\//, "") : `assets/enemies/${String(r.entity_id || "").toLowerCase()}.png`;
-      img.src = rawSprite;
+      const candidates = buildEnemySpriteCandidates(r);
+      let cIdx = 1;
       img.onerror = () => {
-        img.onerror = null;
-        img.src = `assets/enemies/${String(r.entity_id || "").toLowerCase()}.png`;
+        if (cIdx < candidates.length) {
+          img.src = candidates[cIdx++];
+        } else {
+          img.onerror = null;
+          img.src = "data:image/svg+xml;utf8," + encodeURIComponent(
+            `<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72" viewBox="0 0 72 72"><rect width="72" height="72" rx="10" fill="#0f172a"/><text x="36" y="46" font-size="34" text-anchor="middle">👹</text></svg>`
+          );
+        }
       };
+      img.src = candidates[0];
 
       const grid = document.getElementById("stats-grid");
       grid.innerHTML = EDITABLE_FIELDS.filter(f => csvHeaders.includes(f.key) || r[f.key] !== undefined).map(f => `

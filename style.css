@@ -184,23 +184,23 @@ html, body {
 }
 
 #btn-continue {
-  background-image: url("assets/ui/btn_continue.png?v=7.0.98");
+  background-image: url("assets/ui/btn_continue.png?v=7.0.99");
 }
 
 #btn-save-load {
-  background-image: url("assets/ui/btn_save_load.png?v=7.0.98");
+  background-image: url("assets/ui/btn_save_load.png?v=7.0.99");
 }
 
 #btn-new-game {
-  background-image: url("assets/ui/btn_new_game.png?v=7.0.98");
+  background-image: url("assets/ui/btn_new_game.png?v=7.0.99");
 }
 
 #btn-menu {
-  background-image: url("assets/ui/btn_menu.png?v=7.0.98");
+  background-image: url("assets/ui/btn_menu.png?v=7.0.99");
 }
 
 #btn-credits {
-  background-image: url("assets/ui/btn_credits.png?v=7.0.98");
+  background-image: url("assets/ui/btn_credits.png?v=7.0.99");
 }
 
 /* ==========================================================================
@@ -3365,6 +3365,7 @@ html, body {
 .bs-avatar {
   border-color: #38bdf8;
   box-shadow: 0 0 12px rgba(56, 189, 248, 0.45);
+  object-position: top center;
 }
 
 .bs-forge-progress {

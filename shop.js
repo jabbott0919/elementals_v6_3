@@ -355,20 +355,23 @@ const ShopModal = (() => {
     const avatarEl = document.getElementById("shop-barnaby-avatar");
     if (avatarEl && !avatarEl._fallbackBound) {
       avatarEl._fallbackBound = true;
-      const fallbacks = [
-        "assets/npcs/npc_01_wandering_peddler.png",
-        "assets/npcs/barnaby.png",
-        "assets/ui/npc_01_wandering_peddler.png"
-      ];
-      let fIdx = 1;
-      avatarEl.onerror = () => {
-        if (fIdx < fallbacks.length) {
-          avatarEl.src = fallbacks[fIdx++];
-        } else {
-          avatarEl.onerror = null;
-          avatarEl.style.display = "none";
-        }
-      };
+      if (avatarEl.complete && avatarEl.naturalWidth === 0) {
+        const fallbacks = [
+          "assets/npcs/barnaby.png",
+          "assets/ui/npc_01_wandering_peddler.png",
+          "assets/events/bless_14.png"
+        ];
+        let fIdx = 0;
+        const tryNext = () => {
+          if (fIdx >= fallbacks.length) { avatarEl.style.display = "none"; return; }
+          const c = fallbacks[fIdx++];
+          const p = new Image();
+          p.onload = () => { avatarEl.style.display = ""; avatarEl.src = c; };
+          p.onerror = tryNext;
+          p.src = c;
+        };
+        tryNext();
+      }
     }
 
     render();

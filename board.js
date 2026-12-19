@@ -136,7 +136,9 @@ const BoardEngine = (() => {
       npcPortraits: [
         "assets/npcs/npc_02_spectral_blacksmith.png",
         "assets/npcs/astral_blacksmith.png",
-        "assets/npcs/blacksmith.png"
+        "assets/npcs/blacksmith.png",
+        "assets/events/bless_08.png",
+        "assets/events/wild_08.png"
       ],
       speaker: "THE ASTRAL BLACKSMITH",
       label: "ASTRAL FORGE"

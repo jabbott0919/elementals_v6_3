@@ -71,7 +71,7 @@ window.getHeroStanceFallbackPaths = function (hero, stance = "idle") {
 
 function createDefaultSave() {
   return {
-    version: "7.0.98",
+    version: "7.0.99",
     boardIndex: 1,
     tileIndex: 1,
     level: 1,
@@ -756,17 +756,24 @@ window.openBlacksmithModal = function (opts = {}) {
     const fallbacks = [
       "assets/npcs/npc_02_spectral_blacksmith.png",
       "assets/npcs/astral_blacksmith.png",
-      "assets/npcs/blacksmith.png"
+      "assets/npcs/blacksmith.png",
+      "assets/ui/npc_02_spectral_blacksmith.png",
+      "assets/events/bless_08.png",
+      "assets/events/wild_08.png"
     ];
-    let fIdx = 1;
-    avatarEl.onerror = () => {
-      if (fIdx < fallbacks.length) {
-        avatarEl.src = fallbacks[fIdx++];
-      } else {
-        avatarEl.onerror = null;
-        avatarEl.style.display = "none";
-      }
+    let fIdx = 0;
+    const tryNextAvatar = () => {
+      if (fIdx >= fallbacks.length) return;
+      const candidate = fallbacks[fIdx++];
+      const probe = new Image();
+      probe.onload = () => {
+        avatarEl.style.display = "";
+        avatarEl.src = candidate;
+      };
+      probe.onerror = tryNextAvatar;
+      probe.src = candidate;
     };
+    tryNextAvatar();
   }
 
   const renderForge = () => {

@@ -1,9 +1,15 @@
 # Elementals — Official v7.0.x Release & Master Changelog
 
-**Current Published Version:** `v7.0.98` (`?v=7.0.98`)  
+**Current Published Version:** `v7.0.99` (`?v=7.0.99`)  
 **Last Updated:** December 19, 2026
 
 ---
+
+## v7.0.99 — Fixed Enemy Stat Editor & Astral Blacksmith Modal PNG Sprite Lookups (`enemy_editor.html`, `main.js`, `index.html`, `board.js`, `shop.js`, `style.css`, `CHANGELOG_v7.0.md`)
+**Published:** December 19, 2026 (`?v=7.0.99`)
+- **Fixed Enemy Stat Editor Sprite Resolution (`enemy_editor.html`):** Synced `enemy_editor.html` with `combat.js`'s `LEGACY_ENEMY_ID_MAP` and `CANONICAL_ENEMY_CATALOG` so legacy `enemies.csv` IDs (e.g., `mob_b1_bramble_imp`, `boss_b1_treant`) automatically resolve to your actual `assets/enemies/enemy_b<1-5>_0<1-9>.png` and `assets/enemies/boss_b<1-5>_100*.png` filenames and display their canonical in-game names alongside the CSV key.
+- **Fixed Astral Blacksmith Avatar Broken Image (`index.html`, `main.js`, `board.js`, `style.css`):** Replaced the eager page-load `<img>` `src` (which failed with a 404 before `openBlacksmithModal` bound `onerror`, leaving Safari's blue `[?]` icon) with a clean Astral Anvil SVG emblem and active `new Image()` probing across `assets/npcs/npc_02_spectral_blacksmith.png`, `astral_blacksmith.png`, `blacksmith.png`, and `assets/events/bless_08.png` (*Master Blacksmith*).
+- **Version Bump (`index.html`, `main.js`, `style.css`):** Incremented cache-busters, Credits version, and app version to `7.0.99` (`?v=7.0.99`).
 
 ## v7.0.98 — Fixed `board.js` Syntax Error & Safe-Tile Variable Bug Blocking Board Canvas (`board.js`, `index.html`, `main.js`, `style.css`, `CHANGELOG_v7.0.md`)
 **Published:** December 19, 2026 (`?v=7.0.98`)
