@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Elementals v7.1.4</title>
-  <link rel="stylesheet" href="style.css?v=7.1.4" />
+  <title>Elementals v7.1.5</title>
+  <link rel="stylesheet" href="style.css?v=7.1.5" />
 </head>
 <body>
   <div id="game-shell">
@@ -106,6 +106,7 @@
       </div>
 
       <div id="combat-limit-ready-layer" class="combat-limit-ready-layer hidden" aria-hidden="true">
+        <canvas id="combat-limit-ready-canvas"></canvas>
         <video id="combat-limit-ready-video" muted playsinline webkit-playsinline preload="auto"></video>
         <div id="combat-limit-ready-fallback" class="combat-limit-ready-fallback hidden"></div>
       </div>
@@ -248,7 +249,7 @@
         <div class="modal-body">
           <p class="modal-desc"><strong>A Bad Habbott Production</strong></p>
           <p class="modal-desc"><strong>Creator:</strong> Jerry Abbott</p>
-          <p class="modal-desc"><strong>Version:</strong> <span id="credits-version">v7.1.4</span></p>
+          <p class="modal-desc"><strong>Version:</strong> <span id="credits-version">v7.1.5</span></p>
           <p class="modal-desc"><strong>Special Thanks:</strong> <span id="credits-special-thanks"></span></p>
         </div>
       </div>
@@ -542,7 +543,7 @@
       </div>
     </div>
 
-    <!-- 6-TAB PORTRAIT INVENTORY / BAG MODAL (v7.1.4) -->
+    <!-- 6-TAB PORTRAIT INVENTORY / BAG MODAL (v7.1.5) -->
     <div id="modal-bag" class="modal-backdrop hidden" style="display:none;">
       <div class="modal-card bag-modal-card">
         <div class="modal-header bag-modal-header">
@@ -602,17 +603,17 @@
     <div id="toast-container"></div>
   </div>
 
-  <script src="boards_data.js?v=7.1.4"></script>
-  <script src="board.js?v=7.1.4"></script>
+  <script src="boards_data.js?v=7.1.5"></script>
+  <script src="board.js?v=7.1.5"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="cloud_save.js?v=7.1.4"></script>
-  <script src="main.js?v=7.1.4"></script>
-  <script src="loot.js?v=7.1.4"></script>
-  <script src="shop.js?v=7.1.4"></script>
-  <script src="bag.js?v=7.1.4"></script>
-  <script src="events.js?v=7.1.4"></script>
-  <script src="rest.js?v=7.1.4"></script>
-  <script src="arena_placements.js?v=7.1.4"></script>
-  <script src="combat.js?v=7.1.4"></script>
+  <script src="cloud_save.js?v=7.1.5"></script>
+  <script src="main.js?v=7.1.5"></script>
+  <script src="loot.js?v=7.1.5"></script>
+  <script src="shop.js?v=7.1.5"></script>
+  <script src="bag.js?v=7.1.5"></script>
+  <script src="events.js?v=7.1.5"></script>
+  <script src="rest.js?v=7.1.5"></script>
+  <script src="arena_placements.js?v=7.1.5"></script>
+  <script src="combat.js?v=7.1.5"></script>
 </body>
 </html>

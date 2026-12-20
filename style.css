@@ -184,23 +184,23 @@ html, body {
 }
 
 #btn-continue {
-  background-image: url("assets/ui/btn_continue.png?v=7.1.4");
+  background-image: url("assets/ui/btn_continue.png?v=7.1.5");
 }
 
 #btn-save-load {
-  background-image: url("assets/ui/btn_save_load.png?v=7.1.4");
+  background-image: url("assets/ui/btn_save_load.png?v=7.1.5");
 }
 
 #btn-new-game {
-  background-image: url("assets/ui/btn_new_game.png?v=7.1.4");
+  background-image: url("assets/ui/btn_new_game.png?v=7.1.5");
 }
 
 #btn-menu {
-  background-image: url("assets/ui/btn_menu.png?v=7.1.4");
+  background-image: url("assets/ui/btn_menu.png?v=7.1.5");
 }
 
 #btn-credits {
-  background-image: url("assets/ui/btn_credits.png?v=7.1.4");
+  background-image: url("assets/ui/btn_credits.png?v=7.1.5");
 }
 
 /* ==========================================================================
@@ -3688,21 +3688,48 @@ html, body {
   animation: combatFloatUp 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
+#ui-combat > #combat-limit-ready-layer,
 .combat-limit-ready-layer {
-  position: absolute;
-  inset: 0;
-  z-index: 36;
+  position: absolute !important;
+  left: 0;
+  right: 0;
+  top: 28%;
+  height: 30%;
+  z-index: 40 !important;
   pointer-events: none;
   display: flex;
   align-items: center;
   justify-content: center;
+  background: transparent !important;
+  mix-blend-mode: screen;
   transition: opacity 0.45s ease;
 }
-#combat-limit-ready-video {
-  width: 100%;
-  max-height: 56%;
+#combat-limit-ready-canvas {
+  width: 92%;
+  max-width: 480px;
+  max-height: 100%;
+  height: auto;
   object-fit: contain;
+  display: block;
+  pointer-events: none;
+  filter: drop-shadow(0 0 10px rgba(0, 0, 0, 0.35));
+}
+#combat-limit-ready-video {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0.001;
+  pointer-events: none;
   mix-blend-mode: screen;
+}
+#combat-limit-ready-video.direct-blend-fallback {
+  position: relative;
+  width: 92%;
+  max-width: 480px;
+  height: auto;
+  max-height: 100%;
+  opacity: 1;
+  object-fit: contain;
 }
 .combat-limit-ready-fallback {
   padding: 10px 22px;

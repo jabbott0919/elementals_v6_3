@@ -1,9 +1,15 @@
 # Elementals — Official v7.1.x Release & Master Changelog
 
-**Current Published Version:** `v7.1.4` (`?v=7.1.4`)  
+**Current Published Version:** `v7.1.5` (`?v=7.1.5`)  
 **Last Updated:** December 20, 2026
 
 ---
+
+## v7.1.5 — Transparent iOS Canvas Black-Keying, Foreground `z-index: 40` Layering & Upper-Mid Clearing Placement for Live Limit-Ready Overlays (`combat.js`, `style.css`, `index.html`, `main.js`)
+**Published:** December 20, 2026 (`?v=7.1.5`)
+- **True Alpha Transparency on iPhone Safari (`combat.js`, `index.html`, `style.css`):** Fixed the opaque black video rectangle caused by iOS Safari hardware-decoding H.264 `<video>` outside CSS `mix-blend-mode: screen`. Added `#combat-limit-ready-canvas` with real-time per-frame black-luma chroma keying (knocking `#000000` pixels to `alpha = 0` with a soft glow feather ramp) so only your glowing crests and `NORMAL! / SUPER!! / HYPER!!!` text appear over the forest/arena scenery.
+- **Fixed Specificity Bug Forcing Overlay Behind Heroes & Down to the Floor (`style.css`):** Overrode `#ui-combat > :not(.modal-backdrop) { position: relative; z-index: 1; }` (which previously beat `.combat-limit-ready-layer`, pushing the overlay into the bottom flex flow at `z-index: 1` behind hero/enemy sprites at `z-index: 15–26`) with `#ui-combat > #combat-limit-ready-layer { position: absolute !important; top: 28%; height: 30%; z-index: 40 !important; }`—floating the crests cleanly in the open mid-sky below the side status bars and above all heroes and enemies.
+
 
 ## v7.1.4 — Wired `assets/limits/lb_<hero>_<normal|super|hyper>.mp4` Battlefield Limit-Ready Overlays & Live `+100 LB (Proc)` Debug Tester (`combat.js`, `main.js`, `index.html`, `style.css`, `.github/workflows/unzip-equipment.yml`)
 **Published:** December 20, 2026 (`?v=7.1.4`)

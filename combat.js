@@ -691,10 +691,17 @@ const CombatEngine = (() => {
       layer.id = "combat-limit-ready-layer";
       layer.className = "combat-limit-ready-layer hidden";
       layer.innerHTML = `
+        <canvas id="combat-limit-ready-canvas"></canvas>
         <video id="combat-limit-ready-video" muted playsinline webkit-playsinline preload="auto"></video>
         <div id="combat-limit-ready-fallback" class="combat-limit-ready-fallback hidden"></div>
       `;
       uiCombat.appendChild(layer);
+    }
+    let cvs = document.getElementById("combat-limit-ready-canvas");
+    if (layer && !cvs) {
+      cvs = document.createElement("canvas");
+      cvs.id = "combat-limit-ready-canvas";
+      layer.insertBefore(cvs, layer.firstChild);
     }
     const vid = document.getElementById("combat-limit-ready-video");
     const fb = document.getElementById("combat-limit-ready-fallback");
@@ -718,15 +725,79 @@ const CombatEngine = (() => {
     let idx = 0;
     let finished = false;
     let fadeTriggered = false;
+    let chromaRaf = null;
+    const ctx = cvs ? cvs.getContext("2d", { willReadFrequently: true }) : null;
+
+    const stopChromaLoop = () => {
+      if (chromaRaf) {
+        cancelAnimationFrame(chromaRaf);
+        chromaRaf = null;
+      }
+      if (ctx && cvs) {
+        ctx.clearRect(0, 0, cvs.width, cvs.height);
+      }
+    };
+
+    // Real-time black-luma keyer: iOS Safari hardware-decodes <video> in a separate GPU plane that ignores CSS mix-blend-mode,
+    // painting an opaque black box. Rendering frames onto <canvas> and keying near-black pixels to alpha=0 guarantees 100% transparency!
+    const startChromaLoop = () => {
+      if (!cvs || !ctx) {
+        vid.classList.add("direct-blend-fallback");
+        return;
+      }
+      vid.classList.remove("direct-blend-fallback");
+      cvs.style.display = "block";
+
+      const renderFrame = () => {
+        if (finished) return;
+        if (vid.readyState >= 2 && vid.videoWidth > 0 && vid.videoHeight > 0) {
+          const maxW = 480;
+          const scale = Math.min(1, maxW / vid.videoWidth);
+          const cw = Math.max(1, Math.round(vid.videoWidth * scale));
+          const ch = Math.max(1, Math.round(vid.videoHeight * scale));
+          if (cvs.width !== cw || cvs.height !== ch) {
+            cvs.width = cw;
+            cvs.height = ch;
+          }
+          try {
+            ctx.drawImage(vid, 0, 0, cw, ch);
+            const frame = ctx.getImageData(0, 0, cw, ch);
+            const d = frame.data;
+            for (let i = 0, len = d.length; i < len; i += 4) {
+              const r = d[i], g = d[i + 1], b = d[i + 2];
+              const luma = r > g ? (r > b ? r : b) : (g > b ? g : b);
+              if (luma <= 16) {
+                d[i + 3] = 0;
+              } else if (luma < 84) {
+                // Smooth soft-knee alpha ramp for glowing aura edges without dark fringes
+                const a = ((luma - 16) * 255) / 68;
+                d[i + 3] = a > 255 ? 255 : (a | 0);
+              }
+            }
+            ctx.putImageData(frame, 0, 0);
+          } catch (_) {
+            // Tainted canvas fallback (e.g. file:// local open): show direct CSS screen-blended video
+            cvs.style.display = "none";
+            vid.classList.add("direct-blend-fallback");
+            return;
+          }
+        }
+        chromaRaf = requestAnimationFrame(renderFrame);
+      };
+      chromaRaf = requestAnimationFrame(renderFrame);
+    };
 
     const done = () => {
       if (finished) return;
       finished = true;
+      stopChromaLoop();
       vid.ontimeupdate = null;
+      vid.onplaying = null;
       vid.onended = null;
       vid.onerror = null;
       vid.pause();
       vid.removeAttribute("src");
+      vid.classList.remove("direct-blend-fallback");
       layer.classList.add("hidden");
       fb.classList.add("hidden");
       layer.style.transition = "";
@@ -753,6 +824,8 @@ const CombatEngine = (() => {
     };
 
     const showBannerFallback = () => {
+      stopChromaLoop();
+      if (cvs) cvs.style.display = "none";
       vid.style.display = "none";
       fb.textContent = `⚡ ${calloutText.toUpperCase()}`;
       fb.className = `combat-limit-ready-fallback tier-${tier}`;
@@ -762,6 +835,7 @@ const CombatEngine = (() => {
     layer.classList.remove("hidden");
     layer.style.opacity = "1";
     fb.classList.add("hidden");
+    if (cvs) cvs.style.display = "block";
     vid.style.display = "block";
 
     vid.ontimeupdate = () => {
@@ -777,11 +851,15 @@ const CombatEngine = (() => {
         showBannerFallback();
         return;
       }
+      stopChromaLoop();
       const mGain = typeof window.getMusicVolumeGain === "function" ? window.getMusicVolumeGain() : 1;
       const muted = Boolean((getSave() && getSave().audioMuted) || mGain <= 0);
       vid.volume = mGain;
       vid.muted = muted;
       vid.src = candidates[idx++];
+      vid.onplaying = () => {
+        if (!chromaRaf) startChromaLoop();
+      };
       vid.onended = () => { if (!fadeTriggered) startSoftFade(); };
       vid.onerror = trySrc;
       const p = vid.play();
