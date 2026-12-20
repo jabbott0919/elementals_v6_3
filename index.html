@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Elementals v7.1.6</title>
-  <link rel="stylesheet" href="style.css?v=7.1.6" />
+  <title>Elementals v7.1.7</title>
+  <link rel="stylesheet" href="style.css?v=7.1.7" />
 </head>
 <body>
   <div id="game-shell">
@@ -50,6 +50,7 @@
         <button id="btn-zoom-in" type="button" class="cam-btn" title="Zoom In">＋</button>
         <button id="btn-zoom-out" type="button" class="cam-btn" title="Zoom Out">－</button>
         <button id="btn-recenter" type="button" class="cam-btn" title="Center Camera">◎</button>
+        <button id="btn-other-realm" type="button" class="cam-btn other-realm-hud-btn" title="The Other Realm">🌌</button>
         <button id="btn-board-settings" type="button" class="cam-btn" title="Game Settings">⚙️</button>
         <button id="btn-debug-menu" type="button" class="cam-btn" title="Debug Menu">🛠️</button>
       </div>
@@ -249,7 +250,7 @@
         <div class="modal-body">
           <p class="modal-desc"><strong>A Bad Habbott Production</strong></p>
           <p class="modal-desc"><strong>Creator:</strong> Jerry Abbott</p>
-          <p class="modal-desc"><strong>Version:</strong> <span id="credits-version">v7.1.6</span></p>
+          <p class="modal-desc"><strong>Version:</strong> <span id="credits-version">v7.1.7</span></p>
           <p class="modal-desc"><strong>Special Thanks:</strong> <span id="credits-special-thanks"></span></p>
         </div>
       </div>
@@ -514,6 +515,7 @@
             <button id="dbg-event" type="button" class="debug-action-btn">✨ Draw Event</button>
             <button id="dbg-blacksmith" type="button" class="debug-action-btn gold">🔨 Blacksmith</button>
             <button id="dbg-dissolve" type="button" class="debug-action-btn gold">🌌 Dissolve → Forge</button>
+            <button id="dbg-unseal-other-realm" type="button" class="debug-action-btn gold" style="grid-column:1 / -1;">🌌 Unseal All 4 Other Realm Superbosses</button>
           </div>
           <div class="debug-section-label">Inventory &amp; Armory (Balance Test)</div>
           <div class="debug-btn-grid">
@@ -521,7 +523,7 @@
             <button id="dbg-all-consumables" type="button" class="debug-action-btn">🧪 All 20 Consumables</button>
             <button id="dbg-all-weapons" type="button" class="debug-action-btn">⚔️ All Weapons</button>
             <button id="dbg-all-armor" type="button" class="debug-action-btn">🛡️ All 468 Gear</button>
-            <button id="dbg-all-relics" type="button" class="debug-action-btn">🔮 All 32 Relics</button>
+            <button id="dbg-all-relics" type="button" class="debug-action-btn">🔮 All 36 Relics</button>
             <button id="dbg-reset-inventory" type="button" class="debug-action-btn danger" style="grid-column:1 / -1;">🧹 Reset Bag &amp; Gear to T00 Starters</button>
           </div>
           <div class="debug-section-label">Party &amp; Economy</div>
@@ -543,7 +545,7 @@
       </div>
     </div>
 
-    <!-- 6-TAB PORTRAIT INVENTORY / BAG MODAL (v7.1.6) -->
+    <!-- 6-TAB PORTRAIT INVENTORY / BAG MODAL (v7.1.7) -->
     <div id="modal-bag" class="modal-backdrop hidden" style="display:none;">
       <div class="modal-card bag-modal-card">
         <div class="modal-header bag-modal-header">
@@ -599,22 +601,53 @@
       </div>
     </div>
 
+    <!-- THE OTHER REALM — 4 SUPERBOSS SANCTUARY MODAL (v7.1.7) -->
+    <div id="modal-other-realm" class="modal-backdrop hidden" style="display:none;z-index:112;">
+      <div class="modal-card shop-modal-card or-modal-card">
+        <div class="modal-header or-modal-header">
+          <span>🌌 THE OTHER REALM</span>
+          <button id="btn-close-other-realm" type="button" class="modal-close-btn">✕</button>
+        </div>
+        <div class="modal-body or-modal-body">
+          <p class="modal-desc or-intro-note">Shatter the four hidden Astral Seals whispered by Orin to challenge the Sovereigns of The Other Realm. Defeat restores your pre-rift HP &amp; MP without resetting your board tile, though battle consumables used remain spent.</p>
+          <div id="other-realm-boss-list" class="or-boss-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DRAMATIC SEAL-SHATTER POPUP (v7.1.7) -->
+    <div id="modal-seal-break" class="modal-backdrop hidden" style="display:none;z-index:118;">
+      <div class="modal-card or-shatter-card">
+        <div class="modal-header or-modal-header">
+          <span>✨ AN ASTRAL SEAL SHATTERS...</span>
+        </div>
+        <div class="modal-body" style="text-align:center;gap:10px;">
+          <div id="seal-break-body"></div>
+          <div class="modal-btn-row">
+            <button id="btn-seal-enter-now" type="button" class="title-btn gold">⚔️ ENTER NOW</button>
+            <button id="btn-seal-prepare-first" type="button" class="title-btn">PREPARE FIRST</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- TOAST CONTAINER -->
     <div id="toast-container"></div>
   </div>
 
-  <script src="ui_icons.js?v=7.1.6"></script>
-  <script src="boards_data.js?v=7.1.6"></script>
-  <script src="board.js?v=7.1.6"></script>
+  <script src="ui_icons.js?v=7.1.7"></script>
+  <script src="boards_data.js?v=7.1.7"></script>
+  <script src="board.js?v=7.1.7"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="cloud_save.js?v=7.1.6"></script>
-  <script src="main.js?v=7.1.6"></script>
-  <script src="loot.js?v=7.1.6"></script>
-  <script src="shop.js?v=7.1.6"></script>
-  <script src="bag.js?v=7.1.6"></script>
-  <script src="events.js?v=7.1.6"></script>
-  <script src="rest.js?v=7.1.6"></script>
-  <script src="arena_placements.js?v=7.1.6"></script>
-  <script src="combat.js?v=7.1.6"></script>
+  <script src="cloud_save.js?v=7.1.7"></script>
+  <script src="main.js?v=7.1.7"></script>
+  <script src="loot.js?v=7.1.7"></script>
+  <script src="other_realm.js?v=7.1.7"></script>
+  <script src="shop.js?v=7.1.7"></script>
+  <script src="bag.js?v=7.1.7"></script>
+  <script src="events.js?v=7.1.7"></script>
+  <script src="rest.js?v=7.1.7"></script>
+  <script src="arena_placements.js?v=7.1.7"></script>
+  <script src="combat.js?v=7.1.7"></script>
 </body>
 </html>

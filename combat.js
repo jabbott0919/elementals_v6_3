@@ -594,6 +594,7 @@ const CombatEngine = (() => {
       if (k === `${el}_dmg_pct`) bonus += v;
       else if (k === "fire_radiation_dmg_pct" && (el === "fire" || el === "radiation")) bonus += v;
       else if (k === "water_ice_dmg_pct" && (el === "water" || el === "ice")) bonus += v;
+      else if (k === "fire_holy_mythic_pct" && (el === "fire" || el === "holy")) bonus += v;
     });
     return bonus;
   }
@@ -622,6 +623,9 @@ const CombatEngine = (() => {
     }
 
     if (unit.side === "ENEMY") {
+      if (unit.isSuperboss && String(unit.element || "").toLowerCase() === el) {
+        res += 0.75; // Shifting Elemental Aegis heavily resists its active primary element
+      }
       const diff = typeof window.getActiveDifficulty === "function" ? window.getActiveDifficulty(sd) : null;
       if (diff && diff.difficulty_id === "diff_ascendant") {
         const mult = getElementMultiplier(element, unit.element);
@@ -1118,6 +1122,58 @@ const CombatEngine = (() => {
     const boardNum = Number(opts.boardIndex || 1);
     const tileId = Number(opts.tileId || 1);
     const encType = String(opts.type || "BATTLE").toUpperCase();
+    if (encType === "SUPERBOSS" && window.OtherRealm && typeof window.OtherRealm.getSuperbossDef === "function") {
+      const sb = window.OtherRealm.getSuperbossDef(opts.superbossId);
+      if (sb) {
+        const diff = typeof window.getActiveDifficulty === "function" ? window.getActiveDifficulty(getSave()) : { hp_mp_mult: 1, str_int_mult: 1, def_wis_mult: 1, spd_eva_acc_bonus: 0 };
+        const dHp = Math.max(1, Number(diff.hp_mp_mult || 1));
+        const dAtk = Math.max(1, Number(diff.str_int_mult || 1));
+        const dDef = Math.max(1, Number(diff.def_wis_mult || 1));
+        const dFlat = Math.max(0, Number(diff.spd_eva_acc_bonus || 0));
+        const maxHp = Math.round(sb.stats.hp * dHp);
+        const maxMp = Math.round(sb.stats.mp * dHp);
+        return [{
+          uid: `enm_sb_${Date.now()}`,
+          side: "ENEMY",
+          entity_id: sb.entity_id,
+          canonical_key: sb.entity_id.toUpperCase(),
+          enemy_id: sb.entity_id.toUpperCase(),
+          superboss_id: sb.id,
+          name: sb.name,
+          level: sb.level,
+          isBoss: true,
+          isSuperboss: true,
+          aegisCycle: sb.aegisCycle,
+          aegisIdx: 0,
+          element: sb.element,
+          secondaryElement: sb.secondaryElement,
+          hp: maxHp,
+          maxHp,
+          mp: maxMp,
+          maxMp,
+          atk: Math.round(sb.stats.atk * dAtk),
+          matk: Math.round(sb.stats.matk * dAtk),
+          def: Math.round(sb.stats.def * dDef),
+          mres: Math.round(sb.stats.mres * dDef),
+          spd: sb.stats.spd + dFlat,
+          eva: sb.stats.eva + dFlat,
+          acc: sb.stats.acc + dFlat,
+          bonusCritChance: 0.18,
+          shieldHp: 0,
+          defending: false,
+          xp_reward: sb.xpReward,
+          gold_reward: sb.rematchRubies,
+          isElite: false,
+          loot_table_id: "DROP_SUPERBOSS",
+          sprite: sb.sprite,
+          spriteCandidates: [sb.sprite, `assets/enemies/boss_b${sb.realmBoard}_100.png`],
+          abilities: sb.abilities,
+          cooldowns: {},
+          primer: null,
+          statuses: []
+        }];
+      }
+    }
     const isBoss = encType === "BOSS";
     const isElite = encType === "ELITE" || encType === "MIMIC";
 
@@ -2122,7 +2178,7 @@ const CombatEngine = (() => {
         <img class="inspect-sprite-lg" src="${enm.sprite}" alt="${enm.name}" />
         <div class="inspect-profile-meta">
           <div class="inspect-hero-title">${enm.name} • Lv.${enm.level}</div>
-          <div class="inspect-hero-sub">${enm.isBoss ? "Realm Boss" : (state.type === "ELITE" ? "Elite Miniboss" : (state.type === "MIMIC" ? "Disguised Mimic" : "Realm Foe"))}</div>
+          <div class="inspect-hero-sub">${enm.isSuperboss ? "Other Realm Sovereign" : (enm.isBoss ? "Realm Boss" : (state.type === "ELITE" ? "Elite Miniboss" : (state.type === "MIMIC" ? "Disguised Mimic" : "Realm Foe")))}</div>
           <div class="inspect-tags-row">
             <span class="inspect-badge gold">${enm.element}</span>
             ${enm.secondaryElement && enm.secondaryElement !== "None" ? `<span class="inspect-badge">${enm.secondaryElement}</span>` : ""}
@@ -2171,16 +2227,39 @@ const CombatEngine = (() => {
     state.speedMult = [1, 2, 3].includes(Number(sd.combatSpeed)) ? Number(sd.combatSpeed) : 1;
     state.onVictory = typeof opts.onVictory === "function" ? opts.onVictory : null;
     state.onDefeat = typeof opts.onDefeat === "function" ? opts.onDefeat : null;
+    state.superbossId = opts.superbossId || null;
     state.malakorPhase2Triggered = false;
+    state.usedHyperLimitThisBattle = false;
+    state.anyHeroKodThisBattle = false;
+    state.primerDetonationsThisBattle = 0;
+    state.tenthEclipseReviveUsed = false;
     closeAllMenus();
 
-    const isBoss = state.type === "BOSS";
-    state.arena = pickArenaForBoard(state.boardIndex, state.tileId, isBoss);
+    const isSuperboss = state.type === "SUPERBOSS";
+    const isBoss = state.type === "BOSS" || isSuperboss;
+    state.arena = isSuperboss
+      ? {
+          arena_id: "arena_other_realm",
+          realm_name: "The Other Realm",
+          boosted_element_1: "Void",
+          boosted_element_2: "Holy",
+          boost_mult: 1.15,
+          is_boss_arena: "True",
+          bg_asset: "assets/arenas/arena_other_realm.png"
+        }
+      : pickArenaForBoard(state.boardIndex, state.tileId, isBoss);
 
     const uiCombat = document.getElementById("ui-combat");
     if (uiCombat) {
       uiCombat.style.backgroundColor = "#090d16";
       const bgCandidates = [];
+      if (isSuperboss) {
+        bgCandidates.push("assets/arenas/arena_other_realm.png");
+        bgCandidates.push("assets/arenas/arena_other_realm.jpg");
+        bgCandidates.push("assets/ui/bg_other_realm.png");
+        bgCandidates.push("assets/ui/bg_other_realm.jpg");
+        bgCandidates.push("assets/arenas/arena_b5_boss.png");
+      }
       if (state.arena && state.arena.bg_asset) {
         bgCandidates.push(String(state.arena.bg_asset).trim());
         bgCandidates.push(String(state.arena.bg_asset).trim().toLowerCase());
@@ -2229,6 +2308,10 @@ const CombatEngine = (() => {
       h.stance = (h.hp || 0) <= 0 ? "ko" : "idle";
       h._cheatDeathUsed = false;
       h._umbralShieldUsed = false;
+      h._chronoBonusTurnUsedThisRound = false;
+      if ((h.hp || 0) > 0 && getHeroRelicHookSum(h, "mythic_chronometer") > 0) {
+        h.lb = Math.max(Number(h.lb || 0), 200);
+      }
       const relicShieldPct = getHeroRelicHookSum(h, "start_shield_hp_pct");
       const totalStartShieldPct = shieldPct + relicShieldPct;
       h.shieldHp = (h.hp || 0) > 0 && totalStartShieldPct > 0 ? Math.round((h.maxHp || 100) * totalStartShieldPct) : 0;
@@ -2419,6 +2502,10 @@ const CombatEngine = (() => {
         return;
       }
       if (unit.side === "HERO") {
+        if (getHeroRelicHookSum(unit, "mythic_tenth_eclipse") > 0) {
+          logCombat(`🔮 ${unit.name}'s Heart of the Tenth Eclipse nullified [${meta ? meta.status_name : statusId}]!`);
+          return;
+        }
         if (["sts_poison", "sts_bleed", "sts_burn"].includes(statusId)) {
           const red = Math.round(getHeroRelicHookSum(unit, "bleed_poison_duration_red"));
           if (red > 0) duration = Math.max(0, duration - red);
@@ -2529,6 +2616,17 @@ const CombatEngine = (() => {
     }
 
     state.round++;
+    (sd.party || []).forEach(h => { h._chronoBonusTurnUsedThisRound = false; });
+    state.enemies.forEach(enm => {
+      if (enm.hp > 0 && enm.isSuperboss && Array.isArray(enm.aegisCycle) && enm.aegisCycle.length > 1 && state.round % 2 === 1) {
+        enm.aegisIdx = ((enm.aegisIdx || 0) + 1) % enm.aegisCycle.length;
+        const pair = enm.aegisCycle[enm.aegisIdx];
+        enm.element = pair[0];
+        enm.secondaryElement = pair[1] || "None";
+        const shiftMsg = `🌀 ${enm.name} shifts Elemental Aegis to ${enm.element} / ${enm.secondaryElement}!`;
+        logCombat(shiftMsg);
+      }
+    });
     buildTurnQueue(false);
     const rMsg = `Round ${state.round}`;
     logCombat(rMsg);
@@ -2669,6 +2767,9 @@ const CombatEngine = (() => {
     let eventElemMult = 1.0;
     if (attackerIsHero && atkElem) {
       eventElemMult += getHeroRelicElementDamageBonus(attackerUnit, atkElem);
+      if (window.OtherRealm && typeof window.OtherRealm.getGildedWyrmRubyBonusPct === "function") {
+        eventElemMult += window.OtherRealm.getGildedWyrmRubyBonusPct(attackerUnit, sd);
+      }
       if (String(atkElem).toLowerCase() === "earth" && attackerUnit._wasHitSinceLastTurn) {
         eventElemMult += getHeroRelicHookSum(attackerUnit, "counter_earth_bonus_pct");
       }
@@ -2730,6 +2831,15 @@ const CombatEngine = (() => {
       } else if (synergyRole === "Primer" || !targetUnit.primer) {
         targetUnit.primer = atkElem;
       }
+      // Mythic Relic rel_36 (Heart of the Tenth Eclipse): Every elemental hit automatically Primes & Detonates at 1.50x!
+      if (attackerIsHero && getHeroRelicHookSum(attackerUnit, "mythic_tenth_eclipse") > 0) {
+        primerBonus = Math.max(primerBonus, 1.50);
+        if (!primerTriggered) primerTriggered = "TENTH ECLIPSE CATACLYSM!";
+        targetUnit.primer = atkElem;
+      }
+      if (attackerIsHero && primerTriggered) {
+        state.primerDetonationsThisBattle = (state.primerDetonationsThisBattle || 0) + 1;
+      }
     }
 
     const defMitigationMult = (targetUnit && targetUnit.defending) ? 0.5 : 1.0;
@@ -2749,12 +2859,15 @@ const CombatEngine = (() => {
     };
   }
 
-  function absorbWithShield(unit, incomingDmg) {
+  function absorbWithShield(unit, incomingDmg, isPrimerDetonation = false) {
     let rem = incomingDmg;
     if (unit && (unit.shieldHp || 0) > 0 && rem > 0) {
-      const absorbed = Math.min(unit.shieldHp, rem);
-      unit.shieldHp -= absorbed;
-      rem -= absorbed;
+      const shieldMult = (unit.isSuperboss && isPrimerDetonation) ? 2.5 : 1.0;
+      const effectiveShieldBurn = Math.round(rem * shieldMult);
+      const shieldBurned = Math.min(unit.shieldHp, effectiveShieldBurn);
+      unit.shieldHp -= shieldBurned;
+      const dmgConsumed = Math.min(rem, Math.ceil(shieldBurned / shieldMult));
+      rem -= dmgConsumed;
       if (unit.shieldHp <= 0 && Array.isArray(unit.statuses)) {
         unit.statuses = unit.statuses.filter(s => s.id !== "sts_stone_guard");
       }
@@ -2765,7 +2878,7 @@ const CombatEngine = (() => {
   function applyDamageToEnemy(enemy, result, casterAtk = 18, actingHero = null, atkElem = "") {
     const prevHp = Number(enemy.hp || 0);
     const prevShield = Number(enemy.shieldHp || 0);
-    const netDmg = absorbWithShield(enemy, result.dmg);
+    const netDmg = absorbWithShield(enemy, result.dmg, Boolean(result.primerTriggered));
     enemy.hp = Math.max(0, prevHp - netDmg);
     const hpLost = Math.max(0, prevHp - enemy.hp);
     const shieldAbsorbed = Math.max(0, prevShield - Number(enemy.shieldHp || 0));
@@ -2884,6 +2997,18 @@ const CombatEngine = (() => {
         });
       }
     }
+
+    // Superboss 50% HP Phase 2 Awakening: Cleanses debuffs, erects 35% Max HP Astral Barrier (2.5x weak to Primer Detonations!) & +15% ATK/INT
+    if (enemy.isSuperboss && !enemy._sbPhase2 && enemy.hp > 0 && enemy.hp <= enemy.maxHp * 0.50) {
+      enemy._sbPhase2 = true;
+      enemy.statuses = (enemy.statuses || []).filter(st => ["sts_stone_guard", "sts_null_ward", "sts_empower", "sts_radiant_regen", "sts_haste"].includes(st.id));
+      enemy.shieldHp = Math.max(enemy.shieldHp || 0, Math.round(enemy.maxHp * 0.35));
+      enemy.atk = Math.round(enemy.atk * 1.15);
+      enemy.matk = Math.round(enemy.matk * 1.15);
+      const sbAwakenMsg = `🔥 ${enemy.name} awakens! (+${enemy.shieldHp} Astral Barrier — shatter with Primer Detonations!)`;
+      logCombat(sbAwakenMsg);
+      showActionCallout(sbAwakenMsg);
+    }
   }
 
   function addLimitGauge(hero, amount) {
@@ -2969,15 +3094,33 @@ const CombatEngine = (() => {
     const line = `${hero.name} ${atkVerb} ${target.name} ${deltaTxt} (d20:${res.d20}, +${lbGain} LB)${res.label ? ` [${res.label}]` : ""}${res.primerTriggered ? ` ⚡ ${res.primerTriggered}` : ""}${target.hp <= 0 ? ` 💀 ${target.name} is defeated!` : ` (${target.hp}/${target.maxHp} HP)`}`.trim();
     logCombat(line);
     showActionCallout(res.dmg > 0 ? `${hero.name} hits ${target.name} for -${hpLost || res.dmg} HP!` : `${target.name} evades ${hero.name}!`);
+
+    // Mythic Relic rel_33 (Halo of the Fallen Sun): Basic & Accurate Attacks strike twice (+50% Solar splash & +10 LB)
+    if (target.hp > 0 && getHeroRelicHookSum(hero, "mythic_fallen_sun") > 0) {
+      const bonusDmg = Math.max(1, Math.round((res.dmg || Math.round(hero.atk * 0.5)) * 0.50));
+      const bBefore = target.hp;
+      target.hp = Math.max(0, bBefore - absorbWithShield(target, bonusDmg, false));
+      const bLost = Math.max(0, bBefore - target.hp);
+      addLimitGauge(hero, 10);
+      setTimeout(() => {
+        spawnPopup(targetSlotEl, `-${bLost || bonusDmg} SOLAR!`, COMBAT_POPUP_COLORS.dot, 1);
+        logCombat(`🔥 Halo of the Fallen Sun triggers a Solar Twin-Strike on ${target.name} for -${bLost || bonusDmg} HP! (+10 LB)`);
+        renderCombatScene();
+      }, 180);
+    }
+
     setTimeout(() => nextActor(hero), delayMs(650));
   }
 
-  function normalizeSpell(s) {
+  function normalizeSpell(s, casterHero = null) {
     const sd = getSave();
     const mods = (sd && sd.pendingModifiers) || {};
     let cost = Number(s.mp_cost ?? 0);
     if (cost > 0 && mods.mpCostEncounters > 0) {
       cost = Math.max(1, Math.round(cost * (1 + Number(mods.mpCostModPct || 0) / 100)));
+    }
+    if (cost > 0 && casterHero && getHeroRelicHookSum(casterHero, "mythic_chronometer") > 0) {
+      cost = Math.max(1, Math.floor(cost * 0.5));
     }
     return {
       id: s.ability_id || s.spell_id || "SPL_CUSTOM",
@@ -3064,11 +3207,22 @@ const CombatEngine = (() => {
       spawnPopup(document.querySelector(`.hero-slot[data-hero-id="${p.id}"]`), `+${p.val} HP!`, COMBAT_POPUP_COLORS.heal);
     });
     addLimitGauge(hero, supLbGain);
-    setTimeout(() => nextActor(hero), delayMs(700));
+    const finishSpellTurn = () => {
+      if (state.active && (hero.hp || 0) > 0 && !hero._chronoBonusTurnUsedThisRound && getHeroRelicHookSum(hero, "mythic_chronometer") > 0 && !state.enemies.every(e => e.hp <= 0)) {
+        hero._chronoBonusTurnUsedThisRound = true;
+        const cMsg = `⚡ Singularity Chronometer bends time — instant bonus turn for ${hero.name}!`;
+        logCombat(cMsg);
+        showActionCallout(cMsg);
+        advanceTurn();
+        return;
+      }
+      nextActor(hero);
+    };
+    setTimeout(finishSpellTurn, delayMs(700));
   }
 
   function heroCastSpell(hero, rawSpell, explicitAlly = null) {
-    const sp = normalizeSpell(rawSpell);
+    const sp = normalizeSpell(rawSpell, hero);
     if ((hero.mp || 0) < sp.mpCost) {
       window.showToast("Not enough MP!");
       return;
@@ -3252,7 +3406,18 @@ const CombatEngine = (() => {
       }
     }
 
-    setTimeout(() => nextActor(hero), delayMs(700));
+    const finishSpellTurn = () => {
+      if (state.active && (hero.hp || 0) > 0 && !hero._chronoBonusTurnUsedThisRound && getHeroRelicHookSum(hero, "mythic_chronometer") > 0 && !state.enemies.every(e => e.hp <= 0)) {
+        hero._chronoBonusTurnUsedThisRound = true;
+        const cMsg = `⚡ Singularity Chronometer bends time — instant bonus turn for ${hero.name}!`;
+        logCombat(cMsg);
+        showActionCallout(cMsg);
+        advanceTurn();
+        return;
+      }
+      nextActor(hero);
+    };
+    setTimeout(finishSpellTurn, delayMs(700));
   }
 
   function getHeroLimitOptions(hero) {
@@ -3288,9 +3453,11 @@ const CombatEngine = (() => {
     const lbRow = lbRows.find(r => String(r.rule_id || "").toUpperCase() === ruleId);
     const lbName = lbRow ? lbRow.name : "ASTRAL OVERDRIVE";
 
+    if (tier === 3) state.usedHyperLimitThisBattle = true;
     playLimitBreakCutin(hero, tier, lbName, () => {
       if (!state.active) return;
-      hero.lb = Math.max(0, Number(hero.lb || lb) - gaugeCost);
+      const actualLbCost = getHeroRelicHookSum(hero, "mythic_fallen_sun") > 0 ? Math.round(gaugeCost * 0.5) : gaugeCost;
+      hero.lb = Math.max(0, Number(hero.lb || lb) - actualLbCost);
       setHeroStance(hero, "attack", 820);
       renderCombatScene();
       triggerHeroFlash(hero);
@@ -3369,8 +3536,8 @@ const CombatEngine = (() => {
   }
 
   function heroFlee(hero) {
-    if (state.type === "BOSS") {
-      window.showToast("Cannot flee from a Realm Boss!");
+    if (state.type === "BOSS" || state.type === "SUPERBOSS") {
+      window.showToast(state.type === "SUPERBOSS" ? "Cannot flee from an Other Realm Sovereign!" : "Cannot flee from a Realm Boss!");
       return;
     }
     closeAllMenus();
@@ -3643,6 +3810,19 @@ const CombatEngine = (() => {
           revived = true;
           applyStatus(enemy, "sts_burn", 3, target.atk || 18);
           logCombat(`🔥 Phoenix Ember Heart saves ${target.name} from lethal damage (${target.hp} HP) and scorches ${enemy.name}!`);
+        } else if (!state.tenthEclipseReviveUsed && window.OtherRealm && window.OtherRealm.partyHasMythicRelic("rel_36", sd)) {
+          state.tenthEclipseReviveUsed = true;
+          (sd.party || []).forEach(ally => {
+            ally.hp = Number(ally.maxHp || 100);
+            ally.mp = Number(ally.maxMp || 50);
+            ally.stance = "idle";
+          });
+          revived = true;
+          const voidBlast = Math.max(40, Math.round((target.matk || target.atk || 40) * 2.5));
+          state.enemies.forEach(foe => {
+            if (foe.hp > 0) foe.hp = Math.max(0, foe.hp - absorbWithShield(foe, voidBlast, true));
+          });
+          logCombat(`🌀 Heart of the Tenth Eclipse erupts! Full party revived to 100% HP/MP and all foes blasted for -${voidBlast} Void DMG!`);
         } else if (mods.autoReviveNextBattle) {
           mods.autoReviveNextBattle = false;
           target.hp = Math.max(1, Math.round(target.maxHp * 0.50));
@@ -3651,6 +3831,7 @@ const CombatEngine = (() => {
           logCombat(`🔥 Phoenix Spark revives ${target.name} at 50% HP (${target.hp}/${target.maxHp} HP)!`);
         } else {
           target.stance = "ko";
+          state.anyHeroKodThisBattle = true;
         }
       } else if (totalDmg > 0) {
         setHeroStance(target, "hurt", 520);
@@ -3715,7 +3896,9 @@ const CombatEngine = (() => {
     renderCombatScene();
 
     const totalXp = state.enemies.reduce((sum, e) => sum + Number(e.xp_reward || 20), 0);
-    const totalGold = state.enemies.reduce((sum, e) => sum + Number(e.gold_reward || 15), 0);
+    const rawGold = state.enemies.reduce((sum, e) => sum + Number(e.gold_reward || 15), 0);
+    const wyrmGoldMult = (window.OtherRealm && window.OtherRealm.partyHasMythicRelic("rel_34", sd)) ? 2 : 1;
+    const totalGold = rawGold * wyrmGoldMult;
     const primaryLootTable = state.enemies[0] ? state.enemies[0].loot_table_id : `DROP_B${state.boardIndex}_MOB`;
 
     const finishAndExit = () => {
@@ -3724,8 +3907,22 @@ const CombatEngine = (() => {
       }
       if (typeof window.writeLocalSave === "function") window.writeLocalSave(sd);
       if (typeof window.setScreen === "function") window.setScreen("BOARD");
+      if (window.OtherRealm && typeof window.OtherRealm.evaluatePostCombatTriggers === "function") {
+        window.OtherRealm.evaluatePostCombatTriggers({
+          encounterType: state.type,
+          boardIndex: state.boardIndex,
+          usedHyperLimit: state.usedHyperLimitThisBattle,
+          anyHeroKod: state.anyHeroKodThisBattle,
+          primerDetonations: state.primerDetonationsThisBattle
+        });
+      }
       if (typeof state.onVictory === "function") state.onVictory();
     };
+
+    if (state.type === "SUPERBOSS" && window.OtherRealm && typeof window.OtherRealm.grantSuperbossVictoryRewards === "function") {
+      window.OtherRealm.grantSuperbossVictoryRewards(state.superbossId, finishAndExit);
+      return;
+    }
 
     if (window.LootSystem && typeof window.LootSystem.grantCombatSpoils === "function") {
       window.LootSystem.grantCombatSpoils({
@@ -3749,6 +3946,20 @@ const CombatEngine = (() => {
     state.phase = "DEFEAT";
     closeAllMenus();
     const sd = getSave();
+
+    if (state.type === "SUPERBOSS" && window.OtherRealm && typeof window.OtherRealm.restorePartyAfterRiftDefeat === "function") {
+      window.OtherRealm.restorePartyAfterRiftDefeat();
+      window.showToast("🌀 Ejected from The Other Realm! Pre-rift HP & MP restored (battle consumables used remain spent).");
+      if (typeof window.setScreen === "function") window.setScreen("BOARD");
+      setTimeout(() => {
+        if (window.OtherRealm && typeof window.OtherRealm.openHubModal === "function") {
+          window.OtherRealm.openHubModal();
+        }
+      }, 220);
+      if (typeof state.onDefeat === "function") state.onDefeat();
+      return;
+    }
+
     decrementPendingEncounterModifiers();
 
     if (sd) {
@@ -3864,7 +4075,7 @@ const CombatEngine = (() => {
 
     const silenced = hasStatus(hero, "sts_silence");
     const canLimit = Number(hero.lb || 0) >= 100;
-    const canFlee = state.type !== "BOSS";
+    const canFlee = state.type !== "BOSS" && state.type !== "SUPERBOSS";
 
     win.innerHTML = `
       <div class="menu-sub-header">
@@ -3893,7 +4104,7 @@ const CombatEngine = (() => {
       </button>
       <button type="button" class="menu-choice-btn flee" id="act-6-flee" ${!canFlee ? "disabled" : ""}>
         <span class="mc-title">6. Flee</span>
-        <span class="mc-desc">${canFlee ? "Retreat from this encounter back to the board." : "Cannot flee from a Realm Boss."}</span>
+        <span class="mc-desc">${canFlee ? "Retreat from this encounter back to the board." : (state.type === "SUPERBOSS" ? "Cannot flee from an Other Realm Sovereign." : "Cannot flee from a Realm Boss.")}</span>
       </button>
     `;
 
@@ -3988,7 +4199,7 @@ const CombatEngine = (() => {
     }];
 
     const itemsHtml = usable.map((sp, i) => {
-      const norm = normalizeSpell(sp);
+      const norm = normalizeSpell(sp, hero);
       const enoughMp = (hero.mp || 0) >= norm.mpCost;
       const roleBadge = norm.synergyRole && norm.synergyRole !== "None" ? ` • ${norm.synergyRole}` : "";
       const descText = norm.summary || `${norm.element} ${norm.targetType.replace(/_/g, " ")} (${norm.mult}x ${norm.scalingStat})${roleBadge}.`;
@@ -5794,7 +6005,7 @@ const CombatEngine = (() => {
 
     if (enemyZone) {
       const eCount = Math.min(3, Math.max(1, state.enemies.length));
-      const encScaleClass = state.type === "BOSS" ? "enc-boss" : (state.type === "ELITE" ? "enc-elite" : "enc-mob");
+      const encScaleClass = (state.type === "BOSS" || state.type === "SUPERBOSS") ? "enc-boss" : (state.type === "ELITE" ? "enc-elite" : "enc-mob");
       enemyZone.className = `combat-enemies-zone enm-count-${eCount} ${encScaleClass}`;
       enemyZone.innerHTML = state.enemies.map((enm, idx) => {
         const selected = idx === state.selectedTargetIdx && enm.hp > 0 ? "targeted" : "";

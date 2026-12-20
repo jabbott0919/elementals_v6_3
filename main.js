@@ -71,7 +71,10 @@ window.getHeroStanceFallbackPaths = function (hero, stance = "idle") {
 
 function createDefaultSave() {
   return {
-    version: "7.1.6",
+    version: "7.1.7",
+    otherRealmUnlocks: {},
+    otherRealmDefeated: {},
+    runFlags: { bloodPactSigned: false, orinHintsShown: {} },
     boardIndex: 1,
     tileIndex: 1,
     level: 1,
@@ -943,10 +946,14 @@ window.getTemperStepMeta = function (targetRank) {
     e => String(e.rule_id || "").toUpperCase() === `TEMPER_0${r}`
   );
   const base = CANONICAL_TEMPER_CURVE[r] || CANONICAL_TEMPER_CURVE[1];
-  if (!row) return base;
+  if (!row) {
+    const wyrmMult = (window.OtherRealm && window.OtherRealm.partyHasMythicRelic("rel_34")) ? 0.75 : 1.0;
+    return Object.assign({}, base, { cost: Math.max(1, Math.round(base.cost * wyrmMult)) });
+  }
+  const wyrmMult = (window.OtherRealm && window.OtherRealm.partyHasMythicRelic("rel_34")) ? 0.75 : 1.0;
   return {
     rank: r,
-    cost: Math.max(1, Math.round(Number(row.ruby_cost ?? base.cost))),
+    cost: Math.max(1, Math.round(Number(row.ruby_cost ?? base.cost) * wyrmMult)),
     flatPri: Number(row.flat_primary_bonus ?? base.flatPri),
     flatSec: Number(row.flat_secondary_bonus ?? base.flatSec),
     pctSlot: Number(row.pct_slot_bonus ?? base.pctSlot),
@@ -1365,6 +1372,10 @@ async function loadAllGameData() {
     tables: tablesMap
   });
 
+  if (window.OtherRealm) {
+    window.OtherRealm.injectMythicRelicsIntoCatalog();
+    window.OtherRealm.guardLootSystemFromMythics();
+  }
   syncPartyMaxStats(false);
 }
 
@@ -1460,6 +1471,10 @@ function normalizeSave(raw) {
   if (!merged.bossesDefeated || typeof merged.bossesDefeated !== "object") merged.bossesDefeated = {};
   if (!merged.lootedChests || typeof merged.lootedChests !== "object") merged.lootedChests = {};
   if (!merged.seenCutins || typeof merged.seenCutins !== "object") merged.seenCutins = {};
+  if (!merged.otherRealmUnlocks || typeof merged.otherRealmUnlocks !== "object") merged.otherRealmUnlocks = {};
+  if (!merged.otherRealmDefeated || typeof merged.otherRealmDefeated !== "object") merged.otherRealmDefeated = {};
+  if (!merged.runFlags || typeof merged.runFlags !== "object") merged.runFlags = { bloodPactSigned: false, orinHintsShown: {} };
+  if (!merged.runFlags.orinHintsShown || typeof merged.runFlags.orinHintsShown !== "object") merged.runFlags.orinHintsShown = {};
   merged.musicVolume = Math.max(0, Math.min(100, Number(merged.musicVolume ?? merged.masterVolume ?? 100)));
   merged.sfxVolume = Math.max(0, Math.min(100, Number(merged.sfxVolume ?? 100)));
   merged.combatSpeed = [1, 2, 3].includes(Number(merged.combatSpeed)) ? Number(merged.combatSpeed) : 1;
@@ -1680,6 +1695,15 @@ window.getHeroComputedStats = function (hero) {
     }
   }
 
+  // Mythic Relic rel_34 (Crown of the Gilded Wyrm): +1% P.DEF & M.DEF per 100 Rubies held (up to +50%)
+  if (window.OtherRealm && typeof window.OtherRealm.getGildedWyrmRubyBonusPct === "function") {
+    const wyrmPct = window.OtherRealm.getGildedWyrmRubyBonusPct(hero, saveData);
+    if (wyrmPct > 0) {
+      stats.def = Math.round(stats.def * (1 + wyrmPct));
+      stats.mres = Math.round(stats.mres * (1 + wyrmPct));
+    }
+  }
+
   return stats;
 };
 
@@ -1759,6 +1783,7 @@ window.startCombatEncounter = function (opts = {}) {
   if (window.CombatEngine && typeof window.CombatEngine.start === "function") {
     window.CombatEngine.start({
       type: encType,
+      superbossId: opts.superbossId || null,
       boardIndex: bId,
       tileId: Number(opts.tileId || (saveData && saveData.tileIndex) || 1),
       enemyId: forcedEnemyId,
@@ -1853,6 +1878,9 @@ function updateBoardHud() {
   }
 
   renderBoardPartyStrip();
+  if (window.OtherRealm && typeof window.OtherRealm.evaluateBoardTriggers === "function") {
+    window.OtherRealm.evaluateBoardTriggers();
+  }
 }
 window.updateBoardHud = updateBoardHud;
 
@@ -1913,6 +1941,10 @@ window.buildPeddlerDeals = function (boardIndex, opts = {}) {
             h.mp = 0;
             h.lb = Math.max(0, Number(h.lb || 0) - 100);
           });
+        }
+        if (sd) {
+          if (!sd.runFlags || typeof sd.runFlags !== "object") sd.runFlags = { bloodPactSigned: false, orinHintsShown: {} };
+          sd.runFlags.bloodPactSigned = true;
         }
         if (sd && sd.pendingModifiers) {
           sd.pendingModifiers.startStatuses = [{ id: "sts_void_hex", name: "Void Hex", turns: 2 }];
@@ -2140,6 +2172,8 @@ document.addEventListener("DOMContentLoaded", async () => {
         fresh.armoryUnlocked = Object.assign({}, fresh.armoryUnlocked, prior.armoryUnlocked || {});
         fresh.slotTemper = Object.assign({}, prior.slotTemper || {});
         fresh.clearCount = Number(prior.clearCount || 0);
+        fresh.otherRealmUnlocks = Object.assign({}, prior.otherRealmUnlocks || {});
+        fresh.otherRealmDefeated = Object.assign({}, prior.otherRealmDefeated || {});
         fresh.audioMuted = Boolean(prior.audioMuted);
         fresh.musicVolume = Number(prior.musicVolume ?? prior.masterVolume ?? 100);
         fresh.sfxVolume = Number(prior.sfxVolume ?? 100);
@@ -2926,6 +2960,14 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (window.BagModal && typeof window.BagModal.render === "function") window.BagModal.render();
     if (window.CombatEngine && currentState === GAME_STATE.COMBAT) window.CombatEngine.renderCombatScene();
     window.showToast("🧹 Reset Bag, Armory & Equipped Gear to T00 Starters!");
+  });
+
+  bindDbg("dbg-unseal-other-realm", () => {
+    if (window.OtherRealm && typeof window.OtherRealm.debugUnsealAll === "function") {
+      window.OtherRealm.debugUnsealAll();
+      window.showToast("🌌 All 4 Other Realm Superboss Seals shattered!");
+      window.OtherRealm.openHubModal();
+    }
   });
 
   bindDbg("dbg-win", () => {

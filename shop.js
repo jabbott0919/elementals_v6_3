@@ -64,7 +64,8 @@ const ShopModal = (() => {
     const discountPct = Number((sd && sd.shopDiscountPct) || 0);
     const priceModPct = Number((sd && sd.shopPriceModPct) || 0);
     const mult = Math.max(0.25, 1 - (discountPct / 100) + (priceModPct / 100));
-    return Math.max(1, Math.round(base * mult));
+    const wyrmMult = (window.OtherRealm && window.OtherRealm.partyHasMythicRelic("rel_34", sd)) ? 0.75 : 1.0;
+    return Math.max(1, Math.round(base * mult * wyrmMult));
   }
 
   function pickRandomSample(arr, count) {
@@ -191,7 +192,7 @@ const ShopModal = (() => {
     visitStockCache.armor = selectedArmor;
 
     // Strictly 1 Featured Unowned Mastery Relic per Barnaby visit!
-    const allRelics = t.relics || [];
+    const allRelics = (t.relics || []).filter(r => !(window.OtherRealm && window.OtherRealm.isMythicSuperbossRelic(r)));
     const boardRelics = allRelics.filter(r => !isOwned(getItemId(r), "relics") && isRelicEligibleForBoard(r, currentBoardIndex));
     const fallbackUnowned = allRelics.filter(r => !isOwned(getItemId(r), "relics"));
     const relicPool = boardRelics.length > 0 ? boardRelics : (fallbackUnowned.length > 0 ? fallbackUnowned : allRelics);

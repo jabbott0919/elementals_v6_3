@@ -1,9 +1,17 @@
 # Elementals — Official v7.1.x Release & Master Changelog
 
-**Current Published Version:** `v7.1.6` (`?v=7.1.6`)  
+**Current Published Version:** `v7.1.7` (`?v=7.1.7`)  
 **Last Updated:** December 20, 2026
 
 ---
+
+## v7.1.7 — "The Other Realm" Superboss Sanctuary, Orin Riddles & 4 Mythic Relics (`other_realm.js`, `combat.js`, `main.js`, `shop.js`, `ui_icons.js`, `index.html`, `style.css`)
+**Published:** December 20, 2026 (`?v=7.1.7`)
+- **The Other Realm Hub & HUD Button (`other_realm.js`, `index.html`, `style.css`):** Added the glowing `ui_other_realm.png` dimensional portal button on the right-side board rail from Run 1 onward, opening **The Other Realm** modal (backed by `assets/arenas/arena_other_realm.png` / `assets/ui/bg_other_realm.png`) with 4 Challenger Plaques displaying darkened silhouettes + Orin's cryptic riddles when sealed, full stats + Mythic Relic previews when unsealed, and rematch bounties once vanquished.
+- **4 Hidden Seal Triggers & Dramatic Seal-Break Popup (`other_realm.js`, `main.js`, `combat.js`):** Wired Orin's passive realm whispers and all 4 hidden seal triggers (*Ignis-Prime* unscathed Hyper Limit clear on Boards 1–2, *Avaros* 3,000+ Rubies + Peddler Blood Pact on Board 3+, *Chronos-Null* 3+ simultaneous armed board modifiers on Board 4, and *Primordial Zero* 0-KO + 3-Detonation Realm Boss victory on Veteran/Ascendant), firing the **"AN ASTRAL SEAL SHATTERS..."** popup and persisting broken seals across `NEW GAME` runs.
+- **4 Superboss Encounters & Safe-Retry Risk Rules (`combat.js`, `other_realm.js`):** Implemented `SUPERBOSS` combat encounters featuring Shifting Elemental Aegis every 2 rounds (75% active-element resistance), 50% HP Phase 2 Awakening (+35% Max HP Astral Barrier that takes 2.5x shatter damage from Primer Detonations), disabled fleeing, and pre-rift HP/MP/LB snapshot restoration on defeat so board tile progress stays safe while battle consumables used during failed attempts remain permanently spent.
+- **4 Exclusive Mythic Trophy Relics (`rel_33`–`rel_36`):** Added *Halo of the Fallen Sun* (`rel_33`), *Crown of the Gilded Wyrm* (`rel_34`), *Singularity Chronometer* (`rel_35`), and *Heart of the Tenth Eclipse* (`rel_36`), guarded from normal shop/chest/Peddler pools and wired across combat, economy, and the Persistent Astral Armory.
+
 
 ## v7.1.6 — Wired All 62 Custom Transparent 2D Chibi Fantasy UI Icons Across HUD, Armory, Elements, Modals & Popups (`ui_icons.js`, `combat.js`, `bag.js`, `main.js`, `index.html`, `style.css`, `.github/workflows/unzip-equipment.yml`)
 **Published:** December 20, 2026 (`?v=7.1.6`)

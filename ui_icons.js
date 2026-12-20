@@ -66,7 +66,8 @@
     ["－", "ui_zoom_out"],
     ["✕",  "ui_close"],
     ["◀",  "ui_arrow_left"],
-    ["▶",  "ui_arrow_right"]
+    ["▶",  "ui_arrow_right"],
+    ["🌌", "ui_other_realm"]
   ]);
 
   // Context-aware resolver for multi-duty emojis (🛡️, 👑, 🔥, ✨)
@@ -128,7 +129,7 @@
   };
 
   // Regex matching all 62 target emojis/glyphs in text nodes
-  const TOKEN_REGEX = /(🛡️|🛡|⚔️|⚔|⚙️|⚙|☢️|☢|❄️|❄|☁️|☁|⚠️|⚠|💧|🌍|💨|⚡|✨|🌑|🌀|✦|👑|🧤|🦵|🥾|🧥|📿|💍|💎|🔮|🧪|◆|🎒|🛒|🎲|🔨|🧳|🧲|📜|📖|🔥|⛺|🎁|🧰|🏆|🔒|🔊|🔇|🎵|🔱|🧭|👹|💥|💀|🌟|✅|🔁|❌|💚|🎉|🌿|◎|＋|－|✕|◀|▶)/g;
+  const TOKEN_REGEX = /(🛡️|🛡|⚔️|⚔|⚙️|⚙|☢️|☢|❄️|❄|☁️|☁|⚠️|⚠|💧|🌍|💨|⚡|✨|🌑|🌀|✦|👑|🧤|🦵|🥾|🧥|📿|💍|💎|🔮|🧪|◆|🎒|🛒|🎲|🔨|🧳|🧲|📜|📖|🔥|⛺|🎁|🧰|🏆|🔒|🔊|🔇|🎵|🔱|🧭|👹|💥|💀|🌟|✅|🔁|❌|💚|🎉|🌿|◎|＋|－|✕|◀|▶|🌌)/g;
 
   function shouldSkipNode(node) {
     if (!node || !node.parentElement) return true;
