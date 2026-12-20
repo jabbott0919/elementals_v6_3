@@ -1,9 +1,15 @@
 # Elementals — Official v7.1.x Release & Master Changelog
 
-**Current Published Version:** `v7.1.5` (`?v=7.1.5`)  
+**Current Published Version:** `v7.1.6` (`?v=7.1.6`)  
 **Last Updated:** December 20, 2026
 
 ---
+
+## v7.1.6 — Wired All 62 Custom Transparent 2D Chibi Fantasy UI Icons Across HUD, Armory, Elements, Modals & Popups (`ui_icons.js`, `combat.js`, `bag.js`, `main.js`, `index.html`, `style.css`, `.github/workflows/unzip-equipment.yml`)
+**Published:** December 20, 2026 (`?v=7.1.6`)
+- **Universal 62-Icon HUD Engine (`ui_icons.js`, `index.html`, `style.css`):** Wired all 62 transparent PNG icons in `assets/ui/icons/` (`elem_*`, `slot_*`, `ui_*`) across static HUD buttons, camera/navigation controls, modal headers, Ruby currency badges, active board buff pills, floating combat popups, Battle Log entries, and dynamic toast notifications—including context-aware splits for multi-duty glyphs (`slot_chest` vs. `ui_party`, `slot_head` vs. `ui_trophy`, `elem_fire` vs. `ui_campfire`, and `elem_holy` vs. `slot_relic2`) while keeping `#modal-debug` dev tools untouched.
+- **Direct Elemental, Armory & Bag Slot Rendering (`combat.js`, `bag.js`, `main.js`):** Upgraded `getElementIcon()`, the 12-slot Astral Armory rails, Bag category fallbacks, spell burst CSS (`elem_neutral.png`), and sprite fallback chains to render your transparent PNGs natively with automatic fallback safety.
+
 
 ## v7.1.5 — Transparent iOS Canvas Black-Keying, Foreground `z-index: 40` Layering & Upper-Mid Clearing Placement for Live Limit-Ready Overlays (`combat.js`, `style.css`, `index.html`, `main.js`)
 **Published:** December 20, 2026 (`?v=7.1.5`)

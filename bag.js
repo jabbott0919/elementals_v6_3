@@ -9,9 +9,17 @@
   function getSave() { return window.saveData || window.GameState; }
   function getTables() { return (window.GameData && window.GameData.tables) || {}; }
 
-  const FALLBACK_GLYPHS = {
-    weapons: "⚔️", armor: "🛡️", accessories: "💍", consumables: "🧪", relics: "🔮"
+  const FALLBACK_SLUGS = {
+    weapons: ["slot_weapon", "⚔️"],
+    armor: ["slot_chest", "🛡️"],
+    accessories: ["slot_ring1", "💍"],
+    consumables: ["slot_consumable", "🧪"],
+    relics: ["slot_relic1", "🔮"]
   };
+  function bagFallbackHtml(tab) {
+    const pair = FALLBACK_SLUGS[tab] || ["elem_neutral", "✦"];
+    return typeof window.uiIcon === "function" ? window.uiIcon(pair[0], pair[1], "bag-fb-ic") : pair[1];
+  }
 
   function rarityRank(r) {
     const low = String(r || "").toLowerCase();
@@ -299,7 +307,7 @@
       } else {
         gridEl.innerHTML = filtered.map(it => `
           <button type="button" class="bag-slot-cell ${rarityClass(it.rarity)} ${sel && sel.key === it.key ? "selected" : ""}" data-bkey="${it.key}">
-            ${renderIconHtml(it.icons, FALLBACK_GLYPHS[it.tab] || "✦", it.name)}
+            ${renderIconHtml(it.icons, bagFallbackHtml(it.tab), it.name)}
             ${it.equipped ? `<span class="bag-eq-badge">E</span>` : ""}
             ${it.qty > 1 ? `<span class="bag-qty-badge">${it.qty}</span>` : ""}
           </button>
@@ -337,7 +345,7 @@
     const actBtn = document.getElementById("btn-bag-primary-action");
 
     if (!sel) {
-      if (artEl) { artEl.className = "bag-detail-art rarity-common"; artEl.innerHTML = `<span class="bag-fallback-glyph" style="display:flex;">🎒</span>`; }
+      if (artEl) { artEl.className = "bag-detail-art rarity-common"; artEl.innerHTML = `<span class="bag-fallback-glyph" style="display:flex;">${typeof window.uiIcon === "function" ? window.uiIcon("ui_bag", "🎒", "bag-fb-ic") : "🎒"}</span>`; }
       if (nameEl) nameEl.textContent = "Empty Category";
       if (typeEl) typeEl.textContent = "NO ITEMS FOUND";
       if (descEl) descEl.textContent = "Visit Barnaby's Emporium, claim Board Chests, or defeat monsters to expand your inventory.";
@@ -349,7 +357,7 @@
 
     if (artEl) {
       artEl.className = `bag-detail-art ${rarityClass(sel.rarity)}`;
-      artEl.innerHTML = renderIconHtml(sel.icons, FALLBACK_GLYPHS[sel.tab] || "✦", sel.name);
+      artEl.innerHTML = renderIconHtml(sel.icons, bagFallbackHtml(sel.tab), sel.name);
     }
     if (nameEl) nameEl.textContent = sel.name;
     if (typeEl) typeEl.textContent = sel.typeLabel;

@@ -1616,21 +1616,22 @@ const CombatEngine = (() => {
       `;
     } else if (sheetActiveTab === "armory") {
       // Tab 2: Astral Armory — Watercolor Silhouette + Featured Weapon Banner + 6+6 Slot Rails + Collection Vault
+      const ic = (slug, fb) => (typeof window.uiIcon === "function" ? window.uiIcon(slug, fb, "slot-ic") : fb);
       const leftSlots = [
-        { slot: "Weapon", label: "Weapon", icon: "⚔️", isWeapon: true },
-        { slot: "Head",   label: "Head",   icon: "👑" },
-        { slot: "Chest",  label: "Chest",  icon: "🛡️" },
-        { slot: "Hands",  label: "Gloves", icon: "🧤" },
-        { slot: "Legs",   label: "Legs",   icon: "🦵" },
-        { slot: "Feet",   label: "Feet",   icon: "🥾" }
+        { slot: "Weapon", label: "Weapon", icon: ic("slot_weapon", "⚔️"), isWeapon: true },
+        { slot: "Head",   label: "Head",   icon: ic("slot_head", "👑") },
+        { slot: "Chest",  label: "Chest",  icon: ic("slot_chest", "🛡️") },
+        { slot: "Hands",  label: "Gloves", icon: ic("slot_gloves", "🧤") },
+        { slot: "Legs",   label: "Legs",   icon: ic("slot_legs", "🦵") },
+        { slot: "Feet",   label: "Feet",   icon: ic("slot_boots", "🥾") }
       ];
       const rightSlots = [
-        { slot: "Cloak",   label: "Cloak",   icon: "🧥" },
-        { slot: "Neck",    label: "Neck",    icon: "📿" },
-        { slot: "Ring 1",  label: "Ring 1",  icon: "💍" },
-        { slot: "Ring 2",  label: "Ring 2",  icon: "💎" },
-        { slot: "Relic 1", label: "Relic 1", icon: "🔮", relicIdx: 0 },
-        { slot: "Relic 2", label: "Relic 2", icon: "✨", relicIdx: 1 }
+        { slot: "Cloak",   label: "Cloak",   icon: ic("slot_cloak", "🧥") },
+        { slot: "Neck",    label: "Neck",    icon: ic("slot_neck", "📿") },
+        { slot: "Ring 1",  label: "Ring 1",  icon: ic("slot_ring1", "💍") },
+        { slot: "Ring 2",  label: "Ring 2",  icon: ic("slot_ring2", "💎") },
+        { slot: "Relic 1", label: "Relic 1", icon: ic("slot_relic1", "🔮"), relicIdx: 0 },
+        { slot: "Relic 2", label: "Relic 2", icon: ic("slot_relic2", "✨"), relicIdx: 1 }
       ];
 
       const armorCatalog = getTables().armor || [];
@@ -4144,10 +4145,18 @@ const CombatEngine = (() => {
 
   function attachSpriteFallbackChain(imgEl, candidates, svgFallbackText = "⚔️") {
     if (!imgEl || !Array.isArray(candidates) || candidates.length === 0) return;
+    const iconFallbackMap = {
+      "⚔️": "assets/ui/icons/slot_weapon.png",
+      "🛡️": "assets/ui/icons/ui_party.png",
+      "👹": "assets/ui/icons/ui_mimic.png"
+    };
+    const fullList = iconFallbackMap[svgFallbackText]
+      ? [...candidates, iconFallbackMap[svgFallbackText]]
+      : candidates;
     let idx = 1;
     imgEl.onerror = () => {
-      if (idx < candidates.length) {
-        imgEl.src = candidates[idx++];
+      if (idx < fullList.length) {
+        imgEl.src = fullList[idx++];
       } else {
         imgEl.onerror = null;
         imgEl.src = "data:image/svg+xml;utf8," + encodeURIComponent(
@@ -4233,8 +4242,27 @@ const CombatEngine = (() => {
     Void: "🌀"
   };
 
+  const ELEMENT_SLUG_MAP = {
+    Fire: "elem_fire",
+    Water: "elem_water",
+    Ice: "elem_ice",
+    Earth: "elem_earth",
+    Wind: "elem_wind",
+    Lightning: "elem_lightning",
+    Holy: "elem_holy",
+    Radiation: "elem_radiation",
+    Dark: "elem_dark",
+    Void: "elem_void"
+  };
+
   function getElementIcon(elemName) {
-    return ELEMENT_ICON_MAP[String(elemName || "").trim()] || "✦";
+    const key = String(elemName || "").trim();
+    const glyph = ELEMENT_ICON_MAP[key] || "✦";
+    const slug = ELEMENT_SLUG_MAP[key] || "elem_neutral";
+    if (typeof window.uiIcon === "function") {
+      return window.uiIcon(slug, glyph, "elem-ic");
+    }
+    return glyph;
   }
 
   const EMBEDDED_ARENA_PLACEMENTS = {

@@ -71,7 +71,7 @@ window.getHeroStanceFallbackPaths = function (hero, stance = "idle") {
 
 function createDefaultSave() {
   return {
-    version: "7.1.5",
+    version: "7.1.6",
     boardIndex: 1,
     tileIndex: 1,
     level: 1,
@@ -1060,7 +1060,8 @@ window.openBlacksmithModal = function (opts = {}) {
       "assets/npcs/blacksmith.png",
       "assets/ui/npc_02_spectral_blacksmith.png",
       "assets/events/bless_08.png",
-      "assets/events/wild_08.png"
+      "assets/events/wild_08.png",
+      "assets/ui/icons/ui_forge.png"
     ];
     let fIdx = 0;
     const tryNextAvatar = () => {
@@ -2123,7 +2124,11 @@ document.addEventListener("DOMContentLoaded", async () => {
   document.addEventListener("pointerdown", unlockMedia);
 
   const btnAudio = document.getElementById("btn-title-audio");
-  if (btnAudio) btnAudio.addEventListener("click", toggleAudio);
+  if (btnAudio) {
+    btnAudio.textContent = saveData.audioMuted ? "🔇" : "🔊";
+    btnAudio.classList.toggle("muted", Boolean(saveData.audioMuted));
+    btnAudio.addEventListener("click", toggleAudio);
+  }
 
   const btnNewGame = document.getElementById("btn-new-game");
   if (btnNewGame) {
