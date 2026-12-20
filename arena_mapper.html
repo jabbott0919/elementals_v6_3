@@ -3,15 +3,16 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>Elementals — Standalone Arena Sprite Mapper (v7.0.24)</title>
+<title>Elementals — Standalone Arena Sprite Mapper (v7.1.8 Superboss Edition)</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none}
 html,body{width:100%;height:100dvh;overflow:hidden;background:#090d16;color:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;align-items:center}
 .top-bar{width:100%;max-width:540px;padding:6px 8px;background:#111827;border-bottom:1px solid #334155;display:flex;flex-wrap:wrap;gap:5px;align-items:center;justify-content:space-between;z-index:20}
 .tool-btn{padding:5px 8px;border-radius:7px;border:1px solid #475569;background:#1e293b;color:#f8fafc;font-size:0.7rem;font-weight:800;cursor:pointer}
 .tool-btn.active{border-color:#fbbf24;background:#92400e;color:#fef08a}
+.tool-btn.sb-active{border-color:#c084fc;background:#581c87;color:#f3e8ff;box-shadow:0 0 8px rgba(192,132,252,0.45)}
 .tool-btn.gold{border-color:#fbbf24;background:#d97706;color:#090d16}
-.tool-input{flex:1;min-width:110px;padding:5px 7px;border-radius:7px;border:1px solid #475569;background:#020617;color:#e2e8f0;font-size:0.7rem}
+.tool-input{flex:1;min-width:102px;padding:5px 7px;border-radius:7px;border:1px solid #475569;background:#020617;color:#e2e8f0;font-size:0.7rem}
 .stage-wrap{position:relative;flex:1 1 auto;width:100%;max-width:540px;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-y;background:#0b1120;display:flex;flex-direction:column;align-items:center;justify-content:flex-start}
 .arena-canvas-frame{position:relative;flex:0 0 auto;width:100%;max-width:540px;aspect-ratio:9 / 16;overflow:hidden;background:radial-gradient(circle at 50% 35%,#1e293b 0%,#090d16 90%)}
 .hud-safe-guide{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);width:44%;max-width:240px;height:42px;border-radius:12px;border:1.5px dashed rgba(253,224,71,0.45);background:rgba(2,132,199,0.14);color:rgba(253,224,71,0.65);font-size:0.68rem;font-weight:900;letter-spacing:1px;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:4}
@@ -20,7 +21,9 @@ html,body{width:100%;height:100dvh;overflow:hidden;background:#090d16;color:#f8f
 .slot-marker{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;cursor:grab;touch-action:none;z-index:10;will-change:left,top}
 .slot-marker:active{cursor:grabbing;z-index:18}
 .slot-marker.selected .sprite-box{outline:none;border:none;background:none;padding:0}
-.slot-marker.selected .sprite-box img{filter:drop-shadow(0 0 2px #38bdf8) drop-shadow(0 0 5px rgba(56,189,248,0.85)) drop-shadow(0 4px 8px rgba(0,0,0,0.88))}
+.slot-marker.selected .sprite-box img{filter:drop-shadow(0 0 2px #38bdf8) drop-shadow(0 0 6px rgba(56,189,248,0.9)) drop-shadow(0 4px 8px rgba(0,0,0,0.88))}
+.enemy-marker.rank-superboss .sprite-box img{filter:drop-shadow(0 0 14px rgba(192,132,252,0.55)) drop-shadow(0 6px 12px rgba(0,0,0,0.92))}
+.enemy-marker.rank-superboss.selected .sprite-box img{filter:drop-shadow(0 0 3px #e879f9) drop-shadow(0 0 12px rgba(217,70,239,0.9)) drop-shadow(0 6px 12px rgba(0,0,0,0.92))}
 .mini-bars{width:62px;display:flex;flex-direction:column;gap:2.5px;margin-bottom:2px;pointer-events:none}
 .mini-b{height:7px;border-radius:999px;background:rgba(2,6,23,0.9);border:1px solid rgba(203,213,225,0.65);overflow:hidden}
 .mini-b.hp>div{width:82%;height:100%;background:linear-gradient(90deg,#16a34a,#4ade80)}
@@ -39,39 +42,51 @@ html,body{width:100%;height:100dvh;overflow:hidden;background:#090d16;color:#f8f
 .size-top-line{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
 .active-target-badge{font-size:0.68rem;font-weight:900;color:#38bdf8}
 .scale-controls{display:flex;align-items:center;gap:4px;font-size:0.68rem;font-weight:800;color:#fde047}
-.scale-slider{width:84px;accent-color:#fbbf24;cursor:pointer}
+.scale-slider{width:92px;accent-color:#fbbf24;cursor:pointer}
 .slot-pick-pills{display:flex;gap:3px;flex-wrap:wrap}
 .slot-pill-btn{padding:3px 6px;border-radius:6px;border:1px solid #475569;background:#1e293b;color:#e2e8f0;font-size:0.64rem;font-weight:800;cursor:pointer}
 .slot-pill-btn.active{border-color:#38bdf8;background:#0369a1;color:#f0f9ff}
 .slot-pill-btn.mob-pill.active{border-color:#f87171;background:#991b1b;color:#fef2f2}
-.out-area{width:100%;height:118px;background:#020617;color:#a7f3d0;border:1px solid #334155;border-radius:7px;padding:6px;font-family:monospace;font-size:0.65rem;user-select:text}
+.slot-pill-btn.sb-pill.active{border-color:#e879f9;background:#701a75;color:#fdf4ff}
+.out-area{width:100%;height:112px;background:#020617;color:#a7f3d0;border:1px solid #334155;border-radius:7px;padding:6px;font-family:monospace;font-size:0.65rem;user-select:text}
 </style>
 </head>
 <body>
   <div class="top-bar">
-    <input id="arena-id-input" class="tool-input" style="max-width:96px;text-transform:lowercase;" autocapitalize="none" autocorrect="off" spellcheck="false" value="arena_b1_01" placeholder="arena_id" />
-    <select id="arena-preset-select" class="tool-input" style="max-width:92px;padding:5px 4px;" title="Pick arena_id from arenas.csv">
+    <input id="arena-id-input" class="tool-input" style="max-width:118px;text-transform:lowercase;" autocapitalize="none" autocorrect="off" spellcheck="false" value="arena_b1_01" placeholder="arena_id" />
+    <select id="arena-preset-select" class="tool-input" style="max-width:104px;padding:5px 4px;" title="Pick built-in or CSV arena_id">
       <option value="">IDs…</option>
     </select>
     <input id="bg-url-input" class="tool-input" placeholder="Arena image path or pick file..." />
-    <label class="tool-btn">📁 IMG<input id="bg-file-input" type="file" accept="image/*" hidden /></label>
+    <label class="tool-btn" title="Load local arena background image">📁 BG<input id="bg-file-input" type="file" accept="image/*" hidden /></label>
     <button id="btn-c1" class="tool-btn active" type="button">1 Mob</button>
     <button id="btn-c2" class="tool-btn" type="button">2 Mobs</button>
     <button id="btn-c3" class="tool-btn" type="button">3 Mobs</button>
     <button id="btn-rk-mob" class="tool-btn active" type="button">Mob</button>
     <button id="btn-rk-elite" class="tool-btn" type="button">Elite</button>
     <button id="btn-rk-boss" class="tool-btn" type="button">Boss</button>
+    <button id="btn-rk-superboss" class="tool-btn" type="button" title="Astral Rift Superboss Mode">★ Superboss</button>
   </div>
   <div id="boss-picker-bar" class="top-bar" style="display:none;border-top:none;background:#0f172a;padding:4px 8px;">
-    <span style="font-size:0.66rem;font-weight:800;color:#fbbf24;">BOSS:</span>
+    <span id="boss-bar-tag" style="font-size:0.66rem;font-weight:800;color:#fbbf24;">BOSS:</span>
     <select id="boss-select" class="tool-input" style="max-width:none;flex:1;padding:4px 6px;font-weight:700;">
-      <option value="boss_b1_100|assets/enemies/boss_b1_100.png|arena_b1_boss">B1: Elder Thornbark</option>
-      <option value="boss_b2_100|assets/enemies/boss_b2_100.png|arena_b2_boss">B2: Frostscale Wyrm</option>
-      <option value="boss_b3_100|assets/enemies/boss_b3_100.png|arena_b3_boss">B3: Magma Core Colossus</option>
-      <option value="boss_b4_100|assets/enemies/boss_b4_100.png|arena_b4_boss">B4: Storm Sovereign Gryphon</option>
-      <option value="boss_b5_100_p1|assets/enemies/boss_b5_100_p1.png|arena_b5_boss">B5: Malakor (Phase 1)</option>
-      <option value="boss_b5_100_p2|assets/enemies/boss_b5_100_p2.png|arena_b5_boss_p2">B5: Malakor (Phase 2)</option>
+      <optgroup label="★ Astral Rift Superbosses (The Other Realm)">
+        <option value="boss_sb_01_ignis_prime|assets/enemies/boss_sb_01_ignis_prime.png|arena_sb_01_ignis_prime|superboss">SB1: Ignis-Prime, the Solar Seraph</option>
+        <option value="boss_sb_02_avaros|assets/enemies/boss_sb_02_avaros.png|arena_sb_02_avaros|superboss">SB2: Avaros, the Gilded Wyrm</option>
+        <option value="boss_sb_03_chronos_null|assets/enemies/boss_sb_03_chronos_null.png|arena_sb_03_chronos_null|superboss">SB3: Chronos-Null, the Unbound</option>
+        <option value="boss_sb_04_primordial_zero|assets/enemies/boss_sb_04_primordial_zero.png|arena_sb_04_primordial_zero|superboss">SB4: Primordial Zero, the Tenth Eclipse</option>
+      </optgroup>
+      <optgroup label="Board Bosses (B1–B5)">
+        <option value="boss_b1_100|assets/enemies/boss_b1_100.png|arena_b1_boss|boss">B1: Elder Thornbark</option>
+        <option value="boss_b2_100|assets/enemies/boss_b2_100.png|arena_b2_boss|boss">B2: Frostscale Wyrm</option>
+        <option value="boss_b3_100|assets/enemies/boss_b3_100.png|arena_b3_boss|boss">B3: Magma Core Colossus</option>
+        <option value="boss_b4_100|assets/enemies/boss_b4_100.png|arena_b4_boss|boss">B4: Storm Sovereign Gryphon</option>
+        <option value="boss_b5_100_p1|assets/enemies/boss_b5_100_p1.png|arena_b5_boss|boss">B5: Malakor (Phase 1)</option>
+        <option value="boss_b5_100_p2|assets/enemies/boss_b5_100_p2.png|arena_b5_boss_p2|boss">B5: Malakor (Phase 2)</option>
+      </optgroup>
     </select>
+    <button id="btn-sync-boss-arena" class="tool-btn active" type="button" title="When active, picking a boss automatically loads its paired arena & saved layout">🔗 Arena</button>
+    <label class="tool-btn" title="Override boss sprite with local PNG/JPG file">📁 Boss<input id="boss-file-input" type="file" accept="image/*" hidden /></label>
   </div>
   <div class="stage-wrap">
     <div id="arena-frame" class="arena-canvas-frame">
@@ -86,9 +101,9 @@ html,body{width:100%;height:100dvh;overflow:hidden;background:#090d16;color:#f8f
       <div class="size-top-line">
         <span id="active-target-label" class="active-target-badge">SIZE: Lambchop</span>
         <div class="scale-controls">
-          <button type="button" id="btn-scale-down" class="tool-btn" style="padding:3px 8px">－ Size</button>
-          <input type="range" id="slot-scale-slider" class="scale-slider" min="0.50" max="2.50" step="0.05" value="1.00" />
-          <button type="button" id="btn-scale-up" class="tool-btn" style="padding:3px 8px">＋ Size</button>
+          <button type="button" id="btn-scale-down" class="tool-btn" style="padding:3px 8px">－</button>
+          <input type="range" id="slot-scale-slider" class="scale-slider" min="0.50" max="6.50" step="0.05" value="1.00" />
+          <button type="button" id="btn-scale-up" class="tool-btn" style="padding:3px 8px">＋</button>
           <span id="slot-scale-val">1.00x</span>
           <button type="button" id="btn-scale-reset" class="tool-btn" style="padding:3px 7px">1x</button>
         </div>
@@ -112,6 +127,9 @@ html,body{width:100%;height:100dvh;overflow:hidden;background:#090d16;color:#f8f
 <script src="arena_placements.js"></script>
 <script>
 const MAPPER_STORAGE_KEY = "elementals_arena_placements_backup_v1";
+const MAX_SPRITE_SCALE = 6.50;
+const MIN_SPRITE_SCALE = 0.50;
+
 const BASE_HERO_PX = {
   lambchop: 96,
   mal:      96,
@@ -140,10 +158,57 @@ const DEFAULT_SLOTS = {
   elite: { x: 0.74, y: 0.74, scale: 1.0 }
 };
 
+const SUPERBOSS_DEFAULT_SLOTS = {
+  heroes: {
+    lambchop: { x: 0.12,  y: 0.805, scale: 1.3 },
+    mal:      { x: 0.288, y: 0.924, scale: 1.3 },
+    gen:      { x: 0.089, y: 0.883, scale: 1.2 },
+    beefstew: { x: 0.343, y: 0.811, scale: 2.0 }
+  },
+  enemies: {
+    1: [{ x: 0.86, y: 0.90, scale: 4.0 }],
+    2: [{ x: 0.759, y: 0.719, scale: 1.4 }, { x: 0.835, y: 0.866, scale: 1.4 }],
+    3: [{ x: 0.783, y: 0.696, scale: 1.3 }, { x: 0.671, y: 0.818, scale: 1.3 }, { x: 0.866, y: 0.894, scale: 1.3 }]
+  },
+  elite: { x: 0.78, y: 0.80, scale: 1.75 }
+};
+
+const BUILT_IN_ARENAS = [
+  { id: "arena_sb_01_ignis_prime",     label: "★ SB1: Ignis-Prime Sanctum",   bg: "assets/arenas/arena_sb_01_ignis_prime.png",     group: "superboss", bossId: "boss_sb_01_ignis_prime" },
+  { id: "arena_sb_02_avaros",          label: "★ SB2: Avaros Hoard Cavern",   bg: "assets/arenas/arena_sb_02_avaros.png",          group: "superboss", bossId: "boss_sb_02_avaros" },
+  { id: "arena_sb_03_chronos_null",    label: "★ SB3: Chronos-Null Rift",     bg: "assets/arenas/arena_sb_03_chronos_null.png",    group: "superboss", bossId: "boss_sb_03_chronos_null" },
+  { id: "arena_sb_04_primordial_zero", label: "★ SB4: Primordial Zero Void",  bg: "assets/arenas/arena_sb_04_primordial_zero.png", group: "superboss", bossId: "boss_sb_04_primordial_zero" },
+  { id: "arena_b1_01",      label: "arena_b1_01",      bg: "assets/arenas/arena_b1_01.png",      group: "boards" },
+  { id: "arena_b1_02",      label: "arena_b1_02",      bg: "assets/arenas/arena_b1_02.png",      group: "boards" },
+  { id: "arena_b1_03",      label: "arena_b1_03",      bg: "assets/arenas/arena_b1_03.png",      group: "boards" },
+  { id: "arena_b1_boss",    label: "arena_b1_boss",    bg: "assets/arenas/arena_b1_boss.png",    group: "boards", bossId: "boss_b1_100", altBg: "assets/arenas/arena_b1_04.png" },
+  { id: "arena_b2_01",      label: "arena_b2_01",      bg: "assets/arenas/arena_b2_01.png",      group: "boards" },
+  { id: "arena_b2_02",      label: "arena_b2_02",      bg: "assets/arenas/arena_b2_02.png",      group: "boards" },
+  { id: "arena_b2_03",      label: "arena_b2_03",      bg: "assets/arenas/arena_b2_03.png",      group: "boards" },
+  { id: "arena_b2_boss",    label: "arena_b2_boss",    bg: "assets/arenas/arena_b2_boss.png",    group: "boards", bossId: "boss_b2_100", altBg: "assets/arenas/arena_b2_04.png" },
+  { id: "arena_b3_01",      label: "arena_b3_01",      bg: "assets/arenas/arena_b3_01.png",      group: "boards" },
+  { id: "arena_b3_02",      label: "arena_b3_02",      bg: "assets/arenas/arena_b3_02.png",      group: "boards" },
+  { id: "arena_b3_03",      label: "arena_b3_03",      bg: "assets/arenas/arena_b3_03.png",      group: "boards" },
+  { id: "arena_b3_boss",    label: "arena_b3_boss",    bg: "assets/arenas/arena_b3_boss.png",    group: "boards", bossId: "boss_b3_100", altBg: "assets/arenas/arena_b3_04.png" },
+  { id: "arena_b4_01",      label: "arena_b4_01",      bg: "assets/arenas/arena_b4_01.png",      group: "boards" },
+  { id: "arena_b4_02",      label: "arena_b4_02",      bg: "assets/arenas/arena_b4_02.png",      group: "boards" },
+  { id: "arena_b4_03",      label: "arena_b4_03",      bg: "assets/arenas/arena_b4_03.png",      group: "boards" },
+  { id: "arena_b4_boss",    label: "arena_b4_boss",    bg: "assets/arenas/arena_b4_boss.png",    group: "boards", bossId: "boss_b4_100", altBg: "assets/arenas/arena_b4_04.png" },
+  { id: "arena_b5_01",      label: "arena_b5_01",      bg: "assets/arenas/arena_b5_01.png",      group: "boards" },
+  { id: "arena_b5_02",      label: "arena_b5_02",      bg: "assets/arenas/arena_b5_02.png",      group: "boards" },
+  { id: "arena_b5_03",      label: "arena_b5_03",      bg: "assets/arenas/arena_b5_03.png",      group: "boards" },
+  { id: "arena_b5_boss",    label: "arena_b5_boss",    bg: "assets/arenas/arena_b5_boss.png",    group: "boards", bossId: "boss_b5_100_p1", altBg: "assets/arenas/arena_b5_04.png" },
+  { id: "arena_b5_boss_p2", label: "arena_b5_boss_p2", bg: "assets/arenas/arena_b5_boss_p2.png", group: "boards", bossId: "boss_b5_100_p2", altBg: "assets/arenas/arena_b5_04.png" }
+];
+
+const ARENA_BY_ID = {};
+BUILT_IN_ARENAS.forEach(a => { ARENA_BY_ID[a.id] = a; });
+
 const savedPlacements = {};
 let draftEntry = JSON.parse(JSON.stringify(DEFAULT_SLOTS));
 let enemyCount = 1;
-let rankMode = "mob";
+let rankMode = "mob"; // "mob" | "elite" | "boss" | "superboss"
+let syncBossToArena = true;
 let activeTarget = { kind: "hero", id: "lambchop", label: "Lambchop" };
 let selectedKey = "h:lambchop";
 let dragging = null;
@@ -152,6 +217,7 @@ const frameEl = document.getElementById("arena-frame");
 const bgImgEl = document.getElementById("arena-bg");
 const bgUrlInput = document.getElementById("bg-url-input");
 const bgFileInput = document.getElementById("bg-file-input");
+const bossFileInput = document.getElementById("boss-file-input");
 const arenaIdInput = document.getElementById("arena-id-input");
 const markersLayer = document.getElementById("markers-layer");
 const slotPillsEl = document.getElementById("slot-pick-pills");
@@ -160,44 +226,87 @@ const outJsEl = document.getElementById("out-js");
 const statusReadout = document.getElementById("status-readout");
 const scaleSlider = document.getElementById("slot-scale-slider");
 const scaleValLabel = document.getElementById("slot-scale-val");
+const bossPickerBar = document.getElementById("boss-picker-bar");
+const bossBarTag = document.getElementById("boss-bar-tag");
+const bossSelectEl = document.getElementById("boss-select");
+const syncBossArenaBtn = document.getElementById("btn-sync-boss-arena");
+const stageWrapEl = document.querySelector(".stage-wrap");
+const arenaPresetEl = document.getElementById("arena-preset-select");
 
-function normalizeEntryShape(raw) {
-  const base = JSON.parse(JSON.stringify(DEFAULT_SLOTS));
+let selectedBossSprite = "assets/enemies/boss_sb_01_ignis_prime.png";
+let customBossDataUrl = null;
+
+function isBossLikeRank(rk = rankMode) {
+  return rk === "boss" || rk === "superboss";
+}
+
+function isSuperbossArenaId(aid) {
+  return /^arena_sb_/i.test(String(aid || "").trim());
+}
+
+function getDefaultSlotsForArena(aid) {
+  return isSuperbossArenaId(aid)
+    ? JSON.parse(JSON.stringify(SUPERBOSS_DEFAULT_SLOTS))
+    : JSON.parse(JSON.stringify(DEFAULT_SLOTS));
+}
+
+function buildAssetCandidates(primaryPath, extraAlt) {
+  if (!primaryPath) return [];
+  if (primaryPath.startsWith("data:") || primaryPath.startsWith("blob:")) return [primaryPath];
+  const list = [];
+  const pushVariants = (p) => {
+    if (!p) return;
+    if (!list.includes(p)) list.push(p);
+    const stripped = p.replace(/\.(png|jpg|jpeg|webp)$/i, "");
+    [".png", ".jpg", ".jpeg", ".webp"].forEach(ext => {
+      const cand = stripped + ext;
+      if (!list.includes(cand)) list.push(cand);
+    });
+  };
+  pushVariants(primaryPath);
+  if (extraAlt) pushVariants(extraAlt);
+  return list;
+}
+
+function normalizeEntryShape(raw, arenaIdHint = "") {
+  const fallback = getDefaultSlotsForArena(arenaIdHint);
+  const base = JSON.parse(JSON.stringify(fallback));
   if (!raw || typeof raw !== "object") return base;
-  Object.keys(DEFAULT_SLOTS.heroes).forEach(hid => {
+  Object.keys(fallback.heroes).forEach(hid => {
     const cur = raw.heroes && raw.heroes[hid];
     base.heroes[hid] = {
-      x: cur && typeof cur.x === "number" ? cur.x : DEFAULT_SLOTS.heroes[hid].x,
-      y: cur && typeof cur.y === "number" ? cur.y : DEFAULT_SLOTS.heroes[hid].y,
-      scale: cur && typeof cur.scale === "number" ? cur.scale : 1.0
+      x: cur && typeof cur.x === "number" ? cur.x : fallback.heroes[hid].x,
+      y: cur && typeof cur.y === "number" ? cur.y : fallback.heroes[hid].y,
+      scale: cur && typeof cur.scale === "number" ? cur.scale : fallback.heroes[hid].scale
     };
   });
   [1, 2, 3].forEach(c => {
-    const list = raw.enemies && Array.isArray(raw.enemies[c]) ? raw.enemies[c] : DEFAULT_SLOTS.enemies[c];
+    const list = raw.enemies && Array.isArray(raw.enemies[c]) ? raw.enemies[c] : fallback.enemies[c];
     base.enemies[c] = list.map((item, idx) => {
-      const def = DEFAULT_SLOTS.enemies[c][idx] || { x: 0.74, y: 0.74, scale: 1.0 };
+      const def = fallback.enemies[c][idx] || { x: 0.74, y: 0.74, scale: 1.0 };
       return {
         x: item && typeof item.x === "number" ? item.x : def.x,
         y: item && typeof item.y === "number" ? item.y : def.y,
-        scale: item && typeof item.scale === "number" ? item.scale : 1.0
+        scale: item && typeof item.scale === "number" ? item.scale : def.scale
       };
     });
   });
   const elRaw = raw.elite || (raw.elites && raw.elites[0]) || null;
   base.elite = {
-    x: elRaw && typeof elRaw.x === "number" ? elRaw.x : DEFAULT_SLOTS.elite.x,
-    y: elRaw && typeof elRaw.y === "number" ? elRaw.y : DEFAULT_SLOTS.elite.y,
-    scale: elRaw && typeof elRaw.scale === "number" ? elRaw.scale : DEFAULT_SLOTS.elite.scale
+    x: elRaw && typeof elRaw.x === "number" ? elRaw.x : fallback.elite.x,
+    y: elRaw && typeof elRaw.y === "number" ? elRaw.y : fallback.elite.y,
+    scale: elRaw && typeof elRaw.scale === "number" ? elRaw.scale : fallback.elite.scale
   };
   return base;
 }
 
 function getActiveEnemyCount() {
-  return rankMode === "boss" ? 1 : enemyCount;
+  return isBossLikeRank() ? 1 : enemyCount;
 }
 
 function getCurrentArenaEntry() {
-  draftEntry = normalizeEntryShape(draftEntry);
+  const aid = (arenaIdInput.value || "").trim().toLowerCase();
+  draftEntry = normalizeEntryShape(draftEntry, aid);
   return draftEntry;
 }
 
@@ -213,15 +322,38 @@ function getTargetScaleObj(entry) {
   return entry.heroes[activeTarget.id] || entry.heroes.lambchop;
 }
 
+function getBossShortLabel() {
+  if (!bossSelectEl) return "Boss";
+  const opt = bossSelectEl.selectedOptions && bossSelectEl.selectedOptions[0];
+  if (!opt) return rankMode === "superboss" ? "Superboss" : "Boss";
+  return opt.textContent.replace(/^(SB\d+|B\d+):\s*/, "").split(",")[0].trim();
+}
+
+function updateRankButtonsUi() {
+  document.getElementById("btn-rk-mob").classList.toggle("active", rankMode === "mob");
+  document.getElementById("btn-rk-elite").classList.toggle("active", rankMode === "elite");
+  document.getElementById("btn-rk-boss").classList.toggle("active", rankMode === "boss");
+  const sbBtn = document.getElementById("btn-rk-superboss");
+  sbBtn.classList.toggle("sb-active", rankMode === "superboss");
+  sbBtn.classList.toggle("active", false);
+  if (bossPickerBar) {
+    bossPickerBar.style.display = isBossLikeRank() ? "flex" : "none";
+  }
+  if (bossBarTag) {
+    bossBarTag.textContent = rankMode === "superboss" ? "★ SUPERBOSS:" : "BOSS:";
+    bossBarTag.style.color = rankMode === "superboss" ? "#e879f9" : "#fbbf24";
+  }
+}
+
 function setTargetScale(newScale) {
   const entry = getCurrentArenaEntry();
   const obj = getTargetScaleObj(entry);
   if (!obj) return;
-  const clamped = Math.min(2.50, Math.max(0.50, +Number(newScale || 1).toFixed(2)));
+  const clamped = Math.min(MAX_SPRITE_SCALE, Math.max(MIN_SPRITE_SCALE, +Number(newScale || 1).toFixed(2)));
   obj.scale = clamped;
   scaleSlider.value = clamped.toFixed(2);
   scaleValLabel.textContent = clamped.toFixed(2) + "x";
-  statusReadout.textContent = `Draft: ${activeTarget.label} ${clamped.toFixed(2)}x (unsaved).`;
+  statusReadout.textContent = `Draft: ${activeTarget.label} → ${clamped.toFixed(2)}x (x:${Number(obj.x).toFixed(3)}, y:${Number(obj.y).toFixed(3)}) — tap Save Arena.`;
   renderMarkers(true);
 }
 
@@ -246,7 +378,11 @@ function renderSlotPills() {
 
   const mobPills = Array.from({ length: c }, (_, idx) => {
     const isAct = activeTarget.kind === "enemy" && Number(activeTarget.idx) === idx;
-    return `<button type="button" class="slot-pill-btn mob-pill ${isAct ? "active" : ""}" data-tk="enemy" data-tidx="${idx}" data-tlab="Foe ${idx + 1}">Foe ${idx + 1}</button>`;
+    const pillLabel = isBossLikeRank()
+      ? (rankMode === "superboss" ? `★ ${getBossShortLabel()}` : `Boss: ${getBossShortLabel()}`)
+      : `Foe ${idx + 1}`;
+    const extraCls = rankMode === "superboss" ? "sb-pill" : "mob-pill";
+    return `<button type="button" class="slot-pill-btn ${extraCls} ${isAct ? "active" : ""}" data-tk="enemy" data-tidx="${idx}" data-tlab="${pillLabel}">${pillLabel}</button>`;
   }).join("");
 
   const eliteAct = activeTarget.kind === "elite";
@@ -257,18 +393,13 @@ function renderSlotPills() {
     btn.onclick = () => {
       if (btn.dataset.tk === "elite") {
         rankMode = "elite";
-        [["mob", "btn-rk-mob"], ["elite", "btn-rk-elite"], ["boss", "btn-rk-boss"]].forEach(([r, bId]) => {
-          document.getElementById(bId).classList.toggle("active", r === "elite");
-        });
-        if (bossPickerBar) bossPickerBar.style.display = "none";
+        updateRankButtonsUi();
         activeTarget = { kind: "elite", idx: 0, label: "Elite" };
         selectedKey = "elite";
       } else if (btn.dataset.tk === "enemy") {
         if (rankMode === "elite") {
           rankMode = "mob";
-          [["mob", "btn-rk-mob"], ["elite", "btn-rk-elite"], ["boss", "btn-rk-boss"]].forEach(([r, bId]) => {
-            document.getElementById(bId).classList.toggle("active", r === "mob");
-          });
+          updateRankButtonsUi();
         }
         const i = Number(btn.dataset.tidx);
         activeTarget = { kind: "enemy", idx: i, label: btn.dataset.tlab };
@@ -285,12 +416,16 @@ function renderSlotPills() {
 }
 
 function syncScaleUi(selectionOnly = false) {
+  if (activeTarget.kind === "enemy" && isBossLikeRank()) {
+    activeTarget.label = rankMode === "superboss" ? `★ ${getBossShortLabel()}` : `Boss: ${getBossShortLabel()}`;
+  }
   renderSlotPills();
   const entry = getCurrentArenaEntry();
   const obj = getTargetScaleObj(entry);
   const sc = Number((obj && obj.scale) || 1.0);
-  targetLabelEl.textContent = "SIZE: " + activeTarget.label;
-  scaleSlider.value = sc.toFixed(2);
+  const coordsText = obj ? ` (${Number(obj.x).toFixed(2)}, ${Number(obj.y).toFixed(2)})` : "";
+  targetLabelEl.textContent = "SIZE: " + activeTarget.label + coordsText;
+  scaleSlider.value = Math.min(MAX_SPRITE_SCALE, Math.max(MIN_SPRITE_SCALE, sc)).toFixed(2);
   scaleValLabel.textContent = sc.toFixed(2) + "x";
   if (selectionOnly) {
     markersLayer.querySelectorAll(".slot-marker").forEach(m => {
@@ -304,26 +439,28 @@ document.getElementById("btn-scale-down").onclick = () => setTargetScale(Number(
 document.getElementById("btn-scale-up").onclick = () => setTargetScale(Number(scaleSlider.value) + 0.05);
 document.getElementById("btn-scale-reset").onclick = () => setTargetScale(1.0);
 
-function setBgPath(src) {
+function setBgPath(src, extraAlt = "") {
   if (!src) return;
+  const candidates = buildAssetCandidates(src, extraAlt);
+  let idx = 0;
   bgImgEl.onload = () => {
     if (bgImgEl.naturalWidth && bgImgEl.naturalHeight) {
       frameEl.style.aspectRatio = `${bgImgEl.naturalWidth} / ${bgImgEl.naturalHeight}`;
     }
   };
-  bgImgEl.onerror = () => { bgImgEl.removeAttribute("src"); };
-  bgImgEl.src = src;
+  bgImgEl.onerror = () => {
+    idx++;
+    if (idx < candidates.length) {
+      bgImgEl.src = candidates[idx];
+    } else {
+      bgImgEl.onerror = null;
+      bgImgEl.removeAttribute("src");
+    }
+  };
+  bgImgEl.src = candidates[0];
 }
 
 bgUrlInput.addEventListener("change", () => setBgPath(bgUrlInput.value.trim()));
-arenaIdInput.addEventListener("input", () => {
-  const pos = arenaIdInput.selectionStart;
-  const low = (arenaIdInput.value || "").toLowerCase();
-  if (arenaIdInput.value !== low) {
-    arenaIdInput.value = low;
-    try { arenaIdInput.setSelectionRange(pos, pos); } catch (_) {}
-  }
-});
 
 bgFileInput.addEventListener("change", (e) => {
   const f = e.target.files && e.target.files[0];
@@ -333,13 +470,93 @@ bgFileInput.addEventListener("change", (e) => {
   r.readAsDataURL(f);
 });
 
+if (bossFileInput) {
+  bossFileInput.addEventListener("change", (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      customBossDataUrl = r.result;
+      if (!isBossLikeRank()) {
+        rankMode = isSuperbossArenaId(arenaIdInput.value) ? "superboss" : "boss";
+        updateRankButtonsUi();
+      }
+      activeTarget = { kind: "enemy", idx: 0, label: getBossShortLabel() };
+      selectedKey = "e:0";
+      syncScaleUi();
+      renderMarkers(true);
+      statusReadout.textContent = `Loaded local boss sprite "${f.name}".`;
+    };
+    r.readAsDataURL(f);
+  });
+}
+
+function selectBossOptionById(bossId) {
+  if (!bossSelectEl || !bossId) return false;
+  const opts = Array.from(bossSelectEl.options);
+  const match = opts.find(o => String(o.value || "").startsWith(bossId + "|"));
+  if (match) {
+    bossSelectEl.value = match.value;
+    customBossDataUrl = null;
+    const parts = match.value.split("|");
+    selectedBossSprite = parts[1] || selectedBossSprite;
+    return true;
+  }
+  return false;
+}
+
+function loadArenaById(aidRaw, autoSwitchBoss = true) {
+  const aid = String(aidRaw || "").trim().toLowerCase();
+  if (!aid) return;
+  arenaIdInput.value = aid;
+  const meta = ARENA_BY_ID[aid];
+  if (meta && meta.bg) {
+    bgUrlInput.value = meta.bg;
+    setBgPath(meta.bg, meta.altBg || "");
+  } else if (!aid.startsWith("data:")) {
+    const guessedBg = `assets/arenas/${aid}.png`;
+    bgUrlInput.value = guessedBg;
+    setBgPath(guessedBg);
+  }
+
+  if (savedPlacements[aid]) {
+    draftEntry = normalizeEntryShape(savedPlacements[aid], aid);
+  } else {
+    draftEntry = getDefaultSlotsForArena(aid);
+  }
+
+  if (autoSwitchBoss && meta && meta.bossId) {
+    selectBossOptionById(meta.bossId);
+    rankMode = meta.group === "superboss" ? "superboss" : "boss";
+    updateRankButtonsUi();
+    activeTarget = { kind: "enemy", idx: 0, label: getBossShortLabel() };
+    selectedKey = "e:0";
+  }
+
+  statusReadout.textContent = savedPlacements[aid]
+    ? `Loaded saved "${aid}" into draft.`
+    : `Selected "${aid}" — adjust layout & tap Save Arena.`;
+  syncScaleUi();
+  renderMarkers(true);
+}
+
 arenaIdInput.addEventListener("input", () => {
+  const pos = arenaIdInput.selectionStart;
+  const low = (arenaIdInput.value || "").toLowerCase();
+  if (arenaIdInput.value !== low) {
+    arenaIdInput.value = low;
+    try { arenaIdInput.setSelectionRange(pos, pos); } catch (_) {}
+  }
   const aid = (arenaIdInput.value || "").trim().toLowerCase();
   if (aid && savedPlacements[aid]) {
-    draftEntry = normalizeEntryShape(savedPlacements[aid]);
+    draftEntry = normalizeEntryShape(savedPlacements[aid], aid);
     statusReadout.textContent = `Loaded saved "${aid}" into draft.`;
   } else {
     statusReadout.textContent = `Draft ID "${aid || "unnamed"}" — tap Save Arena to commit.`;
+  }
+  if (ARENA_BY_ID[aid] && ARENA_BY_ID[aid].bg) {
+    bgUrlInput.value = ARENA_BY_ID[aid].bg;
+    setBgPath(ARENA_BY_ID[aid].bg, ARENA_BY_ID[aid].altBg || "");
   }
   syncScaleUi();
   renderMarkers(true);
@@ -348,27 +565,47 @@ arenaIdInput.addEventListener("input", () => {
 [1, 2, 3].forEach(c => {
   document.getElementById("btn-c" + c).onclick = () => {
     enemyCount = c;
+    if (isBossLikeRank()) {
+      rankMode = "mob";
+      updateRankButtonsUi();
+    }
     [1, 2, 3].forEach(k => document.getElementById("btn-c" + k).classList.toggle("active", k === c));
     syncScaleUi();
     renderMarkers(true);
   };
 });
-const bossPickerBar = document.getElementById("boss-picker-bar");
-const bossSelectEl = document.getElementById("boss-select");
-let selectedBossSprite = "assets/enemies/boss_b1_100.png";
 
-function applySelectedBoss(updateIdIfDefault = false) {
+if (syncBossArenaBtn) {
+  syncBossArenaBtn.onclick = () => {
+    syncBossToArena = !syncBossToArena;
+    syncBossArenaBtn.classList.toggle("active", syncBossToArena);
+    statusReadout.textContent = syncBossToArena
+      ? "Arena sync ON: selecting a boss also loads its paired arena."
+      : "Arena sync OFF: selecting a boss keeps your current arena.";
+  };
+}
+
+function applySelectedBoss(allowArenaSwitch = false) {
   if (!bossSelectEl) return;
+  customBossDataUrl = null;
   const parts = String(bossSelectEl.value || "").split("|");
-  const bossSprite = parts[1] || "assets/enemies/boss_b1_100.png";
-  const suggestedId = parts[2] || "";
+  const bossSprite = parts[1] || "assets/enemies/boss_sb_01_ignis_prime.png";
+  const suggestedId = (parts[2] || "").trim().toLowerCase();
+  const bossKind = parts[3] || (bossSprite.includes("boss_sb_") ? "superboss" : "boss");
   selectedBossSprite = bossSprite;
-  if (updateIdIfDefault && suggestedId) {
-    const curId = (arenaIdInput.value || "").trim();
-    if (!curId || curId === "arena_b1_01" || /^arena_b\d+_boss(_p2)?$/i.test(curId)) {
-      arenaIdInput.value = String(suggestedId || "").toLowerCase();
-    }
+
+  if (isBossLikeRank()) {
+    rankMode = bossKind === "superboss" ? "superboss" : "boss";
+    updateRankButtonsUi();
   }
+
+  if (allowArenaSwitch && syncBossToArena && suggestedId) {
+    loadArenaById(suggestedId, false);
+  }
+
+  activeTarget = { kind: "enemy", idx: 0, label: getBossShortLabel() };
+  selectedKey = "e:0";
+  syncScaleUi();
   renderMarkers(true);
 }
 
@@ -376,31 +613,47 @@ if (bossSelectEl) {
   bossSelectEl.addEventListener("change", () => applySelectedBoss(true));
 }
 
-[["mob", "btn-rk-mob"], ["elite", "btn-rk-elite"], ["boss", "btn-rk-boss"]].forEach(([rk, id]) => {
-  document.getElementById(id).onclick = () => {
-    rankMode = rk;
-    [["mob", "btn-rk-mob"], ["elite", "btn-rk-elite"], ["boss", "btn-rk-boss"]].forEach(([r, bId]) => {
-      document.getElementById(bId).classList.toggle("active", r === rk);
-    });
-    if (bossPickerBar) {
-      bossPickerBar.style.display = rk === "boss" ? "flex" : "none";
-    }
-    if (rk === "boss") {
-      applySelectedBoss(false);
-    } else if (rk === "elite") {
-      activeTarget = { kind: "elite", idx: 0, label: "Elite" };
-      selectedKey = "elite";
-    } else if (rk === "mob" && activeTarget.kind === "elite") {
-      activeTarget = { kind: "enemy", idx: 0, label: "Foe 1" };
-      selectedKey = "e:0";
-    }
-    syncScaleUi();
-    renderMarkers(true);
-  };
-});
+document.getElementById("btn-rk-mob").onclick = () => {
+  rankMode = "mob";
+  updateRankButtonsUi();
+  if (activeTarget.kind === "elite") {
+    activeTarget = { kind: "enemy", idx: 0, label: "Foe 1" };
+    selectedKey = "e:0";
+  }
+  syncScaleUi();
+  renderMarkers(true);
+};
 
-const stageWrapEl = document.querySelector(".stage-wrap");
-const arenaPresetEl = document.getElementById("arena-preset-select");
+document.getElementById("btn-rk-elite").onclick = () => {
+  rankMode = "elite";
+  updateRankButtonsUi();
+  activeTarget = { kind: "elite", idx: 0, label: "Elite" };
+  selectedKey = "elite";
+  syncScaleUi();
+  renderMarkers(true);
+};
+
+document.getElementById("btn-rk-boss").onclick = () => {
+  rankMode = "boss";
+  if (bossSelectEl && String(bossSelectEl.value || "").includes("|superboss")) {
+    selectBossOptionById("boss_b1_100");
+  }
+  updateRankButtonsUi();
+  applySelectedBoss(syncBossToArena && isSuperbossArenaId(arenaIdInput.value));
+};
+
+document.getElementById("btn-rk-superboss").onclick = () => {
+  rankMode = "superboss";
+  if (bossSelectEl && !String(bossSelectEl.value || "").includes("|superboss")) {
+    const curAid = (arenaIdInput.value || "").trim().toLowerCase();
+    const paired = ARENA_BY_ID[curAid] && ARENA_BY_ID[curAid].group === "superboss"
+      ? ARENA_BY_ID[curAid].bossId
+      : "boss_sb_01_ignis_prime";
+    selectBossOptionById(paired);
+  }
+  updateRankButtonsUi();
+  applySelectedBoss(true);
+};
 
 document.getElementById("btn-scroll-top").onclick = () => {
   if (stageWrapEl) stageWrapEl.scrollTo({ top: 0, behavior: "smooth" });
@@ -422,14 +675,43 @@ document.getElementById("btn-del-arena").onclick = () => {
 };
 
 document.getElementById("btn-reset-pos").onclick = () => {
-  draftEntry = JSON.parse(JSON.stringify(DEFAULT_SLOTS));
+  const aid = (arenaIdInput.value || "").trim().toLowerCase();
+  draftEntry = getDefaultSlotsForArena(aid);
   syncScaleUi();
   renderMarkers(true);
   statusReadout.textContent = "Draft reset to defaults (not saved yet).";
 };
 
+function renderBuiltInArenaPresets(extraCsvRows = []) {
+  if (!arenaPresetEl) return;
+  const sbGroup = BUILT_IN_ARENAS.filter(a => a.group === "superboss");
+  const boardGroup = BUILT_IN_ARENAS.filter(a => a.group === "boards");
+  const seen = new Set(BUILT_IN_ARENAS.map(a => a.id));
+
+  let html = '<option value="">IDs…</option>';
+  html += '<optgroup label="★ Astral Rift Superbosses">';
+  sbGroup.forEach(a => {
+    html += `<option value="${a.id}" data-bg="${a.bg}">${a.label}</option>`;
+  });
+  html += '</optgroup>';
+
+  html += '<optgroup label="Boards 1–5 Arenas">';
+  boardGroup.forEach(a => {
+    html += `<option value="${a.id}" data-bg="${a.bg}">${a.label}</option>`;
+  });
+  extraCsvRows.forEach(r => {
+    const low = String(r.id || "").toLowerCase();
+    if (!low || seen.has(low)) return;
+    seen.add(low);
+    ARENA_BY_ID[low] = { id: low, label: low, bg: r.bg || `assets/arenas/${low}.png`, group: "boards" };
+    html += `<option value="${low}" data-bg="${r.bg || ""}">${low}</option>`;
+  });
+  html += '</optgroup>';
+  arenaPresetEl.innerHTML = html;
+}
+
 function populateArenaPresetsFromCsvText(csvText) {
-  if (!arenaPresetEl || !csvText) return;
+  if (!csvText) return;
   const lines = csvText.split(/\r?\n/).filter(l => l.trim());
   if (lines.length < 2) return;
   const headers = lines[0].split(",").map(h => h.trim().replace(/^"|"$/g, ""));
@@ -437,40 +719,24 @@ function populateArenaPresetsFromCsvText(csvText) {
   const bgCol = headers.indexOf("bg_asset");
   if (idCol < 0) return;
 
-  const seen = new Set();
-  const optionsHtml = ['<option value="">IDs…</option>'];
+  const extra = [];
   for (let i = 1; i < lines.length; i++) {
     const cols = lines[i].split(",").map(c => c.trim().replace(/^"|"$/g, ""));
-    const aid = cols[idCol];
-    if (!aid || seen.has(aid)) continue;
-    seen.add(aid);
+    const aid = (cols[idCol] || "").toLowerCase();
+    if (!aid) continue;
     const bg = bgCol >= 0 ? (cols[bgCol] || "") : "";
-    optionsHtml.push(`<option value="${aid}" data-bg="${bg}">${aid}</option>`);
+    extra.push({ id: aid, bg });
   }
-  if (seen.size > 0) {
-    arenaPresetEl.innerHTML = optionsHtml.join("");
-  }
+  renderBuiltInArenaPresets(extra);
 }
+
+renderBuiltInArenaPresets();
 
 if (arenaPresetEl) {
   arenaPresetEl.addEventListener("change", () => {
     const chosen = (arenaPresetEl.value || "").trim().toLowerCase();
     if (!chosen) return;
-    arenaIdInput.value = chosen;
-    const opt = arenaPresetEl.selectedOptions && arenaPresetEl.selectedOptions[0];
-    const bg = opt && opt.dataset ? opt.dataset.bg : "";
-    if (bg && !(bgUrlInput.value || "").trim()) {
-      bgUrlInput.value = bg;
-      setBgPath(bg);
-    }
-    if (savedPlacements[chosen]) {
-      draftEntry = normalizeEntryShape(savedPlacements[chosen]);
-      statusReadout.textContent = `Loaded saved "${chosen}" into draft.`;
-    } else {
-      statusReadout.textContent = `Selected "${chosen}" — tap Save Arena to commit.`;
-    }
-    syncScaleUi();
-    renderMarkers(true);
+    loadArenaById(chosen, true);
     arenaPresetEl.value = "";
   });
 
@@ -501,10 +767,10 @@ function commitCurrentDraftToSaved() {
     statusReadout.textContent = "Enter an arena ID before saving.";
     return false;
   }
-  savedPlacements[aid] = normalizeEntryShape(draftEntry);
+  savedPlacements[aid] = normalizeEntryShape(draftEntry, aid);
   outJsEl.value = "window.ARENA_PLACEMENTS = " + JSON.stringify(savedPlacements, null, 2) + ";";
   try { localStorage.setItem(MAPPER_STORAGE_KEY, JSON.stringify(savedPlacements)); } catch (_) {}
-  statusReadout.textContent = `Saved "${aid}" (${Object.keys(savedPlacements).length} arena${Object.keys(savedPlacements).length === 1 ? "" : "s"} saved + backed up to browser).`;
+  statusReadout.textContent = `Saved "${aid}" (${Object.keys(savedPlacements).length} arenas in JS + browser backup).`;
   return true;
 }
 
@@ -520,7 +786,7 @@ outJsEl.addEventListener("input", () => {
       Object.assign(savedPlacements, parsed);
       const aid = (arenaIdInput.value || "").trim().toLowerCase();
       if (aid && savedPlacements[aid]) {
-        draftEntry = normalizeEntryShape(savedPlacements[aid]);
+        draftEntry = normalizeEntryShape(savedPlacements[aid], aid);
         syncScaleUi();
         renderMarkers(true);
       }
@@ -547,6 +813,24 @@ document.getElementById("btn-copy-js").onclick = () => {
   statusReadout.textContent = "Copied JS output!";
 };
 
+function assignImageWithFallbacks(img, candidates) {
+  const key = candidates.join("|");
+  if (img.dataset.candKey === key) return;
+  img.dataset.candKey = key;
+  img.style.opacity = "1";
+  let idx = 0;
+  img.onerror = () => {
+    idx++;
+    if (idx < candidates.length) {
+      img.src = candidates[idx];
+    } else {
+      img.onerror = null;
+      img.style.opacity = "0.28";
+    }
+  };
+  img.src = candidates[0];
+}
+
 function renderMarkers(skipTextSync = false) {
   const entry = getCurrentArenaEntry();
   const heroDefs = [
@@ -557,7 +841,7 @@ function renderMarkers(skipTextSync = false) {
   ];
   const activeCount = getActiveEnemyCount();
   const eList = entry.enemies[activeCount] || DEFAULT_SLOTS.enemies[activeCount];
-  const rankBase = rankMode === "boss" ? 106 : (rankMode === "elite" ? 78 : (BASE_ENEMY_PX[activeCount] || 64));
+  const rankBase = isBossLikeRank() ? 106 : (rankMode === "elite" ? 78 : (BASE_ENEMY_PX[activeCount] || 64));
 
   const desiredCount = heroDefs.length + eList.length;
   if (markersLayer.children.length !== desiredCount) {
@@ -568,7 +852,7 @@ function renderMarkers(skipTextSync = false) {
       el.dataset.slotType = "hero";
       el.dataset.hid = h.id;
       el.dataset.key = "h:" + h.id;
-      el.innerHTML = `<div class="sprite-box"><img src="${h.src}" alt="${h.label}" onerror="this.style.opacity='0.25'"/></div>`;
+      el.innerHTML = `<div class="sprite-box"><img alt="${h.label}"/></div>`;
       attachMarkerEvents(el, "h:" + h.id, () => {
         activeTarget = { kind: "hero", id: h.id, label: h.label };
         renderSlotPills();
@@ -581,10 +865,12 @@ function renderMarkers(skipTextSync = false) {
       el.dataset.slotType = "enemy";
       el.dataset.eidx = String(idx);
       el.dataset.key = "e:" + idx;
-      const initSrc = rankMode === "boss" ? selectedBossSprite : "assets/enemies/enemy_b1_01.png";
-      el.innerHTML = `<div class="sprite-box"><img src="${initSrc}" alt="Enemy ${idx+1}" onerror="this.style.opacity='0.25'"/></div>`;
+      el.innerHTML = `<div class="sprite-box"><img alt="Enemy ${idx + 1}"/></div>`;
       attachMarkerEvents(el, "e:" + idx, () => {
-        activeTarget = { kind: "enemy", idx, label: `Foe ${idx + 1}` };
+        const lbl = isBossLikeRank()
+          ? (rankMode === "superboss" ? `★ ${getBossShortLabel()}` : `Boss: ${getBossShortLabel()}`)
+          : `Foe ${idx + 1}`;
+        activeTarget = { kind: "enemy", idx, label: lbl };
         renderSlotPills();
       });
       markersLayer.appendChild(el);
@@ -602,29 +888,20 @@ function renderMarkers(skipTextSync = false) {
     el.style.top = (pos.y * 100).toFixed(2) + "%";
     const box = el.querySelector(".sprite-box");
     if (box) {
-      const freshImg = document.createElement("img");
-      freshImg.alt = h.label;
-      freshImg.style.height = `${px}px`;
-      freshImg.style.width = "auto";
-      freshImg.style.maxWidth = `${Math.round(px * 1.35)}px`;
-      const fallbacks = [
+      let img = box.querySelector("img");
+      if (!img) {
+        img = document.createElement("img");
+        box.appendChild(img);
+      }
+      img.alt = h.label;
+      img.style.height = `${px}px`;
+      img.style.width = "auto";
+      img.style.maxWidth = `${Math.round(px * 1.35)}px`;
+      assignImageWithFallbacks(img, [
         h.src,
         `assets/heroes/${h.id}/${h.id}_t00_idle.png`,
         `assets/heroes/portraits/portrait_${h.id}.png`
-      ];
-      let fIdx = 0;
-      freshImg.onerror = () => {
-        fIdx++;
-        if (fIdx < fallbacks.length) {
-          freshImg.src = fallbacks[fIdx];
-        } else {
-          freshImg.onerror = null;
-          freshImg.style.opacity = "0.25";
-        }
-      };
-      freshImg.src = fallbacks[0];
-      box.innerHTML = "";
-      box.appendChild(freshImg);
+      ]);
     }
   });
 
@@ -642,24 +919,21 @@ function renderMarkers(skipTextSync = false) {
     el.style.left = (Number(slotData.x) * 100).toFixed(2) + "%";
     el.style.top = (Number(slotData.y) * 100).toFixed(2) + "%";
     const box = el.querySelector(".sprite-box");
-    const nextEnemySrc = rankMode === "boss" ? selectedBossSprite : "assets/enemies/enemy_b1_01.png";
+    const primaryEnemySrc = isBossLikeRank()
+      ? (customBossDataUrl || selectedBossSprite)
+      : "assets/enemies/enemy_b1_01.png";
     if (box) {
       let img = box.querySelector("img");
       if (!img) {
         img = document.createElement("img");
         box.appendChild(img);
       }
-      img.alt = isDedicatedElite ? "Elite" : `Enemy ${idx + 1}`;
+      img.alt = isDedicatedElite ? "Elite" : (isBossLikeRank() ? getBossShortLabel() : `Enemy ${idx + 1}`);
       img.style.height = `${px}px`;
       img.style.width = "auto";
-      img.style.maxWidth = `${Math.round(px * 1.35)}px`;
-      img.onerror = () => {
-        img.onerror = null;
-        img.style.opacity = "0.25";
-      };
-      if (img.getAttribute("src") !== nextEnemySrc) {
-        img.src = nextEnemySrc;
-      }
+      // Allow colossal 3:4 & wide superbosses to scale naturally without horizontal squishing
+      img.style.maxWidth = isBossLikeRank() ? "none" : `${Math.round(px * 1.35)}px`;
+      assignImageWithFallbacks(img, buildAssetCandidates(primaryEnemySrc));
     }
   });
 
@@ -668,33 +942,44 @@ function renderMarkers(skipTextSync = false) {
   }
 }
 
+function getSlotObjForElement(entry, el) {
+  if (el.dataset.slotType === "hero") {
+    return entry.heroes[el.dataset.hid];
+  }
+  if (el.dataset.slotType === "elite") {
+    entry.elite = entry.elite || Object.assign({}, DEFAULT_SLOTS.elite);
+    return entry.elite;
+  }
+  const c = getActiveEnemyCount();
+  const idx = Number(el.dataset.eidx || 0);
+  return entry.enemies[c] && entry.enemies[c][idx];
+}
+
 function attachMarkerEvents(el, key, onSelect) {
   el.addEventListener("pointerdown", (e) => {
     e.stopPropagation();
-    selectedKey = key;
+    const resolvedKey = el.dataset.key || key;
+    selectedKey = resolvedKey;
     if (typeof onSelect === "function") onSelect();
     markersLayer.querySelectorAll(".slot-marker").forEach(m => {
       m.classList.toggle("selected", m === el);
     });
-    slotPillsEl.querySelectorAll(".slot-pill-btn").forEach(btn => {
-      if (btn.dataset.tk === "hero") {
-        btn.classList.toggle("active", selectedKey === "h:" + btn.dataset.tid);
-      } else if (btn.dataset.tk === "enemy") {
-        btn.classList.toggle("active", selectedKey === "e:" + btn.dataset.tidx);
-      }
-    });
     const entry = getCurrentArenaEntry();
     const obj = getTargetScaleObj(entry);
     const sc = Number((obj && obj.scale) || 1.0);
-    targetLabelEl.textContent = "SIZE: " + activeTarget.label;
-    scaleSlider.value = sc.toFixed(2);
+    const coordsText = obj ? ` (${Number(obj.x).toFixed(2)}, ${Number(obj.y).toFixed(2)})` : "";
+    targetLabelEl.textContent = "SIZE: " + activeTarget.label + coordsText;
+    scaleSlider.value = Math.min(MAX_SPRITE_SCALE, Math.max(MIN_SPRITE_SCALE, sc)).toFixed(2);
     scaleValLabel.textContent = sc.toFixed(2) + "x";
     try { el.setPointerCapture(e.pointerId); } catch (_) {}
     const rect = frameEl.getBoundingClientRect();
+    const slotObj = getSlotObjForElement(entry, el) || { x: 0.5, y: 0.8 };
     dragging = {
       pointerId: e.pointerId,
       startX: e.clientX,
       startY: e.clientY,
+      origX: Number(slotObj.x),
+      origY: Number(slotObj.y),
       moved: false,
       rect,
       el
@@ -707,28 +992,21 @@ function attachMarkerEvents(el, key, onSelect) {
     if (!dragging.moved && Math.hypot(dx, dy) < 3) return;
     dragging.moved = true;
     e.preventDefault();
-    const nx = Math.min(1.0, Math.max(0.0, +((e.clientX - dragging.rect.left) / dragging.rect.width).toFixed(3)));
-    const ny = Math.min(1.12, Math.max(-0.04, +((e.clientY - dragging.rect.top) / dragging.rect.height).toFixed(3)));
+    // Delta-based drag prevents giant off-edge superbosses from snapping center to finger
+    const maxX = isBossLikeRank() && el.dataset.slotType !== "hero" ? 1.40 : 1.05;
+    const minX = isBossLikeRank() && el.dataset.slotType !== "hero" ? -0.25 : -0.05;
+    const nx = Math.min(maxX, Math.max(minX, +(dragging.origX + dx / dragging.rect.width).toFixed(3)));
+    const ny = Math.min(1.25, Math.max(-0.10, +(dragging.origY + dy / dragging.rect.height).toFixed(3)));
     el.style.left = (nx * 100).toFixed(2) + "%";
     el.style.top = (ny * 100).toFixed(2) + "%";
 
     const entry = getCurrentArenaEntry();
-    if (el.dataset.slotType === "hero") {
-      const hid = el.dataset.hid;
-      entry.heroes[hid].x = nx;
-      entry.heroes[hid].y = ny;
-    } else if (el.dataset.slotType === "elite") {
-      entry.elite = entry.elite || Object.assign({}, DEFAULT_SLOTS.elite);
-      entry.elite.x = nx;
-      entry.elite.y = ny;
-    } else {
-      const c = getActiveEnemyCount();
-      const idx = Number(el.dataset.eidx);
-      if (entry.enemies[c] && entry.enemies[c][idx]) {
-        entry.enemies[c][idx].x = nx;
-        entry.enemies[c][idx].y = ny;
-      }
+    const slotObj = getSlotObjForElement(entry, el);
+    if (slotObj) {
+      slotObj.x = nx;
+      slotObj.y = ny;
     }
+    targetLabelEl.textContent = `SIZE: ${activeTarget.label} (${nx.toFixed(2)}, ${ny.toFixed(2)})`;
     statusReadout.textContent = `Draft x: ${nx.toFixed(3)}, y: ${ny.toFixed(3)} (unsaved)`;
   });
   const endDrag = (e) => {
@@ -755,26 +1033,42 @@ document.getElementById("btn-dl-js").onclick = () => {
 (function bootstrapExistingPlacements() {
   let initial = null;
   if (window.ARENA_PLACEMENTS && typeof window.ARENA_PLACEMENTS === "object" && Object.keys(window.ARENA_PLACEMENTS).length > 0) {
-    initial = window.ARENA_PLACEMENTS;
-  } else {
-    try {
-      const raw = localStorage.getItem(MAPPER_STORAGE_KEY);
-      if (raw) initial = JSON.parse(raw);
-    } catch (_) {}
+    initial = Object.assign({}, window.ARENA_PLACEMENTS);
   }
+  try {
+    const raw = localStorage.getItem(MAPPER_STORAGE_KEY);
+    if (raw) {
+      const localObj = JSON.parse(raw);
+      if (!initial) {
+        initial = localObj;
+      }
+    }
+  } catch (_) {}
+
   if (initial && typeof initial === "object") {
     Object.entries(initial).forEach(([k, v]) => {
-      savedPlacements[String(k).toLowerCase()] = normalizeEntryShape(v);
+      const low = String(k).toLowerCase();
+      savedPlacements[low] = normalizeEntryShape(v, low);
     });
-    const startId = (arenaIdInput.value || "arena_b1_01").trim().toLowerCase();
-    if (savedPlacements[startId]) {
-      draftEntry = normalizeEntryShape(savedPlacements[startId]);
-    }
-    outJsEl.value = "window.ARENA_PLACEMENTS = " + JSON.stringify(savedPlacements, null, 2) + ";";
-    statusReadout.textContent = `Loaded ${Object.keys(savedPlacements).length} existing arenas from arena_placements.js.`;
-  } else {
-    outJsEl.value = "window.ARENA_PLACEMENTS = {};";
   }
+
+  // Ensure the 4 Superboss arenas always have starter entries ready to map
+  ["arena_sb_01_ignis_prime", "arena_sb_02_avaros", "arena_sb_03_chronos_null", "arena_sb_04_primordial_zero"].forEach(sbid => {
+    if (!savedPlacements[sbid]) {
+      savedPlacements[sbid] = JSON.parse(JSON.stringify(SUPERBOSS_DEFAULT_SLOTS));
+    }
+  });
+
+  // Boot directly into SB1 Ignis-Prime so Superboss mapping is ready immediately
+  selectBossOptionById("boss_sb_01_ignis_prime");
+  rankMode = "superboss";
+  updateRankButtonsUi();
+  loadArenaById("arena_sb_01_ignis_prime", false);
+  activeTarget = { kind: "enemy", idx: 0, label: `★ ${getBossShortLabel()}` };
+  selectedKey = "e:0";
+
+  outJsEl.value = "window.ARENA_PLACEMENTS = " + JSON.stringify(savedPlacements, null, 2) + ";";
+  statusReadout.textContent = `Loaded ${Object.keys(savedPlacements).length} arenas (including 4 Superboss arenas). Ready to map SB1–SB4!`;
 })();
 syncScaleUi();
 renderMarkers(true);
