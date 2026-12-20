@@ -71,7 +71,7 @@ window.getHeroStanceFallbackPaths = function (hero, stance = "idle") {
 
 function createDefaultSave() {
   return {
-    version: "7.1.3",
+    version: "7.1.4",
     boardIndex: 1,
     tileIndex: 1,
     level: 1,
@@ -2798,13 +2798,26 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   });
 
+  bindDbg("dbg-lb-step", () => {
+    if (window.CombatEngine && typeof window.CombatEngine.debugChargePartyLimit === "function") {
+      window.CombatEngine.debugChargePartyLimit(100, true);
+    } else if (saveData && Array.isArray(saveData.party)) {
+      saveData.party.forEach(h => {
+        if ((h.hp || 0) > 0) h.lb = Math.min(300, ((h.lb || 0) >= 300 ? 0 : (h.lb || 0)) + 100);
+      });
+    }
+    writeLocalSave(saveData);
+    window.showToast("⚡ +100 Limit Gauge (Normal → Super → Hyper)!");
+  });
+
   bindDbg("dbg-lb-300", () => {
-    if (saveData && Array.isArray(saveData.party)) {
+    if (window.CombatEngine && typeof window.CombatEngine.debugChargePartyLimit === "function") {
+      window.CombatEngine.debugChargePartyLimit(300, false);
+    } else if (saveData && Array.isArray(saveData.party)) {
       saveData.party.forEach(h => { if ((h.hp || 0) > 0) h.lb = 300; });
     }
     writeLocalSave(saveData);
-    if (window.CombatEngine && currentState === GAME_STATE.COMBAT) window.CombatEngine.renderCombatScene();
-    window.showToast("⚡ All living heroes set to 300 Limit!");
+    window.showToast("⚡ All living heroes charged to 300 Limit!");
   });
 
   bindDbg("dbg-full-heal", () => {

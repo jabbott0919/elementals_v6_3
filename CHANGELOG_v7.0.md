@@ -1,9 +1,15 @@
 # Elementals — Official v7.1.x Release & Master Changelog
 
-**Current Published Version:** `v7.1.3` (`?v=7.1.3`)  
-**Last Updated:** December 19, 2026
+**Current Published Version:** `v7.1.4` (`?v=7.1.4`)  
+**Last Updated:** December 20, 2026
 
 ---
+
+## v7.1.4 — Wired `assets/limits/lb_<hero>_<normal|super|hyper>.mp4` Battlefield Limit-Ready Overlays & Live `+100 LB (Proc)` Debug Tester (`combat.js`, `main.js`, `index.html`, `style.css`, `.github/workflows/unzip-equipment.yml`)
+**Published:** December 20, 2026 (`?v=7.1.4`)
+- **Wired `assets/limits/` Overlay Paths (`combat.js`):** Updated `playNextLimitReadyOverlay()` to load your 12 live Limit-Ready videos directly from `assets/limits/lb_<hero>_normal.mp4` (Tier 1 / 100 LB), `assets/limits/lb_<hero>_super.mp4` (Tier 2 / 200 LB), and `assets/limits/lb_<hero>_hyper.mp4` (Tier 3 / 300 LB) first, keeping `assets/vfx/limit_ready_<hero>_t<1-3>.mp4` as fallbacks.
+- **Live Overlay Debug Trigger (`combat.js`, `main.js`, `index.html`):** Upgraded `⚡ Limit 300` in `#modal-debug` so tapping it during battle fires the live `hyper` Limit-Ready overlay, and added **`⚡ +100 LB (Proc)`** so you can step `100 → 200 → 300` mid-battle to preview `normal`, `super`, and `hyper` overlays in sequence.
+
 
 ## v7.1.3 — Combat Balance Debug Inventory Suite (Unlock All / Category Unlocks / T00 Reset) & Strict Single-Switch Debug Deactivation (`main.js`, `index.html`, `style.css`, `enemy_editor.html`)
 **Published:** December 19, 2026 (`?v=7.1.3`)

@@ -706,7 +706,12 @@ const CombatEngine = (() => {
       return;
     }
     const hid = String(hero.id || "mal").toLowerCase().replace(/^hero_/, "");
+    const tierSlugMap = { 1: "normal", 2: "super", 3: "hyper" };
+    const tierSlug = tierSlugMap[tier] || "normal";
     const candidates = [
+      `assets/limits/lb_${hid}_${tierSlug}.mp4`,
+      `assets/limits/limit_ready_${hid}_t${tier}.mp4`,
+      `assets/vfx/lb_${hid}_${tierSlug}.mp4`,
       `assets/vfx/limit_ready_${hid}_t${tier}.mp4`,
       `assets/videos/limit_ready_${hid}_t${tier}.mp4`
     ];
@@ -6017,12 +6022,40 @@ const CombatEngine = (() => {
     return true;
   }
 
+  function debugChargePartyLimit(deltaOrTarget = 100, isStep = false) {
+    const sd = getSave();
+    if (!sd || !Array.isArray(sd.party)) return false;
+    sd.party.forEach(h => {
+      if ((h.hp || 0) <= 0) return;
+      if (state.active) {
+        if (isStep) {
+          if ((h.lb || 0) >= 300) h.lb = 0;
+          addLimitGauge(h, Number(deltaOrTarget || 100));
+        } else {
+          const cur = Number(h.lb || 0);
+          if (cur >= 300) h.lb = 0;
+          addLimitGauge(h, 300 - Number(h.lb || 0));
+        }
+      } else {
+        if (isStep) {
+          const next = ((Number(h.lb || 0) >= 300) ? 0 : Number(h.lb || 0)) + Number(deltaOrTarget || 100);
+          h.lb = Math.max(0, Math.min(300, next));
+        } else {
+          h.lb = 300;
+        }
+      }
+    });
+    if (state.active) renderCombatScene();
+    return true;
+  }
+
   return {
     start,
     renderCombatScene,
     openCharacterSheet: openHeroCharacterSheet,
     debugSetEnemiesOneHp,
     debugInstantWin,
+    debugChargePartyLimit,
     getState: () => state
   };
 })();
