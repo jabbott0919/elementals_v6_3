@@ -1,4 +1,4 @@
-// other_realm.js — Elementals v7.2.3 "The Other Realm" Interactive Animated Hub (Exact Island Alignment + 0.5s Cross-Fade Loop) & 4 Mythic Relics
+// other_realm.js — Elementals v7.3.0 "The Other Realm" Interactive Animated Hub (Exact Island Alignment + 0.5s Cross-Fade Loop) & 4 Mythic Relics
 (function () {
   const OR_ICON_BASE = "assets/ui/icons/";
   const OR_VIDEO_HUB = "assets/videos/bg_other_realm_loop.mp4";
@@ -183,6 +183,36 @@
   let _hutCrossfading = false;
   let _hutActiveSlot = 0; // 0 = A, 1 = B
   let _hutRafId = null;
+
+  // ==================== ORIN'S STUDY DIALOGUE (v7.3) ====================
+  const ORIN_STUDY_DIALOGUE = {
+    prologue: "Ah—mind the owl's feathers, you four. He's still deciding whether the two of you from the pasture count as guests or dinner. I know, I know—pulling a Frostwind Ranger and a Radiant Vanguard across the stars, and then improvising with Beefstew and Lambchop, wasn't exactly in the old prophecies. Still, you're here, and Aetherguard is running out of breath. Those four floating islands out my window aren't part of Malakor's Void Citadel. They're older. When Malakor tore the keystone free, the shockwave rattled their seals loose. Each island holds a Sovereign tied to the balance of the eight elements. Break their seals and survive them, and you'll claim relics far stronger than anything left in Aetherguard. Ask me about any island if you want to know what wakes it. I keep notes.",
+    metaFather: "A long story for a quiet night… Let's just say I happen to know your father. And I'm glad I listened to him.",
+    statusSealed: "The seal's still holding. Listen to the verse again—Aetherguard's old titans don't answer by accident.",
+    statusUnsealed: "You broke the chain, didn't you? I felt the floor shake from here. Go on then—the island's waiting.",
+    statusDefeated: "Well. You actually did it. My telescope barely caught the end of that fight. Take a breath—my owl's finally impressed.",
+    banter: [
+      "Beefstew, please stop sniffing the binding on that third-age star chart. It's goat-skin, and I don't want to explain the irony.",
+      "My owl has watched empires fall through that telescope without blinking once. Yet Lambchop chewing on the hem of my robe has him completely rattled.",
+      "I scoured every archive in the galaxy for four chosen souls. Two had elemental sparks. Two were standing near a fence looking mildly confused. And somehow, you're the ones beating my record.",
+      "Before you ask—no, Beefstew cannot look through the brass lens again. Last time he fogged it up and sneezed hard enough to rattle the constellations.",
+      "I made tea for Gen and Mal. I wasn't sure what to pour for Beefstew and Lambchop, so I left a bowl of lukewarm water by the hearth. Nobody seems offended."
+    ],
+    riddles: {
+      sb_01_ignis_prime: "The winged sun-knight on the golden steps doesn't care about Malakor's rot—he remembers only the blinding peak of a warrior's fury. In the early realms, he listens for a flare born at the very brink of power, unleashed while the vanguard still stands nearly unscathed. Bring him that light, and the Solar Seraph will open his eyes.",
+      sb_02_avaros: "You can hear Avaros's scales clink from here when the star-wind shifts. That dragon swallowed the wealth of kingdoms before Aetherguard ever fell. He wakes only for greed tempered by reckless sacrifice—a sovereign's mountain of unspent rubies in the third realm or beyond, held by hands that have already signed a darker bargain in blood.",
+      sb_03_chronos_null: "That frozen clockmaker hates a clean roll of the dice. When the keystone was torn free, his gears stalled in the dark. He watches the fourth crossroads, waiting for a traveler wrapped in three blessings at once—loaded fate, veiled passage, borrowed wind, or doubled greed. Walk that board cloaked in three twisted threads of fortune, and his clockwork will start ticking again.",
+      sb_04_primordial_zero: "Don't stare at the top island too long. Even my owl looks away. That isn't a beast from Malakor's citadel—it's the shadow left in the wound where the keystone used to command the elements. It only bows to those who walk the crueler paths of fate, standing before a realm's lord without a single comrade falling, and shattering three elemental storms in the same breath."
+    },
+    clears: {
+      sb_01_ignis_prime: "The halo has dimmed… and for the first time in centuries, the eastern island is quiet. Ignis-Prime burned away entire armies trying to hold onto the light. Whatever fire you brought him, it was brighter—and steadier—than his.",
+      sb_02_avaros: "I felt the tremor through the floorboards. Avaros guarded that hoard like it was the last warmth left in the cosmos. You walked out of his cavern unbroken, and the crown belongs to you now.",
+      sb_03_chronos_null: "The gears have finally stopped screaming. He tried to freeze the instant Malakor tore the keystone free—to trap us all in a broken second. You gave time permission to move forward again.",
+      sb_04_primordial_zero: "The wound in the sky is closed. I watched through the glass as the light returned to the monolith… I didn't think anyone would survive looking straight into the Tenth Eclipse, let alone silence it. Aetherguard owes you more than the old chronicles will ever know."
+    }
+  };
+  let _orinBanterIdx = 0;
+
 
   function getSave() { return window.saveData || window.GameState; }
   function saveNow(sd) { if (typeof window.writeLocalSave === "function") window.writeLocalSave(sd); }
@@ -653,6 +683,62 @@
         background: #05060f;
       }
       .or-hut-view.hidden { display: none !important; }
+      .or-study-panel {
+        position: absolute;
+        left: 10px;
+        right: 10px;
+        bottom: calc(12px + env(safe-area-inset-bottom));
+        z-index: 9;
+        background: rgba(9, 13, 28, 0.88);
+        border: 1px solid rgba(253, 224, 71, 0.45);
+        border-radius: 14px;
+        padding: 12px;
+        backdrop-filter: blur(8px);
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.68);
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .or-study-speaker {
+        font-size: 0.68rem;
+        font-weight: 900;
+        letter-spacing: 0.8px;
+        color: #fde047;
+        text-transform: uppercase;
+      }
+      .or-study-text {
+        font-size: 0.78rem;
+        line-height: 1.42;
+        color: #f8fafc;
+        font-style: italic;
+        max-height: 120px;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+      .or-study-btn-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 6px;
+      }
+      .or-study-chip {
+        padding: 6px 8px;
+        border-radius: 8px;
+        border: 1px solid rgba(192, 132, 252, 0.55);
+        background: rgba(30, 27, 75, 0.72);
+        color: #f3e8ff;
+        font-size: 0.67rem;
+        font-weight: 800;
+        cursor: pointer;
+        text-align: center;
+      }
+      .or-study-chip.gold {
+        border-color: rgba(253, 224, 71, 0.65);
+        background: rgba(120, 53, 15, 0.45);
+        color: #fef08a;
+      }
+      .or-study-chip.full {
+        grid-column: 1 / -1;
+      }
     `;
     document.head.appendChild(style);
   }
@@ -695,7 +781,18 @@
             <div class="or-title-pill">🔮 ORIN'S STUDY</div>
             <button id="btn-or-hut-close" type="button" class="modal-close-btn">✕</button>
           </div>
-          <!-- Dialogue box intentionally omitted for now; ready to drop in after review -->
+          <div id="or-study-panel" class="or-study-panel">
+            <div class="or-study-speaker">🔮 Archivist Orin</div>
+            <div id="or-study-text" class="or-study-text"></div>
+            <div class="or-study-btn-grid">
+              <button type="button" class="or-study-chip" data-orin-boss="sb_01_ignis_prime">☀️ Solar Sanctuary</button>
+              <button type="button" class="or-study-chip" data-orin-boss="sb_02_avaros">🐉 Gilded Cavern</button>
+              <button type="button" class="or-study-chip" data-orin-boss="sb_03_chronos_null">⏳ Clockwork Skyland</button>
+              <button type="button" class="or-study-chip" data-orin-boss="sb_04_primordial_zero">🌑 Eclipse Monolith</button>
+              <button type="button" class="or-study-chip gold full" id="btn-orin-father">“How did you find us across the galaxy?”</button>
+              <button type="button" class="or-study-chip full" id="btn-orin-banter">☕ Chat (Study Banter)</button>
+            </div>
+          </div>
         </div>
       </div>
     `;
@@ -807,9 +904,70 @@
     _hutRafId = requestAnimationFrame(tick);
   }
 
+  function setOrinStudyText(text, speaker = "🔮 Archivist Orin") {
+    const modal = document.getElementById("modal-other-realm");
+    if (!modal) return;
+    const spkEl = modal.querySelector(".or-study-speaker");
+    const txtEl = modal.querySelector("#or-study-text");
+    if (spkEl) spkEl.textContent = speaker;
+    if (txtEl) {
+      txtEl.textContent = `"${text}"`;
+      txtEl.scrollTop = 0;
+    }
+  }
+
+  function wireOrinStudyButtons(modal) {
+    if (!modal || modal.dataset.orinWired === "1") return;
+    modal.dataset.orinWired = "1";
+
+    modal.querySelectorAll("[data-orin-boss]").forEach(btn => {
+      btn.onclick = () => {
+        const bId = btn.dataset.orinBoss;
+        const boss = SUPERBOSSES.find(b => b.id === bId);
+        const sd = getSave();
+        ensureSaveFields(sd);
+        const unlocked = Boolean(sd && sd.otherRealmUnlocks && sd.otherRealmUnlocks[bId]);
+        const defeated = Boolean(sd && sd.otherRealmDefeated && sd.otherRealmDefeated[bId]);
+        if (defeated) {
+          setOrinStudyText(ORIN_STUDY_DIALOGUE.clears[bId] || ORIN_STUDY_DIALOGUE.statusDefeated, `👑 ${boss ? boss.name : "Victory"}`);
+        } else if (unlocked) {
+          setOrinStudyText(ORIN_STUDY_DIALOGUE.statusUnsealed, `⚡ ${boss ? boss.name : "Rift Unsealed"}`);
+        } else {
+          setOrinStudyText(ORIN_STUDY_DIALOGUE.riddles[bId] || ORIN_STUDY_DIALOGUE.statusSealed, `🔮 Riddle — ${boss ? boss.name : "Sealed Haven"}`);
+        }
+      };
+    });
+
+    const fatherBtn = modal.querySelector("#btn-orin-father");
+    if (fatherBtn) {
+      fatherBtn.onclick = () => setOrinStudyText(ORIN_STUDY_DIALOGUE.metaFather, "🔮 Archivist Orin");
+    }
+
+    const banterBtn = modal.querySelector("#btn-orin-banter");
+    if (banterBtn) {
+      banterBtn.onclick = () => {
+        const line = ORIN_STUDY_DIALOGUE.banter[_orinBanterIdx % ORIN_STUDY_DIALOGUE.banter.length];
+        _orinBanterIdx++;
+        setOrinStudyText(line, "🔮 Archivist Orin");
+      };
+    }
+  }
+
   function openOrinHutView() {
     const modal = document.getElementById("modal-other-realm");
     if (!modal) return;
+    wireOrinStudyButtons(modal);
+    const sd = getSave();
+    ensureSaveFields(sd);
+    if (sd && !sd.runFlags.orinPrologueSeen) {
+      sd.runFlags.orinPrologueSeen = true;
+      saveNow(sd);
+      setOrinStudyText(ORIN_STUDY_DIALOGUE.prologue, "🔮 Archivist Orin");
+    } else {
+      const line = ORIN_STUDY_DIALOGUE.banter[_orinBanterIdx % ORIN_STUDY_DIALOGUE.banter.length];
+      _orinBanterIdx++;
+      setOrinStudyText(line, "🔮 Archivist Orin");
+    }
     const drawer = modal.querySelector("#or-boss-drawer");
     if (drawer) drawer.classList.add("hidden");
     const hutView = modal.querySelector("#or-hut-view");
