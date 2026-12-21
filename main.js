@@ -2106,8 +2106,12 @@ document.addEventListener("DOMContentLoaded", async () => {
  const inCombat = currentState === GAME_STATE.COMBAT;
  const btn1Hp = document.getElementById("dbg-1hp");
  const btnWin = document.getElementById("dbg-win");
+ const btnP2Ult = document.getElementById("dbg-sb-p2-ult");
+ const btnSkipDef = document.getElementById("dbg-sb-defeat");
  if (btn1Hp) btn1Hp.disabled = !inCombat;
  if (btnWin) btnWin.disabled = !inCombat;
+ if (btnP2Ult) btnP2Ult.disabled = !inCombat;
+ if (btnSkipDef) btnSkipDef.disabled = !inCombat;
  modalDebug.classList.remove("hidden"); modalDebug.style.display = "flex";
  };
  if (btnDebugMenu) {
@@ -2273,6 +2277,20 @@ document.addEventListener("DOMContentLoaded", async () => {
  bindDbg("dbg-win", () => {
  if (window.CombatEngine && typeof window.CombatEngine.debugInstantWin === "function" && window.CombatEngine.debugInstantWin()) {
  window.showToast("🏆 Instant Victory triggered!");
+ }
+ });
+ bindDbg("dbg-sb-p2-ult", () => {
+ if (window.CombatEngine && typeof window.CombatEngine.debugTriggerPhase2Ultimate === "function" && window.CombatEngine.debugTriggerPhase2Ultimate()) {
+ window.showToast("⚡ Superboss Phase 2 Ultimate triggered!");
+ } else {
+ window.showToast("⚠️ Start a Superboss battle first!");
+ }
+ });
+ bindDbg("dbg-sb-defeat", () => {
+ if (window.CombatEngine && typeof window.CombatEngine.debugSkipToDefeat === "function" && window.CombatEngine.debugSkipToDefeat()) {
+ window.showToast("💀 Skipped to Boss Defeat cutscene!");
+ } else {
+ window.showToast("⚠️ Start a battle first!");
  }
  });
  bindDbg("dbg-reset-account", () => {

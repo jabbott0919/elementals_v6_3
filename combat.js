@@ -24,6 +24,100 @@ const CombatEngine = (() => {
       DEFEAT: "The wound... closes. For now... the eight remain bound... but the dark remembers your names..."
     }
   };
+    const SB_VIDEO_PREFIX = {
+    sb_01_ignis_prime: "sb_01",
+    sb_02_avaros: "sb_02",
+    sb_03_chronos_null: "sb_03",
+    sb_04_primordial_zero: "sb_04"
+  };
+
+  function playSuperbossCutin(sbId, kind, fallbackLabel, onDone) {
+    const key = String(sbId || "").toLowerCase();
+    const prefix = SB_VIDEO_PREFIX[key];
+    if (!prefix) { if (typeof onDone === "function") onDone(); return; }
+    const vidSrc = `assets/videos/${prefix}_${kind}.mp4`;
+    const overlay = document.getElementById("cutinOverlay") || document.getElementById("cutin-overlay");
+    const video = document.getElementById("cutinVideo") || document.getElementById("cutin-video");
+    const label = document.getElementById("cutin-label");
+    const npcStage = document.getElementById("cutin-npc-stage");
+    const dlgCard = document.getElementById("cutin-dialogue-card");
+    const skipBtn = document.getElementById("btn-skip-cutin");
+    if (!overlay || !video) { if (typeof onDone === "function") onDone(); return; }
+
+    let finished = false;
+    const cleanup = () => {
+      if (finished) return;
+      finished = true;
+      video.onended = null;
+      video.onerror = null;
+      video.pause();
+      video.removeAttribute("src");
+      video.load();
+      overlay.onclick = null;
+      if (skipBtn) skipBtn.onclick = null;
+      overlay.style.opacity = "0";
+      setTimeout(() => {
+        overlay.classList.add("hidden");
+        overlay.style.display = "none";
+        if (npcStage) { npcStage.classList.add("hidden"); npcStage.style.display = "none"; }
+        if (dlgCard) { dlgCard.classList.add("hidden"); dlgCard.style.display = "none"; }
+        if (typeof onDone === "function") onDone();
+      }, 150);
+    };
+
+    if (npcStage) { npcStage.classList.add("hidden"); npcStage.style.display = "none"; }
+    if (dlgCard) { dlgCard.classList.add("hidden"); dlgCard.style.display = "none"; }
+    if (label) label.textContent = fallbackLabel || "";
+
+    const sd = getSave();
+    const mGain = typeof window.getMusicVolumeGain === "function" ? window.getMusicVolumeGain() : 1;
+    const shouldMute = Boolean((sd && sd.audioMuted) || mGain <= 0);
+    video.style.display = "block";
+    video.style.opacity = "1";
+    video.volume = mGain;
+    video.muted = shouldMute;
+    video.defaultMuted = shouldMute;
+    video.playsInline = true;
+    video.src = vidSrc;
+    video.load();
+
+    overlay.classList.remove("hidden");
+    overlay.style.display = "flex";
+    overlay.style.transition = "opacity 0.3s ease";
+    overlay.style.opacity = "1";
+
+    const fadeCtrl = typeof window.attachUnifiedCutinFade === "function"
+      ? window.attachUnifiedCutinFade({ overlay, video, onComplete: cleanup })
+      : null;
+
+    const skipOrFinish = () => {
+      if (fadeCtrl) fadeCtrl.triggerFadeOut();
+      else cleanup();
+    };
+
+    video.onended = () => {
+      if (fadeCtrl && !fadeCtrl.isFading()) fadeCtrl.triggerFadeOut();
+      else if (!fadeCtrl) cleanup();
+    };
+    video.onerror = () => cleanup();
+    overlay.onclick = skipOrFinish;
+    if (skipBtn) skipBtn.onclick = skipOrFinish;
+
+    const p = video.play();
+    if (p && typeof p.catch === "function") {
+      p.catch((err) => {
+        if (finished) return;
+        if (err && err.name === "AbortError") return;
+        if (!shouldMute) {
+          video.muted = true;
+          video.play().catch(cleanup);
+        } else {
+          cleanup();
+        }
+      });
+    }
+  }
+
   const SB_LINE_PREFIX = {
     sb_01_ignis_prime: "SB01",
     sb_02_avaros: "SB02",
@@ -2412,6 +2506,10 @@ const CombatEngine = (() => {
       const sbName = (state.enemies[0] && state.enemies[0].name) || "Sovereign";
       if (sbIntro) { logCombat(`🗣️ ${sbName}: "${sbIntro}"`); showActionCallout(`"${sbIntro}"`); }
       else showActionCallout(startMsg);
+      playSuperbossCutin(state.superbossId, "intro", sbName, () => {
+        if (state.active) advanceTurn();
+      });
+      return;
     } else {
       showActionCallout(startMsg);
     }
@@ -3100,6 +3198,7 @@ const CombatEngine = (() => {
       enemy.shieldHp = Math.max(enemy.shieldHp || 0, Math.round(enemy.maxHp * 0.35));
       enemy.atk = Math.round(enemy.atk * 1.15);
       enemy.matk = Math.round(enemy.matk * 1.15);
+      enemy._sbUltPending = true;
       const sbP2Line = getSuperbossLine(enemy.superboss_id || state.superbossId, "P2");
       const sbAwakenMsg = `🔥 ${enemy.name} awakens! (+${enemy.shieldHp} Astral Barrier — shatter with Primer Detonations!)`;
       logCombat(sbAwakenMsg);
@@ -3789,6 +3888,183 @@ const CombatEngine = (() => {
     applyConsumableToAlly(hero, itemId, name, explicitAlly);
   }
 
+  function executeSuperbossUltimate(enemy, onDone) {
+    if (!enemy || !state.active) { if (typeof onDone === "function") onDone(); return; }
+    const sd = getSave();
+    const party = (sd && sd.party) || [];
+    const sbId = String(enemy.superboss_id || state.superbossId || "").toLowerCase();
+    enemy._sbUltPending = false;
+    enemy._sbUltCooldown = 3;
+
+    const ultNames = {
+      sb_01_ignis_prime: "Helios Reckoning",
+      sb_02_avaros: "Sovereign's Tithe",
+      sb_03_chronos_null: "The Broken Second",
+      sb_04_primordial_zero: "Event Horizon"
+    };
+    const ultName = ultNames[sbId] || "Sovereign Ultimate";
+
+    playSuperbossCutin(sbId, "ult", `${enemy.name} — ${ultName}!`, () => {
+      if (!state.active) { if (typeof onDone === "function") onDone(); return; }
+      const aliveHeroes = party.filter(h => (h.hp || 0) > 0);
+      if (!aliveHeroes.length) { handleDefeat(); return; }
+
+      if (sbId === "sb_01_ignis_prime") {
+        // Helios Reckoning: Radiation/Solar AoE; +100% DMG per active Burn or Irradiate
+        const logs = [];
+        aliveHeroes.forEach(h => {
+          const dots = (h.statuses || []).filter(s => s.id === "sts_burn" || s.id === "sts_irradiate").length;
+          const mult = 1.35 * (1 + dots * 1.0);
+          const res = calculateDamage({
+            mult,
+            atkStat: Number(enemy.matk || 140),
+            defStat: Number(h.mres || 20),
+            atkElem: "Radiation",
+            defElem: h.primary_element,
+            attackerUnit: enemy,
+            targetUnit: h,
+            isMagical: true,
+            isSkill: true,
+            accBonus: 20,
+            attackerAcc: Number(enemy.acc || 24)
+          });
+          const prevHp = h.hp;
+          h.hp = Math.max(0, h.hp - absorbWithShield(h, res.dmg));
+          const lost = Math.max(0, prevHp - h.hp);
+          if (h.hp <= 0) { h.stance = "ko"; state.anyHeroKodThisBattle = true; }
+          else setHeroStance(h, "hurt", 550);
+          spawnPopup(document.querySelector(`.hero-slot[data-hero-id="${h.id}"]`), lost > 0 ? `-${lost} HP!` : "MISS!", lost > 0 ? COMBAT_POPUP_COLORS.dmg : COMBAT_POPUP_COLORS.miss);
+          logs.push(`${h.name}: -${lost} HP${dots ? ` (${dots} DoT bonus!)` : ""}`);
+        });
+        logCombat(`☀️ ${enemy.name} unleashes HELIOS RECKONING! ${logs.join(" • ")}`);
+        showActionCallout(`☀️ HELIOS RECKONING!`);
+        renderCombatScene();
+        if (party.every(h => (h.hp || 0) <= 0)) { handleDefeat(); return; }
+        setTimeout(() => { if (typeof onDone === "function") onDone(); }, delayMs(750));
+      } else if (sbId === "sb_02_avaros") {
+        // Sovereign's Tithe: Highest current HP hero, ignores 50% P.DEF, 40% splash to rest
+        const tank = aliveHeroes.reduce((best, h) => (h.hp > best.hp ? h : best), aliveHeroes[0]);
+        const res = calculateDamage({
+          mult: 2.15,
+          atkStat: Number(enemy.atk || 150),
+          defStat: Number(tank.def || 20) * 0.5,
+          atkElem: "Earth",
+          defElem: tank.primary_element,
+          attackerUnit: enemy,
+          targetUnit: tank,
+          isMagical: false,
+          isSkill: true,
+          accBonus: 22,
+          attackerAcc: Number(enemy.acc || 24)
+        });
+        const prevTankHp = tank.hp;
+        const tankNet = absorbWithShield(tank, res.dmg);
+        tank.hp = Math.max(0, tank.hp - tankNet);
+        const tankLost = Math.max(0, prevTankHp - tank.hp);
+        if (tank.hp <= 0) { tank.stance = "ko"; state.anyHeroKodThisBattle = true; }
+        else setHeroStance(tank, "hurt", 550);
+        spawnPopup(document.querySelector(`.hero-slot[data-hero-id="${tank.id}"]`), tankLost > 0 ? `-${tankLost} HP!` : "SHIELDED!", COMBAT_POPUP_COLORS.dmg);
+
+        const splashRaw = Math.max(1, Math.round(tankLost * 0.40));
+        const splashLogs = [];
+        aliveHeroes.forEach(h => {
+          if (h === tank || h.hp <= 0) return;
+          const prevHp = h.hp;
+          h.hp = Math.max(0, h.hp - absorbWithShield(h, splashRaw));
+          const lost = Math.max(0, prevHp - h.hp);
+          if (h.hp <= 0) { h.stance = "ko"; state.anyHeroKodThisBattle = true; }
+          spawnPopup(document.querySelector(`.hero-slot[data-hero-id="${h.id}"]`), lost > 0 ? `-${lost} HP!` : "BLOCKED!", COMBAT_POPUP_COLORS.dot);
+          splashLogs.push(`${h.name}: -${lost}`);
+        });
+        logCombat(`🐉 ${enemy.name} unleashes SOVEREIGN'S TITHE on ${tank.name} (-${tankLost} HP, ignores 50% P.DEF)! Splash: ${splashLogs.join(", ") || "none"}`);
+        showActionCallout(`🐉 SOVEREIGN'S TITHE!`);
+        renderCombatScene();
+        if (party.every(h => (h.hp || 0) <= 0)) { handleDefeat(); return; }
+        setTimeout(() => { if (typeof onDone === "function") onDone(); }, delayMs(750));
+      } else if (sbId === "sb_03_chronos_null") {
+        // The Broken Second: 12 independent random Lightning/Ice projectiles (EVA/Blind primary safeguard)
+        const hitCounts = {};
+        let step = 0;
+        logCombat(`⏳ ${enemy.name} unleashes THE BROKEN SECOND (12-hit random barrage)!`);
+        showActionCallout(`⏳ THE BROKEN SECOND — 12 HITS!`);
+
+        const fireBolt = () => {
+          if (!state.active || step >= 12) {
+            Object.entries(hitCounts).forEach(([hid, cnt]) => {
+              if (cnt >= 3) {
+                const hero = party.find(h => h.id === hid);
+                if (hero && hero.hp > 0) {
+                  applyStatus(hero, "sts_slow", 2, enemy.atk);
+                  logCombat(`⏳ ${hero.name} was struck ${cnt}× and knocked back with [Slow]!`);
+                }
+              }
+            });
+            renderCombatScene();
+            if (party.every(h => (h.hp || 0) <= 0)) { handleDefeat(); return; }
+            setTimeout(() => { if (typeof onDone === "function") onDone(); }, delayMs(450));
+            return;
+          }
+          const living = party.filter(h => (h.hp || 0) > 0);
+          if (!living.length) { handleDefeat(); return; }
+          const target = living[Math.floor(Math.random() * living.length)];
+          const boltElem = step % 2 === 0 ? "Lightning" : "Ice";
+          const res = calculateDamage({
+            mult: 0.42,
+            atkStat: Number(enemy.matk || 160),
+            defStat: Number(target.mres || 20),
+            atkElem: boltElem,
+            defElem: target.primary_element,
+            attackerUnit: enemy,
+            targetUnit: target,
+            isMagical: true,
+            isSkill: true,
+            accBonus: 10,
+            attackerAcc: Number(enemy.acc || 22)
+          });
+          const slotEl = document.querySelector(`.hero-slot[data-hero-id="${target.id}"]`);
+          if (res.dmg === 0) {
+            spawnPopup(slotEl, `EVADED!`, COMBAT_POPUP_COLORS.miss);
+          } else {
+            const prevHp = target.hp;
+            target.hp = Math.max(0, target.hp - absorbWithShield(target, res.dmg));
+            const lost = Math.max(0, prevHp - target.hp);
+            hitCounts[target.id] = (hitCounts[target.id] || 0) + 1;
+            if (Math.random() < 0.35) applyStatus(target, "sts_slow", 2, enemy.atk);
+            if (target.hp <= 0) { target.stance = "ko"; state.anyHeroKodThisBattle = true; }
+            else setHeroStance(target, "hurt", 260);
+            spawnPopup(slotEl, `-${lost || res.dmg} HP!`, COMBAT_POPUP_COLORS.dmg);
+            playHitConfirmSfx(res.isCrit, false);
+          }
+          step++;
+          renderCombatScene();
+          setTimeout(fireBolt, Math.max(90, delayMs(130)));
+        };
+        fireBolt();
+      } else {
+        // Primordial Zero — Event Horizon: 100% Max HP raw Void wipe, drops to 75% Max HP if Astral Barrier is broken
+        const barrierBroken = (enemy.shieldHp || 0) <= 0;
+        const hpFrac = barrierBroken ? 0.75 : 1.00;
+        const logs = [];
+        aliveHeroes.forEach(h => {
+          const rawDmg = Math.max(1, Math.round(Number(h.maxHp || 100) * hpFrac));
+          const prevHp = h.hp;
+          const net = absorbWithShield(h, rawDmg);
+          h.hp = Math.max(0, h.hp - net);
+          const lost = Math.max(0, prevHp - h.hp);
+          if (h.hp <= 0) { h.stance = "ko"; state.anyHeroKodThisBattle = true; }
+          else setHeroStance(h, "hurt", 650);
+          spawnPopup(document.querySelector(`.hero-slot[data-hero-id="${h.id}"]`), lost > 0 ? `-${lost} HP!` : "SHIELDED!", COMBAT_POPUP_COLORS.dmg);
+          logs.push(`${h.name}: -${lost} HP`);
+        });
+        logCombat(`🌑 ${enemy.name} unleashes EVENT HORIZON (${barrierBroken ? "BARRIER BROKEN → 75% Max HP!" : "UNMITIGATED → 100% Max HP!"}) • ${logs.join(" • ")}`);
+        showActionCallout(barrierBroken ? `🌑 EVENT HORIZON (75% Max HP!)` : `🌑 EVENT HORIZON (100% Max HP!)`);
+        renderCombatScene();
+        if (party.every(h => (h.hp || 0) <= 0)) { handleDefeat(); return; }
+        setTimeout(() => { if (typeof onDone === "function") onDone(); }, delayMs(800));
+      }
+    });
+  }
+
   function executeEnemyTurn(enemy) {
     if (!state.active || enemy.hp <= 0) {
       nextActor(enemy);
@@ -3800,6 +4076,12 @@ const CombatEngine = (() => {
       handleDefeat();
       return;
     }
+
+    if (enemy.isSuperboss && (enemy._sbUltPending || (enemy._sbPhase2 && (enemy._sbUltCooldown || 0) <= 0))) {
+      executeSuperbossUltimate(enemy, () => nextActor(enemy));
+      return;
+    }
+    if (enemy._sbUltCooldown > 0) enemy._sbUltCooldown--;
 
     Object.keys(enemy.cooldowns || {}).forEach(k => {
       if (enemy.cooldowns[k] > 0) enemy.cooldowns[k]--;
@@ -4063,7 +4345,9 @@ const CombatEngine = (() => {
       const sbDefLine = getSuperbossLine(state.superbossId, "DEFEAT");
       const sbName = (state.enemies[0] && state.enemies[0].name) || "Sovereign";
       if (sbDefLine) { logCombat(`🗣️ ${sbName}: "${sbDefLine}"`); showActionCallout(`"${sbDefLine}"`); }
-      window.OtherRealm.grantSuperbossVictoryRewards(state.superbossId, finishAndExit);
+      playSuperbossCutin(state.superbossId, "defeat", `${sbName} — Conquered!`, () => {
+        window.OtherRealm.grantSuperbossVictoryRewards(state.superbossId, finishAndExit);
+      });
       return;
     }
 
@@ -6578,8 +6862,33 @@ const CombatEngine = (() => {
     return true;
   }
 
+  function debugTriggerPhase2Ultimate() {
+    if (!state.active) return false;
+    const sb = state.enemies.find(e => e.isSuperboss && e.hp > 0);
+    if (!sb) return false;
+    if (!sb._sbPhase2) {
+      sb._sbPhase2 = true;
+      sb.hp = Math.min(sb.hp, Math.max(1, Math.round(sb.maxHp * 0.49)));
+      sb.shieldHp = Math.max(sb.shieldHp || 0, Math.round(sb.maxHp * 0.35));
+      sb.atk = Math.round(sb.atk * 1.15);
+      sb.matk = Math.round(sb.matk * 1.15);
+    }
+    executeSuperbossUltimate(sb, () => nextActor(sb));
+    return true;
+  }
+
+  function debugSkipToDefeat() {
+    if (!state.active) return false;
+    state.enemies.forEach(e => { e.hp = 0; });
+    renderCombatScene();
+    handleVictory();
+    return true;
+  }
+
   return {
     start,
+    debugTriggerPhase2Ultimate,
+    debugSkipToDefeat,
     renderCombatScene,
     openCharacterSheet: openHeroCharacterSheet,
     debugSetEnemiesOneHp,
