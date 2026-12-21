@@ -65,7 +65,8 @@ const ShopModal = (() => {
     const priceModPct = Number((sd && sd.shopPriceModPct) || 0);
     const mult = Math.max(0.25, 1 - (discountPct / 100) + (priceModPct / 100));
     const wyrmMult = (window.OtherRealm && window.OtherRealm.partyHasMythicRelic("rel_34", sd)) ? 0.75 : 1.0;
-    return Math.max(1, Math.round(base * mult * wyrmMult));
+    const achShopMult = (window.AchievementSystem && typeof window.AchievementSystem.getBarnabyDiscountMult === "function") ? window.AchievementSystem.getBarnabyDiscountMult(sd) : 1.0;
+    return Math.max(1, Math.round(base * mult * wyrmMult * achShopMult));
   }
 
   function pickRandomSample(arr, count) {
@@ -265,6 +266,7 @@ const ShopModal = (() => {
     }
 
     sd.rubies -= price;
+    if (window.AchievementSystem && typeof window.AchievementSystem.recordShopSpend === "function") window.AchievementSystem.recordShopSpend(price);
 
     if (!sd.inventory) sd.inventory = { consumables: {}, weapons: [], armor: [], relics: [] };
     if (!sd.armoryUnlocked || typeof sd.armoryUnlocked !== "object") sd.armoryUnlocked = {};
@@ -448,6 +450,7 @@ const ShopModal = (() => {
       }
     }
 
+    if (window.AchievementSystem && typeof window.AchievementSystem.recordShopVisited === "function") window.AchievementSystem.recordShopVisited();
     render();
     modal.classList.remove("hidden");
     modal.style.display = "flex";

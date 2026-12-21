@@ -51,7 +51,7 @@ const CombatEngine = (() => {
   }
 
   function delayMs(ms) {
-    const paceMap = { 1: 3.0, 2: 1.8, 3: 1.15 };
+    const paceMap = { 1: 3.0, 2: 1.8, 3: 1.15, 4: 0.68 };
     const mult = paceMap[state.speedMult] || 3.0;
     return Math.max(180, Math.round(Number(ms || 0) * mult));
   }
@@ -1533,6 +1533,7 @@ const CombatEngine = (() => {
   let sheetSelectedSlot = "Chest";
 
   function openHeroCharacterSheet(heroIdx) {
+    if (window.AchievementSystem && typeof window.AchievementSystem.recordCombatEvent === "function") window.AchievementSystem.recordCombatEvent("INSPECT_CODEX");
     const sd = getSave();
     const party = (sd && sd.party) || [];
     const safeIdx = Math.max(0, Math.min(party.length - 1, Number(heroIdx || 0)));
@@ -2149,6 +2150,7 @@ const CombatEngine = (() => {
   }
 
   function openEnemyBestiaryModal(enemyIdx) {
+    if (window.AchievementSystem && typeof window.AchievementSystem.recordCombatEvent === "function") window.AchievementSystem.recordCombatEvent("INSPECT_CODEX");
     const enm = state.enemies[enemyIdx];
     if (!enm) return;
     ensureCombatUtilityUi();
@@ -2224,12 +2226,14 @@ const CombatEngine = (() => {
     state.boardIndex = Number(opts.boardIndex || sd.boardIndex || 1);
     state.tileId = Number(opts.tileId || sd.tileIndex || 1);
     state.round = 1;
-    state.speedMult = [1, 2, 3].includes(Number(sd.combatSpeed)) ? Number(sd.combatSpeed) : 1;
+    const allow4x = Boolean(window.AchievementSystem && typeof window.AchievementSystem.isTurbo4xUnlocked === "function" && window.AchievementSystem.isTurbo4xUnlocked(sd));
+    state.speedMult = (allow4x ? [1, 2, 3, 4] : [1, 2, 3]).includes(Number(sd.combatSpeed)) ? Number(sd.combatSpeed) : 1;
     state.onVictory = typeof opts.onVictory === "function" ? opts.onVictory : null;
     state.onDefeat = typeof opts.onDefeat === "function" ? opts.onDefeat : null;
     state.superbossId = opts.superbossId || null;
     state.malakorPhase2Triggered = false;
     state.usedHyperLimitThisBattle = false;
+    state.hyperLimitHeroesThisBattle = new Set();
     state.anyHeroKodThisBattle = false;
     state.primerDetonationsThisBattle = 0;
     state.tenthEclipseReviveUsed = false;
@@ -2324,10 +2328,15 @@ const CombatEngine = (() => {
       h._cheatDeathUsed = false;
       h._umbralShieldUsed = false;
       h._chronoBonusTurnUsedThisRound = false;
-      if ((h.hp || 0) > 0 && getHeroRelicHookSum(h, "mythic_chronometer") > 0) {
-        h.lb = Math.max(Number(h.lb || 0), 200);
+      const overclockLb = (window.AchievementSystem && typeof window.AchievementSystem.getStartingLbBonus === "function") ? Number(window.AchievementSystem.getStartingLbBonus(sd) || 0) : 0;
+      if ((h.hp || 0) > 0 && overclockLb > 0) {
+        h.lb = Math.min(300, Math.max(Number(h.lb || 0), overclockLb));
       }
-      const relicShieldPct = getHeroRelicHookSum(h, "start_shield_hp_pct");
+      if ((h.hp || 0) > 0 && getHeroRelicHookSum(h, "mythic_chronometer") > 0) {
+        h.lb = Math.min(300, Math.max(Number(h.lb || 0), 200 + overclockLb));
+      }
+      const t14BeefShield = String(h.weaponId || "").toUpperCase() === "WPN_BEEFSTEW_T14" ? 0.50 : 0;
+      const relicShieldPct = getHeroRelicHookSum(h, "start_shield_hp_pct") + t14BeefShield;
       const totalStartShieldPct = shieldPct + relicShieldPct;
       h.shieldHp = (h.hp || 0) > 0 && totalStartShieldPct > 0 ? Math.round((h.maxHp || 100) * totalStartShieldPct) : 0;
       const relicRegenTurns = Math.round(getHeroRelicHookSum(h, "start_regen_rounds"));
@@ -2543,6 +2552,7 @@ const CombatEngine = (() => {
         unit._stunDrCount = drCount + 1;
       } else {
         const immLabel = drCount === 2 ? "Immunity +3" : (drCount === 3 ? "Immunity +2" : "Immunity +1");
+        if (drCount === 2 && window.AchievementSystem && typeof window.AchievementSystem.recordCombatEvent === "function") window.AchievementSystem.recordCombatEvent("STUN_DR");
         unit._stunDrCount = drCount >= 4 ? 0 : drCount + 1;
         spawnPopup(getUnitArenaSlotEl(unit), immLabel, COMBAT_POPUP_COLORS.miss, 1);
         logCombat(`🛡️ ${unit.name} resists Stun (${immLabel})!`);
@@ -2722,9 +2732,11 @@ const CombatEngine = (() => {
     if (d20 === 20) {
       critMult = 2.0;
       label = "NAT 20 SUPER CRIT!";
+      if (attackerIsHero && window.AchievementSystem && typeof window.AchievementSystem.recordCombatEvent === "function") window.AchievementSystem.recordCombatEvent("NAT20");
     } else if (d20 === 1) {
       critMult = 1.5;
       label = "NAT 1 CRIT!";
+      if (attackerIsHero && window.AchievementSystem && typeof window.AchievementSystem.recordCombatEvent === "function") window.AchievementSystem.recordCombatEvent("NAT1");
     } else {
       let targetEva = hasStatus(targetUnit, "sts_stun") ? 0 : Number((targetUnit && targetUnit.eva) || 6);
       if (hasStatus(targetUnit, "sts_chill")) targetEva = Math.max(0, targetEva - 10);
@@ -2785,6 +2797,7 @@ const CombatEngine = (() => {
     }
 
     const elemMult = getElementMultiplier(atkElem, defElem);
+    if (attackerIsHero && elemMult > 1.0 && window.AchievementSystem && typeof window.AchievementSystem.recordCombatEvent === "function") window.AchievementSystem.recordCombatEvent("SUPER_EFFECTIVE");
     const fieldMult = getArenaFieldMultiplier(state.arena, atkElem);
     const resPct = getUnitElementalResistance(targetUnit, atkElem);
     const relicFreezeVuln = Math.max(
@@ -2796,6 +2809,7 @@ const CombatEngine = (() => {
     let eventElemMult = 1.0;
     if (attackerIsHero && atkElem) {
       eventElemMult += getHeroRelicElementDamageBonus(attackerUnit, atkElem);
+      if (String(attackerUnit.weaponId || "").toUpperCase() === "WPN_MAL_T14") eventElemMult += 0.35;
       if (window.OtherRealm && typeof window.OtherRealm.getGildedWyrmRubyBonusPct === "function") {
         eventElemMult += window.OtherRealm.getGildedWyrmRubyBonusPct(attackerUnit, sd);
       }
@@ -2868,6 +2882,7 @@ const CombatEngine = (() => {
       }
       if (attackerIsHero && primerTriggered) {
         state.primerDetonationsThisBattle = (state.primerDetonationsThisBattle || 0) + 1;
+        if (window.AchievementSystem && typeof window.AchievementSystem.recordCombatEvent === "function") window.AchievementSystem.recordCombatEvent("PRIMER_COMBO");
       }
     }
 
@@ -2940,6 +2955,9 @@ const CombatEngine = (() => {
         if (waterMp > 0 && (elLow === "water" || elLow === "ice")) {
           actHero.mp = Math.min(actHero.maxMp, (actHero.mp || 0) + Math.round(waterMp));
         }
+        if (String(actHero.weaponId || "").toUpperCase() === "WPN_LAMBCHOP_T14" && (elLow === "dark" || elLow === "void")) {
+          (getSave().party || []).forEach(ally => { if ((ally.hp || 0) > 0) ally.mp = Math.min(ally.maxMp, (ally.mp || 0) + 6); });
+        }
         const darkLeech = getHeroRelicHookSum(actHero, "dark_lifesteal_pct");
         if (darkLeech > 0 && (elLow === "dark" || elLow === "void")) {
           const bHp = actHero.hp;
@@ -3000,6 +3018,7 @@ const CombatEngine = (() => {
       enemy.hp <= enemy.maxHp * p2Threshold
     ) {
       state.malakorPhase2Triggered = true;
+      if (window.AchievementSystem && typeof window.AchievementSystem.recordCombatEvent === "function") window.AchievementSystem.recordCombatEvent("MALAKOR_P2");
       const p2Row = (getTables().enemies || []).find(e => e.entity_id === "boss_b5_malakor_p2");
       const lvDelta = 24;
       const dHp = Number((activeDiffP2 && activeDiffP2.hp_mp_mult) || 1);
@@ -3108,6 +3127,7 @@ const CombatEngine = (() => {
     const atkVfxType = atkVfxMap[String(hero.id || "").toLowerCase()] || "slash";
     const targetSlotEl = document.querySelector(`.enemy-slot[data-uid="${target.uid}"]`);
     spawnTargetVfx(targetSlotEl, atkVfxType, elem);
+    if (isAccurate && res.dmg > 0 && window.AchievementSystem && typeof window.AchievementSystem.recordCombatEvent === "function") window.AchievementSystem.recordCombatEvent("ACCURATE_ATTACK");
     if (res.dmg > 0) {
       spawnPopup(targetSlotEl, `-${hpLost || res.dmg} HP!${res.primerTriggered ? " 💥" : ""}`, COMBAT_POPUP_COLORS.dmg);
       triggerEnemyHitFlash(target);
@@ -3125,7 +3145,7 @@ const CombatEngine = (() => {
     showActionCallout(res.dmg > 0 ? `${hero.name} hits ${target.name} for -${hpLost || res.dmg} HP!` : `${target.name} evades ${hero.name}!`);
 
     // Mythic Relic rel_33 (Halo of the Fallen Sun): Basic & Accurate Attacks strike twice (+50% Solar splash & +10 LB)
-    if (target.hp > 0 && getHeroRelicHookSum(hero, "mythic_fallen_sun") > 0) {
+    if (target.hp > 0 && (getHeroRelicHookSum(hero, "mythic_fallen_sun") > 0 || String(hero.weaponId || "").toUpperCase() === "WPN_MAL_T14")) {
       const bonusDmg = Math.max(1, Math.round((res.dmg || Math.round(hero.atk * 0.5)) * 0.50));
       const bBefore = target.hp;
       target.hp = Math.max(0, bBefore - absorbWithShield(target, bonusDmg, false));
@@ -3175,7 +3195,7 @@ const CombatEngine = (() => {
     const sd = getSave();
     const mods = (sd && sd.pendingModifiers) || {};
     const baseHealMod = mods.healRecvEncounters > 0 ? (1 + Number(mods.healRecvModPct || 0) / 100) : 1.0;
-    const overhealToShieldPct = getHeroRelicHookSum(hero, "overheal_to_shield_pct");
+    const overhealToShieldPct = getHeroRelicHookSum(hero, "overheal_to_shield_pct") + (String(hero.weaponId || "").toUpperCase() === "WPN_LAMBCHOP_T14" ? 1.0 : 0);
     const wisMult = mods.magicEncounters > 0 ? (1 + Number(mods.magicPowerPct || 0)) : 1.0;
     const offStat = sp.scalingStat === "ATK"
       ? Number(hero.atk || 18)
@@ -3198,6 +3218,7 @@ const CombatEngine = (() => {
       if (sp.id === "spl_lmb_drk_04" && ally.hp <= 0) {
         ally.hp = Math.max(1, Math.round(ally.maxHp * 0.35));
         ally.stance = "idle";
+        if (window.AchievementSystem && typeof window.AchievementSystem.recordCombatEvent === "function") window.AchievementSystem.recordCombatEvent("REVIVE");
       }
       if (ally.hp > 0) {
         if (healAmt > 0 || sp.id === "spl_lmb_drk_04") {
@@ -3482,7 +3503,18 @@ const CombatEngine = (() => {
     const lbRow = lbRows.find(r => String(r.rule_id || "").toUpperCase() === ruleId);
     const lbName = lbRow ? lbRow.name : "ASTRAL OVERDRIVE";
 
-    if (tier === 3) state.usedHyperLimitThisBattle = true;
+    if (tier === 3) {
+      state.usedHyperLimitThisBattle = true;
+      if (!state.hyperLimitHeroesThisBattle) state.hyperLimitHeroesThisBattle = new Set();
+      state.hyperLimitHeroesThisBattle.add(String(hero.id || "").toLowerCase().replace(/^hero_/, ""));
+    }
+    if (window.AchievementSystem && typeof window.AchievementSystem.recordCombatEvent === "function") {
+      window.AchievementSystem.recordCombatEvent("LIMIT_BREAK", {
+        tier,
+        heroId: hero.id,
+        fourHeroesHyperInSameBattle: Boolean(state.hyperLimitHeroesThisBattle && state.hyperLimitHeroesThisBattle.size >= 4)
+      });
+    }
     playLimitBreakCutin(hero, tier, lbName, () => {
       if (!state.active) return;
       const actualLbCost = getHeroRelicHookSum(hero, "mythic_fallen_sun") > 0 ? Math.round(gaugeCost * 0.5) : gaugeCost;
@@ -3552,6 +3584,7 @@ const CombatEngine = (() => {
   }
 
   function heroDefend(hero) {
+    if (window.AchievementSystem && typeof window.AchievementSystem.recordCombatEvent === "function") window.AchievementSystem.recordCombatEvent("DEFEND");
     closeAllMenus();
     hero.defending = true;
     hero.mp = Math.min(hero.maxMp, (hero.mp || 0) + 4);
@@ -3573,6 +3606,7 @@ const CombatEngine = (() => {
     state.active = false;
     state.phase = "IDLE";
     decrementPendingEncounterModifiers();
+    if (window.AchievementSystem && typeof window.AchievementSystem.recordCombatEvent === "function") window.AchievementSystem.recordCombatEvent("FLEE");
     const msg = `💨 ${hero.name} leads the party in a swift retreat!`;
     logCombat(msg);
     if (typeof window.showToast === "function") window.showToast(msg);
@@ -3590,6 +3624,7 @@ const CombatEngine = (() => {
 
     bag[itemId] = Math.max(0, bag[itemId] - 1);
     if (bag[itemId] === 0) delete bag[itemId];
+    if (window.AchievementSystem && typeof window.AchievementSystem.recordCombatEvent === "function") window.AchievementSystem.recordCombatEvent("BATTLE_ITEM");
 
     const targetAlly = ally || ensureValidAllyTarget(itemId === "itm_revive_01" || itemId === "itm_revive_02") || hero;
     const hpBeforeMap = new Map((sd.party || []).map(a => [a.id, Math.max(0, Number(a.hp || 0))]));
@@ -3609,15 +3644,19 @@ const CombatEngine = (() => {
       targetAlly.mp = Math.min(targetAlly.maxMp, targetAlly.mp + Math.round(targetAlly.maxMp * 0.50));
     } else if (itemId === "itm_revive_01") {
       const koAlly = (targetAlly.hp || 0) <= 0 ? targetAlly : ((sd.party || []).find(a => a.hp <= 0) || targetAlly);
+      const wasKo = (koAlly.hp || 0) <= 0;
       koAlly.hp = Math.max(1, Math.round(koAlly.maxHp * 0.50));
       koAlly.mp = Math.max(koAlly.mp, Math.round(koAlly.maxMp * 0.25));
       koAlly.stance = "idle";
+      if (wasKo && window.AchievementSystem && typeof window.AchievementSystem.recordCombatEvent === "function") window.AchievementSystem.recordCombatEvent("REVIVE");
     } else if (itemId === "itm_revive_02") {
+      const hadKo = (sd.party || []).some(a => (a.hp || 0) <= 0);
       (sd.party || []).forEach(a => {
         a.hp = a.maxHp;
         a.mp = a.maxMp;
         a.stance = "idle";
       });
+      if (hadKo && window.AchievementSystem && typeof window.AchievementSystem.recordCombatEvent === "function") window.AchievementSystem.recordCombatEvent("REVIVE");
     } else if (itemId === "itm_cure_01") {
       targetAlly.statuses = [];
     } else if (itemId === "itm_cure_02") {
@@ -3639,6 +3678,7 @@ const CombatEngine = (() => {
     } else if (itemId === "itm_tact_03" && state.type !== "BOSS") {
       state.active = false;
       decrementPendingEncounterModifiers();
+      if (window.AchievementSystem && typeof window.AchievementSystem.recordCombatEvent === "function") window.AchievementSystem.recordCombatEvent("FLEE");
       window.showToast("💨 Shadow Smoke Bomb! 100% Escape!");
       if (typeof window.setScreen === "function") window.setScreen("BOARD");
       if (typeof state.onDefeat === "function") state.onDefeat();
@@ -3815,6 +3855,10 @@ const CombatEngine = (() => {
 
       if (totalDmg > 0) {
         target._wasHitSinceLastTurn = true;
+        if (String(target.weaponId || "").toUpperCase() === "WPN_BEEFSTEW_T14" && enemy.hp > 0) {
+          const thorns = Math.max(1, Math.round(totalDmg * 0.25));
+          enemy.hp = Math.max(1, enemy.hp - thorns);
+        }
       }
       if (totalDmg > 0 && String(abElem).toLowerCase() === "lightning") {
         const mpConv = getHeroRelicHookSum(target, "lightning_dmg_to_mp_pct");
@@ -3838,6 +3882,7 @@ const CombatEngine = (() => {
           target.stance = "idle";
           revived = true;
           applyStatus(enemy, "sts_burn", 3, target.atk || 18);
+          if (window.AchievementSystem && typeof window.AchievementSystem.recordCombatEvent === "function") window.AchievementSystem.recordCombatEvent("CHEAT_DEATH");
           logCombat(`🔥 Phoenix Ember Heart saves ${target.name} from lethal damage (${target.hp} HP) and scorches ${enemy.name}!`);
         } else if (!state.tenthEclipseReviveUsed && window.OtherRealm && window.OtherRealm.partyHasMythicRelic("rel_36", sd)) {
           state.tenthEclipseReviveUsed = true;
@@ -3851,16 +3896,19 @@ const CombatEngine = (() => {
           state.enemies.forEach(foe => {
             if (foe.hp > 0) foe.hp = Math.max(0, foe.hp - absorbWithShield(foe, voidBlast, true));
           });
+          if (window.AchievementSystem && typeof window.AchievementSystem.recordCombatEvent === "function") window.AchievementSystem.recordCombatEvent("CHEAT_DEATH");
           logCombat(`🌀 Heart of the Tenth Eclipse erupts! Full party revived to 100% HP/MP and all foes blasted for -${voidBlast} Void DMG!`);
         } else if (mods.autoReviveNextBattle) {
           mods.autoReviveNextBattle = false;
           target.hp = Math.max(1, Math.round(target.maxHp * 0.50));
           target.stance = "idle";
           revived = true;
+          if (window.AchievementSystem && typeof window.AchievementSystem.recordCombatEvent === "function") window.AchievementSystem.recordCombatEvent("CHEAT_DEATH");
           logCombat(`🔥 Phoenix Spark revives ${target.name} at 50% HP (${target.hp}/${target.maxHp} HP)!`);
         } else {
           target.stance = "ko";
           state.anyHeroKodThisBattle = true;
+          if (window.AchievementSystem && typeof window.AchievementSystem.recordCombatEvent === "function") window.AchievementSystem.recordCombatEvent("HERO_KO");
         }
       } else if (totalDmg > 0) {
         setHeroStance(target, "hurt", 520);
@@ -3912,6 +3960,20 @@ const CombatEngine = (() => {
     closeAllMenus();
     const sd = getSave();
     decrementPendingEncounterModifiers();
+
+    const beefHero = sd && Array.isArray(sd.party) ? sd.party.find(h => String(h.id || "").toLowerCase() === "beefstew") : null;
+    const beefstewFullWithShield = Boolean(beefHero && (beefHero.hp || 0) >= (beefHero.maxHp || 1) && (beefHero.shieldHp || 0) > 0);
+    if (window.AchievementSystem && typeof window.AchievementSystem.recordBattleVictory === "function") {
+      window.AchievementSystem.recordBattleVictory({
+        encounterType: state.type,
+        superbossId: state.superbossId,
+        boardIndex: state.boardIndex,
+        enemyCount: state.enemies.length,
+        rounds: state.round,
+        anyHeroKod: state.anyHeroKodThisBattle,
+        beefstewFullWithShield
+      });
+    }
 
     if (sd && Array.isArray(sd.party)) {
       sd.party.forEach(h => {
@@ -3971,6 +4033,7 @@ const CombatEngine = (() => {
   }
 
   function handleDefeat() {
+    if (window.AchievementSystem && typeof window.AchievementSystem.recordCombatEvent === "function") window.AchievementSystem.recordCombatEvent("PARTY_WIPE");
     state.active = false;
     state.phase = "DEFEAT";
     closeAllMenus();
@@ -4449,7 +4512,8 @@ const CombatEngine = (() => {
     const speedBtn = document.getElementById("btn-combat-speed");
     if (speedBtn) {
       speedBtn.onclick = () => {
-        state.speedMult = state.speedMult === 1 ? 2 : (state.speedMult === 2 ? 3 : 1);
+        const maxSpd = (window.AchievementSystem && typeof window.AchievementSystem.isTurbo4xUnlocked === "function" && window.AchievementSystem.isTurbo4xUnlocked(sd)) ? 4 : 3;
+        state.speedMult = state.speedMult >= maxSpd ? 1 : (state.speedMult + 1);
         if (sd) {
           sd.combatSpeed = state.speedMult;
           if (typeof window.writeLocalSave === "function") window.writeLocalSave(sd);

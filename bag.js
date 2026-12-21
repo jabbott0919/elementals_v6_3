@@ -253,14 +253,17 @@
       }
       if (!consumeOne(id)) return;
       pm.wardOfPassageActive = true;
+      if (window.AchievementSystem && typeof window.AchievementSystem.recordBoardUtilityUsed === "function") window.AchievementSystem.recordBoardUtilityUsed();
       if (typeof window.showToast === "function") window.showToast("🛡️ Ward of Passage armed! Next Hazard penalty shatters.");
     } else if (id === "itm_board_03") {
       if (!consumeOne(id)) return;
       pm.nextMoveBonus = Number(pm.nextMoveBonus || 0) + 3;
+      if (window.AchievementSystem && typeof window.AchievementSystem.recordBoardUtilityUsed === "function") window.AchievementSystem.recordBoardUtilityUsed();
       if (typeof window.showToast === "function") window.showToast("🥾 Zephyr Boots! +3 tiles added to your next roll.");
     } else if (id === "itm_board_04") {
       if (!consumeOne(id)) return;
       pm.doubleRubyTilesRemaining = Number(pm.doubleRubyTilesRemaining || 0) + 3;
+      if (window.AchievementSystem && typeof window.AchievementSystem.recordBoardUtilityUsed === "function") window.AchievementSystem.recordBoardUtilityUsed();
       if (typeof window.showToast === "function") window.showToast(`🧲 Fortune's Magnet! 2x Ruby rewards for the next ${pm.doubleRubyTilesRemaining} reward tiles.`);
     } else if (id === "itm_revive_02" || id === "itm_cure_02") {
       if (id === "itm_revive_02") {
@@ -271,6 +274,7 @@
         }
         if (!consumeOne(id)) return;
         koAllies.forEach(h => { h.hp = h.maxHp; h.mp = h.maxMp; h.stance = "idle"; });
+        if (window.AchievementSystem && typeof window.AchievementSystem.recordCombatEvent === "function") window.AchievementSystem.recordCombatEvent("REVIVE");
         if (typeof window.showToast === "function") window.showToast(`✨ Used ${item.name} — revived ${koAllies.length} KO'd ${koAllies.length === 1 ? "ally" : "allies"}!`);
       } else {
         if (!consumeOne(id)) return;
@@ -305,6 +309,7 @@
         ally.hp = Math.max(1, Math.round(ally.maxHp * 0.50));
         ally.mp = Math.max(ally.mp || 0, Math.round(ally.maxMp * 0.25));
         ally.stance = "idle";
+        if (window.AchievementSystem && typeof window.AchievementSystem.recordCombatEvent === "function") window.AchievementSystem.recordCombatEvent("REVIVE");
       } else if (id === "itm_cure_01") {
         ally.statuses = [];
       }

@@ -1,653 +1,628 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Elementals v7.1.7</title>
-  <link rel="stylesheet" href="style.css?v=7.1.7" />
+ <meta charset="UTF-8" />
+ <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+ <meta name="apple-mobile-web-app-capable" content="yes" />
+ <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+ <title>Elementals v7.2.0</title>
+ <link rel="stylesheet" href="style.css?v=7.2.0" />
 </head>
 <body>
-  <div id="game-shell">
-    <!-- Board Canvas -->
-    <canvas id="stage" width="540" height="960"></canvas>
+ <div id="game-shell">
+ <!-- Board Canvas -->
+ <canvas id="stage" width="540" height="960"></canvas>
 
-    <!-- SCREEN 1: TITLE SCREEN -->
-    <div id="ui-title" class="screen-layer" style="background-image:url('assets/title/bg_title_screen.png');background-size:cover;background-position:center;">
-      <video id="title-bg-video" autoplay loop muted playsinline webkit-playsinline poster="assets/title/bg_title_screen.png" preload="auto">
-        <source src="assets/title/bg_title_loop.mp4" type="video/mp4" />
-        <source src="assets/title/bg_title_loop.MP4" type="video/mp4" />
-      </video>
-      <audio id="title-bgm" loop preload="auto" src="assets/title/bgm_title.mp3"></audio>
+ <!-- SCREEN 1: TITLE SCREEN -->
+ <div id="ui-title" class="screen-layer" style="background-image:url('assets/title/bg_title_screen.png');background-size:cover;background-position:center;">
+ <video id="title-bg-video" autoplay loop muted playsinline webkit-playsinline poster="assets/title/bg_title_screen.png" preload="auto">
+ <source src="assets/title/bg_title_loop.mp4" type="video/mp4" />
+ <source src="assets/title/bg_title_loop.MP4" type="video/mp4" />
+ </video>
+ <audio id="title-bgm" loop preload="auto" src="assets/title/bgm_title.mp3"></audio>
 
-      <div class="title-top-bar">
-        <button id="btn-title-audio" type="button" class="icon-pill-btn" aria-label="Toggle Audio">🔊</button>
-      </div>
+ <div class="title-top-bar">
+ <button id="btn-title-audio" type="button" class="icon-pill-btn" aria-label="Toggle Audio">🔊</button>
+ </div>
 
-      <div class="title-menu-stack">
-        <button id="btn-continue" type="button" class="title-btn primary" disabled>CONTINUE</button>
-        <button id="btn-new-game" type="button" class="title-btn gold">NEW GAME</button>
-        <button id="btn-save-load" type="button" class="title-btn">SAVE / LOAD</button>
-        <button id="btn-menu" type="button" class="title-btn">MENU</button>
-        <button id="btn-credits" type="button" class="title-btn">CREDITS</button>
-      </div>
-    </div>
+ <div class="title-menu-stack">
+ <button id="btn-continue" type="button" class="title-btn primary" disabled>CONTINUE</button>
+ <button id="btn-new-game" type="button" class="title-btn gold">NEW GAME</button>
+ <button id="btn-save-load" type="button" class="title-btn">SAVE / LOAD</button>
+ <button id="btn-menu" type="button" class="title-btn">MENU</button>
+ <button id="btn-credits" type="button" class="title-btn">CREDITS</button>
+ </div>
+ </div>
 
-    <!-- SCREEN 2: BOARD HUD -->
-    <div id="ui-board" class="screen-layer" style="display:none;">
-      <div class="board-top-hud">
-        <button id="btn-board-title" type="button" class="hud-chip-btn">◀ TITLE</button>
-        <div class="hud-pill"><span id="hud-board-name">Board 1: Verdant Realm</span> • Tile <span id="hud-tile-num">1</span>/100</div>
-        <div class="hud-pill gold">◆ <span id="hud-rubies">150</span></div>
-        <div class="hud-pill">Lv.<span id="hud-level">1</span></div>
-      </div>
-      <div id="board-active-buffs" class="board-active-buffs"></div>
+ <!-- SCREEN 2: BOARD HUD -->
+ <div id="ui-board" class="screen-layer" style="display:none;">
+ <div class="board-top-hud">
+ <button id="btn-board-title" type="button" class="hud-chip-btn">◀ TITLE</button>
+ <div class="hud-pill"><span id="hud-board-name">Board 1: Verdant Realm</span> • Tile <span id="hud-tile-num">1</span>/100</div>
+ <div class="hud-pill gold">◆ <span id="hud-rubies">150</span></div>
+ <div class="hud-pill">Lv.<span id="hud-level">1</span></div>
+ </div>
+ <div id="board-active-buffs" class="board-active-buffs"></div>
 
-      <div class="board-side-controls">
-        <button id="btn-prev-board" type="button" class="cam-btn" title="Previous Board">◀B</button>
-        <button id="btn-next-board" type="button" class="cam-btn" title="Next Board">B▶</button>
-        <button id="btn-zoom-in" type="button" class="cam-btn" title="Zoom In">＋</button>
-        <button id="btn-zoom-out" type="button" class="cam-btn" title="Zoom Out">－</button>
-        <button id="btn-recenter" type="button" class="cam-btn" title="Center Camera">◎</button>
-        <button id="btn-other-realm" type="button" class="cam-btn other-realm-hud-btn" title="The Other Realm">🌌</button>
-        <button id="btn-board-settings" type="button" class="cam-btn" title="Game Settings">⚙️</button>
-        <button id="btn-debug-menu" type="button" class="cam-btn" title="Debug Menu">🛠️</button>
-      </div>
+ <div class="board-side-controls">
+ <button id="btn-prev-board" type="button" class="cam-btn" title="Previous Board">◀B</button>
+ <button id="btn-next-board" type="button" class="cam-btn" title="Next Board">B▶</button>
+ <button id="btn-zoom-in" type="button" class="cam-btn" title="Zoom In">＋</button>
+ <button id="btn-zoom-out" type="button" class="cam-btn" title="Zoom Out">－</button>
+ <button id="btn-recenter" type="button" class="cam-btn" title="Center Camera">◎</button>
+ <button id="btn-other-realm" type="button" class="cam-btn other-realm-hud-btn" title="The Other Realm">🌌</button>
+ <button id="btn-board-settings" type="button" class="cam-btn" title="Game Settings">⚙️</button>
+ <button id="btn-debug-menu" type="button" class="cam-btn" title="Debug Menu">🛠️</button>
+ </div>
 
-      <!-- Transparent Tabletop Cup-Shake & Hollow Dragon-Cage 3D Die Overlay (board stays 100% visible) -->
-      <div id="tabletop-dice-layer" class="tabletop-dice-layer hidden" aria-hidden="true">
-        <div id="tabletop-cup-wrap" class="tabletop-cup-wrap">
-          <div class="tabletop-cup-shadow"></div>
-          <div class="tabletop-cup-body">
-            <div class="tabletop-cup-band"></div>
-            <div class="tabletop-cup-rim"></div>
-          </div>
-        </div>
-        <div id="tabletop-die-shadow" class="tabletop-die-shadow">
-          <div class="die-shadow-ambient"></div>
-          <div class="die-shadow-core"></div>
-        </div>
-        <div id="tabletop-die-mover" class="tabletop-die-mover">
-          <div id="tabletop-die-cube" class="tabletop-die-cube"></div>
-        </div>
-        <div id="tabletop-roll-badge" class="tabletop-roll-badge hidden"></div>
-      </div>
+ <!-- Transparent Tabletop Cup-Shake & Hollow Dragon-Cage 3D Die Overlay (board stays 100% visible) -->
+ <div id="tabletop-dice-layer" class="tabletop-dice-layer hidden" aria-hidden="true">
+ <div id="tabletop-cup-wrap" class="tabletop-cup-wrap">
+ <div class="tabletop-cup-shadow"></div>
+ <div class="tabletop-cup-body">
+ <div class="tabletop-cup-band"></div>
+ <div class="tabletop-cup-rim"></div>
+ </div>
+ </div>
+ <div id="tabletop-die-shadow" class="tabletop-die-shadow">
+ <div class="die-shadow-ambient"></div>
+ <div class="die-shadow-core"></div>
+ </div>
+ <div id="tabletop-die-mover" class="tabletop-die-mover">
+ <div id="tabletop-die-cube" class="tabletop-die-cube"></div>
+ </div>
+ <div id="tabletop-roll-badge" class="tabletop-roll-badge hidden"></div>
+ </div>
 
-      <div class="board-bottom-hud">
-        <div id="board-party-strip" class="board-party-strip"></div>
-        <div class="board-action-bar">
-          <button id="btn-open-shop" type="button" class="board-sub-btn">🛒 SHOP</button>
-          <button id="btn-open-bag" type="button" class="board-sub-btn">🎒 BAG</button>
-          <button id="btn-roll-dice" type="button" class="dice-roll-btn">🎲 ROLL</button>
-          <button id="btn-open-armory" type="button" class="board-sub-btn">🛡️ PARTY</button>
-        </div>
-      </div>
-    </div>
+ <div class="board-bottom-hud">
+ <div id="board-party-strip" class="board-party-strip"></div>
+ <div class="board-action-bar">
+ <button id="btn-open-shop" type="button" class="board-sub-btn">🛒 SHOP</button>
+ <button id="btn-open-bag" type="button" class="board-sub-btn">🎒 BAG</button>
+ <button id="btn-roll-dice" type="button" class="dice-roll-btn">🎲 ROLL</button>
+ <button id="btn-open-armory" type="button" class="board-sub-btn">🛡️ PARTY</button>
+ </div>
+ </div>
+ </div>
 
-    <!-- SCREEN 3: COMBAT ARENA HUD (#ui-combat) -->
-    <div id="ui-combat" class="screen-layer" style="display:none;">
-      <div id="combat-turn-order" class="combat-turn-order-bar"></div>
-      <div class="combat-top-hud">
-        <div id="combat-arena-name" class="combat-arena-banner">Elemental Arena</div>
-        <div id="combat-turn-banner" class="combat-turn-banner">Round 1 • Ready</div>
-      </div>
-      <div id="combat-callout-pill" class="combat-callout-pill hidden"></div>
+ <!-- SCREEN 3: COMBAT ARENA HUD (#ui-combat) -->
+ <div id="ui-combat" class="screen-layer" style="display:none;">
+ <div id="combat-turn-order" class="combat-turn-order-bar"></div>
+ <div class="combat-top-hud">
+ <div id="combat-arena-name" class="combat-arena-banner">Elemental Arena</div>
+ <div id="combat-turn-banner" class="combat-turn-banner">Round 1 • Ready</div>
+ </div>
+ <div id="combat-callout-pill" class="combat-callout-pill hidden"></div>
 
-      <div id="combat-log" class="combat-log-box"></div>
+ <div id="combat-log" class="combat-log-box"></div>
 
-      <div id="combat-side-status-strip" class="combat-side-status-strip">
-        <div id="combat-hero-bars-col" class="combat-hero-bars-col"></div>
-        <div id="combat-enemy-bars-col" class="combat-enemy-bars-col"></div>
-      </div>
+ <div id="combat-side-status-strip" class="combat-side-status-strip">
+ <div id="combat-hero-bars-col" class="combat-hero-bars-col"></div>
+ <div id="combat-enemy-bars-col" class="combat-enemy-bars-col"></div>
+ </div>
 
-      <div id="combat-battlefield-stage" class="combat-battlefield-stage">
-        <div id="combat-party" class="combat-party-grid"></div>
-        <div id="combat-enemies" class="combat-enemies-zone"></div>
-      </div>
+ <div id="combat-battlefield-stage" class="combat-battlefield-stage">
+ <div id="combat-party" class="combat-party-grid"></div>
+ <div id="combat-enemies" class="combat-enemies-zone"></div>
+ </div>
 
-      <div id="combat-limit-ready-layer" class="combat-limit-ready-layer hidden" aria-hidden="true">
-        <canvas id="combat-limit-ready-canvas"></canvas>
-        <video id="combat-limit-ready-video" muted playsinline webkit-playsinline preload="auto"></video>
-        <div id="combat-limit-ready-fallback" class="combat-limit-ready-fallback hidden"></div>
-      </div>
+ <div id="combat-limit-ready-layer" class="combat-limit-ready-layer hidden" aria-hidden="true">
+ <canvas id="combat-limit-ready-canvas"></canvas>
+ <video id="combat-limit-ready-video" muted playsinline webkit-playsinline preload="auto"></video>
+ <div id="combat-limit-ready-fallback" class="combat-limit-ready-fallback hidden"></div>
+ </div>
 
-      <div id="combat-commands" class="combat-command-dock"></div>
-    </div>
+ <div id="combat-commands" class="combat-command-dock"></div>
+ </div>
 
-    <!-- TILE / BOSS / BARNABY CUTIN OVERLAY (used by board.js playTileCutin) -->
-    <div id="cutinOverlay" class="cutin-overlay" style="display:none;position:fixed;inset:0;z-index:110;background:#050811;opacity:0;transition:opacity 0.35s ease;align-items:center;justify-content:center;">
-      <video id="cutinVideo" muted playsinline webkit-playsinline preload="auto" style="width:100%;height:100%;object-fit:contain;"></video>
-      <div id="cutin-npc-stage" class="cutin-npc-stage hidden">
-        <div class="cutin-npc-halo"></div>
-        <img id="cutin-npc-img" class="cutin-npc-img" src="" alt="NPC Cut-in" />
-      </div>
-      <div id="cutin-dialogue-card" class="cutin-dialogue-card hidden">
-        <div id="cutin-speaker-badge" class="cutin-speaker-badge">BARNABY THE WANDERING PEDDLER</div>
-        <p id="cutin-bark-text" class="cutin-bark-text">"Step right up, travelers!"</p>
-      </div>
-      <div class="cutscene-skip-hint">Tap anywhere to skip</div>
-    </div>
+ <!-- TILE / BOSS / BARNABY CUTIN OVERLAY (used by board.js playTileCutin) -->
+ <div id="cutinOverlay" class="cutin-overlay" style="display:none;position:fixed;inset:0;z-index:110;background:#050811;opacity:0;transition:opacity 0.35s ease;align-items:center;justify-content:center;">
+ <video id="cutinVideo" muted playsinline webkit-playsinline preload="auto" style="width:100%;height:100%;object-fit:contain;"></video>
+ <div id="cutin-npc-stage" class="cutin-npc-stage hidden">
+ <div class="cutin-npc-halo"></div>
+ <img id="cutin-npc-img" class="cutin-npc-img" src="" alt="NPC Cut-in" />
+ </div>
+ <div id="cutin-dialogue-card" class="cutin-dialogue-card hidden">
+ <div id="cutin-speaker-badge" class="cutin-speaker-badge">BARNABY THE WANDERING PEDDLER</div>
+ <p id="cutin-bark-text" class="cutin-bark-text">"Step right up, travelers!"</p>
+ </div>
+ <div class="cutscene-skip-hint">Tap anywhere to skip</div>
+ </div>
 
-    <!-- SAVE / LOAD MODAL -->
-    <div id="modal-menu" class="modal-backdrop hidden" style="display:none;">
-      <div class="modal-card">
-        <div class="modal-header">
-          <span>SAVE / LOAD DATA</span>
-          <button id="btn-close-menu" type="button" class="modal-close-btn">✕</button>
-        </div>
-        <div class="modal-body">
-          <div style="background:rgba(15,23,42,0.85);border:1px solid #334155;border-radius:10px;padding:10px;margin-bottom:10px;">
-            <div style="font-size:0.78rem;font-weight:900;color:#fde047;margin-bottom:6px;letter-spacing:0.5px;">☁️ CLOUD ACCOUNT SAVE</div>
-            <div id="cloud-auth-logged-out" style="display:flex;flex-direction:column;gap:6px;">
-              <input id="cloud-email-input" type="email" placeholder="Email address" autocomplete="email" style="width:100%;padding:7px 9px;border-radius:7px;border:1px solid #475569;background:#020617;color:#f8fafc;font-size:0.8rem;" />
-              <input id="cloud-password-input" type="password" placeholder="Password (6+ characters)" autocomplete="current-password" style="width:100%;padding:7px 9px;border-radius:7px;border:1px solid #475569;background:#020617;color:#f8fafc;font-size:0.8rem;" />
-              <div class="modal-btn-row" style="margin-top:2px;">
-                <button id="btn-cloud-login" type="button" class="title-btn primary" style="min-height:38px;padding:6px 8px;font-size:0.76rem;line-height:1.1;white-space:nowrap;">LOG IN</button>
-                <button id="btn-cloud-signup" type="button" class="title-btn gold" style="min-height:38px;padding:6px 8px;font-size:0.76rem;line-height:1.1;white-space:nowrap;">SIGN UP</button>
-              </div>
-            </div>
-            <div id="cloud-auth-logged-in" style="display:none;flex-direction:column;gap:6px;">
-              <div style="font-size:0.78rem;color:#e2e8f0;">Signed in as <strong id="cloud-user-email" style="color:#38bdf8;">Player</strong></div>
-              <div class="modal-btn-row">
-                <button id="btn-cloud-sync-now" type="button" class="title-btn gold" style="min-height:38px;padding:6px 8px;font-size:0.76rem;white-space:nowrap;">☁️ SYNC NOW</button>
-                <button id="btn-cloud-logout" type="button" class="title-btn" style="min-height:38px;padding:6px 8px;font-size:0.76rem;white-space:nowrap;">SIGN OUT</button>
-              </div>
-            </div>
-            <div id="cloud-auth-status" class="save-status-text" style="margin-top:5px;"></div>
-          </div>
-          <p class="modal-desc">Or export your Base64 save string to back up locally, or paste a save code to restore.</p>
-          <textarea id="save-code-box" rows="4" placeholder="Paste or export save string here..."></textarea>
-          <div id="save-status" class="save-status-text"></div>
-          <div class="modal-btn-row">
-            <button id="btn-export-save" type="button" class="title-btn gold">EXPORT SAVE</button>
-            <button id="btn-import-save" type="button" class="title-btn primary">IMPORT SAVE</button>
-          </div>
-        </div>
-      </div>
-    </div>
+ <!-- SAVE / LOAD MODAL -->
+ <div id="modal-menu" class="modal-backdrop hidden" style="display:none;">
+ <div class="modal-card">
+ <div class="modal-header">
+ <span>SAVE / LOAD DATA</span>
+ <button id="btn-close-menu" type="button" class="modal-close-btn">✕</button>
+ </div>
+ <div class="modal-body">
+ <div style="background:rgba(15,23,42,0.85);border:1px solid #334155;border-radius:10px;padding:10px;margin-bottom:10px;">
+ <div style="font-size:0.78rem;font-weight:900;color:#fde047;margin-bottom:6px;letter-spacing:0.5px;">☁️ CLOUD ACCOUNT SAVE</div>
+ <div id="cloud-auth-logged-out" style="display:flex;flex-direction:column;gap:6px;">
+ <input id="cloud-email-input" type="email" placeholder="Email address" autocomplete="email" style="width:100%;padding:7px 9px;border-radius:7px;border:1px solid #475569;background:#020617;color:#f8fafc;font-size:0.8rem;" />
+ <input id="cloud-password-input" type="password" placeholder="Password (6+ characters)" autocomplete="current-password" style="width:100%;padding:7px 9px;border-radius:7px;border:1px solid #475569;background:#020617;color:#f8fafc;font-size:0.8rem;" />
+ <div class="modal-btn-row" style="margin-top:2px;">
+ <button id="btn-cloud-login" type="button" class="title-btn primary" style="min-height:38px;padding:6px 8px;font-size:0.76rem;line-height:1.1;white-space:nowrap;">LOG IN</button>
+ <button id="btn-cloud-signup" type="button" class="title-btn gold" style="min-height:38px;padding:6px 8px;font-size:0.76rem;line-height:1.1;white-space:nowrap;">SIGN UP</button>
+ </div>
+ </div>
+ <div id="cloud-auth-logged-in" style="display:none;flex-direction:column;gap:6px;">
+ <div style="font-size:0.78rem;color:#e2e8f0;">Signed in as <strong id="cloud-user-email" style="color:#38bdf8;">Player</strong></div>
+ <div class="modal-btn-row">
+ <button id="btn-cloud-sync-now" type="button" class="title-btn gold" style="min-height:38px;padding:6px 8px;font-size:0.76rem;white-space:nowrap;">☁️ SYNC NOW</button>
+ <button id="btn-cloud-logout" type="button" class="title-btn" style="min-height:38px;padding:6px 8px;font-size:0.76rem;white-space:nowrap;">SIGN OUT</button>
+ </div>
+ </div>
+ <div id="cloud-auth-status" class="save-status-text" style="margin-top:5px;"></div>
+ </div>
+ <p class="modal-desc">Or export your Base64 save string to back up locally, or paste a save code to restore.</p>
+ <textarea id="save-code-box" rows="4" placeholder="Paste or export save string here..."></textarea>
+ <div id="save-status" class="save-status-text"></div>
+ <div class="modal-btn-row">
+ <button id="btn-export-save" type="button" class="title-btn gold">EXPORT SAVE</button>
+ <button id="btn-import-save" type="button" class="title-btn primary">IMPORT SAVE</button>
+ </div>
+ </div>
+ </div>
+ </div>
 
-    <!-- GAME MENU / SETTINGS MODAL -->
-    <div id="modal-settings" class="modal-backdrop hidden" style="display:none;">
-      <div class="modal-card">
-        <div class="modal-header">
-          <span>⚙️ GAME SETTINGS</span>
-          <button id="btn-close-settings" type="button" class="modal-close-btn">✕</button>
-        </div>
-        <div class="modal-body" style="gap:10px;">
-          <!-- Audio Controls -->
-          <div class="settings-card-block">
-            <div class="settings-row-inline">
-              <span class="settings-label">Audio Mute</span>
-              <button id="btn-settings-mute" type="button" class="hud-chip-btn">🔊 ON</button>
-            </div>
-            <div class="settings-slider-group">
-              <div class="settings-row-inline">
-                <span class="settings-sublabel">🎵 Music &amp; Cut-Ins</span>
-                <span id="settings-music-val" class="settings-val-gold">100%</span>
-              </div>
-              <input id="settings-music-slider" type="range" min="0" max="100" value="100" class="settings-range" />
-            </div>
-            <div class="settings-slider-group">
-              <div class="settings-row-inline">
-                <span class="settings-sublabel">⚔️ Sound FX</span>
-                <span id="settings-sfx-val" class="settings-val-gold">100%</span>
-              </div>
-              <input id="settings-sfx-slider" type="range" min="0" max="100" value="100" class="settings-range" />
-            </div>
-          </div>
+ <!-- GAME MENU / SETTINGS MODAL -->
+ <div id="modal-settings" class="modal-backdrop hidden" style="display:none;">
+ <div class="modal-card">
+ <div class="modal-header">
+ <span>⚙️ GAME SETTINGS</span>
+ <button id="btn-close-settings" type="button" class="modal-close-btn">✕</button>
+ </div>
+ <div class="modal-body" style="gap:10px;">
+ <!-- Audio Controls -->
+ <div class="settings-card-block">
+ <div class="settings-row-inline">
+ <span class="settings-label">Audio Mute</span>
+ <button id="btn-settings-mute" type="button" class="hud-chip-btn">🔊 ON</button>
+ </div>
+ <div class="settings-slider-group">
+ <div class="settings-row-inline">
+ <span class="settings-sublabel">🎵 Music &amp; Cut-Ins</span>
+ <span id="settings-music-val" class="settings-val-gold">100%</span>
+ </div>
+ <input id="settings-music-slider" type="range" min="0" max="100" value="100" class="settings-range" />
+ </div>
+ <div class="settings-slider-group">
+ <div class="settings-row-inline">
+ <span class="settings-sublabel">⚔️ Sound FX</span>
+ <span id="settings-sfx-val" class="settings-val-gold">100%</span>
+ </div>
+ <input id="settings-sfx-slider" type="range" min="0" max="100" value="100" class="settings-range" />
+ </div>
+ </div>
 
-          <!-- 4-Tier Gated Difficulty Selector -->
-          <div class="settings-card-block">
-            <div class="settings-row-inline" style="margin-bottom:6px;">
-              <span class="settings-label">Difficulty Tier</span>
-              <span id="settings-clears-badge" class="settings-clears-pill">Clears: 0</span>
-            </div>
-            <div id="settings-diff-grid" class="settings-diff-grid">
-              <button type="button" class="settings-pill-btn" data-diff="diff_story">Story</button>
-              <button type="button" class="settings-pill-btn active" data-diff="diff_standard">Standard</button>
-              <button type="button" class="settings-pill-btn" data-diff="diff_veteran">🔒 Veteran</button>
-              <button type="button" class="settings-pill-btn" data-diff="diff_ascendant">🔒 Ascendant</button>
-            </div>
-            <div id="settings-diff-summary" class="settings-diff-summary">Baseline GDD balance; designed to hit Level 25 by Board 5, Tile 75.</div>
-          </div>
+ <!-- 4-Tier Gated Difficulty Selector -->
+ <div class="settings-card-block">
+ <div class="settings-row-inline" style="margin-bottom:6px;">
+ <span class="settings-label">Difficulty Tier</span>
+ <span id="settings-clears-badge" class="settings-clears-pill">Clears: 0</span>
+ </div>
+ <div id="settings-diff-grid" class="settings-diff-grid">
+ <button type="button" class="settings-pill-btn" data-diff="diff_story">Story</button>
+ <button type="button" class="settings-pill-btn active" data-diff="diff_standard">Standard</button>
+ <button type="button" class="settings-pill-btn" data-diff="diff_veteran">🔒 Veteran</button>
+ <button type="button" class="settings-pill-btn" data-diff="diff_ascendant">🔒 Ascendant</button>
+ </div>
+ <div id="settings-diff-summary" class="settings-diff-summary">Baseline GDD balance; designed to hit Level 25 by Board 5, Tile 75.</div>
+ </div>
 
-          <!-- Combat Speed & Cut-In Mode -->
-          <div class="settings-card-block">
-            <div class="settings-row-inline" style="margin-bottom:6px;">
-              <span class="settings-label">Combat Speed</span>
-              <div id="settings-speed-pills" class="settings-inline-pills">
-                <button type="button" class="settings-pill-btn active" data-spd="1">1x</button>
-                <button type="button" class="settings-pill-btn" data-spd="2">2x</button>
-                <button type="button" class="settings-pill-btn" data-spd="3">3x</button>
-              </div>
-            </div>
-            <div class="settings-row-inline" style="padding-top:6px;border-top:1px solid rgba(51,65,85,0.6);">
-              <div>
-                <div class="settings-label">Once-Per-Run Cut-Ins</div>
-                <div class="settings-hint">Play each cut-in once per playthrough, then auto-skip repeats</div>
-              </div>
-              <button id="btn-settings-cutin-once" type="button" class="hud-chip-btn">ON</button>
-            </div>
-          </div>
+ <!-- Combat Speed & Cut-In Mode -->
+ <div class="settings-card-block">
+ <div class="settings-row-inline" style="margin-bottom:6px;">
+ <span class="settings-label">Combat Speed</span>
+ <div id="settings-speed-pills" class="settings-inline-pills">
+ <button type="button" class="settings-pill-btn active" data-spd="1">1x</button>
+ <button type="button" class="settings-pill-btn" data-spd="2">2x</button>
+ <button type="button" class="settings-pill-btn" data-spd="3">3x</button>
+ <button type="button" id="settings-spd-4x" class="settings-pill-btn hidden" data-spd="4" style="display:none;">4x</button>
+ </div>
+ </div>
+ <div class="settings-row-inline" style="padding-top:6px;border-top:1px solid rgba(51,65,85,0.6);">
+ <div>
+ <div class="settings-label">Once-Per-Run Cut-Ins</div>
+ <div class="settings-hint">Play each cut-in once per playthrough, then auto-skip repeats</div>
+ </div>
+ <button id="btn-settings-cutin-once" type="button" class="hud-chip-btn">ON</button>
+ </div>
+ </div>
 
-          <!-- Cloud Status -->
-          <div class="settings-card-block settings-row-inline">
-            <span class="settings-label">Auto-Sync Cloud Save</span>
-            <span style="font-size:0.74rem;font-weight:800;color:#4ade80;">Enabled</span>
-          </div>
-        </div>
-      </div>
-    </div>
+ <!-- Cloud Status -->
+ <div class="settings-card-block settings-row-inline">
+ <span class="settings-label">Auto-Sync Cloud Save</span>
+ <span style="font-size:0.74rem;font-weight:800;color:#4ade80;">Enabled</span>
+ </div>
+ </div>
+ </div>
+ </div>
 
-    <!-- CREDITS MODAL -->
-    <div id="modal-credits" class="modal-backdrop hidden" style="display:none;">
-      <div class="modal-card">
-        <div class="modal-header">
-          <span>CREDITS</span>
-          <button id="btn-close-credits" type="button" class="modal-close-btn">✕</button>
-        </div>
-        <div class="modal-body">
-          <p class="modal-desc"><strong>A Bad Habbott Production</strong></p>
-          <p class="modal-desc"><strong>Creator:</strong> Jerry Abbott</p>
-          <p class="modal-desc"><strong>Version:</strong> <span id="credits-version">v7.1.7</span></p>
-          <p class="modal-desc"><strong>Special Thanks:</strong> <span id="credits-special-thanks"></span></p>
-        </div>
-      </div>
-    </div>
+ <!-- CREDITS MODAL -->
+ <div id="modal-credits" class="modal-backdrop hidden" style="display:none;">
+ <div class="modal-card">
+ <div class="modal-header">
+ <span>CREDITS</span>
+ <button id="btn-close-credits" type="button" class="modal-close-btn">✕</button>
+ </div>
+ <div class="modal-body">
+ <p class="modal-desc"><strong>A Bad Habbott Production</strong></p>
+ <p class="modal-desc"><strong>Creator:</strong> Jerry Abbott</p>
+ <p class="modal-desc"><strong>Version:</strong> <span id="credits-version">v7.2.0</span></p>
+ <p class="modal-desc"><strong>Special Thanks:</strong> <span id="credits-special-thanks"></span></p>
+ </div>
+ </div>
+ </div>
 
-    <!-- 4-TAB SHOP MODAL -->
-    <div id="modal-shop" class="modal-backdrop hidden" style="display:none;">
-      <div class="modal-card shop-modal-card">
-        <div class="modal-header">
-          <span>🛒 BARNABY'S EMPORIUM</span>
-          <span class="shop-ruby-badge">◆ <span id="shop-ruby-val">0</span></span>
-          <button id="btn-close-shop" type="button" class="modal-close-btn">✕</button>
-        </div>
-        <div id="shop-barnaby-banner" class="shop-barnaby-banner">
-          <img id="shop-barnaby-avatar" class="shop-barnaby-avatar" src="assets/npcs/npc_01_wandering_peddler.png" alt="Barnaby" />
-          <div class="shop-barnaby-quote-wrap">
-            <div class="shop-barnaby-name">Barnaby the Wandering Peddler</div>
-            <div id="shop-barnaby-quote" class="shop-barnaby-quote">"Fresh astral steel and curios—spend your Rubies wisely!"</div>
-          </div>
-        </div>
-        <div class="shop-tabs">
-          <button type="button" class="shop-tab-btn active" data-tab="weapons">Weapons</button>
-          <button type="button" class="shop-tab-btn" data-tab="armor">Armor</button>
-          <button type="button" class="shop-tab-btn" data-tab="relics">Relics</button>
-          <button type="button" class="shop-tab-btn" data-tab="consumables">Items</button>
-        </div>
-        <div id="shop-items-list" class="modal-body shop-items-list"></div>
-      </div>
-    </div>
+ <!-- 4-TAB SHOP MODAL -->
+ <div id="modal-shop" class="modal-backdrop hidden" style="display:none;">
+ <div class="modal-card shop-modal-card">
+ <div class="modal-header">
+ <span>🛒 BARNABY'S EMPORIUM</span>
+ <span class="shop-ruby-badge">◆ <span id="shop-ruby-val">0</span></span>
+ <button id="btn-close-shop" type="button" class="modal-close-btn">✕</button>
+ </div>
+ <div id="shop-barnaby-banner" class="shop-barnaby-banner">
+ <img id="shop-barnaby-avatar" class="shop-barnaby-avatar" src="assets/npcs/npc_01_wandering_peddler.png" alt="Barnaby" />
+ <div class="shop-barnaby-quote-wrap">
+ <div class="shop-barnaby-name">Barnaby the Wandering Peddler</div>
+ <div id="shop-barnaby-quote" class="shop-barnaby-quote">"Fresh astral steel and curios—spend your Rubies wisely!"</div>
+ </div>
+ </div>
+ <div class="shop-tabs">
+ <button type="button" class="shop-tab-btn active" data-tab="weapons">Weapons</button>
+ <button type="button" class="shop-tab-btn" data-tab="armor">Armor</button>
+ <button type="button" class="shop-tab-btn" data-tab="relics">Relics</button>
+ <button type="button" class="shop-tab-btn" data-tab="consumables">Items</button>
+ </div>
+ <div id="shop-items-list" class="modal-body shop-items-list"></div>
+ </div>
+ </div>
 
-    <!-- EVENT DECK MODAL -->
-    <div id="modal-event" class="modal-backdrop hidden" style="display:none;">
-      <div id="event-modal-card" class="modal-card event-modal-card">
-        <div class="modal-header">
-          <span id="event-deck-badge">✨ ASTRAL EVENT</span>
-        </div>
-        <div class="modal-body event-modal-body">
-          <div id="event-card-art-frame" class="event-card-art-frame">
-            <img id="event-card-img" class="event-card-img" src="" alt="Event Card" />
-          </div>
-          <div class="event-card-text-panel">
-            <h3 id="event-card-title" class="event-card-title">Event Title</h3>
-            <p id="event-card-desc" class="modal-desc">Event narrative text...</p>
-            <div id="event-d20-stage" class="event-d20-stage hidden">
-              <div id="event-d20-die" class="event-d20-die"><svg class="d20-eye-svg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-  <defs>
-    <clipPath id="d20HexClip">
-      <polygon points="50,3 91,26.5 91,73.5 50,97 9,73.5 9,26.5"/>
-    </clipPath>
-    <clipPath id="d20EyeOrbClip">
-      <circle cx="50" cy="50" r="37"/>
-    </clipPath>
-    <!-- Default / Blessing: Teal-Emerald & Gold Dragon Eye (Top-Right / Mid-Left Reference) -->
-    <radialGradient id="d20IrisTeal" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#fef08a"/>
-      <stop offset="22%" stop-color="#f59e0b"/>
-      <stop offset="46%" stop-color="#10b981"/>
-      <stop offset="74%" stop-color="#0284c7"/>
-      <stop offset="92%" stop-color="#0f172a"/>
-      <stop offset="100%" stop-color="#020617"/>
-    </radialGradient>
-    <!-- Hazard: Fiery Crimson-Amber Dragon Eye (Top-Left / Bottom-Right Reference) -->
-    <radialGradient id="d20IrisCrimson" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#fef08a"/>
-      <stop offset="24%" stop-color="#f97316"/>
-      <stop offset="56%" stop-color="#dc2626"/>
-      <stop offset="82%" stop-color="#7f1d1d"/>
-      <stop offset="95%" stop-color="#1e0505"/>
-      <stop offset="100%" stop-color="#020617"/>
-    </radialGradient>
-    <!-- Wild Magic: Astral Violet-Magenta Dragon Eye (Top-Center / Bottom-Left Reference) -->
-    <radialGradient id="d20IrisViolet" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#f5d0fe"/>
-      <stop offset="26%" stop-color="#e879f9"/>
-      <stop offset="55%" stop-color="#9333ea"/>
-      <stop offset="80%" stop-color="#3b0764"/>
-      <stop offset="95%" stop-color="#0f0524"/>
-      <stop offset="100%" stop-color="#020617"/>
-    </radialGradient>
-    <!-- Clear Resin Specular Sheen -->
-    <linearGradient id="d20GlassSheen" x1="12%" y1="6%" x2="86%" y2="92%">
-      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.46"/>
-      <stop offset="28%" stop-color="#ffffff" stop-opacity="0.10"/>
-      <stop offset="65%" stop-color="#000000" stop-opacity="0.10"/>
-      <stop offset="100%" stop-color="#000000" stop-opacity="0.42"/>
-    </linearGradient>
-    <linearGradient id="d20TopLeftFacet" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.34"/>
-      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.03"/>
-    </linearGradient>
-  </defs>
-
-  <!-- Outer Dark Resin Body -->
-  <g clip-path="url(#d20HexClip)">
-    <rect x="0" y="0" width="100" height="100" fill="#050914"/>
-
-    <!-- Suspended Liquid-Core Dragon Eyeball -->
-    <g clip-path="url(#d20EyeOrbClip)">
-      <circle class="d20-iris-fill" cx="50" cy="50" r="37" fill="url(#d20IrisTeal)"/>
-      <!-- Fibrous Dragon Iris Striations -->
-      <g class="d20-iris-fibers" stroke="#e0f2fe" stroke-opacity="0.32" stroke-width="1.05" stroke-linecap="round">
-        <line x1="50" y1="15" x2="50" y2="27"/><line x1="50" y1="73" x2="50" y2="85"/>
-        <line x1="15" y1="50" x2="29" y2="50"/><line x1="71" y1="50" x2="85" y2="50"/>
-        <line x1="25" y1="25" x2="36" y2="36"/><line x1="75" y1="75" x2="64" y2="64"/>
-        <line x1="75" y1="25" x2="64" y2="36"/><line x1="25" y1="75" x2="36" y2="64"/>
-        <line x1="36" y1="18" x2="42" y2="31"/><line x1="64" y1="82" x2="58" y2="69"/>
-        <line x1="64" y1="18" x2="58" y2="31"/><line x1="36" y1="82" x2="42" y2="69"/>
-        <line x1="18" y1="36" x2="31" y2="42"/><line x1="82" y1="64" x2="69" y2="58"/>
-        <line x1="82" y1="36" x2="69" y2="42"/><line x1="18" y1="64" x2="31" y2="58"/>
-      </g>
-      <!-- Stardust Glitter Flecks Inside Resin Core -->
-      <g fill="#ffffff" opacity="0.65">
-        <circle cx="37" cy="34" r="0.9"/><circle cx="63" cy="37" r="1.0"/>
-        <circle cx="34" cy="58" r="0.8"/><circle cx="65" cy="60" r="0.9"/>
-        <circle cx="44" cy="67" r="0.7"/><circle cx="57" cy="29" r="0.8"/>
-      </g>
-      <!-- Vertical Reptilian Slit Pupil + Wet Catchlight -->
-      <path d="M50,21 C56.2,33 56.8,43 56.8,50 C56.8,57 56.2,67 50,79 C43.8,67 43.2,57 43.2,50 C43.2,43 43.8,33 50,21 Z" fill="#020617"/>
-      <path d="M50,23 C54.5,34 55,43 55,50 C55,57 54.5,66 50,77" fill="none" stroke="#fef08a" stroke-opacity="0.38" stroke-width="0.9"/>
-      <ellipse cx="42" cy="35" rx="4.2" ry="2.2" transform="rotate(-32 42 35)" fill="#ffffff" opacity="0.62"/>
-      <circle cx="45.5" cy="40" r="1.2" fill="#ffffff" opacity="0.48"/>
-      <!-- Spherical Depth Vignette -->
-      <circle cx="50" cy="50" r="37" fill="none" stroke="#020617" stroke-width="6" opacity="0.72"/>
-    </g>
-
-    <!-- 10 Crystal-Clear Icosahedron Facet Shading Planes -->
-    <polygon points="50,3 50,21 9,26.5" fill="url(#d20TopLeftFacet)"/>
-    <polygon points="9,26.5 50,21 25,64.5" fill="#ffffff" fill-opacity="0.13"/>
-    <polygon points="50,3 91,26.5 50,21" fill="#ffffff" fill-opacity="0.16"/>
-    <polygon points="91,26.5 75,64.5 50,21" fill="#000000" fill-opacity="0.08"/>
-    <polygon points="91,26.5 91,73.5 75,64.5" fill="#000000" fill-opacity="0.24"/>
-    <polygon points="91,73.5 50,97 75,64.5" fill="#000000" fill-opacity="0.34"/>
-    <polygon points="50,97 25,64.5 75,64.5" fill="#000000" fill-opacity="0.18"/>
-    <polygon points="50,97 9,73.5 25,64.5" fill="#000000" fill-opacity="0.28"/>
-    <polygon points="9,73.5 9,26.5 25,64.5" fill="#ffffff" fill-opacity="0.05"/>
-    <!-- Front Center Equilateral Facet Glass Tint -->
-    <polygon points="50,21 75,64.5 25,64.5" fill="url(#d20GlassSheen)" fill-opacity="0.35"/>
-
-    <!-- Angled Peripheral Facet Inlaid Numbers (just like real macro resin d20) -->
-    <g class="d20-side-nums" font-family="Georgia, 'Times New Roman', serif" font-weight="900" font-size="10.5" text-anchor="middle">
-      <text x="32" y="38" transform="rotate(-55 32 38)">14</text>
-      <text x="68" y="38" transform="rotate(55 68 38)">2</text>
-      <text x="50" y="79">8</text>
-      <text x="35" y="16" font-size="8.5" transform="rotate(-22 35 16)">18</text>
-      <text x="65" y="16" font-size="8.5" transform="rotate(22 65 16)">4</text>
-      <text x="16" y="53" font-size="8.5" transform="rotate(-78 16 53)">12</text>
-      <text x="84" y="53" font-size="8.5" transform="rotate(78 84 53)">16</text>
-      <text x="27" y="79" font-size="8.5" transform="rotate(34 27 79)">10</text>
-      <text x="73" y="79" font-size="8.5" transform="rotate(-34 73 79)">6</text>
-    </g>
-
-    <!-- Sharp Glass-Resin Bevel Ridges (10 Facet Edges) -->
-    <g fill="none" stroke="#e2e8f0" stroke-opacity="0.62" stroke-width="1.15" stroke-linejoin="round">
-      <!-- Center Equilateral Triangle -->
-      <polygon points="50,21 75,64.5 25,64.5" stroke="#ffffff" stroke-opacity="0.86" stroke-width="1.35"/>
-      <!-- 9 Radial Facet Ridges to Outer Vertices -->
-      <line x1="50" y1="3" x2="50" y2="21"/>
-      <line x1="9" y1="26.5" x2="50" y2="21"/>
-      <line x1="91" y1="26.5" x2="50" y2="21"/>
-      <line x1="9" y1="26.5" x2="25" y2="64.5"/>
-      <line x1="9" y1="73.5" x2="25" y2="64.5"/>
-      <line x1="50" y1="97" x2="25" y2="64.5"/>
-      <line x1="50" y1="97" x2="75" y2="64.5"/>
-      <line x1="91" y1="73.5" x2="75" y2="64.5"/>
-      <line x1="91" y1="26.5" x2="75" y2="64.5"/>
-    </g>
-  </g>
-
-  <!-- Crisp Outer Hexagonal Crystal Rim -->
-  <polygon class="d20-outer-rim" points="50,3 91,26.5 91,73.5 50,97 9,73.5 9,26.5" fill="none" stroke="#cbd5e1" stroke-opacity="0.82" stroke-width="2.1" stroke-linejoin="round"/>
+ <!-- EVENT DECK MODAL -->
+ <div id="modal-event" class="modal-backdrop hidden" style="display:none;">
+ <div id="event-modal-card" class="modal-card event-modal-card">
+ <div class="modal-header">
+ <span id="event-deck-badge">✨ ASTRAL EVENT</span>
+ </div>
+ <div class="modal-body event-modal-body">
+ <div id="event-card-art-frame" class="event-card-art-frame">
+ <img id="event-card-img" class="event-card-img" src="" alt="Event Card" />
+ </div>
+ <div class="event-card-text-panel">
+ <h3 id="event-card-title" class="event-card-title">Event Title</h3>
+ <p id="event-card-desc" class="modal-desc">Event narrative text...</p>
+ <div id="event-d20-stage" class="event-d20-stage hidden">
+ <div id="event-d20-die" class="event-d20-die"><svg class="d20-eye-svg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+ <defs>
+ <clipPath id="d20HexClip">
+ <polygon points="50,3 91,26.5 91,73.5 50,97 9,73.5 9,26.5"/>
+ </clipPath>
+ <clipPath id="d20EyeOrbClip">
+ <circle cx="50" cy="50" r="37"/>
+ </clipPath>
+ <radialGradient id="d20IrisTeal" cx="50%" cy="50%" r="50%">
+ <stop offset="0%" stop-color="#fef08a"/>
+ <stop offset="22%" stop-color="#f59e0b"/>
+ <stop offset="46%" stop-color="#10b981"/>
+ <stop offset="74%" stop-color="#0284c7"/>
+ <stop offset="92%" stop-color="#0f172a"/>
+ <stop offset="100%" stop-color="#020617"/>
+ </radialGradient>
+ <radialGradient id="d20IrisCrimson" cx="50%" cy="50%" r="50%">
+ <stop offset="0%" stop-color="#fef08a"/>
+ <stop offset="24%" stop-color="#f97316"/>
+ <stop offset="56%" stop-color="#dc2626"/>
+ <stop offset="82%" stop-color="#7f1d1d"/>
+ <stop offset="95%" stop-color="#1e0505"/>
+ <stop offset="100%" stop-color="#020617"/>
+ </radialGradient>
+ <radialGradient id="d20IrisViolet" cx="50%" cy="50%" r="50%">
+ <stop offset="0%" stop-color="#f5d0fe"/>
+ <stop offset="26%" stop-color="#e879f9"/>
+ <stop offset="55%" stop-color="#9333ea"/>
+ <stop offset="80%" stop-color="#3b0764"/>
+ <stop offset="95%" stop-color="#0f0524"/>
+ <stop offset="100%" stop-color="#020617"/>
+ </radialGradient>
+ <linearGradient id="d20GlassSheen" x1="12%" y1="6%" x2="86%" y2="92%">
+ <stop offset="0%" stop-color="#ffffff" stop-opacity="0.46"/>
+ <stop offset="28%" stop-color="#ffffff" stop-opacity="0.10"/>
+ <stop offset="65%" stop-color="#000000" stop-opacity="0.10"/>
+ <stop offset="100%" stop-color="#000000" stop-opacity="0.42"/>
+ </linearGradient>
+ <linearGradient id="d20TopLeftFacet" x1="0%" y1="0%" x2="100%" y2="100%">
+ <stop offset="0%" stop-color="#ffffff" stop-opacity="0.34"/>
+ <stop offset="100%" stop-color="#ffffff" stop-opacity="0.03"/>
+ </linearGradient>
+ </defs>
+ <g clip-path="url(#d20HexClip)">
+ <rect x="0" y="0" width="100" height="100" fill="#050914"/>
+ <g clip-path="url(#d20EyeOrbClip)">
+ <circle class="d20-iris-fill" cx="50" cy="50" r="37" fill="url(#d20IrisTeal)"/>
+ <g class="d20-iris-fibers" stroke="#e0f2fe" stroke-opacity="0.32" stroke-width="1.05" stroke-linecap="round">
+ <line x1="50" y1="15" x2="50" y2="27"/><line x1="50" y1="73" x2="50" y2="85"/>
+ <line x1="15" y1="50" x2="29" y2="50"/><line x1="71" y1="50" x2="85" y2="50"/>
+ <line x1="25" y1="25" x2="36" y2="36"/><line x1="75" y1="75" x2="64" y2="64"/>
+ <line x1="75" y1="25" x2="64" y2="36"/><line x1="25" y1="75" x2="36" y2="64"/>
+ <line x1="36" y1="18" x2="42" y2="31"/><line x1="64" y1="82" x2="58" y2="69"/>
+ <line x1="64" y1="18" x2="58" y2="31"/><line x1="36" y1="82" x2="42" y2="69"/>
+ <line x1="18" y1="36" x2="31" y2="42"/><line x1="82" y1="64" x2="69" y2="58"/>
+ <line x1="82" y1="36" x2="69" y2="42"/><line x1="18" y1="64" x2="31" y2="58"/>
+ </g>
+ <g fill="#ffffff" opacity="0.65">
+ <circle cx="37" cy="34" r="0.9"/><circle cx="63" cy="37" r="1.0"/>
+ <circle cx="34" cy="58" r="0.8"/><circle cx="65" cy="60" r="0.9"/>
+ <circle cx="44" cy="67" r="0.7"/><circle cx="57" cy="29" r="0.8"/>
+ </g>
+ <path d="M50,21 C56.2,33 56.8,43 56.8,50 C56.8,57 56.2,67 50,79 C43.8,67 43.2,57 43.2,50 C43.2,43 43.8,33 50,21 Z" fill="#020617"/>
+ <path d="M50,23 C54.5,34 55,43 55,50 C55,57 54.5,66 50,77" fill="none" stroke="#fef08a" stroke-opacity="0.38" stroke-width="0.9"/>
+ <ellipse cx="42" cy="35" rx="4.2" ry="2.2" transform="rotate(-32 42 35)" fill="#ffffff" opacity="0.62"/>
+ <circle cx="45.5" cy="40" r="1.2" fill="#ffffff" opacity="0.48"/>
+ <circle cx="50" cy="50" r="37" fill="none" stroke="#020617" stroke-width="6" opacity="0.72"/>
+ </g>
+ <polygon points="50,3 50,21 9,26.5" fill="url(#d20TopLeftFacet)"/>
+ <polygon points="9,26.5 50,21 25,64.5" fill="#ffffff" fill-opacity="0.13"/>
+ <polygon points="50,3 91,26.5 50,21" fill="#ffffff" fill-opacity="0.16"/>
+ <polygon points="91,26.5 75,64.5 50,21" fill="#000000" fill-opacity="0.08"/>
+ <polygon points="91,26.5 91,73.5 75,64.5" fill="#000000" fill-opacity="0.24"/>
+ <polygon points="91,73.5 50,97 75,64.5" fill="#000000" fill-opacity="0.34"/>
+ <polygon points="50,97 25,64.5 75,64.5" fill="#000000" fill-opacity="0.18"/>
+ <polygon points="50,97 9,73.5 25,64.5" fill="#000000" fill-opacity="0.28"/>
+ <polygon points="9,73.5 9,26.5 25,64.5" fill="#ffffff" fill-opacity="0.05"/>
+ <polygon points="50,21 75,64.5 25,64.5" fill="url(#d20GlassSheen)" fill-opacity="0.35"/>
+ <g class="d20-side-nums" font-family="Georgia, 'Times New Roman', serif" font-weight="900" font-size="10.5" text-anchor="middle">
+ <text x="32" y="38" transform="rotate(-55 32 38)">14</text>
+ <text x="68" y="38" transform="rotate(55 68 38)">2</text>
+ <text x="50" y="79">8</text>
+ <text x="35" y="16" font-size="8.5" transform="rotate(-22 35 16)">18</text>
+ <text x="65" y="16" font-size="8.5" transform="rotate(22 65 16)">4</text>
+ <text x="16" y="53" font-size="8.5" transform="rotate(-78 16 53)">12</text>
+ <text x="84" y="53" font-size="8.5" transform="rotate(78 84 53)">16</text>
+ <text x="27" y="79" font-size="8.5" transform="rotate(34 27 79)">10</text>
+ <text x="73" y="79" font-size="8.5" transform="rotate(-34 73 79)">6</text>
+ </g>
+ <g fill="none" stroke="#e2e8f0" stroke-opacity="0.62" stroke-width="1.15" stroke-linejoin="round">
+ <polygon points="50,21 75,64.5 25,64.5" stroke="#ffffff" stroke-opacity="0.86" stroke-width="1.35"/>
+ <line x1="50" y1="3" x2="50" y2="21"/>
+ <line x1="9" y1="26.5" x2="50" y2="21"/>
+ <line x1="91" y1="26.5" x2="50" y2="21"/>
+ <line x1="9" y1="26.5" x2="25" y2="64.5"/>
+ <line x1="9" y1="73.5" x2="25" y2="64.5"/>
+ <line x1="50" y1="97" x2="25" y2="64.5"/>
+ <line x1="50" y1="97" x2="75" y2="64.5"/>
+ <line x1="91" y1="73.5" x2="75" y2="64.5"/>
+ <line x1="91" y1="26.5" x2="75" y2="64.5"/>
+ </g>
+ </g>
+ <polygon class="d20-outer-rim" points="50,3 91,26.5 91,73.5 50,97 9,73.5 9,26.5" fill="none" stroke="#cbd5e1" stroke-opacity="0.82" stroke-width="2.1" stroke-linejoin="round"/>
 </svg><span id="event-d20-num" class="event-d20-num">20</span></div>
-              <div id="event-d20-stakes" class="event-d20-stakes">11–20: Success • 1–10: Hazard</div>
-            </div>
-            <div id="event-card-effect" class="event-effect-box"></div>
-          </div>
-          <button id="btn-event-continue" type="button" class="title-btn gold">CONTINUE</button>
-        </div>
-      </div>
-    </div>
+ <div id="event-d20-stakes" class="event-d20-stakes">11–20: Success • 1–10: Hazard</div>
+ </div>
+ <div id="event-card-effect" class="event-effect-box"></div>
+ </div>
+ <button id="btn-event-continue" type="button" class="title-btn gold">CONTINUE</button>
+ </div>
+ </div>
+ </div>
 
-    <!-- CAMPFIRE REST MODAL -->
-    <div id="modal-rest" class="modal-backdrop hidden" style="display:none;">
-      <div class="modal-card">
-        <div class="modal-header">
-          <span>🔥 CAMPFIRE SANCTUARY</span>
-        </div>
-        <div class="modal-body">
-          <p id="rest-desc" class="modal-desc">Your party gathers around the Astral Flame to recover strength.</p>
-          <div id="rest-choices" class="modal-btn-col"></div>
-        </div>
-      </div>
-    </div>
+ <!-- CAMPFIRE REST MODAL -->
+ <div id="modal-rest" class="modal-backdrop hidden" style="display:none;">
+ <div class="modal-card">
+ <div class="modal-header">
+ <span>🔥 CAMPFIRE SANCTUARY</span>
+ </div>
+ <div class="modal-body">
+ <p id="rest-desc" class="modal-desc">Your party gathers around the Astral Flame to recover strength.</p>
+ <div id="rest-choices" class="modal-btn-col"></div>
+ </div>
+ </div>
+ </div>
 
-    <!-- LOOT / SPOILS MODAL -->
-    <div id="modal-loot" class="modal-backdrop hidden" style="display:none;">
-      <div class="modal-card">
-        <div class="modal-header">
-          <span id="loot-modal-title">🎁 TREASURE DISCOVERED</span>
-        </div>
-        <div class="modal-body">
-          <div id="loot-rewards-list" class="loot-rewards-list"></div>
-          <button id="btn-loot-claim" type="button" class="title-btn gold">COLLECT LOOT</button>
-        </div>
-      </div>
-    </div>
+ <!-- LOOT / SPOILS MODAL -->
+ <div id="modal-loot" class="modal-backdrop hidden" style="display:none;">
+ <div class="modal-card">
+ <div class="modal-header">
+ <span id="loot-modal-title">🎁 TREASURE DISCOVERED</span>
+ </div>
+ <div class="modal-body">
+ <div id="loot-rewards-list" class="loot-rewards-list"></div>
+ <button id="btn-loot-claim" type="button" class="title-btn gold">COLLECT LOOT</button>
+ </div>
+ </div>
+ </div>
 
-    <!-- ASTRAL BLACKSMITH POST-BOSS FORGE MODAL -->
-    <div id="modal-blacksmith" class="modal-backdrop hidden" style="display:none;">
-      <div class="modal-card shop-modal-card bs-modal-card">
-        <div class="modal-header bs-modal-header">
-          <span>🔨 THE ASTRAL BLACKSMITH</span>
-          <span class="shop-ruby-badge">◆ <span id="blacksmith-ruby-val">0</span></span>
-          <button id="btn-close-blacksmith" type="button" class="modal-close-btn">✕</button>
-        </div>
-        <div class="shop-barnaby-banner bs-forge-banner">
-          <img id="blacksmith-avatar" class="shop-barnaby-avatar bs-avatar" src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='92' height='92' viewBox='0 0 92 92'%3E%3Cdefs%3E%3CradialGradient id='g' cx='50%25' cy='40%25' r='60%25'%3E%3Cstop offset='0%25' stop-color='%2338bdf8' stop-opacity='0.42'/%3E%3Cstop offset='100%25' stop-color='%23090d16'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width='92' height='92' rx='14' fill='url(%23g)'/%3E%3Ctext x='46' y='58' font-size='42' text-anchor='middle'%3E%E2%9A%92%EF%B8%8F%3C/text%3E%3C/svg%3E" alt="Astral Blacksmith" />
-          <div class="shop-barnaby-quote-wrap">
-            <div class="shop-barnaby-name" style="color:#38bdf8;">Titan of the Astral Anvil • Permanent Slot Tempering</div>
-            <div id="blacksmith-quote" class="shop-barnaby-quote">"Lay your worn arms upon the anvil—let us temper your steel in true starlight."</div>
-            <div id="blacksmith-realm-tag" class="bs-forge-progress">🔥 T13 Relics in Forge: Raw Star-Iron Billets</div>
-          </div>
-        </div>
-        <div style="padding:8px 12px 4px;background:#090d16;border-bottom:1px solid #334155;">
-          <div id="blacksmith-hero-tabs" class="sheet-hero-switcher"></div>
-        </div>
-        <div id="blacksmith-slots-list" class="modal-body shop-items-list"></div>
-        <div style="padding:10px 14px;background:#090d16;border-top:1px solid #334155;">
-          <button id="btn-blacksmith-leave" type="button" class="title-btn gold">DEPART FOR NEXT REALM ▶</button>
-        </div>
-      </div>
-    </div>
+ <!-- ASTRAL BLACKSMITH POST-BOSS FORGE MODAL -->
+ <div id="modal-blacksmith" class="modal-backdrop hidden" style="display:none;">
+ <div class="modal-card shop-modal-card bs-modal-card">
+ <div class="modal-header bs-modal-header">
+ <span>🔨 THE ASTRAL BLACKSMITH</span>
+ <span class="shop-ruby-badge">◆ <span id="blacksmith-ruby-val">0</span></span>
+ <button id="btn-close-blacksmith" type="button" class="modal-close-btn">✕</button>
+ </div>
+ <div class="shop-barnaby-banner bs-forge-banner">
+ <img id="blacksmith-avatar" class="shop-barnaby-avatar bs-avatar" src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='92' height='92' viewBox='0 0 92 92'%3E%3Cdefs%3E%3CradialGradient id='g' cx='50%25' cy='40%25' r='60%25'%3E%3Cstop offset='0%25' stop-color='%2338bdf8' stop-opacity='0.42'/%3E%3Cstop offset='100%25' stop-color='%23090d16'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width='92' height='92' rx='14' fill='url(%23g)'/%3E%3Ctext x='46' y='58' font-size='42' text-anchor='middle'%3E%E2%9A%92%EF%B8%8F%3C/text%3E%3C/svg%3E" alt="Astral Blacksmith" />
+ <div class="shop-barnaby-quote-wrap">
+ <div class="shop-barnaby-name" style="color:#38bdf8;">Titan of the Astral Anvil • Permanent Slot Tempering</div>
+ <div id="blacksmith-quote" class="shop-barnaby-quote">"Lay your worn arms upon the anvil—let us temper your steel in true starlight."</div>
+ <div id="blacksmith-realm-tag" class="bs-forge-progress">🔥 T13 Relics in Forge: Raw Star-Iron Billets</div>
+ </div>
+ </div>
+ <div style="padding:8px 12px 4px;background:#090d16;border-bottom:1px solid #334155;">
+ <div id="blacksmith-hero-tabs" class="sheet-hero-switcher"></div>
+ </div>
+ <div id="blacksmith-slots-list" class="modal-body shop-items-list"></div>
+ <div style="padding:10px 14px;background:#090d16;border-top:1px solid #334155;">
+ <button id="btn-blacksmith-leave" type="button" class="title-btn gold">DEPART FOR NEXT REALM ▶</button>
+ </div>
+ </div>
+ </div>
 
-    <!-- PEDDLER MODAL -->
-    <div id="modal-peddler" class="modal-backdrop hidden" style="display:none;">
-      <div class="modal-card">
-        <div class="modal-header">
-          <span>🧳 MYSTERIOUS PEDDLER</span>
-          <span class="shop-ruby-badge">◆ <span id="peddler-ruby-val">0</span></span>
-        </div>
-        <div class="modal-body">
-          <p id="peddler-sub" class="modal-desc">One forbidden Mastery Relic per Rift — pay the Ruby Toll or sign the Blood Pact.</p>
-          <div id="peddler-deals-list"></div>
-          <button id="btn-peddler-leave" type="button" class="title-btn">LEAVE PEDDLER</button>
-        </div>
-      </div>
-    </div>
+ <!-- PEDDLER MODAL -->
+ <div id="modal-peddler" class="modal-backdrop hidden" style="display:none;">
+ <div class="modal-card">
+ <div class="modal-header">
+ <span>🧳 MYSTERIOUS PEDDLER</span>
+ <span class="shop-ruby-badge">◆ <span id="peddler-ruby-val">0</span></span>
+ </div>
+ <div class="modal-body">
+ <p id="peddler-sub" class="modal-desc">One forbidden Mastery Relic per Rift — pay the Ruby Toll or sign the Blood Pact.</p>
+ <div id="peddler-deals-list"></div>
+ <button id="btn-peddler-leave" type="button" class="title-btn">LEAVE PEDDLER</button>
+ </div>
+ </div>
+ </div>
 
-    <!-- DEBUG MENU MODAL (Easy to remove for release: set window.ENABLE_DEBUG_MENU = false in main.js) -->
-    <div id="modal-debug" class="modal-backdrop hidden" style="display:none;z-index:115;">
-      <div class="modal-card debug-modal-card">
-        <div class="modal-header">
-          <span>🛠️ DEBUG MENU</span>
-          <button id="btn-close-debug" type="button" class="modal-close-btn">✕</button>
-        </div>
-        <div class="modal-body debug-modal-body">
-          <div class="debug-section-label">Encounters &amp; Board</div>
-          <div class="debug-btn-grid">
-            <button id="dbg-battle" type="button" class="debug-action-btn">⚔️ Force Battle</button>
-            <button id="dbg-elite" type="button" class="debug-action-btn">🔥 Force Elite</button>
-            <button id="dbg-boss" type="button" class="debug-action-btn gold">👑 Jump to Boss</button>
-            <button id="dbg-mimic" type="button" class="debug-action-btn">🎁 Force Mimic</button>
-            <button id="dbg-event" type="button" class="debug-action-btn">✨ Draw Event</button>
-            <button id="dbg-blacksmith" type="button" class="debug-action-btn gold">🔨 Blacksmith</button>
-            <button id="dbg-dissolve" type="button" class="debug-action-btn gold">🌌 Dissolve → Forge</button>
-            <button id="dbg-unseal-other-realm" type="button" class="debug-action-btn gold" style="grid-column:1 / -1;">🌌 Unseal All 4 Other Realm Superbosses</button>
-          </div>
-          <div class="debug-section-label">Inventory &amp; Armory (Balance Test)</div>
-          <div class="debug-btn-grid">
-            <button id="dbg-unlock-everything" type="button" class="debug-action-btn gold" style="grid-column:1 / -1;">🎒 Unlock ALL Items, Weapons, Gear &amp; Relics</button>
-            <button id="dbg-all-consumables" type="button" class="debug-action-btn">🧪 All 20 Consumables</button>
-            <button id="dbg-all-weapons" type="button" class="debug-action-btn">⚔️ All Weapons</button>
-            <button id="dbg-all-armor" type="button" class="debug-action-btn">🛡️ All 468 Gear</button>
-            <button id="dbg-all-relics" type="button" class="debug-action-btn">🔮 All 36 Relics</button>
-            <button id="dbg-reset-inventory" type="button" class="debug-action-btn danger" style="grid-column:1 / -1;">🧹 Reset Bag &amp; Gear to T00 Starters</button>
-          </div>
-          <div class="debug-section-label">Party &amp; Economy</div>
-          <div class="debug-btn-grid">
-            <button id="dbg-lb-step" type="button" class="debug-action-btn gold">⚡ +100 LB (Proc)</button>
-            <button id="dbg-lb-300" type="button" class="debug-action-btn gold">⚡ Limit 300</button>
-            <button id="dbg-full-heal" type="button" class="debug-action-btn">💚 Full HP/MP</button>
-            <button id="dbg-rubies" type="button" class="debug-action-btn">◆ +1,000 Rubies</button>
-            <button id="dbg-lv-up" type="button" class="debug-action-btn">⬆️ +1 Level</button>
-            <button id="dbg-lv-max" type="button" class="debug-action-btn">🌟 Max Lv.25</button>
-            <button id="dbg-add-clear" type="button" class="debug-action-btn gold">🏆 +1 Clear</button>
-          </div>
-          <div class="debug-section-label">Active Combat</div>
-          <div class="debug-btn-grid">
-            <button id="dbg-1hp" type="button" class="debug-action-btn danger">💀 Foes 1 HP</button>
-            <button id="dbg-win" type="button" class="debug-action-btn danger">🏆 Instant Win</button>
-          </div>
-        </div>
-      </div>
-    </div>
+ <!-- DEBUG MENU MODAL (Easy to remove for release: set window.ENABLE_DEBUG_MENU = false in main.js) -->
+ <div id="modal-debug" class="modal-backdrop hidden" style="display:none;z-index:115;">
+ <div class="modal-card debug-modal-card">
+ <div class="modal-header">
+ <span>🛠️ DEBUG MENU</span>
+ <button id="btn-close-debug" type="button" class="modal-close-btn">✕</button>
+ </div>
+ <div class="modal-body debug-modal-body">
+ <div class="debug-section-label">Encounters &amp; Board</div>
+ <div class="debug-btn-grid">
+ <button id="dbg-battle" type="button" class="debug-action-btn">⚔️ Force Battle</button>
+ <button id="dbg-elite" type="button" class="debug-action-btn">🔥 Force Elite</button>
+ <button id="dbg-boss" type="button" class="debug-action-btn gold">👑 Jump to Boss</button>
+ <button id="dbg-mimic" type="button" class="debug-action-btn">🎁 Force Mimic</button>
+ <button id="dbg-event" type="button" class="debug-action-btn">✨ Draw Event</button>
+ <button id="dbg-blacksmith" type="button" class="debug-action-btn gold">🔨 Blacksmith</button>
+ <button id="dbg-dissolve" type="button" class="debug-action-btn gold">🌌 Dissolve → Forge</button>
+ <button id="dbg-unseal-other-realm" type="button" class="debug-action-btn gold" style="grid-column:1 / -1;">🌌 Unseal All 4 Other Realm Superbosses</button>
+ </div>
+ <div class="debug-section-label">Inventory &amp; Armory (Balance Test)</div>
+ <div class="debug-btn-grid">
+ <button id="dbg-unlock-everything" type="button" class="debug-action-btn gold" style="grid-column:1 / -1;">🎒 Unlock ALL Items, Weapons, Gear &amp; Relics</button>
+ <button id="dbg-all-consumables" type="button" class="debug-action-btn">🧪 All 20 Consumables</button>
+ <button id="dbg-all-weapons" type="button" class="debug-action-btn">⚔️ All Weapons</button>
+ <button id="dbg-all-armor" type="button" class="debug-action-btn">🛡️ All 468 Gear</button>
+ <button id="dbg-all-relics" type="button" class="debug-action-btn">🔮 All 36 Relics</button>
+ <button id="dbg-reset-inventory" type="button" class="debug-action-btn danger" style="grid-column:1 / -1;">🧹 Reset Bag &amp; Gear to T00 Starters</button>
+ </div>
+ <div class="debug-section-label">Party &amp; Economy</div>
+ <div class="debug-btn-grid">
+ <button id="dbg-lb-step" type="button" class="debug-action-btn gold">⚡ +100 LB (Proc)</button>
+ <button id="dbg-lb-300" type="button" class="debug-action-btn gold">⚡ Limit 300</button>
+ <button id="dbg-full-heal" type="button" class="debug-action-btn">💚 Full HP/MP</button>
+ <button id="dbg-rubies" type="button" class="debug-action-btn">◆ +1,000 Rubies</button>
+ <button id="dbg-lv-up" type="button" class="debug-action-btn">⬆️ +1 Level</button>
+ <button id="dbg-lv-max" type="button" class="debug-action-btn">🌟 Max Lv.25</button>
+ <button id="dbg-add-clear" type="button" class="debug-action-btn gold">🏆 +1 Clear</button>
+ </div>
+ <div class="debug-section-label">Active Combat</div>
+ <div class="debug-btn-grid">
+ <button id="dbg-1hp" type="button" class="debug-action-btn danger">💀 Foes 1 HP</button>
+ <button id="dbg-win" type="button" class="debug-action-btn danger">🏆 Instant Win</button>
+ </div>
+ </div>
+ </div>
+ </div>
 
-    <!-- 6-TAB PORTRAIT INVENTORY / BAG MODAL (v7.1.7) -->
-    <div id="modal-bag" class="modal-backdrop hidden" style="display:none;">
-      <div class="modal-card bag-modal-card">
-        <div class="modal-header bag-modal-header">
-          <span class="bag-header-title">INVENTORY</span>
-          <span class="shop-ruby-badge">◆ <span id="bag-ruby-val">0</span></span>
-          <button id="btn-close-bag" type="button" class="modal-close-btn">✕</button>
-        </div>
+ <!-- 6-TAB PORTRAIT INVENTORY / BAG MODAL (v7.1.7) -->
+ <div id="modal-bag" class="modal-backdrop hidden" style="display:none;">
+ <div class="modal-card bag-modal-card">
+ <div class="modal-header bag-modal-header">
+ <span class="bag-header-title">INVENTORY</span>
+ <span class="shop-ruby-badge">◆ <span id="bag-ruby-val">0</span></span>
+ <button id="btn-close-bag" type="button" class="modal-close-btn">✕</button>
+ </div>
 
-        <!-- Pinned Top Item Details Card (Phone-Friendly Vertical Split) -->
-        <div id="bag-inspector-panel" class="bag-inspector-panel">
-          <div class="bag-inspector-main">
-            <div id="bag-detail-art" class="bag-detail-art rarity-common">
-              <span class="bag-fallback-glyph" style="display:flex;">🎒</span>
-            </div>
-            <div class="bag-detail-info">
-              <div id="bag-detail-name" class="bag-detail-name">Select an Item</div>
-              <div id="bag-detail-type" class="bag-detail-type">ASTRAL INVENTORY</div>
-              <p id="bag-detail-desc" class="bag-detail-desc">Tap any weapon, armor piece, accessory, consumable, or Mastery Relic below to inspect stats, equip gear, or activate board utilities.</p>
-            </div>
-          </div>
-          <div id="bag-detail-stats" class="bag-detail-stats"></div>
-          <div id="bag-subpicker" class="bag-subpicker hidden"></div>
-          <button id="btn-bag-primary-action" type="button" class="bag-primary-btn" disabled>SELECT ITEM</button>
-        </div>
+ <div id="bag-inspector-panel" class="bag-inspector-panel">
+ <div class="bag-inspector-main">
+ <div id="bag-detail-art" class="bag-detail-art rarity-common">
+ <span class="bag-fallback-glyph" style="display:flex;">🎒</span>
+ </div>
+ <div class="bag-detail-info">
+ <div id="bag-detail-name" class="bag-detail-name">Select an Item</div>
+ <div id="bag-detail-type" class="bag-detail-type">ASTRAL INVENTORY</div>
+ <p id="bag-detail-desc" class="bag-detail-desc">Tap any weapon, armor piece, accessory, consumable, or Mastery Relic below to inspect stats, equip gear, or activate board utilities.</p>
+ </div>
+ </div>
+ <div id="bag-detail-stats" class="bag-detail-stats"></div>
+ <div id="bag-subpicker" class="bag-subpicker hidden"></div>
+ <button id="btn-bag-primary-action" type="button" class="bag-primary-btn" disabled>SELECT ITEM</button>
+ </div>
 
-        <!-- 6 Category Tabs -->
-        <div id="bag-tabs" class="bag-tabs">
-          <button type="button" class="bag-tab-btn active" data-bagtab="all">All</button>
-          <button type="button" class="bag-tab-btn" data-bagtab="weapons">Weapons</button>
-          <button type="button" class="bag-tab-btn" data-bagtab="armor">Armor</button>
-          <button type="button" class="bag-tab-btn" data-bagtab="accessories">Access.</button>
-          <button type="button" class="bag-tab-btn" data-bagtab="consumables">Consum.</button>
-          <button type="button" class="bag-tab-btn" data-bagtab="relics">Relics</button>
-        </div>
+ <div id="bag-tabs" class="bag-tabs">
+ <button type="button" class="bag-tab-btn active" data-bagtab="all">All</button>
+ <button type="button" class="bag-tab-btn" data-bagtab="weapons">Weapons</button>
+ <button type="button" class="bag-tab-btn" data-bagtab="armor">Armor</button>
+ <button type="button" class="bag-tab-btn" data-bagtab="accessories">Access.</button>
+ <button type="button" class="bag-tab-btn" data-bagtab="consumables">Consum.</button>
+ <button type="button" class="bag-tab-btn" data-bagtab="relics">Relics</button>
+ </div>
 
-        <!-- Search & Sort Filter Bar -->
-        <div class="bag-filter-row">
-          <input id="bag-search-input" type="search" class="bag-search-input" placeholder="Search items..." />
-          <select id="bag-sort-select" class="bag-sort-select">
-            <option value="tier_desc">Sort: Highest Tier</option>
-            <option value="rarity_desc">Sort: Rarity</option>
-            <option value="hero">Sort: Hero</option>
-            <option value="name">Sort: A–Z</option>
-          </select>
-        </div>
+ <div class="bag-filter-row">
+ <input id="bag-search-input" type="search" class="bag-search-input" placeholder="Search items..." />
+ <select id="bag-sort-select" class="bag-sort-select">
+ <option value="tier_desc">Sort: Highest Tier</option>
+ <option value="rarity_desc">Sort: Rarity</option>
+ <option value="hero">Sort: Hero</option>
+ <option value="name">Sort: A–Z</option>
+ </select>
+ </div>
 
-        <!-- Scrollable 5-Column Slot Grid -->
-        <div id="bag-grid" class="bag-grid"></div>
-        <div class="bag-footer-bar">
-          <span id="bag-count-label">0 Items</span>
-          <span id="bag-active-mods-label"></span>
-        </div>
-      </div>
-    </div>
+ <div id="bag-grid" class="bag-grid"></div>
+ <div class="bag-footer-bar">
+ <span id="bag-count-label">0 Items</span>
+ <span id="bag-active-mods-label"></span>
+ </div>
+ </div>
+ </div>
 
-    <!-- THE OTHER REALM — 4 SUPERBOSS SANCTUARY MODAL (v7.1.7) -->
-    <div id="modal-other-realm" class="modal-backdrop hidden" style="display:none;z-index:112;">
-      <div class="modal-card shop-modal-card or-modal-card">
-        <div class="modal-header or-modal-header">
-          <span>🌌 THE OTHER REALM</span>
-          <button id="btn-close-other-realm" type="button" class="modal-close-btn">✕</button>
-        </div>
-        <div class="modal-body or-modal-body">
-          <p class="modal-desc or-intro-note">Shatter the four hidden Astral Seals whispered by Orin to challenge the Sovereigns of The Other Realm. Defeat restores your pre-rift HP &amp; MP without resetting your board tile, though battle consumables used remain spent.</p>
-          <div id="other-realm-boss-list" class="or-boss-list"></div>
-        </div>
-      </div>
-    </div>
+ <!-- THE OTHER REALM — 4 SUPERBOSS SANCTUARY MODAL (v7.1.7) -->
+ <div id="modal-other-realm" class="modal-backdrop hidden" style="display:none;z-index:112;">
+ <div class="modal-card shop-modal-card or-modal-card">
+ <div class="modal-header or-modal-header">
+ <span>🌌 THE OTHER REALM</span>
+ <button id="btn-close-other-realm" type="button" class="modal-close-btn">✕</button>
+ </div>
+ <div class="modal-body or-modal-body">
+ <p class="modal-desc or-intro-note">Shatter the four hidden Astral Seals whispered by Orin to challenge the Sovereigns of The Other Realm. Defeat restores your pre-rift HP &amp; MP without resetting your board tile, though battle consumables used remain spent.</p>
+ <div id="other-realm-boss-list" class="or-boss-list"></div>
+ </div>
+ </div>
+ </div>
 
-    <!-- DRAMATIC SEAL-SHATTER POPUP (v7.1.7) -->
-    <div id="modal-seal-break" class="modal-backdrop hidden" style="display:none;z-index:118;">
-      <div class="modal-card or-shatter-card">
-        <div class="modal-header or-modal-header">
-          <span>✨ AN ASTRAL SEAL SHATTERS...</span>
-        </div>
-        <div class="modal-body" style="text-align:center;gap:10px;">
-          <div id="seal-break-body"></div>
-          <div class="modal-btn-row">
-            <button id="btn-seal-enter-now" type="button" class="title-btn gold">⚔️ ENTER NOW</button>
-            <button id="btn-seal-prepare-first" type="button" class="title-btn">PREPARE FIRST</button>
-          </div>
-        </div>
-      </div>
-    </div>
+ <!-- DRAMATIC SEAL-SHATTER POPUP (v7.1.7) -->
+ <div id="modal-seal-break" class="modal-backdrop hidden" style="display:none;z-index:118;">
+ <div class="modal-card or-shatter-card">
+ <div class="modal-header or-modal-header">
+ <span>✨ AN ASTRAL SEAL SHATTERS...</span>
+ </div>
+ <div class="modal-body" style="text-align:center;gap:10px;">
+ <div id="seal-break-body"></div>
+ <div class="modal-btn-row">
+ <button id="btn-seal-enter-now" type="button" class="title-btn gold">⚔️ ENTER NOW</button>
+ <button id="btn-seal-prepare-first" type="button" class="title-btn">PREPARE FIRST</button>
+ </div>
+ </div>
+ </div>
+ </div>
 
-    <!-- TOAST CONTAINER -->
-    <div id="toast-container"></div>
-  </div>
+ <!-- TOAST CONTAINER -->
+ <div id="toast-container"></div>
+ </div>
 
-  <script src="ui_icons.js?v=7.1.7"></script>
-  <script src="boards_data.js?v=7.1.7"></script>
-  <script src="board.js?v=7.1.7"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="cloud_save.js?v=7.1.7"></script>
-  <script src="main.js?v=7.1.7"></script>
-  <script src="loot.js?v=7.1.7"></script>
-  <script src="other_realm.js?v=7.1.7"></script>
-  <script src="shop.js?v=7.1.7"></script>
-  <script src="bag.js?v=7.1.7"></script>
-  <script src="events.js?v=7.1.7"></script>
-  <script src="rest.js?v=7.1.7"></script>
-  <script src="arena_placements.js?v=7.1.7"></script>
-  <script src="combat.js?v=7.1.7"></script>
+ <script src="ui_icons.js?v=7.2.0"></script>
+ <script src="boards_data.js?v=7.2.0"></script>
+ <script src="board.js?v=7.2.0"></script>
+ <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+ <script src="cloud_save.js?v=7.2.0"></script>
+ <script src="main.js?v=7.2.0"></script>
+ <script src="loot.js?v=7.2.0"></script>
+ <script src="other_realm.js?v=7.2.0"></script>
+ <script src="shop.js?v=7.2.0"></script>
+ <script src="bag.js?v=7.2.0"></script>
+ <script src="events.js?v=7.2.0"></script>
+ <script src="rest.js?v=7.2.0"></script>
+ <script src="arena_placements.js?v=7.2.0"></script>
+ <script src="combat.js?v=7.2.0"></script>
+ <script src="achievements.js?v=7.2.0"></script>
 </body>
 </html>

@@ -1,0 +1,2196 @@
+// achievements.js — Elementals v7.2.0 Astral Achievements, Steam-Style Toasts, Hidden Myths & Public Supabase Leaderboard (106 Trophies)
+(function () {
+  const SUPABASE_URL = "https://cofnphoqqfbbrtjroewa.supabase.co";
+  const SUPABASE_ANON_KEY = "sb_publishable_fy6BNxmB2kM7x9zSUbTmYw_3rt5RCrJ";
+
+  const TIER_META = {
+    regular:      { rank: 1, label: "Regular",      badgeText: "TIER I • REGULAR",      color: "#94a3b8", accent: "#38bdf8" },
+    intermediate: { rank: 2, label: "Intermediate", badgeText: "TIER II • INTERMEDIATE", color: "#34d399", accent: "#10b981" },
+    hard:         { rank: 3, label: "Hard",         badgeText: "TIER III • HARD",       color: "#fbbf24", accent: "#f59e0b" },
+    impossible:   { rank: 4, label: "Impossible",   badgeText: "TIER IV • IMPOSSIBLE",  color: "#e879f9", accent: "#c084fc" },
+    myth:         { rank: 5, label: "Hidden Myth",  badgeText: "TIER V • ASTRAL MYTH",  color: "#f43f5e", accent: "#fde047" },
+    platinum:     { rank: 6, label: "Platinum",     badgeText: "PLATINUM • CAPSTONE",   color: "#a5f3fc", accent: "#f5d0fe" }
+  };
+
+  // Hidden T14 Primordial Weapons (unlocked exclusively by claiming #101 Pantheon Shatterer)
+  const T14_PRIMORDIAL_WEAPONS = [
+    {
+      item_id: "WPN_MAL_T14",
+      weapon_id: "WPN_MAL_T14",
+      weapon_name: "Eclipse Sol-Breaker",
+      item_name: "Eclipse Sol-Breaker",
+      hero: "Mal",
+      hero_id: "HERO_MAL",
+      tier: "T14",
+      tier_num: 14,
+      rarity: "Primordial Mythic",
+      weapon_type: "Primordial Solar Greatsword",
+      elements: "Fire / Holy / Radiation",
+      element: "Fire",
+      atk_bonus: 95,
+      int_bonus: 85,
+      def_bonus: 30,
+      spd_bonus: 18,
+      passive_bonus: "+35% All-Element DMG & Twin-Solar Detonation",
+      sprite_asset: "assets/weapons/wpn_mal_t13.png",
+      hidden_myth_reward: true
+    },
+    {
+      item_id: "WPN_GEN_T14",
+      weapon_id: "WPN_GEN_T14",
+      weapon_name: "Absolute Zero String",
+      item_name: "Absolute Zero String",
+      hero: "Gen",
+      hero_id: "HERO_GEN",
+      tier: "T14",
+      tier_num: 14,
+      rarity: "Primordial Mythic",
+      weapon_type: "Primordial Gale Longbow",
+      elements: "Water / Wind / Ice",
+      element: "Ice",
+      atk_bonus: 82,
+      int_bonus: 92,
+      def_bonus: 24,
+      spd_bonus: 26,
+      passive_bonus: "+25% EVA & Cryo-Gale Precision",
+      sprite_asset: "assets/weapons/wpn_gen_t13.png",
+      hidden_myth_reward: true
+    },
+    {
+      item_id: "WPN_BEEFSTEW_T14",
+      weapon_id: "WPN_BEEFSTEW_T14",
+      weapon_name: "World-Anvil Maul",
+      item_name: "World-Anvil Maul",
+      hero: "Beefstew",
+      hero_id: "HERO_BEEFSTEW",
+      tier: "T14",
+      tier_num: 14,
+      rarity: "Primordial Mythic",
+      weapon_type: "Primordial Thunder Greathammer",
+      elements: "Earth / Lightning",
+      element: "Earth",
+      atk_bonus: 90,
+      int_bonus: 65,
+      def_bonus: 58,
+      spd_bonus: 14,
+      passive_bonus: "+50% Start-Battle Bastion Shield & Thunder Thorns",
+      sprite_asset: "assets/weapons/wpn_beefstew_t13.png",
+      hidden_myth_reward: true
+    },
+    {
+      item_id: "WPN_LAMBCHOP_T14",
+      weapon_id: "WPN_LAMBCHOP_T14",
+      weapon_name: "Scythe of the Final Verse",
+      item_name: "Scythe of the Final Verse",
+      hero: "Lambchop",
+      hero_id: "HERO_LAMBCHOP",
+      tier: "T14",
+      tier_num: 14,
+      rarity: "Primordial Mythic",
+      weapon_type: "Primordial Oblivion Scythe",
+      elements: "Dark / Void",
+      element: "Void",
+      atk_bonus: 72,
+      int_bonus: 102,
+      wis_bonus: 64,
+      def_bonus: 28,
+      spd_bonus: 20,
+      passive_bonus: "100% Overheal-to-Shield & Party Void Siphon",
+      sprite_asset: "assets/weapons/wpn_lambchop_t13.png",
+      hidden_myth_reward: true
+    }
+  ];
+
+  // 5th Secret Mythic Relic (unlocked exclusively by claiming #103 Naked & Afraid)
+  const SECRET_PURIST_RELIC = {
+    relic_id: "REL_37",
+    item_id: "REL_37",
+    relic_name: "Crown of the Purist",
+    item_name: "Crown of the Purist",
+    rarity: "Mythic",
+    element: "Astral",
+    primary_stat_key: "all_ele_res_pct",
+    primary_stat_val: 0.25,
+    passive_hook_key: "start_shield_hp_pct",
+    passive_hook_val: 0.35,
+    effect_description: "Secret Mythic Relic: +25% All Elemental RES, +35% Start-Battle Max HP Shield, and +35% All-Stat Mastery Aura.",
+    icon_asset: "assets/relics/rel_36.png",
+    hidden_myth_reward: true
+  };
+
+  const CONSUMABLE_NAMES = {
+    itm_hp_01: "Vitality Vial",
+    itm_hp_02: "Greater Crimson Draught",
+    itm_hp_03: "Sovereign Nectar",
+    itm_mp_01: "Aether Dew",
+    itm_mp_02: "Astral Tonic",
+    itm_hybrid_01: "Twilight Elixir",
+    itm_revive_01: "Phoenix Feather",
+    itm_revive_02: "Final Prayer",
+    itm_cure_01: "Purifying Herb",
+    itm_cure_02: "Seraphic Incense",
+    itm_buff_01: "Titan's Brew",
+    itm_buff_02: "Aegis Decoction",
+    itm_tact_01: "Limit Surge",
+    itm_tact_02: "Elemental Primer Oil",
+    itm_tact_03: "Shadow Smoke Bomb",
+    itm_tact_04: "Deadeye Draught",
+    itm_board_01: "Loaded 1d6",
+    itm_board_02: "Ward of Passage",
+    itm_board_03: "Zephyr Boots",
+    itm_board_04: "Fortune's Magnet"
+  };
+
+  // ==================== FULL 106-ACHIEVEMENT ROSTER ====================
+  // 1-40: Regular | 41-70: Intermediate | 71-90: Hard | 91-100: Impossible | 101-105: Hidden Myths | 106: Platinum Capstone
+  const ACHIEVEMENTS = [
+    // ---------- TIER 1: REGULAR (1 - 40) ----------
+    { num: 1,  id: "ach_001", tier: "regular", cat: "campaign", icon: "⚔️", name: "First Steps on the Board", desc: "Win your first combat encounter.", stat: "battlesWon", target: 1, reward: { rubies: 50 } },
+    { num: 2,  id: "ach_002", tier: "regular", cat: "campaign", icon: "🌳", name: "Sylvan Liberator", desc: "Defeat Elder Thornbark on Board 1.", stat: "bossB1", target: 1, reward: { rubies: 150 } },
+    { num: 3,  id: "ach_003", tier: "regular", cat: "campaign", icon: "❄️", name: "Cavern Delver", desc: "Reach Board 2 (Crystal Caverns).", stat: "maxBoardReached", target: 2, reward: { rubies: 75 } },
+    { num: 4,  id: "ach_004", tier: "regular", cat: "campaign", icon: "🌋", name: "Caldera Walker", desc: "Reach Board 3 (Infernal Caldera).", stat: "maxBoardReached", target: 3, reward: { rubies: 100 } },
+    { num: 5,  id: "ach_005", tier: "regular", cat: "campaign", icon: "⛈️", name: "Skyward Bound", desc: "Reach Board 4 (Celestial Spire).", stat: "maxBoardReached", target: 4, reward: { rubies: 125 } },
+    { num: 6,  id: "ach_006", tier: "regular", cat: "campaign", icon: "🌀", name: "Into the Rift", desc: "Reach Board 5 (The Void Singularity).", stat: "maxBoardReached", target: 5, reward: { rubies: 150 } },
+    { num: 7,  id: "ach_007", tier: "regular", cat: "campaign", icon: "⭐", name: "Seasoned Party", desc: "Reach Party Level 5.", stat: "maxLevelReached", target: 5, reward: { rubies: 100 } },
+    { num: 8,  id: "ach_008", tier: "regular", cat: "campaign", icon: "🌟", name: "Veteran Adventurers", desc: "Reach Party Level 10.", stat: "maxLevelReached", target: 10, reward: { rubies: 150 } },
+
+    { num: 9,  id: "ach_009", tier: "regular", cat: "combat", icon: "💥", name: "Spark of Synergy", desc: "Trigger your first Primer + Detonator elemental combo.", stat: "primerCombos", target: 1, reward: { items: { itm_tact_02: 1 } } },
+    { num: 10, id: "ach_010", tier: "regular", cat: "combat", icon: "🎯", name: "Astral Jackpot", desc: "Roll a Natural 20 Super Crit in combat.", stat: "combatNat20s", target: 1, reward: { rubies: 100 } },
+    { num: 11, id: "ach_011", tier: "regular", cat: "combat", icon: "🎲", name: "Failing Upwards", desc: "Roll a Natural 1 Crit in combat.", stat: "combatNat1s", target: 1, reward: { rubies: 75 } },
+    { num: 12, id: "ach_012", tier: "regular", cat: "combat", icon: "⚡", name: "Limit Unleashed", desc: "Unleash any Tier 1 (100 LB) Limit Break.", stat: "limitT1Used", target: 1, reward: { rubies: 100 } },
+    { num: 13, id: "ach_013", tier: "regular", cat: "combat", icon: "🔥", name: "Super Overdrive", desc: "Unleash any Tier 2 (200 LB) Super Limit Break.", stat: "limitT2Used", target: 1, reward: { rubies: 150 } },
+    { num: 14, id: "ach_014", tier: "regular", cat: "combat", icon: "🏹", name: "Precision Aim", desc: "Land an Accurate Attack (+50 ACC) on an enemy.", stat: "accurateAttacks", target: 1, reward: { rubies: 50 } },
+    { num: 15, id: "ach_015", tier: "regular", cat: "combat", icon: "🛡️", name: "Hold the Line", desc: "Use Defend in combat to brace against incoming attacks.", stat: "defendsUsed", target: 1, reward: { rubies: 50 } },
+    { num: 16, id: "ach_016", tier: "regular", cat: "combat", icon: "🧪", name: "Tactical Chemist", desc: "Use a consumable item during battle.", stat: "battleItemsUsed", target: 1, reward: { items: { itm_hp_01: 2 } } },
+    { num: 17, id: "ach_017", tier: "regular", cat: "combat", icon: "✨", name: "Elemental Advantage", desc: "Land a 1.5x super-effective elemental hit.", stat: "superEffectiveHits", target: 1, reward: { rubies: 75 } },
+    { num: 18, id: "ach_018", tier: "regular", cat: "combat", icon: "👹", name: "Crowd Control", desc: "Win an encounter against a 3-enemy mob pack.", stat: "threeMobWins", target: 1, reward: { rubies: 100 } },
+    { num: 19, id: "ach_019", tier: "regular", cat: "combat", icon: "💀", name: "Elite Hunter", desc: "Defeat your first Miniboss (Elite tile).", stat: "elitesSlain", target: 1, reward: { rubies: 100 } },
+    { num: 20, id: "ach_020", tier: "regular", cat: "combat", icon: "🪶", name: "Live to Fight Again", desc: "Revive a fallen ally in battle or on the board.", stat: "alliesRevived", target: 1, reward: { items: { itm_revive_01: 1 } } },
+
+    { num: 21, id: "ach_021", tier: "regular", cat: "board", icon: "🎲", name: "High Roller", desc: "Roll a natural 6 on the Board 1d6.", stat: "rolledNaturalSix", target: 1, reward: { rubies: 50 } },
+    { num: 22, id: "ach_022", tier: "regular", cat: "board", icon: "🔁", name: "Double Deja Vu", desc: "Roll the exact same natural 1d6 face 2 times in a row on the board.", stat: "bestDiceStreak", target: 2, reward: { rubies: 75 } },
+    { num: 23, id: "ach_023", tier: "regular", cat: "board", icon: "📦", name: "Treasure Seeker", desc: "Open 5 Treasure Chest tiles.", stat: "chestsOpened", target: 5, reward: { rubies: 100 } },
+    { num: 24, id: "ach_024", tier: "regular", cat: "board", icon: "🎁", name: "Chest Collector", desc: "Open 20 Treasure Chest tiles.", stat: "chestsOpened", target: 20, reward: { rubies: 150 } },
+    { num: 25, id: "ach_025", tier: "regular", cat: "board", icon: "🃏", name: "Twist of Fate", desc: "Resolve your first Astral Event tile.", stat: "eventsResolved", target: 1, reward: { rubies: 50 } },
+    { num: 26, id: "ach_026", tier: "regular", cat: "board", icon: "🌅", name: "Blessed by the Stars", desc: "Draw a Blessing card from the Event Deck.", stat: "blessingsDrawn", target: 1, reward: { rubies: 75 } },
+    { num: 27, id: "ach_027", tier: "regular", cat: "board", icon: "⚠️", name: "Weathered the Storm", desc: "Survive a Hazard card from the Event Deck.", stat: "hazardsSurvived", target: 1, reward: { rubies: 75 } },
+    { num: 28, id: "ach_028", tier: "regular", cat: "board", icon: "🔮", name: "Wildcard Wanderer", desc: "Resolve a Wild Magic card from the Event Deck.", stat: "wildcardsDrawn", target: 1, reward: { rubies: 75 } },
+    { num: 29, id: "ach_029", tier: "regular", cat: "board", icon: "🔥", name: "Fireside Respite", desc: "Rest at a Campfire Sanctuary.", stat: "campfiresRested", target: 1, reward: { rubies: 50 } },
+    { num: 30, id: "ach_030", tier: "regular", cat: "board", icon: "🔀", name: "Fork in the Road", desc: "Choose a branch path at a split junction on the board.", stat: "branchesChosen", target: 1, reward: { rubies: 75 } },
+    { num: 31, id: "ach_031", tier: "regular", cat: "board", icon: "🥾", name: "Board Tactician", desc: "Use a Board utility item (Loaded 1d6, Ward, Zephyr Boots, or Magnet).", stat: "boardUtilsUsed", target: 1, reward: { items: { itm_board_03: 1 } } },
+    { num: 32, id: "ach_032", tier: "regular", cat: "board", icon: "📖", name: "Curious Scholar", desc: "Inspect an enemy in the Bestiary or open a Hero Character Sheet.", stat: "codexInspected", target: 1, reward: { rubies: 50 } },
+
+    { num: 33, id: "ach_033", tier: "regular", cat: "armory", icon: "🛒", name: "Window Shopper", desc: "Visit Barnaby's Emporium.", stat: "shopsVisited", target: 1, reward: { rubies: 50 } },
+    { num: 34, id: "ach_034", tier: "regular", cat: "armory", icon: "🗡️", name: "Shiny New Steel", desc: "Equip a non-starter weapon (Tier 1 or higher).", evalKey: "nonStarterWeapon", target: 1, reward: { rubies: 100 } },
+    { num: 35, id: "ach_035", tier: "regular", cat: "armory", icon: "🥋", name: "Suited Up", desc: "Fill at least 6 equipment slots on a single hero.", evalKey: "maxHeroEquippedSlots", target: 6, reward: { rubies: 100 } },
+    { num: 36, id: "ach_036", tier: "regular", cat: "armory", icon: "✨", name: "Set Synergy", desc: "Activate a 2-piece Armor Set bonus on any hero.", evalKey: "any2pcSet", target: 1, reward: { rubies: 150 } },
+    { num: 37, id: "ach_037", tier: "regular", cat: "armory", icon: "🔮", name: "Relic Bearer", desc: "Equip your first Mastery Relic on any hero.", evalKey: "equippedRelicCount", target: 1, reward: { rubies: 100 } },
+    { num: 38, id: "ach_038", tier: "regular", cat: "armory", icon: "🔨", name: "Apprentice Tempering", desc: "Temper any equipment slot to +1 at the Astral Blacksmith.", evalKey: "maxSlotTemper", target: 1, reward: { rubies: 100 } },
+    { num: 39, id: "ach_039", tier: "regular", cat: "armory", icon: "💎", name: "Pocket Full of Rubies", desc: "Hold 1,000 Rubies in your treasury at one time.", evalKey: "peakRubies", target: 1000, reward: { rubies: 100 } },
+    { num: 40, id: "ach_040", tier: "regular", cat: "armory", icon: "🎒", name: "Potion Stockpile", desc: "Carry 10 or more consumables in your Bag at once.", evalKey: "totalBagConsumables", target: 10, reward: { rubies: 100 } },
+
+    // ---------- TIER 2: INTERMEDIATE (41 - 70) ----------
+    { num: 41, id: "ach_041", tier: "intermediate", cat: "campaign", icon: "🐉", name: "Wyrmslayer", desc: "Defeat Frostscale Wyrm (Board 2 Boss).", stat: "bossB2", target: 1, reward: { rubies: 200, items: { itm_board_01: 1 } } },
+    { num: 42, id: "ach_042", tier: "intermediate", cat: "campaign", icon: "🔥", name: "Heart of the Caldera", desc: "Defeat Magma Core Colossus (Board 3 Boss).", stat: "bossB3", target: 1, reward: { rubies: 250 } },
+    { num: 43, id: "ach_043", tier: "intermediate", cat: "campaign", icon: "🦅", name: "Sky Sovereign", desc: "Defeat Storm Sovereign Gryphon (Board 4 Boss).", stat: "bossB4", target: 1, reward: { rubies: 300, items: { itm_tact_01: 1 } } },
+    { num: 44, id: "ach_044", tier: "intermediate", cat: "campaign", icon: "👁️", name: "Void Challenger", desc: "Push Malakor into Phase 2 (Ascendant Singularity).", stat: "malakorP2Reached", target: 1, reward: { rubies: 250 } },
+    { num: 45, id: "ach_045", tier: "intermediate", cat: "campaign", icon: "🌌", name: "Breaker of the Void", desc: "Defeat Malakor Phase 2 and clear the campaign.", evalKey: "clearCount", target: 1, reward: { rubies: 750, title: "Voidbreaker", badge: "🌌" } },
+    { num: 46, id: "ach_046", tier: "intermediate", cat: "campaign", icon: "🌠", name: "Ascended Heroes", desc: "Reach Party Level 15.", stat: "maxLevelReached", target: 15, reward: { rubies: 200 } },
+    { num: 47, id: "ach_047", tier: "intermediate", cat: "campaign", icon: "💫", name: "Paragons of the Realm", desc: "Reach Party Level 20.", stat: "maxLevelReached", target: 20, reward: { rubies: 300 } },
+    { num: 48, id: "ach_048", tier: "intermediate", cat: "campaign", icon: "🔄", name: "Second Cycle", desc: "Begin a New Game+ run after clearing the campaign.", stat: "ngPlusStarted", target: 1, reward: { items: { itm_board_04: 1 } } },
+
+    { num: 49, id: "ach_049", tier: "intermediate", cat: "combat", icon: "⚡", name: "Hyper Overdrive", desc: "Unleash a Tier 3 (300 LB) Hyper Limit Break.", stat: "limitT3Used", target: 1, reward: { items: { itm_tact_01: 1 } } },
+    { num: 50, id: "ach_050", tier: "intermediate", cat: "combat", icon: "⚗️", name: "Elemental Alchemist", desc: "Trigger 25 Primer + Detonator elemental combos.", stat: "primerCombos", target: 25, reward: { rubies: 250 } },
+    { num: 51, id: "ach_051", tier: "intermediate", cat: "combat", icon: "🎯", name: "Jackpot Streak", desc: "Roll 10 Natural 20 Super Crits in combat.", stat: "combatNat20s", target: 10, reward: { rubies: 250 } },
+    { num: 52, id: "ach_052", tier: "intermediate", cat: "combat", icon: "🍀", name: "Cursed Luck", desc: "Roll 5 Natural 1 Crits in combat.", stat: "combatNat1s", target: 5, reward: { items: { itm_tact_04: 1 }, title: "Cursed Lucky" } },
+    { num: 53, id: "ach_053", tier: "intermediate", cat: "combat", icon: "🐦‍🔥", name: "Cheating Doomsday", desc: "Survive a lethal hit via Phoenix Spark, Phoenix Ember Heart, or Tenth Eclipse.", stat: "cheatDeaths", target: 1, reward: { rubies: 250 } },
+    { num: 54, id: "ach_054", tier: "intermediate", cat: "combat", icon: "🧱", name: "Diminishing Patience", desc: "Push an enemy into Stun Diminishing Returns (Immunity +3).", stat: "stunDrTriggered", target: 1, reward: { rubies: 200 } },
+    { num: 55, id: "ach_055", tier: "intermediate", cat: "combat", icon: "🌪️", name: "Clean Sweep", desc: "Win a 3-enemy battle in Round 1.", stat: "round1ThreeMobWins", target: 1, reward: { rubies: 250 } },
+    { num: 56, id: "ach_056", tier: "intermediate", cat: "combat", icon: "🐂", name: "Do Not Disturb the Grazing", desc: "Win a battle with Beefstew at 100% HP and an active Shield.", stat: "beefstewGrazingWins", target: 1, reward: { rubies: 250, badge: "🐂", title: "Peaceful Grazer" } },
+    { num: 57, id: "ach_057", tier: "intermediate", cat: "combat", icon: "📜", name: "Archmage Quartet", desc: "Unlock every spell across all 4 heroes' spellbooks (Level 18+).", stat: "maxLevelReached", target: 18, reward: { rubies: 300 } },
+    { num: 58, id: "ach_058", tier: "intermediate", cat: "combat", icon: "⚔️", name: "Elite Exterminator", desc: "Defeat 15 Miniboss encounters.", stat: "elitesSlain", target: 15, reward: { rubies: 300 } },
+
+    { num: 59, id: "ach_059", tier: "intermediate", cat: "board", icon: "🎲", name: "Triple Echo", desc: "Roll the exact same natural 1d6 number 3 times in a row on the board.", stat: "bestDiceStreak", target: 3, reward: { rubies: 300, items: { itm_board_01: 1 }, badge: "🎲", title: "Dice Whisperer" } },
+    { num: 60, id: "ach_060", tier: "intermediate", cat: "board", icon: "👹", name: "Bite Back", desc: "Defeat The Gilded Mimic.", stat: "mimicsSlain", target: 1, reward: { rubies: 250, badge: "👹" } },
+    { num: 61, id: "ach_061", tier: "intermediate", cat: "board", icon: "🌟", name: "Fate Bender", desc: "Roll a Natural 20 on an Event Card 1d20 check.", stat: "eventNat20s", target: 1, reward: { items: { itm_board_03: 1 } } },
+    { num: 62, id: "ach_062", tier: "intermediate", cat: "board", icon: "💀", name: "Rock Bottom Roll", desc: "Roll a Natural 1 on an Event Card 1d20 check and survive.", stat: "eventNat1s", target: 1, reward: { rubies: 150 } },
+    { num: 63, id: "ach_063", tier: "intermediate", cat: "board", icon: "🧳", name: "Mysterious Customer", desc: "Claim a forbidden Relic deal from the Mysterious Peddler.", stat: "peddlerDeals", target: 1, reward: { rubies: 250 } },
+    { num: 64, id: "ach_064", tier: "intermediate", cat: "board", icon: "💰", name: "Barnaby's Favorite", desc: "Spend 2,500 cumulative Rubies at Barnaby's Emporium.", stat: "rubiesSpentShop", target: 2500, reward: { rubies: 300 } },
+    { num: 65, id: "ach_065", tier: "intermediate", cat: "board", icon: "🌌", name: "Riddle Seeker", desc: "Unseal your first Other Realm Astral Rift.", evalKey: "otherRealmUnlockedCount", target: 1, reward: { rubies: 300 } },
+
+    { num: 66, id: "ach_066", tier: "intermediate", cat: "armory", icon: "🛡️", name: "Fully Outfitted", desc: "Fill all 12 Armory slots (Weapon, 9 Gear, 2 Relics) on a single hero.", evalKey: "maxHeroEquippedSlots", target: 12, reward: { rubies: 300 } },
+    { num: 67, id: "ach_067", tier: "intermediate", cat: "armory", icon: "⚜️", name: "Party of Legends", desc: "Fill all 12 Armory slots on all 4 heroes simultaneously (48/48 slots).", evalKey: "totalPartyEquippedSlots", target: 48, reward: { rubies: 400 } },
+    { num: 68, id: "ach_068", tier: "intermediate", cat: "armory", icon: "🔮", name: "Relic Hunter", desc: "Unlock 10 Mastery Relics in the Astral Armory.", evalKey: "unlockedStandardRelics", target: 10, reward: { rubies: 300 } },
+    { num: 69, id: "ach_069", tier: "intermediate", cat: "armory", icon: "⚒️", name: "Journeyman Smith", desc: "Temper any equipment slot to +3.", evalKey: "maxSlotTemper", target: 3, reward: { rubies: 250 } },
+    { num: 70, id: "ach_070", tier: "intermediate", cat: "armory", icon: "⚔️", name: "Weapon Collector", desc: "Unlock 20 Weapons in the Astral Armory.", evalKey: "unlockedWeaponsCount", target: 20, reward: { rubies: 300 } },
+
+    // ---------- TIER 3: HARD (71 - 90) ----------
+    { num: 71, id: "ach_071", tier: "hard", cat: "campaign", icon: "👑", name: "Max Power", desc: "Reach the Level 25 Party Level Cap.", stat: "maxLevelReached", target: 25, reward: { rubies: 500 } },
+    { num: 72, id: "ach_072", tier: "hard", cat: "campaign", icon: "⚔️", name: "Veteran Conqueror", desc: "Clear a full campaign on Veteran difficulty (or higher).", stat: "veteranClears", target: 1, reward: { rubies: 750, title: "Veteran Vanguard", badge: "⚔️" } },
+    { num: 73, id: "ach_073", tier: "hard", cat: "campaign", icon: "🏆", name: "Double Clear", desc: "Complete 2 full Campaign Clears.", evalKey: "clearCount", target: 2, reward: { rubies: 500 } },
+    { num: 74, id: "ach_074", tier: "hard", cat: "combat", icon: "🛡️", name: "Untouchable", desc: "Defeat any Realm Boss (Tile 100) with zero hero KOs.", stat: "deathlessBossWins", target: 1, reward: { rubies: 400 } },
+    { num: 75, id: "ach_075", tier: "hard", cat: "combat", icon: "🌑", name: "Void Perfection", desc: "Defeat Malakor Phase 2 with zero hero KOs.", stat: "deathlessMalakorWins", target: 1, reward: { rubies: 750, badge: "🌑", title: "Void Unbroken" } },
+    { num: 76, id: "ach_076", tier: "hard", cat: "combat", icon: "💥", name: "Grand Alchemist", desc: "Trigger 100 cumulative Primer + Detonator combos.", stat: "primerCombos", target: 100, reward: { rubies: 500, title: "Grand Alchemist" } },
+    { num: 77, id: "ach_077", tier: "hard", cat: "combat", icon: "⚡", name: "Fourfold Overdrive", desc: "Unleash all 4 heroes' Tier 3 (300 LB) Hyper Limit Breaks in the same battle.", stat: "fourHyperLimitsOneBattle", target: 1, reward: { rubies: 750, items: { itm_tact_01: 1 }, badge: "⚡", title: "Quad-Core Supernova" } },
+    { num: 78, id: "ach_078", tier: "hard", cat: "board", icon: "🎲", name: "Quadruple Echo", desc: "Roll the exact same natural 1d6 number 4 times in a row on the board.", stat: "bestDiceStreak", target: 4, reward: { rubies: 600, items: { itm_board_01: 1 } } },
+    { num: 79, id: "ach_079", tier: "hard", cat: "board", icon: "🪙", name: "Mimic Nemesis", desc: "Defeat 5 Gilded Mimics.", stat: "mimicsSlain", target: 5, reward: { rubies: 500, title: "Mimic Hunter" } },
+    { num: 80, id: "ach_080", tier: "hard", cat: "other_realm", icon: "🗝️", name: "Master of Riddles", desc: "Shatter all 4 Astral Seals whispered by Orin to unseal every Other Realm Rift.", evalKey: "otherRealmUnlockedCount", target: 4, reward: { rubies: 600, title: "Riddlemaster" } },
+    { num: 81, id: "ach_081", tier: "hard", cat: "armory", icon: "🔨", name: "Master Blacksmith", desc: "Temper any equipment slot to +5 Sovereign Rank.", evalKey: "maxSlotTemper", target: 5, reward: { rubies: 500, badge: "🔨" } },
+    { num: 82, id: "ach_082", tier: "hard", cat: "armory", icon: "⚔️", name: "Forged in Starlight", desc: "Temper all 4 heroes' Weapon slots to +5.", evalKey: "weaponsTemperedPlus5", target: 4, reward: { rubies: 750 } },
+    { num: 83, id: "ach_083", tier: "hard", cat: "armory", icon: "🗡️", name: "Sovereign Steel", desc: "Unlock your first Tier 13 (T13) Sovereign Weapon.", evalKey: "unlockedT13Weapons", target: 1, reward: { rubies: 500 } },
+    { num: 84, id: "ach_084", tier: "hard", cat: "armory", icon: "⚜️", name: "Four Pillars of Steel", desc: "Unlock all 4 Heroes' Tier 13 (T13) Sovereign Weapons.", evalKey: "unlockedT13Weapons", target: 4, reward: { rubies: 1000, title: "Sovereign Armorer" } },
+    { num: 85, id: "ach_085", tier: "hard", cat: "armory", icon: "👑", name: "Divine Vestments", desc: "Unlock a Tier 13 (T13) Divine Armor piece on Board 5 (Run 2+).", evalKey: "unlockedT13Armor", target: 1, reward: { rubies: 600 } },
+    { num: 86, id: "ach_086", tier: "hard", cat: "armory", icon: "🔮", name: "Relic Connoisseur", desc: "Unlock 24 Mastery Relics in the Astral Armory.", evalKey: "unlockedStandardRelics", target: 24, reward: { rubies: 600 } },
+    { num: 87, id: "ach_087", tier: "hard", cat: "armory", icon: "🌌", name: "Curator of the Cosmos", desc: "Unlock all 32 standard Mastery Relics.", evalKey: "unlockedStandardRelics", target: 32, reward: { rubies: 1000, badge: "🔮", title: "Cosmic Curator" } },
+    { num: 88, id: "ach_088", tier: "hard", cat: "board", icon: "💎", name: "Ruby Baron", desc: "Hold 10,000 Rubies in your treasury at once.", evalKey: "peakRubies", target: 10000, reward: { items: { itm_revive_02: 1 }, title: "Ruby Baron" } },
+    { num: 89, id: "ach_089", tier: "hard", cat: "armory", icon: "✨", name: "Eightfold Resonance", desc: "Equip 8 unique Relics across all 4 heroes simultaneously.", evalKey: "equippedRelicCount", target: 8, reward: { rubies: 500 } },
+    { num: 90, id: "ach_090", tier: "hard", cat: "board", icon: "🎴", name: "Deck Veteran", desc: "Resolve 50 Astral Event Deck encounters.", stat: "eventsResolved", target: 50, reward: { rubies: 400 } },
+
+    // ---------- TIER 4: IMPOSSIBLE (91 - 100) ----------
+    { num: 91,  id: "ach_091", tier: "impossible", cat: "other_realm", icon: "🔥", name: "Solar Extinguisher", desc: "Defeat Ignis-Prime, the Solar Seraph in The Other Realm.", evalKey: "sb01Defeated", target: 1, reward: { rubies: 1000, badge: "🔥", badgeName: "Crest of the Fallen Sun", title: "Solar Extinguisher" } },
+    { num: 92,  id: "ach_092", tier: "impossible", cat: "other_realm", icon: "🐉", name: "Hoardbreaker", desc: "Defeat Avaros, the Gilded Wyrm in The Other Realm.", evalKey: "sb02Defeated", target: 1, reward: { rubies: 1000, badge: "🐉", badgeName: "Scale of Avaros", title: "Hoardbreaker" } },
+    { num: 93,  id: "ach_093", tier: "impossible", cat: "other_realm", icon: "⏳", name: "Time Sovereign", desc: "Defeat Chronos-Null, the Unbound in The Other Realm.", evalKey: "sb03Defeated", target: 1, reward: { rubies: 1000, badge: "⏳", badgeName: "Singularity Chronometer", title: "Master of Time" } },
+    { num: 94,  id: "ach_094", tier: "impossible", cat: "other_realm", icon: "🌀", name: "Zero Point", desc: "Defeat Primordial Zero, the Tenth Eclipse in The Other Realm.", evalKey: "sb04Defeated", target: 1, reward: { rubies: 1250, badge: "🌀", badgeName: "Eye of the Singularity", title: "Eclipse Breaker" } },
+    { num: 95,  id: "ach_095", tier: "impossible", cat: "other_realm", icon: "👑", name: "Sovereign of Sovereigns", desc: "Defeat all 4 Other Realm Superbosses and claim their Mythic Relics.", evalKey: "superbossesDefeatedCount", target: 4, reward: { rubies: 2000, badge: "👑", badgeName: "Astral Crown", title: "Astral Sovereign" } },
+    { num: 96,  id: "ach_096", tier: "impossible", cat: "board", icon: "🎲", name: "Astral Yahtzee", desc: "Roll the exact same natural 1d6 number 5 times in a row on the board.", stat: "bestDiceStreak", target: 5, reward: { rubies: 2500, items: { itm_board_01: 2 }, badge: "🎯", badgeName: "Golden D6", title: "Lord of Probability" } },
+    { num: 97,  id: "ach_097", tier: "impossible", cat: "campaign", icon: "⚡", name: "Ascendant Godslayer", desc: "Clear a full campaign on Ascendant difficulty.", stat: "ascendantClears", target: 1, reward: { rubies: 2000, badge: "⚜️", badgeName: "Ascendant Crest", title: "The Ascendant" } },
+    { num: 98,  id: "ach_098", tier: "impossible", cat: "other_realm", icon: "🛡️", name: "Flawless Sovereign", desc: "Defeat any Other Realm Superboss with zero hero KOs.", stat: "flawlessSuperbossWins", target: 1, reward: { rubies: 1500, title: "Untouched by the Rift" } },
+    { num: 99,  id: "ach_099", tier: "impossible", cat: "armory", icon: "⚒️", name: "Grandmaster of the Forge", desc: "Temper all 40 Weapon & Armor slots across all 4 heroes to +5.", evalKey: "allSlotsTemperedPlus5", target: 40, reward: { rubies: 2000, title: "Forge God" } },
+    { num: 100, id: "ach_100", tier: "impossible", cat: "armory", icon: "🌟", name: "Omniscient Collector", desc: "Achieve 100% standard Astral Armory completion (all 56 T00-T13 Weapons, all 36 Relics & all Armor).", evalKey: "armoryCompletionPct", target: 100, reward: { rubies: 5000, badge: "🌟", badgeName: "Star of Elementals", title: "The Omniscient" } },
+
+    // ---------- TIER 5: HIDDEN ASTRAL MYTHS (101 - 105) ----------
+    {
+      num: 101,
+      id: "ach_101",
+      tier: "myth",
+      cat: "myth",
+      hidden: true,
+      icon: "🌌",
+      name: "Pantheon Shatterer",
+      desc: "Defeat all 4 Other Realm Superbosses on Ascendant difficulty.",
+      orinHint: "Orin whispers: \"Four Sovereigns rule beyond the veil, yet you have only fought their shadows. Climb to the highest peak of suffering, and cast all four down where the air is thinnest.\"",
+      evalKey: "ascendantSuperbossesCount",
+      target: 4,
+      reward: {
+        rubies: 4000,
+        special: "t14_weapons",
+        specialLabel: "All 4 Hidden T14 Primordial Weapons",
+        badge: "🌌",
+        badgeName: "Pantheon Breaker",
+        title: "Godslayer of the Tenth"
+      }
+    },
+    {
+      num: 102,
+      id: "ach_102",
+      tier: "myth",
+      cat: "myth",
+      hidden: true,
+      icon: "🛡️",
+      name: "Deathless Odyssey",
+      desc: "Clear a full Boards 1 → 5 campaign on Veteran or Ascendant with 0 Party Wipes, 0 Flees, and 0 Hero KOs.",
+      orinHint: "Orin whispers: \"From the first mossy stone to the Sovereign's final breath, let not a single soul kneel, nor a single step turn backward in cowardice.\"",
+      stat: "deathlessCampaignClears",
+      target: 1,
+      reward: {
+        rubies: 5000,
+        perk: "overtemper_plus7",
+        specialLabel: "Unlocks +6 & +7 Sovereign Over-Tempering at Forge",
+        badge: "🛡️",
+        badgeName: "Unbroken Halo",
+        title: "The Undying"
+      }
+    },
+    {
+      num: 103,
+      id: "ach_103",
+      tier: "myth",
+      cat: "myth",
+      hidden: true,
+      icon: "🗡️",
+      name: "Naked & Afraid",
+      desc: "Defeat Malakor Phase 2 or any Other Realm Superboss with all 4 heroes using T00 Starter Weapons and 0 Relics equipped.",
+      orinHint: "Orin whispers: \"Cast aside your cosmic trinkets and god-forged steel. Face a Sovereign of the end with nothing in hand save the humble iron you carried on your very first dawn.\"",
+      stat: "puristSovereignWins",
+      target: 1,
+      reward: {
+        rubies: 3500,
+        special: "relic_37",
+        specialLabel: "5th Secret Mythic Relic: Crown of the Purist",
+        badge: "🗡️",
+        badgeName: "Rusted Blade of Legend",
+        title: "Weaponless Wonder"
+      }
+    },
+    {
+      num: 104,
+      id: "ach_104",
+      tier: "myth",
+      cat: "myth",
+      hidden: true,
+      icon: "⚡",
+      name: "Blitzkrieg of the Void",
+      desc: "Defeat Primordial Zero or Malakor Phase 2 in 3 Combat Rounds or fewer.",
+      orinHint: "Orin whispers: \"Eternity blinks thrice. Strike down the Lord of the Void before the fourth sand-grain falls.\"",
+      stat: "threeRoundSovereignWins",
+      target: 1,
+      reward: {
+        rubies: 3000,
+        perk: "astral_overclock",
+        specialLabel: "Astral Overclock (+100 Starting LB Toggle & 4x Turbo Speed)",
+        badge: "⚡",
+        badgeName: "Chrono Fang",
+        title: "Faster Than Light"
+      }
+    },
+    {
+      num: 105,
+      id: "ach_105",
+      tier: "myth",
+      cat: "myth",
+      hidden: true,
+      icon: "🌑",
+      name: "Astral Eclipse Gauntlet",
+      desc: "Defeat all 4 Other Realm Superbosses back-to-back without resting at a Campfire Sanctuary or wiping in between.",
+      orinHint: "Orin whispers: \"Four rifts, one unbroken breath. Warm not your hands by the embers, and fall not once until every throne in the Other Realm lies empty.\"",
+      evalKey: "gauntletRiftStreak",
+      target: 4,
+      reward: {
+        rubies: 5000,
+        items: { itm_board_01: 10 },
+        perk: "barnaby_50_off",
+        specialLabel: "50% Off Barnaby Forever + Shimmering Gold Leaderboard Nameplate",
+        badge: "🌑",
+        badgeName: "Eclipse Crown",
+        title: "Lord of the Unbroken Rift"
+      }
+    },
+
+    // ---------- TIER 6: PLATINUM CAPSTONE (106) ----------
+    {
+      num: 106,
+      id: "ach_106",
+      tier: "platinum",
+      cat: "myth",
+      hidden: false,
+      icon: "💠",
+      name: "The Tenth Element",
+      desc: "Unlock all 105 other achievements across every tier, including all 5 Hidden Astral Myths.",
+      evalKey: "otherAchievementsCount",
+      target: 105,
+      reward: {
+        rubies: 10000,
+        special: "platinum_seal",
+        specialLabel: "Prismatic Leaderboard Frame & 100% Platinum Seal",
+        badge: "💠",
+        badgeName: "The Tenth Prism",
+        title: "The Elemental"
+      }
+    }
+  ];
+
+  const ACH_BY_ID = {};
+  ACHIEVEMENTS.forEach(a => { ACH_BY_ID[a.id] = a; });
+
+  // ==================== STATE & SAVE NORMALIZATION ====================
+  function getSave() {
+    return window.saveData || window.GameState || null;
+  }
+
+  function getTables() {
+    return (window.GameData && window.GameData.tables) || {};
+  }
+
+  function ensureAchievementState(sd = getSave()) {
+    if (!sd) return null;
+    if (!sd.achievements || typeof sd.achievements !== "object") {
+      sd.achievements = {};
+    }
+    const a = sd.achievements;
+    if (!a.unlocked || typeof a.unlocked !== "object") a.unlocked = {}; // { ach_001: isoDateString }
+    if (!a.claimed || typeof a.claimed !== "object") a.claimed = {};   // { ach_001: true }
+    if (!a.stats || typeof a.stats !== "object") a.stats = {};
+    if (!a.perksEnabled || typeof a.perksEnabled !== "object") {
+      a.perksEnabled = {
+        overtemper_plus7: true,
+        astral_overclock: true,
+        barnaby_50_off: true
+      };
+    }
+    if (!a.profile || typeof a.profile !== "object") {
+      a.profile = {
+        callsign: "",
+        equippedBadge: "🏆",
+        equippedTitle: "Astral Traveler"
+      };
+    }
+    if (!a.ascendantSbDefeated || typeof a.ascendantSbDefeated !== "object") {
+      a.ascendantSbDefeated = {};
+    }
+    if (!a.gauntletSbSet || typeof a.gauntletSbSet !== "object") {
+      a.gauntletSbSet = {};
+    }
+    if (typeof a.ironmanRunValid !== "boolean") {
+      // Valid if currently starting on B1 T1 with 0 deaths/flees, otherwise armed on next New Game / NG+
+      a.ironmanRunValid = (Number(sd.boardIndex || 1) === 1 && Number(sd.tileIndex || 1) <= 2);
+    }
+    if (typeof a.lastDiceFace !== "number") a.lastDiceFace = 0;
+    if (typeof a.currentDiceStreak !== "number") a.currentDiceStreak = 0;
+    return a;
+  }
+
+  // ==================== HIDDEN REWARD CATALOG INJECTION ====================
+  function syncMythicRewardCatalog(sd = getSave()) {
+    const tables = getTables();
+    if (!tables || !sd) return;
+    const a = ensureAchievementState(sd);
+    if (!a) return;
+
+    // Inject T14 Primordial Weapons once #101 is unlocked or claimed
+    if ((a.unlocked.ach_101 || a.claimed.ach_101) && Array.isArray(tables.weapons)) {
+      T14_PRIMORDIAL_WEAPONS.forEach(w => {
+        if (!tables.weapons.some(x => String(x.item_id || x.weapon_id).toUpperCase() === w.item_id)) {
+          tables.weapons.push(Object.assign({}, w));
+        }
+      });
+    }
+
+    // Inject REL_37 Crown of the Purist once #103 is unlocked or claimed
+    if ((a.unlocked.ach_103 || a.claimed.ach_103) && Array.isArray(tables.relics)) {
+      if (!tables.relics.some(x => String(x.relic_id || x.item_id).toUpperCase() === "REL_37")) {
+        tables.relics.push(Object.assign({}, SECRET_PURIST_RELIC));
+      }
+    }
+  }
+
+  // Ensure T14 weapon stances gracefully display T13 Sovereign stance sprites before falling back to T00
+  function patchHeroStanceFallbacksForT14() {
+    if (typeof window.getHeroStanceFallbackPaths !== "function" || window.getHeroStanceFallbackPaths._t14Patched) return;
+    const orig = window.getHeroStanceFallbackPaths;
+    const wrapped = function (hero, stance = "idle") {
+      const list = orig(hero, stance);
+      const eq = String((hero && hero.weaponId) || "").toUpperCase();
+      if (eq.includes("_T14")) {
+        const key = String((hero && hero.id) || hero || "mal").toLowerCase().replace(/^hero_/, "");
+        const s = String(stance || "idle").toLowerCase();
+        const t13Candidates = [
+          `assets/heroes/${key}/${key}_t14_${s}.png`,
+          `assets/heroes/${key}/${key}_t13_${s}.png`,
+          `assets/heroes/${key}/${key}_13_${s}.png`,
+          `assets/heroes/${key}/${key}_t13_idle.png`
+        ];
+        return Array.from(new Set([...t13Candidates, ...list]));
+      }
+      return list;
+    };
+    wrapped._t14Patched = true;
+    window.getHeroStanceFallbackPaths = wrapped;
+  }
+
+  // ==================== LIVE METRIC & PROGRESS EVALUATORS ====================
+  function computeLiveMetrics(sd = getSave()) {
+    const a = ensureAchievementState(sd);
+    if (!sd || !a) return {};
+    const st = a.stats;
+    const tables = getTables();
+    const unlocked = (sd.armoryUnlocked && typeof sd.armoryUnlocked === "object") ? sd.armoryUnlocked : {};
+    const party = Array.isArray(sd.party) ? sd.party : [];
+
+    // Update monotonic high-water marks from live saveData
+    const curBoard = Number(sd.boardIndex || 1);
+    const curLv = Number(sd.level || 1);
+    const curRubies = Number(sd.rubies || 0);
+    const clears = Number(sd.clearCount || 0);
+
+    st.maxBoardReached = Math.max(Number(st.maxBoardReached || 1), clears > 0 ? 5 : curBoard);
+    st.maxLevelReached = Math.max(Number(st.maxLevelReached || 1), curLv);
+    st.peakRubies = Math.max(Number(st.peakRubies || 0), curRubies);
+    if (clears > 0) {
+      st.bossB1 = Math.max(Number(st.bossB1 || 0), 1);
+      st.bossB2 = Math.max(Number(st.bossB2 || 0), 1);
+      st.bossB3 = Math.max(Number(st.bossB3 || 0), 1);
+      st.bossB4 = Math.max(Number(st.bossB4 || 0), 1);
+      st.malakorP2Reached = Math.max(Number(st.malakorP2Reached || 0), 1);
+    } else {
+      if (curBoard >= 2) st.bossB1 = 1;
+      if (curBoard >= 3) st.bossB2 = 1;
+      if (curBoard >= 4) st.bossB3 = 1;
+      if (curBoard >= 5) st.bossB4 = 1;
+    }
+
+    // Weapons, Armor & Relics counts
+    const allStdWeapons = (tables.weapons || []).filter(w => !w.hidden_myth_reward);
+    const allStdArmor = (tables.armor || []).filter(ar => !ar.hidden_myth_reward);
+    const allAllRelics = (tables.relics || []).filter(r => !r.hidden_myth_reward);
+    const allStdRelics = allAllRelics.filter(r => {
+      const num = Number(String(r.relic_id || r.item_id || "").replace(/\D+/g, ""));
+      return num >= 1 && num <= 32;
+    });
+
+    const isItemUnlocked = (id) => {
+      if (!id) return false;
+      const up = String(id).toUpperCase();
+      if (up.endsWith("_T00")) return true;
+      return Boolean(unlocked[id] || unlocked[up] || unlocked[String(id).toLowerCase()]);
+    };
+
+    let nonStarterWeapon = 0;
+    let maxHeroEquippedSlots = 0;
+    let totalPartyEquippedSlots = 0;
+    let any2pcSet = 0;
+    const equippedRelicSet = new Set();
+
+    party.forEach(h => {
+      let heroSlots = 0;
+      const wid = String(h.weaponId || "").trim();
+      if (wid) {
+        heroSlots++;
+        if (!wid.toUpperCase().endsWith("_T00")) nonStarterWeapon = 1;
+      }
+      const armMap = (h.armor && typeof h.armor === "object") ? h.armor : {};
+      const setCounts = {};
+      Object.values(armMap).forEach(aid => {
+        if (aid) {
+          heroSlots++;
+          const row = allStdArmor.find(x => (x.item_id || x.armor_id) === aid);
+          if (row && row.set_name) {
+            setCounts[row.set_name] = (setCounts[row.set_name] || 0) + 1;
+            if (setCounts[row.set_name] >= 2) any2pcSet = 1;
+          }
+        }
+      });
+      const rels = Array.isArray(h.relics) ? h.relics : [];
+      rels.forEach(rid => {
+        if (rid) {
+          heroSlots++;
+          equippedRelicSet.add(String(rid).toUpperCase());
+        }
+      });
+      if (heroSlots > maxHeroEquippedSlots) maxHeroEquippedSlots = heroSlots;
+      totalPartyEquippedSlots += heroSlots;
+    });
+
+    // Slot Tempering counts
+    const temperMap = (sd.slotTemper && typeof sd.slotTemper === "object") ? sd.slotTemper : {};
+    let maxSlotTemper = 0;
+    let weaponsTemperedPlus5 = 0;
+    let allSlotsTemperedPlus5 = 0;
+    Object.entries(temperMap).forEach(([k, v]) => {
+      const rank = Number(v || 0);
+      if (rank > maxSlotTemper) maxSlotTemper = rank;
+      if (rank >= 5) {
+        allSlotsTemperedPlus5++;
+        if (String(k).toLowerCase().endsWith("_weapon")) weaponsTemperedPlus5++;
+      }
+    });
+
+    // Unlocked catalog counts
+    const unlockedWeaponsCount = allStdWeapons.length > 0
+      ? allStdWeapons.filter(w => isItemUnlocked(w.item_id || w.weapon_id)).length
+      : Object.keys(unlocked).filter(k => /^WPN_/i.test(k)).length + 4;
+
+    const unlockedT13Weapons = allStdWeapons.length > 0
+      ? allStdWeapons.filter(w => Number(w.tier_num) === 13 && isItemUnlocked(w.item_id || w.weapon_id)).length
+      : Object.keys(unlocked).filter(k => /^WPN_.*_T13$/i.test(k)).length;
+
+    const unlockedT13Armor = allStdArmor.length > 0
+      ? allStdArmor.filter(ar => Number(ar.tier_num || ar.tier) === 13 && isItemUnlocked(ar.item_id || ar.armor_id)).length
+      : Object.keys(unlocked).filter(k => /_T13_/i.test(k)).length;
+
+    const unlockedArmorCount = allStdArmor.length > 0
+      ? allStdArmor.filter(ar => isItemUnlocked(ar.item_id || ar.armor_id)).length
+      : Object.keys(unlocked).filter(k => /^(ARM_|EQ_)/i.test(k)).length;
+
+    const unlockedStandardRelics = allStdRelics.length > 0
+      ? allStdRelics.filter(r => isItemUnlocked(r.relic_id || r.item_id)).length
+      : Object.keys(unlocked).filter(k => /^REL_(0[1-9]|[12]\d|3[0-2])$/i.test(k)).length;
+
+    const unlockedAllRelics = allAllRelics.length > 0
+      ? allAllRelics.filter(r => isItemUnlocked(r.relic_id || r.item_id)).length
+      : Object.keys(unlocked).filter(k => /^REL_/i.test(k)).length;
+
+    const totalCatalogCount = (allStdWeapons.length || 56) + (allStdArmor.length || 468) + (allAllRelics.length || 36);
+    const totalUnlockedCatalog = unlockedWeaponsCount + unlockedArmorCount + unlockedAllRelics;
+    const armoryCompletionPct = totalCatalogCount > 0 && allStdArmor.length > 0
+      ? Math.min(100, Math.floor((totalUnlockedCatalog / totalCatalogCount) * 100))
+      : 0;
+
+    // Bag consumables stack total
+    const bagCons = (sd.inventory && sd.inventory.consumables && typeof sd.inventory.consumables === "object")
+      ? sd.inventory.consumables
+      : {};
+    const totalBagConsumables = Object.values(bagCons).reduce((s, q) => s + Math.max(0, Number(q || 0)), 0);
+
+    // Other Realm Unlocks & Superboss Defeats
+    const orUnlocks = (sd.otherRealmUnlocks && typeof sd.otherRealmUnlocks === "object") ? sd.otherRealmUnlocks : {};
+    const orDefeated = (sd.otherRealmDefeated && typeof sd.otherRealmDefeated === "object") ? sd.otherRealmDefeated : {};
+    const sbIds = ["sb_01_ignis_prime", "sb_02_avaros", "sb_03_chronos_null", "sb_04_primordial_zero"];
+    const isSbDone = (id) => Boolean(orDefeated[id] || orDefeated[id.toUpperCase()]);
+    const sb01Defeated = isSbDone(sbIds[0]) ? 1 : 0;
+    const sb02Defeated = isSbDone(sbIds[1]) ? 1 : 0;
+    const sb03Defeated = isSbDone(sbIds[2]) ? 1 : 0;
+    const sb04Defeated = isSbDone(sbIds[3]) ? 1 : 0;
+    const superbossesDefeatedCount = sb01Defeated + sb02Defeated + sb03Defeated + sb04Defeated;
+    const otherRealmUnlockedCount = Math.max(
+      superbossesDefeatedCount,
+      sbIds.filter(id => Boolean(orUnlocks[id] || orUnlocks[id.toUpperCase()])).length
+    );
+
+    const ascendantSuperbossesCount = sbIds.filter(id => Boolean(a.ascendantSbDefeated[id])).length;
+    const gauntletRiftStreak = Math.max(
+      Number(st.bestGauntletRiftStreak || 0),
+      sbIds.filter(id => Boolean(a.gauntletSbSet[id])).length
+    );
+
+    const otherAchievementsCount = Object.keys(a.unlocked).filter(id => id !== "ach_106" && ACH_BY_ID[id]).length;
+
+    return {
+      clearCount: clears,
+      peakRubies: Number(st.peakRubies || 0),
+      nonStarterWeapon,
+      maxHeroEquippedSlots,
+      totalPartyEquippedSlots,
+      any2pcSet,
+      equippedRelicCount: equippedRelicSet.size,
+      maxSlotTemper,
+      weaponsTemperedPlus5,
+      allSlotsTemperedPlus5,
+      unlockedWeaponsCount,
+      unlockedArmorCount,
+      unlockedT13Weapons,
+      unlockedT13Armor,
+      unlockedStandardRelics,
+      unlockedAllRelics,
+      totalCatalogWeapons: allStdWeapons.length || 56,
+      totalCatalogArmor: allStdArmor.length || 468,
+      totalCatalogRelics: allAllRelics.length || 36,
+      armoryCompletionPct,
+      totalBagConsumables,
+      otherRealmUnlockedCount,
+      sb01Defeated,
+      sb02Defeated,
+      sb03Defeated,
+      sb04Defeated,
+      superbossesDefeatedCount,
+      ascendantSuperbossesCount,
+      gauntletRiftStreak,
+      otherAchievementsCount
+    };
+  }
+
+  function getAchievementProgress(ach, sd = getSave(), cachedMetrics = null) {
+    const a = ensureAchievementState(sd);
+    if (!a) return { current: 0, target: ach.target || 1 };
+    if (a.unlocked[ach.id]) return { current: ach.target || 1, target: ach.target || 1 };
+    const metrics = cachedMetrics || computeLiveMetrics(sd);
+    let cur = 0;
+    if (ach.evalKey) {
+      cur = Number(metrics[ach.evalKey] || 0);
+    } else if (ach.stat) {
+      cur = Number(a.stats[ach.stat] || 0);
+    }
+    return {
+      current: Math.max(0, Math.min(ach.target || 1, cur)),
+      target: ach.target || 1
+    };
+  }
+
+  // ==================== STEAM-STYLE TOAST QUEUE & 6-TIER SYNTH FANFARE ====================
+  let achAudioCtx = null;
+  const toastQueue = [];
+  let toastActive = false;
+
+  function playAchievementFanfare(tier = "regular") {
+    const sd = getSave();
+    if (sd && sd.audioMuted) return;
+    const sfxMult = typeof window.getSfxVolumeGain === "function" ? window.getSfxVolumeGain() : 1;
+    if (sfxMult <= 0) return;
+
+    if (typeof window.tryPlayCustomSfxMp3 === "function" && !playAchievementFanfare._inFallback) {
+      // Only use custom MP3 if user uploaded sfx_ach_<tier>.mp3; otherwise falls right back to Web Audio chime
+      window.tryPlayCustomSfxMp3(`sfx_ach_${tier}`, () => {
+        playAchievementFanfare._inFallback = true;
+        try { playAchievementFanfare(tier); } finally { playAchievementFanfare._inFallback = false; }
+      });
+      return;
+    }
+
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!achAudioCtx) achAudioCtx = new Ctx();
+      if (achAudioCtx.state === "suspended") achAudioCtx.resume();
+      const now = achAudioCtx.currentTime;
+
+      const playNote = (freq, startOffset, dur, type = "triangle", peak = 0.14) => {
+        const osc = achAudioCtx.createOscillator();
+        const g = achAudioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now + startOffset);
+        g.gain.setValueAtTime(0.0008, now + startOffset);
+        g.gain.linearRampToValueAtTime(Math.max(0.001, peak * sfxMult), now + startOffset + 0.018);
+        g.gain.exponentialRampToValueAtTime(0.0008, now + startOffset + dur);
+        osc.connect(g);
+        g.connect(achAudioCtx.destination);
+        osc.start(now + startOffset);
+        osc.stop(now + startOffset + dur + 0.02);
+      };
+
+      if (tier === "regular") {
+        // Crisp 2-note Steam-style metallic bell ding (A5 -> E6)
+        playNote(880.0, 0.00, 0.24, "sine", 0.15);
+        playNote(1760.0, 0.00, 0.16, "triangle", 0.05);
+        playNote(1318.5, 0.11, 0.42, "sine", 0.17);
+        playNote(2637.0, 0.11, 0.28, "triangle", 0.06);
+      } else if (tier === "intermediate") {
+        // Bright 3-note emerald chime (F5 -> A5 -> C6)
+        playNote(698.46, 0.00, 0.22, "triangle", 0.14);
+        playNote(880.00, 0.09, 0.24, "triangle", 0.15);
+        playNote(1046.50, 0.18, 0.48, "sine", 0.18);
+      } else if (tier === "hard") {
+        // Warm 4-note golden harmonic fanfare (D5 -> F#5 -> A5 -> D6)
+        playNote(587.33, 0.00, 0.24, "triangle", 0.14);
+        playNote(739.99, 0.08, 0.26, "triangle", 0.15);
+        playNote(880.00, 0.16, 0.30, "triangle", 0.16);
+        playNote(1174.66, 0.25, 0.62, "sine", 0.20);
+        playNote(587.33, 0.25, 0.55, "sine", 0.09);
+      } else if (tier === "impossible") {
+        // Sub-bass drop + crystalline astral arpeggio
+        const sub = achAudioCtx.createOscillator();
+        const sg = achAudioCtx.createGain();
+        sub.type = "sine";
+        sub.frequency.setValueAtTime(140, now);
+        sub.frequency.exponentialRampToValueAtTime(42, now + 0.35);
+        sg.gain.setValueAtTime(0.24 * sfxMult, now);
+        sg.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+        sub.connect(sg);
+        sg.connect(achAudioCtx.destination);
+        sub.start(now);
+        sub.stop(now + 0.40);
+
+        [523.25, 659.25, 783.99, 1046.50, 1567.98].forEach((f, idx) => {
+          playNote(f, 0.06 + idx * 0.07, 0.55, idx >= 3 ? "sine" : "triangle", 0.16);
+        });
+      } else if (tier === "myth" || tier === "platinum") {
+        // Grand Mythic / Platinum multi-chord fanfare
+        const sub = achAudioCtx.createOscillator();
+        const sg = achAudioCtx.createGain();
+        sub.type = "sine";
+        sub.frequency.setValueAtTime(165, now);
+        sub.frequency.exponentialRampToValueAtTime(38, now + 0.48);
+        sg.gain.setValueAtTime(0.28 * sfxMult, now);
+        sg.gain.exponentialRampToValueAtTime(0.001, now + 0.50);
+        sub.connect(sg);
+        sg.connect(achAudioCtx.destination);
+        sub.start(now);
+        sub.stop(now + 0.52);
+
+        const notes = tier === "platinum"
+          ? [523.25, 659.25, 783.99, 1046.50, 1318.51, 1567.98, 2093.00]
+          : [440.00, 554.37, 659.25, 880.00, 1108.73, 1318.51];
+        notes.forEach((f, idx) => {
+          playNote(f, 0.05 + idx * 0.065, 0.72, "sine", 0.17);
+          playNote(f * 0.5, 0.05 + idx * 0.065, 0.55, "triangle", 0.07);
+        });
+      }
+    } catch (_) {}
+  }
+
+  function formatRewardShort(reward) {
+    if (!reward) return "";
+    const parts = [];
+    if (reward.rubies) parts.push(`◆ ${reward.rubies.toLocaleString()} Rubies`);
+    if (reward.items) {
+      Object.entries(reward.items).forEach(([iid, qty]) => {
+        parts.push(`${qty}x ${CONSUMABLE_NAMES[iid] || iid}`);
+      });
+    }
+    if (reward.specialLabel) parts.push(`✦ ${reward.specialLabel}`);
+    if (reward.badge) parts.push(`Badge: ${reward.badge}${reward.badgeName ? ` ${reward.badgeName}` : ""}`);
+    if (reward.title) parts.push(`Title: "${reward.title}"`);
+    return parts.join(" • ");
+  }
+
+  function enqueueAchievementToast(ach) {
+    toastQueue.push(ach);
+    if (!toastActive) processNextAchievementToast();
+  }
+
+  function processNextAchievementToast() {
+    if (!toastQueue.length) {
+      toastActive = false;
+      return;
+    }
+    toastActive = true;
+    const ach = toastQueue.shift();
+    const host = document.getElementById("game-shell") || document.body;
+    let wrap = document.getElementById("ach-steam-toast-host");
+    if (!wrap) {
+      wrap = document.createElement("div");
+      wrap.id = "ach-steam-toast-host";
+      wrap.className = "ach-steam-toast-host";
+      host.appendChild(wrap);
+    }
+
+    const tMeta = TIER_META[ach.tier] || TIER_META.regular;
+    const card = document.createElement("div");
+    card.className = `ach-steam-toast tier-${ach.tier}`;
+    card.innerHTML = `
+      <div class="ach-toast-icon-box tier-${ach.tier}">
+        <span>${ach.icon || "🏆"}</span>
+      </div>
+      <div class="ach-toast-copy">
+        <div class="ach-toast-kicker">🏆 ACHIEVEMENT UNLOCKED • ${tMeta.label.toUpperCase()}</div>
+        <div class="ach-toast-title">${ach.name}</div>
+        <div class="ach-toast-sub">${formatRewardShort(ach.reward) || ach.desc}</div>
+      </div>
+    `;
+    card.onclick = () => {
+      openModal("trophies");
+    };
+    wrap.appendChild(card);
+    playAchievementFanfare(ach.tier);
+
+    requestAnimationFrame(() => {
+      card.classList.add("visible");
+    });
+
+    const holdMs = (ach.tier === "myth" || ach.tier === "platinum") ? 5200 : (ach.tier === "impossible" ? 4600 : 3900);
+    setTimeout(() => {
+      card.classList.remove("visible");
+      card.classList.add("leaving");
+      setTimeout(() => {
+        card.remove();
+        processNextAchievementToast();
+      }, 360);
+    }, holdMs);
+  }
+
+  // ==================== UNLOCK, RETROACTIVE CHECK & REWARD CLAIMING ====================
+  let _checking = false;
+
+  function unlockAchievement(achId, silent = false) {
+    const sd = getSave();
+    const a = ensureAchievementState(sd);
+    const ach = ACH_BY_ID[achId];
+    if (!sd || !a || !ach || a.unlocked[achId]) return false;
+
+    a.unlocked[achId] = new Date().toISOString();
+    syncMythicRewardCatalog(sd);
+
+    // If the reward has NO claimable items/rubies/specials (pure badge/title), still let player tap CLAIM for the dopamine hit!
+    if (!silent) {
+      enqueueAchievementToast(ach);
+    }
+
+    // Check if unlocking the 105th trophy completes #106 The Tenth Element!
+    if (achId !== "ach_106") {
+      const unlockedOtherCount = Object.keys(a.unlocked).filter(k => k !== "ach_106" && ACH_BY_ID[k]).length;
+      if (unlockedOtherCount >= 105 && !a.unlocked.ach_106) {
+        unlockAchievement("ach_106", silent);
+      }
+    }
+
+    updateHudNotificationDots();
+    schedulePublicProfileSync();
+    return true;
+  }
+
+  function evaluateAll(opts = {}) {
+    if (_checking) return 0;
+    const sd = getSave();
+    const a = ensureAchievementState(sd);
+    if (!sd || !a) return 0;
+    _checking = true;
+    let newlyUnlocked = 0;
+    try {
+      syncMythicRewardCatalog(sd);
+      const metrics = computeLiveMetrics(sd);
+      ACHIEVEMENTS.forEach(ach => {
+        if (ach.id === "ach_106" || a.unlocked[ach.id]) return;
+        const prog = getAchievementProgress(ach, sd, metrics);
+        if (prog.current >= prog.target) {
+          if (unlockAchievement(ach.id, Boolean(opts.silent))) {
+            newlyUnlocked++;
+          }
+        }
+      });
+
+      // Re-check #106 Platinum Capstone
+      const totalOthers = Object.keys(a.unlocked).filter(k => k !== "ach_106" && ACH_BY_ID[k]).length;
+      if (totalOthers >= 105 && !a.unlocked.ach_106) {
+        if (unlockAchievement("ach_106", Boolean(opts.silent))) {
+          newlyUnlocked++;
+        }
+      }
+    } finally {
+      _checking = false;
+    }
+
+    if (newlyUnlocked > 0) {
+      persistAchievementSaveQuietly();
+    }
+    updateHudNotificationDots();
+    return newlyUnlocked;
+  }
+
+  function persistAchievementSaveQuietly() {
+    const sd = getSave();
+    if (!sd) return;
+    try {
+      localStorage.setItem("elementals_v6_save", JSON.stringify(sd));
+    } catch (_) {}
+    if (window.CloudSave && typeof window.CloudSave.scheduleSaveToCloud === "function") {
+      window.CloudSave.scheduleSaveToCloud(sd);
+    }
+    schedulePublicProfileSync();
+  }
+
+  function claimReward(achId) {
+    const sd = getSave();
+    const a = ensureAchievementState(sd);
+    const ach = ACH_BY_ID[achId];
+    if (!sd || !a || !ach || !a.unlocked[achId] || a.claimed[achId]) return false;
+
+    const rw = ach.reward || {};
+    if (rw.rubies) {
+      sd.rubies = Number(sd.rubies || 0) + Number(rw.rubies);
+    }
+    if (rw.items && typeof rw.items === "object") {
+      if (!sd.inventory) sd.inventory = { consumables: {}, weapons: [], armor: [], relics: [] };
+      if (!sd.inventory.consumables || Array.isArray(sd.inventory.consumables)) sd.inventory.consumables = {};
+      Object.entries(rw.items).forEach(([iid, qty]) => {
+        // Achievement rewards allow overflowing the normal shop stack cap so nothing is ever lost!
+        sd.inventory.consumables[iid] = Number(sd.inventory.consumables[iid] || 0) + Number(qty || 1);
+      });
+    }
+
+    if (!sd.armoryUnlocked || typeof sd.armoryUnlocked !== "object") sd.armoryUnlocked = {};
+    if (!sd.inventory) sd.inventory = { consumables: {}, weapons: [], armor: [], relics: [] };
+
+    if (rw.special === "t14_weapons") {
+      syncMythicRewardCatalog(sd);
+      if (!Array.isArray(sd.inventory.weapons)) sd.inventory.weapons = [];
+      T14_PRIMORDIAL_WEAPONS.forEach(w => {
+        sd.armoryUnlocked[w.item_id] = true;
+        if (!sd.inventory.weapons.includes(w.item_id)) sd.inventory.weapons.push(w.item_id);
+      });
+    } else if (rw.special === "relic_37") {
+      syncMythicRewardCatalog(sd);
+      if (!Array.isArray(sd.inventory.relics)) sd.inventory.relics = [];
+      sd.armoryUnlocked.REL_37 = true;
+      if (!sd.inventory.relics.includes("REL_37")) sd.inventory.relics.push("REL_37");
+    }
+
+    // Auto-equip first earned special badge/title if still wearing default
+    if (rw.badge && (!a.profile.equippedBadge || a.profile.equippedBadge === "🏆")) {
+      a.profile.equippedBadge = rw.badge;
+    }
+    if (rw.title && (!a.profile.equippedTitle || a.profile.equippedTitle === "Astral Traveler")) {
+      a.profile.equippedTitle = rw.title;
+    }
+
+    a.claimed[achId] = true;
+    playAchievementFanfare(ach.tier === "platinum" ? "platinum" : "intermediate");
+
+    if (typeof window.writeLocalSave === "function") window.writeLocalSave(sd);
+    else persistAchievementSaveQuietly();
+    if (typeof window.updateBoardHud === "function") window.updateBoardHud();
+
+    updateHudNotificationDots();
+    evaluateAll({ silent: false });
+    return true;
+  }
+
+  function claimAllRewards() {
+    const sd = getSave();
+    const a = ensureAchievementState(sd);
+    if (!sd || !a) return 0;
+    let count = 0;
+    ACHIEVEMENTS.forEach(ach => {
+      if (a.unlocked[ach.id] && !a.claimed[ach.id]) {
+        if (claimReward(ach.id)) count++;
+      }
+    });
+    return count;
+  }
+
+  function getUnclaimedCount(sd = getSave()) {
+    const a = ensureAchievementState(sd);
+    if (!a) return 0;
+    return Object.keys(a.unlocked).filter(id => ACH_BY_ID[id] && !a.claimed[id]).length;
+  }
+
+  // ==================== GAMEPLAY EVENT HOOKS (FOR PART 2 WIRING) ====================
+  function incrementStat(statKey, delta = 1, evalAfter = true) {
+    const sd = getSave();
+    const a = ensureAchievementState(sd);
+    if (!sd || !a || !statKey) return;
+    a.stats[statKey] = Number(a.stats[statKey] || 0) + Number(delta || 1);
+    if (evalAfter) evaluateAll();
+  }
+
+  function recordBoardRoll(face, isNatural = true) {
+    const sd = getSave();
+    const a = ensureAchievementState(sd);
+    if (!sd || !a) return;
+    const val = Number(face || 0);
+    if (!isNatural) {
+      // Anti-cheese rule: Loaded 1d6 resets natural consecutive roll streak
+      a.currentDiceStreak = 0;
+      a.lastDiceFace = 0;
+      incrementStat("boardUtilsUsed", 1, true);
+      return;
+    }
+    if (val === 6) {
+      a.stats.rolledNaturalSix = 1;
+    }
+    if (val >= 1 && val <= 6) {
+      if (a.lastDiceFace === val) {
+        a.currentDiceStreak = Number(a.currentDiceStreak || 1) + 1;
+      } else {
+        a.lastDiceFace = val;
+        a.currentDiceStreak = 1;
+      }
+      a.stats.bestDiceStreak = Math.max(Number(a.stats.bestDiceStreak || 0), a.currentDiceStreak);
+    }
+    evaluateAll();
+  }
+
+  function recordCombatEvent(kind, payload = {}) {
+    const sd = getSave();
+    const a = ensureAchievementState(sd);
+    if (!sd || !a) return;
+
+    switch (kind) {
+      case "NAT20":
+        a.stats.combatNat20s = Number(a.stats.combatNat20s || 0) + 1;
+        break;
+      case "NAT1":
+        a.stats.combatNat1s = Number(a.stats.combatNat1s || 0) + 1;
+        break;
+      case "PRIMER_COMBO":
+        a.stats.primerCombos = Number(a.stats.primerCombos || 0) + 1;
+        break;
+      case "SUPER_EFFECTIVE":
+        a.stats.superEffectiveHits = Number(a.stats.superEffectiveHits || 0) + 1;
+        break;
+      case "ACCURATE_ATTACK":
+        a.stats.accurateAttacks = Number(a.stats.accurateAttacks || 0) + 1;
+        break;
+      case "DEFEND":
+        a.stats.defendsUsed = Number(a.stats.defendsUsed || 0) + 1;
+        break;
+      case "BATTLE_ITEM":
+        a.stats.battleItemsUsed = Number(a.stats.battleItemsUsed || 0) + 1;
+        break;
+      case "REVIVE":
+        a.stats.alliesRevived = Number(a.stats.alliesRevived || 0) + 1;
+        break;
+      case "LIMIT_BREAK": {
+        const tier = Number(payload.tier || 1);
+        if (tier === 1) a.stats.limitT1Used = Number(a.stats.limitT1Used || 0) + 1;
+        if (tier === 2) a.stats.limitT2Used = Number(a.stats.limitT2Used || 0) + 1;
+        if (tier === 3) a.stats.limitT3Used = Number(a.stats.limitT3Used || 0) + 1;
+        if (payload.fourHeroesHyperInSameBattle) {
+          a.stats.fourHyperLimitsOneBattle = 1;
+        }
+        break;
+      }
+      case "CHEAT_DEATH":
+        a.stats.cheatDeaths = Number(a.stats.cheatDeaths || 0) + 1;
+        break;
+      case "STUN_DR":
+        a.stats.stunDrTriggered = Number(a.stats.stunDrTriggered || 0) + 1;
+        break;
+      case "MALAKOR_P2":
+        a.stats.malakorP2Reached = 1;
+        break;
+      case "HERO_KO":
+        a.ironmanRunValid = false;
+        break;
+      case "FLEE":
+        a.ironmanRunValid = false;
+        break;
+      case "PARTY_WIPE":
+        a.ironmanRunValid = false;
+        a.gauntletSbSet = {};
+        break;
+      case "INSPECT_CODEX":
+        a.stats.codexInspected = 1;
+        break;
+      default:
+        break;
+    }
+    evaluateAll();
+  }
+
+  function isPartyPuristEquipped(sd) {
+    const party = (sd && Array.isArray(sd.party)) ? sd.party : [];
+    if (party.length < 4) return false;
+    return party.every(h => {
+      const wid = String(h.weaponId || `WPN_${String(h.id || "").toUpperCase()}_T00`).trim().toUpperCase();
+      const isT00 = wid.endsWith("_T00");
+      const rels = Array.isArray(h.relics) ? h.relics.filter(Boolean) : [];
+      return isT00 && rels.length === 0;
+    });
+  }
+
+  function recordBattleVictory(summary = {}) {
+    const sd = getSave();
+    const a = ensureAchievementState(sd);
+    if (!sd || !a) return;
+
+    const encType = String(summary.encounterType || "BATTLE").toUpperCase();
+    const bIdx = Number(summary.boardIndex || sd.boardIndex || 1);
+    const enemyCount = Number(summary.enemyCount || 1);
+    const rounds = Number(summary.rounds || 1);
+    const anyHeroKod = Boolean(summary.anyHeroKod);
+    const diffId = String(sd.difficultyId || "diff_standard").toLowerCase();
+
+    a.stats.battlesWon = Number(a.stats.battlesWon || 0) + 1;
+    if (enemyCount >= 3) {
+      a.stats.threeMobWins = Number(a.stats.threeMobWins || 0) + 1;
+      if (rounds <= 1) a.stats.round1ThreeMobWins = Number(a.stats.round1ThreeMobWins || 0) + 1;
+    }
+    if (encType === "ELITE" || encType === "MINIBOSS") {
+      a.stats.elitesSlain = Number(a.stats.elitesSlain || 0) + 1;
+    }
+    if (encType === "MIMIC") {
+      a.stats.mimicsSlain = Number(a.stats.mimicsSlain || 0) + 1;
+    }
+
+    // Check Beefstew Grazing (#56): Beefstew alive at full HP with shieldHp > 0 (checked pre-clear or via summary.beefstewFullWithShield)
+    if (summary.beefstewFullWithShield) {
+      a.stats.beefstewGrazingWins = Number(a.stats.beefstewGrazingWins || 0) + 1;
+    }
+
+    if (encType === "BOSS") {
+      if (bIdx === 1) a.stats.bossB1 = 1;
+      if (bIdx === 2) a.stats.bossB2 = 1;
+      if (bIdx === 3) a.stats.bossB3 = 1;
+      if (bIdx === 4) a.stats.bossB4 = 1;
+      if (!anyHeroKod) a.stats.deathlessBossWins = Number(a.stats.deathlessBossWins || 0) + 1;
+
+      if (bIdx === 5) {
+        a.stats.malakorP2Reached = 1;
+        if (!anyHeroKod) a.stats.deathlessMalakorWins = Number(a.stats.deathlessMalakorWins || 0) + 1;
+        if (diffId === "diff_veteran" || diffId === "diff_ascendant") {
+          a.stats.veteranClears = Number(a.stats.veteranClears || 0) + 1;
+          if (a.ironmanRunValid && !anyHeroKod) {
+            a.stats.deathlessCampaignClears = Number(a.stats.deathlessCampaignClears || 0) + 1;
+          }
+        }
+        if (diffId === "diff_ascendant") {
+          a.stats.ascendantClears = Number(a.stats.ascendantClears || 0) + 1;
+        }
+        if (isPartyPuristEquipped(sd)) {
+          a.stats.puristSovereignWins = Number(a.stats.puristSovereignWins || 0) + 1;
+        }
+        if (rounds <= 3) {
+          a.stats.threeRoundSovereignWins = Number(a.stats.threeRoundSovereignWins || 0) + 1;
+        }
+      }
+    }
+
+    if (encType === "SUPERBOSS") {
+      const sbId = String(summary.superbossId || "").toLowerCase();
+      if (!anyHeroKod) {
+        a.stats.flawlessSuperbossWins = Number(a.stats.flawlessSuperbossWins || 0) + 1;
+      }
+      if (diffId === "diff_ascendant" && sbId) {
+        a.ascendantSbDefeated[sbId] = true;
+      }
+      if (isPartyPuristEquipped(sd)) {
+        a.stats.puristSovereignWins = Number(a.stats.puristSovereignWins || 0) + 1;
+      }
+      if (rounds <= 3 && (sbId === "sb_04_primordial_zero" || sbId.includes("primordial"))) {
+        a.stats.threeRoundSovereignWins = Number(a.stats.threeRoundSovereignWins || 0) + 1;
+      }
+      if (sbId) {
+        a.gauntletSbSet[sbId] = true;
+        const streakCnt = ["sb_01_ignis_prime", "sb_02_avaros", "sb_03_chronos_null", "sb_04_primordial_zero"]
+          .filter(k => Boolean(a.gauntletSbSet[k])).length;
+        a.stats.bestGauntletRiftStreak = Math.max(Number(a.stats.bestGauntletRiftStreak || 0), streakCnt);
+      }
+    }
+
+    evaluateAll();
+  }
+
+  function recordCampfireRest() {
+    const sd = getSave();
+    const a = ensureAchievementState(sd);
+    if (!sd || !a) return;
+    a.stats.campfiresRested = Number(a.stats.campfiresRested || 0) + 1;
+    // Resting resets the 4-Superboss unbroken Astral Eclipse Gauntlet (#105)
+    a.gauntletSbSet = {};
+    evaluateAll();
+  }
+
+  function recordEventCard(card, d20Roll = null) {
+    const sd = getSave();
+    const a = ensureAchievementState(sd);
+    if (!sd || !a) return;
+    a.stats.eventsResolved = Number(a.stats.eventsResolved || 0) + 1;
+    const cid = String((card && card.card_id) || "").toUpperCase();
+    const deck = String((card && (card.deck_type || card.category)) || "").toLowerCase();
+    if (cid.startsWith("BLESS_") || deck.includes("bless")) a.stats.blessingsDrawn = Number(a.stats.blessingsDrawn || 0) + 1;
+    else if (cid.startsWith("HAZ_") || deck.includes("haz")) a.stats.hazardsSurvived = Number(a.stats.hazardsSurvived || 0) + 1;
+    else if (cid.startsWith("WILD_") || deck.includes("wild")) a.stats.wildcardsDrawn = Number(a.stats.wildcardsDrawn || 0) + 1;
+
+    if (Number(d20Roll) === 20) a.stats.eventNat20s = Number(a.stats.eventNat20s || 0) + 1;
+    if (Number(d20Roll) === 1) a.stats.eventNat1s = Number(a.stats.eventNat1s || 0) + 1;
+    evaluateAll();
+  }
+
+  function recordNewCampaignStart(isNgPlus = false) {
+    const sd = getSave();
+    const a = ensureAchievementState(sd);
+    if (!sd || !a) return;
+    a.ironmanRunValid = true;
+    a.currentDiceStreak = 0;
+    a.lastDiceFace = 0;
+    if (isNgPlus || Number(sd.clearCount || 0) > 0) {
+      a.stats.ngPlusStarted = 1;
+    }
+    evaluateAll();
+  }
+
+  // ==================== MYTHIC PERK HELPERS (TOGGLEABLE IN TROPHY HALL) ====================
+  function isPerkActive(perkKey, sd = getSave()) {
+    const a = ensureAchievementState(sd);
+    if (!a) return false;
+    const perkAchMap = {
+      overtemper_plus7: "ach_102",
+      astral_overclock: "ach_104",
+      barnaby_50_off: "ach_105"
+    };
+    const reqAch = perkAchMap[perkKey];
+    if (!reqAch || !a.claimed[reqAch]) return false;
+    return a.perksEnabled[perkKey] !== false;
+  }
+
+  function getMaxTemperCap(sd = getSave()) {
+    return isPerkActive("overtemper_plus7", sd) ? 7 : 5;
+  }
+
+  function getStartingLbBonus(sd = getSave()) {
+    return isPerkActive("astral_overclock", sd) ? 100 : 0;
+  }
+
+  function isTurbo4xUnlocked(sd = getSave()) {
+    return isPerkActive("astral_overclock", sd);
+  }
+
+  function getBarnabyDiscountMult(sd = getSave()) {
+    return isPerkActive("barnaby_50_off", sd) ? 0.50 : 1.0;
+  }
+
+  // ==================== SUPABASE PUBLIC LEADERBOARD & PLAYER DOSSIER SYNC ====================
+  let publicSbClient = null;
+  let profileSyncTimer = null;
+  let leaderboardRowsCache = [];
+  let inspectedProfile = null;
+
+  function getSupabaseClient() {
+    if (publicSbClient) return publicSbClient;
+    if (window.supabase && typeof window.supabase.createClient === "function") {
+      publicSbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    }
+    return publicSbClient;
+  }
+
+  function getLoggedInUser() {
+    if (window.CloudSave && typeof window.CloudSave.getUser === "function") {
+      return window.CloudSave.getUser();
+    }
+    return null;
+  }
+
+  function sanitizeCallsign(raw, fallbackEmail = "") {
+    let clean = String(raw || "").replace(/[^\w\s\-★✦]/g, "").trim().slice(0, 18);
+    if (!clean && fallbackEmail) {
+      clean = String(fallbackEmail).split("@")[0].replace(/[^\w\-]/g, "").slice(0, 16);
+    }
+    return clean || "Astral Traveler";
+  }
+
+  function getUnlockedBadgesAndTitles(sd = getSave()) {
+    const a = ensureAchievementState(sd);
+    const badges = [{ icon: "🏆", label: "Default Trophy" }];
+    const titles = ["Astral Traveler"];
+    if (!a) return { badges, titles };
+
+    ACHIEVEMENTS.forEach(ach => {
+      if (!a.unlocked[ach.id]) return;
+      const rw = ach.reward || {};
+      if (rw.badge && !badges.some(b => b.icon === rw.badge)) {
+        badges.push({ icon: rw.badge, label: rw.badgeName || ach.name });
+      }
+      if (rw.title && !titles.includes(rw.title)) {
+        titles.push(rw.title);
+      }
+    });
+    return { badges, titles };
+  }
+
+  function buildPublicProfilePayload(sd = getSave()) {
+    const user = getLoggedInUser();
+    const a = ensureAchievementState(sd);
+    if (!user || !sd || !a) return null;
+
+    const m = computeLiveMetrics(sd);
+    const callsign = sanitizeCallsign(a.profile.callsign, user.email || "");
+    if (!a.profile.callsign) a.profile.callsign = callsign;
+
+    const unlockedList = Object.keys(a.unlocked).filter(id => Boolean(ACH_BY_ID[id]));
+    const highestDiff = Number(a.stats.ascendantClears || 0) > 0
+      ? "Ascendant"
+      : (Number(a.stats.veteranClears || 0) > 0 ? "Veteran" : (Number(sd.clearCount || 0) > 0 ? "Standard" : "In Progress"));
+
+    return {
+      user_id: user.id,
+      callsign,
+      equipped_badge: a.profile.equippedBadge || "🏆",
+      equipped_title: a.profile.equippedTitle || "Astral Traveler",
+      has_gold_nameplate: Boolean(a.unlocked.ach_105),
+      has_platinum_seal: Boolean(a.unlocked.ach_106),
+      achievement_count: unlockedList.length,
+      clear_count: Number(sd.clearCount || 0),
+      party_level: Number(sd.level || 1),
+      highest_difficulty: highestDiff,
+      unlocked_ids: unlockedList,
+      metrics: {
+        weaponsUnlocked: m.unlockedWeaponsCount,
+        weaponsTotal: m.totalCatalogWeapons,
+        armorUnlocked: m.unlockedArmorCount,
+        armorTotal: m.totalCatalogArmor,
+        relicsUnlocked: m.unlockedAllRelics,
+        relicsTotal: m.totalCatalogRelics,
+        temperedPlus5: m.allSlotsTemperedPlus5,
+        sb01: Boolean(m.sb01Defeated),
+        sb02: Boolean(m.sb02Defeated),
+        sb03: Boolean(m.sb03Defeated),
+        sb04: Boolean(m.sb04Defeated),
+        bestDiceStreak: Number(a.stats.bestDiceStreak || 0),
+        combatNat20s: Number(a.stats.combatNat20s || 0),
+        primerCombos: Number(a.stats.primerCombos || 0),
+        mimicsSlain: Number(a.stats.mimicsSlain || 0)
+      },
+      updated_at: new Date().toISOString()
+    };
+  }
+
+  async function syncPublicProfileNow() {
+    const client = getSupabaseClient();
+    const payload = buildPublicProfilePayload();
+    if (!client || !payload) return { ok: false, reason: "Not signed in to Cloud Account" };
+    try {
+      const { error } = await client
+        .from("player_profiles")
+        .upsert(payload, { onConflict: "user_id" });
+      if (error) {
+        console.warn("[Achievements] Leaderboard sync warning:", error.message);
+        return { ok: false, reason: error.message };
+      }
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, reason: String((err && err.message) || err) };
+    }
+  }
+
+  function schedulePublicProfileSync() {
+    if (!getLoggedInUser()) return;
+    if (profileSyncTimer) clearTimeout(profileSyncTimer);
+    profileSyncTimer = setTimeout(() => {
+      syncPublicProfileNow();
+    }, 1200);
+  }
+
+  async function fetchLeaderboardProfiles() {
+    const client = getSupabaseClient();
+    if (!client) return { ok: false, rows: [], error: "Cloud SDK offline" };
+    try {
+      const { data, error } = await client
+        .from("player_profiles")
+        .select("*")
+        .order("achievement_count", { ascending: false })
+        .order("clear_count", { ascending: false })
+        .order("updated_at", { ascending: true })
+        .limit(100);
+      if (error) return { ok: false, rows: [], error: error.message };
+      leaderboardRowsCache = Array.isArray(data) ? data : [];
+      return { ok: true, rows: leaderboardRowsCache };
+    } catch (err) {
+      return { ok: false, rows: [], error: String((err && err.message) || err) };
+    }
+  }
+
+  // ==================== TROPHY HALL & LEADERBOARD MODAL UI ====================
+  let activeMainTab = "trophies"; // "trophies" | "leaderboard"
+  let activeTierFilter = "all";   // "all" | "regular" | "intermediate" | "hard" | "impossible" | "myth" | "unclaimed"
+  let leaderboardLoading = false;
+  let leaderboardError = "";
+
+  function injectStyles() {
+    if (document.getElementById("ach-system-styles")) return;
+    const st = document.createElement("style");
+    st.id = "ach-system-styles";
+    st.textContent = `
+      /* Steam-Style Slide-In Achievement Toast */
+      .ach-steam-toast-host{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:92%;max-width:390px;z-index:240;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+      .ach-steam-toast{pointer-events:auto;cursor:pointer;display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:12px;background:linear-gradient(135deg,rgba(15,23,42,0.97) 0%,rgba(2,6,23,0.98) 100%);border:1.5px solid #475569;box-shadow:0 12px 28px rgba(0,0,0,0.82),0 0 0 1px rgba(255,255,255,0.06) inset;transform:translateY(-26px) scale(0.96);opacity:0;transition:transform 0.32s cubic-bezier(0.22,1,0.36,1),opacity 0.28s ease}
+      .ach-steam-toast.visible{transform:translateY(0) scale(1);opacity:1}
+      .ach-steam-toast.leaving{transform:translateY(-18px) scale(0.96);opacity:0}
+      .ach-steam-toast.tier-regular{border-color:#64748b}
+      .ach-steam-toast.tier-intermediate{border-color:#10b981;box-shadow:0 12px 28px rgba(0,0,0,0.84),0 0 16px rgba(16,185,129,0.28)}
+      .ach-steam-toast.tier-hard{border-color:#fbbf24;box-shadow:0 12px 28px rgba(0,0,0,0.86),0 0 20px rgba(251,191,36,0.34)}
+      .ach-steam-toast.tier-impossible{border-color:#e879f9;box-shadow:0 12px 30px rgba(0,0,0,0.88),0 0 24px rgba(217,70,239,0.42)}
+      .ach-steam-toast.tier-myth{border-color:#fde047;background:linear-gradient(135deg,rgba(49,10,49,0.97) 0%,rgba(15,23,42,0.98) 55%,rgba(66,32,6,0.97) 100%);box-shadow:0 14px 34px rgba(0,0,0,0.9),0 0 28px rgba(250,204,21,0.52)}
+      .ach-steam-toast.tier-platinum{border-color:#a5f3fc;background:linear-gradient(135deg,rgba(8,47,73,0.98) 0%,rgba(59,7,100,0.98) 50%,rgba(15,23,42,0.98) 100%);box-shadow:0 14px 36px rgba(0,0,0,0.92),0 0 32px rgba(165,243,252,0.62)}
+      .ach-toast-icon-box{width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.45rem;background:rgba(30,41,59,0.9);border:1px solid rgba(148,163,184,0.4);flex-shrink:0}
+      .ach-toast-icon-box.tier-hard{border-color:#fbbf24;background:rgba(120,53,15,0.45)}
+      .ach-toast-icon-box.tier-impossible{border-color:#e879f9;background:rgba(88,28,135,0.5)}
+      .ach-toast-icon-box.tier-myth,.ach-toast-icon-box.tier-platinum{border-color:#fde047;background:radial-gradient(circle,rgba(250,204,21,0.28),rgba(88,28,135,0.55))}
+      .ach-toast-copy{min-width:0;flex:1}
+      .ach-toast-kicker{font-size:0.58rem;font-weight:900;letter-spacing:0.8px;color:#fde047}
+      .ach-toast-title{font-size:0.86rem;font-weight:900;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+      .ach-toast-sub{font-size:0.68rem;color:#cbd5e1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+
+      /* HUD Notification Dot */
+      .ach-hud-btn-rel{position:relative}
+      .ach-notif-dot{position:absolute;top:-3px;right:-3px;min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:#ef4444;border:1.5px solid #fef08a;color:#fff;font-size:0.56rem;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 0 8px rgba(239,68,68,0.85);pointer-events:none}
+      .ach-notif-dot.hidden{display:none}
+
+      /* Modal Layout */
+      .ach-modal-card{max-width:510px;width:95%;max-height:89dvh;display:flex;flex-direction:column;overflow:hidden}
+      .ach-main-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px 12px;background:#090d16;border-bottom:1px solid #334155}
+      .ach-main-tab-btn{padding:8px 10px;border-radius:8px;border:1px solid #334155;background:#111827;color:#cbd5e1;font-size:0.74rem;font-weight:900;letter-spacing:0.5px;cursor:pointer}
+      .ach-main-tab-btn.active{border-color:#fbbf24;background:linear-gradient(180deg,#92400e 0%,#451a03 100%);color:#fef08a}
+      .ach-scroll-body{flex:1;overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:9px;-webkit-overflow-scrolling:touch}
+
+      /* Profile Customization & Master Progress Card */
+      .ach-profile-card{background:linear-gradient(135deg,rgba(15,23,42,0.95),rgba(30,41,59,0.85));border:1px solid #475569;border-radius:11px;padding:10px;display:flex;flex-direction:column;gap:8px}
+      .ach-profile-card.gold-plate{border-color:#fbbf24;box-shadow:0 0 18px rgba(251,191,36,0.22) inset}
+      .ach-profile-card.plat-plate{border-color:#a5f3fc;box-shadow:0 0 22px rgba(165,243,252,0.28) inset}
+      .ach-prof-top{display:flex;align-items:center;gap:10px}
+      .ach-prof-avatar{width:46px;height:46px;border-radius:11px;background:#020617;border:1.5px solid #fbbf24;display:flex;align-items:center;justify-content:center;font-size:1.55rem;flex-shrink:0}
+      .ach-prof-meta{flex:1;min-width:0}
+      .ach-callsign-text{font-size:0.92rem;font-weight:900;color:#f8fafc}
+      .ach-callsign-text.gold-shimmer,.lb-name.gold-shimmer{background:linear-gradient(90deg,#fde047,#f59e0b,#fffbeb,#fbbf24);-webkit-background-clip:text;-webkit-text-fill-color:transparent;font-weight:900}
+      .ach-title-pill{display:inline-block;margin-top:2px;padding:2px 8px;border-radius:999px;background:rgba(251,191,36,0.14);border:1px solid rgba(251,191,36,0.45);color:#fde047;font-size:0.64rem;font-weight:800}
+      .ach-prof-controls{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+      .ach-input,.ach-select{width:100%;padding:5px 7px;border-radius:7px;border:1px solid #475569;background:#020617;color:#f8fafc;font-size:0.7rem;font-weight:700}
+      .ach-master-bar-wrap{display:flex;flex-direction:column;gap:4px}
+      .ach-master-bar-labels{display:flex;justify-content:space-between;font-size:0.68rem;font-weight:800;color:#cbd5e1}
+      .ach-bar-track{width:100%;height:8px;border-radius:999px;background:#020617;border:1px solid #334155;overflow:hidden}
+      .ach-bar-fill{height:100%;background:linear-gradient(90deg,#38bdf8,#fbbf24,#e879f9);transition:width 0.25s ease}
+
+      /* Filter Pills */
+      .ach-filter-row{display:flex;gap:4px;flex-wrap:wrap}
+      .ach-filter-pill{padding:4px 8px;border-radius:999px;border:1px solid #334155;background:#0f172a;color:#cbd5e1;font-size:0.64rem;font-weight:800;cursor:pointer}
+      .ach-filter-pill.active{border-color:#38bdf8;background:#0369a1;color:#f0f9ff}
+
+      /* Achievement Rows */
+      .ach-card{display:flex;align-items:flex-start;gap:9px;padding:9px 10px;border-radius:10px;background:rgba(15,23,42,0.88);border:1px solid #334155}
+      .ach-card.unlocked{background:rgba(15,23,42,0.98);border-color:#475569}
+      .ach-card.tier-hard.unlocked{border-color:rgba(251,191,36,0.65)}
+      .ach-card.tier-impossible.unlocked{border-color:rgba(232,121,249,0.72)}
+      .ach-card.tier-myth{border-color:rgba(244,63,94,0.45);background:linear-gradient(135deg,rgba(24,12,36,0.92),rgba(15,23,42,0.95))}
+      .ach-card.tier-myth.unlocked{border-color:#fde047;box-shadow:0 0 14px rgba(250,204,21,0.2)}
+      .ach-card.tier-platinum{border-color:rgba(165,243,252,0.6);background:linear-gradient(135deg,rgba(8,47,73,0.92),rgba(46,16,101,0.92))}
+      .ach-icon-cell{width:40px;height:40px;border-radius:9px;background:#020617;border:1px solid #334155;display:flex;align-items:center;justify-content:center;font-size:1.25rem;flex-shrink:0}
+      .ach-card:not(.unlocked) .ach-icon-cell{opacity:0.55;filter:grayscale(0.6)}
+      .ach-info-cell{flex:1;min-width:0}
+      .ach-title-line{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+      .ach-name{font-size:0.79rem;font-weight:900;color:#f8fafc}
+      .ach-tier-tag{font-size:0.56rem;font-weight:900;letter-spacing:0.5px;padding:1px 6px;border-radius:999px;border:1px solid currentColor}
+      .ach-desc{font-size:0.69rem;color:#cbd5e1;margin-top:2px;line-height:1.3}
+      .ach-orin-whisper{font-size:0.69rem;color:#e9d5ff;font-style:italic;margin-top:3px;line-height:1.35}
+      .ach-reward-line{font-size:0.64rem;font-weight:800;color:#fde047;margin-top:4px}
+      .ach-prog-mini{display:flex;align-items:center;gap:6px;margin-top:5px}
+      .ach-prog-mini .ach-bar-track{height:5px;flex:1}
+      .ach-prog-num{font-size:0.6rem;font-weight:800;color:#94a3b8;min-width:42px;text-align:right}
+      .ach-claim-btn{padding:6px 10px;border-radius:8px;border:1px solid #fde047;background:linear-gradient(180deg,#f59e0b,#b45309);color:#090d16;font-size:0.66rem;font-weight:900;cursor:pointer;flex-shrink:0;align-self:center;box-shadow:0 0 12px rgba(245,158,11,0.45)}
+      .ach-claimed-pill{font-size:0.6rem;font-weight:900;color:#4ade80;padding:3px 7px;border-radius:6px;border:1px solid rgba(74,222,128,0.4);background:rgba(20,83,45,0.35);align-self:center;flex-shrink:0}
+
+      /* Leaderboard Rows & Dossier */
+      .lb-row{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:10px;background:rgba(15,23,42,0.92);border:1px solid #334155;cursor:pointer;transition:border-color 0.15s ease}
+      .lb-row:hover{border-color:#fbbf24}
+      .lb-row.plat-row{border-color:#a5f3fc;background:linear-gradient(135deg,rgba(8,47,73,0.92),rgba(30,27,75,0.94))}
+      .lb-rank{width:28px;font-size:0.8rem;font-weight:900;color:#fde047;text-align:center;flex-shrink:0}
+      .lb-badge{width:34px;height:34px;border-radius:8px;background:#020617;border:1px solid #475569;display:flex;align-items:center;justify-content:center;font-size:1.15rem;flex-shrink:0}
+      .lb-main{flex:1;min-width:0}
+      .lb-name-line{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+      .lb-name{font-size:0.8rem;font-weight:900;color:#f8fafc}
+      .lb-plat-chip{font-size:0.54rem;font-weight:900;padding:1px 5px;border-radius:999px;background:linear-gradient(90deg,#a5f3fc,#f5d0fe);color:#090d16}
+      .lb-sub{font-size:0.65rem;color:#94a3b8;margin-top:1px}
+      .lb-score{text-align:right;flex-shrink:0}
+      .lb-score-top{font-size:0.78rem;font-weight:900;color:#fde047}
+      .lb-score-sub{font-size:0.62rem;color:#38bdf8;font-weight:700}
+      .dossier-metrics-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+      .dossier-stat-box{background:#020617;border:1px solid #334155;border-radius:8px;padding:7px 8px}
+      .dossier-stat-box span{display:block;font-size:0.6rem;color:#94a3b8;font-weight:700}
+      .dossier-stat-box strong{display:block;font-size:0.8rem;color:#f8fafc;margin-top:2px}
+    `;
+    document.head.appendChild(st);
+  }
+
+  function injectHudButtons() {
+    // 1. Title Screen top-bar Trophy/Leaderboard button
+    const titleTopBar = document.querySelector("#ui-title .title-top-bar");
+    if (titleTopBar && !document.getElementById("btn-title-achievements")) {
+      const btn = document.createElement("button");
+      btn.id = "btn-title-achievements";
+      btn.type = "button";
+      btn.className = "icon-pill-btn ach-hud-btn-rel";
+      btn.title = "Trophies & Leaderboard";
+      btn.setAttribute("aria-label", "Trophies & Leaderboard");
+      btn.innerHTML = `🏆<span id="ach-dot-title" class="ach-notif-dot hidden">0</span>`;
+      btn.onclick = () => openModal("trophies");
+      titleTopBar.insertBefore(btn, titleTopBar.firstChild);
+    }
+
+    // 2. Board right-side rail Trophy/Leaderboard button (right above Settings)
+    const boardSide = document.querySelector("#ui-board .board-side-controls");
+    if (boardSide && !document.getElementById("btn-board-achievements")) {
+      const btn = document.createElement("button");
+      btn.id = "btn-board-achievements";
+      btn.type = "button";
+      btn.className = "cam-btn ach-hud-btn-rel";
+      btn.title = "Trophies & Public Leaderboard";
+      btn.innerHTML = `🏆<span id="ach-dot-board" class="ach-notif-dot hidden">0</span>`;
+      btn.onclick = () => openModal("trophies");
+      const settingsBtn = document.getElementById("btn-board-settings");
+      if (settingsBtn) boardSide.insertBefore(btn, settingsBtn);
+      else boardSide.appendChild(btn);
+    }
+
+    updateHudNotificationDots();
+  }
+
+  function updateHudNotificationDots() {
+    const cnt = getUnclaimedCount();
+    ["ach-dot-title", "ach-dot-board"].forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (cnt > 0) {
+        el.textContent = String(cnt);
+        el.classList.remove("hidden");
+      } else {
+        el.classList.add("hidden");
+      }
+    });
+  }
+
+  function ensureModalDom() {
+    let modal = document.getElementById("modal-achievements");
+    if (modal) return modal;
+    const host = document.getElementById("game-shell") || document.body;
+    modal = document.createElement("div");
+    modal.id = "modal-achievements";
+    modal.className = "modal-backdrop hidden";
+    modal.style.display = "none";
+    modal.style.zIndex = "122";
+    modal.innerHTML = `
+      <div class="modal-card ach-modal-card">
+        <div class="modal-header">
+          <span>🏆 ASTRAL TROPHY HALL</span>
+          <button id="btn-close-achievements" type="button" class="modal-close-btn">✕</button>
+        </div>
+        <div class="ach-main-tabs">
+          <button type="button" id="ach-tab-trophies" class="ach-main-tab-btn active">🏆 MY TROPHIES</button>
+          <button type="button" id="ach-tab-leaderboard" class="ach-main-tab-btn">🌐 LEADERBOARD</button>
+        </div>
+        <div id="ach-modal-body" class="ach-scroll-body"></div>
+      </div>
+    `;
+    host.appendChild(modal);
+
+    document.getElementById("btn-close-achievements").onclick = closeModal;
+    modal.addEventListener("click", (ev) => {
+      if (ev.target === modal) closeModal();
+    });
+    document.getElementById("ach-tab-trophies").onclick = () => {
+      activeMainTab = "trophies";
+      inspectedProfile = null;
+      renderModal();
+    };
+    document.getElementById("ach-tab-leaderboard").onclick = () => {
+      activeMainTab = "leaderboard";
+      inspectedProfile = null;
+      loadAndRenderLeaderboard();
+    };
+    return modal;
+  }
+
+  async function loadAndRenderLeaderboard() {
+    leaderboardLoading = true;
+    leaderboardError = "";
+    renderModal();
+    if (getLoggedInUser()) {
+      await syncPublicProfileNow();
+    }
+    const res = await fetchLeaderboardProfiles();
+    leaderboardLoading = false;
+    if (!res.ok) leaderboardError = res.error || "Unable to load leaderboard.";
+    renderModal();
+  }
+
+  function escapeHtml(s) {
+    return String(s ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function renderMyTrophiesTab(bodyEl) {
+    const sd = getSave();
+    const a = ensureAchievementState(sd);
+    if (!sd || !a) {
+      bodyEl.innerHTML = `<div class="modal-desc">Start or load a game to track achievements.</div>`;
+      return;
+    }
+
+    const metrics = computeLiveMetrics(sd);
+    const unlockedTotal = Object.keys(a.unlocked).filter(id => Boolean(ACH_BY_ID[id])).length;
+    const unclaimedCnt = getUnclaimedCount(sd);
+    const pct = Math.min(100, Math.round((unlockedTotal / ACHIEVEMENTS.length) * 100));
+    const { badges, titles } = getUnlockedBadgesAndTitles(sd);
+    const user = getLoggedInUser();
+    const shownCallsign = sanitizeCallsign(a.profile.callsign, (user && user.email) || "");
+    const hasGoldPlate = Boolean(a.unlocked.ach_105);
+    const hasPlatSeal = Boolean(a.unlocked.ach_106);
+
+    // Unlocked Mythic Perks Toggle Block
+    const unlockedPerkRows = [
+      a.claimed.ach_102 ? { key: "overtemper_plus7", label: "🛡️ +7 Forge Over-Temper Cap" } : null,
+      a.claimed.ach_104 ? { key: "astral_overclock", label: "⚡ Astral Overclock (+100 LB & 4x Speed)" } : null,
+      a.claimed.ach_105 ? { key: "barnaby_50_off",   label: "🌑 Endless Treasury (50% Off Barnaby)" } : null
+    ].filter(Boolean);
+
+    const perksHtml = unlockedPerkRows.length > 0
+      ? `
+        <div style="border-top:1px solid #334155;padding-top:6px;display:flex;flex-direction:column;gap:4px;">
+          <div style="font-size:0.62rem;font-weight:900;color:#fde047;">✦ MYTHIC PERK TOGGLES</div>
+          ${unlockedPerkRows.map(pk => {
+            const on = a.perksEnabled[pk.key] !== false;
+            return `
+              <div style="display:flex;align-items:center;justify-content:space-between;font-size:0.68rem;color:#e2e8f0;">
+                <span>${pk.label}</span>
+                <button type="button" class="hud-chip-btn btn-toggle-myth-perk" data-pkey="${pk.key}" style="padding:2px 8px;font-size:0.62rem;">${on ? "ON" : "OFF"}</button>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `
+      : "";
+
+    const filters = [
+      { id: "all",          label: `All (${ACHIEVEMENTS.length})` },
+      { id: "unclaimed",    label: `Claimable (${unclaimedCnt})` },
+      { id: "regular",      label: "Regular (40)" },
+      { id: "intermediate", label: "Interm. (30)" },
+      { id: "hard",         label: "Hard (20)" },
+      { id: "impossible",   label: "Impossible (10)" },
+      { id: "myth",         label: "✦ Myths (6)" }
+    ];
+
+    const filtered = ACHIEVEMENTS.filter(ach => {
+      if (activeTierFilter === "all") return true;
+      if (activeTierFilter === "unclaimed") return Boolean(a.unlocked[ach.id] && !a.claimed[ach.id]);
+      if (activeTierFilter === "myth") return ach.tier === "myth" || ach.tier === "platinum";
+      return ach.tier === activeTierFilter;
+    });
+
+    const cardsHtml = filtered.map(ach => {
+      const isUnlocked = Boolean(a.unlocked[ach.id]);
+      const isClaimed = Boolean(a.claimed[ach.id]);
+      const isMasked = Boolean(ach.hidden && !isUnlocked);
+      const tMeta = TIER_META[ach.tier] || TIER_META.regular;
+      const prog = getAchievementProgress(ach, sd, metrics);
+      const barPct = Math.max(0, Math.min(100, Math.round((prog.current / Math.max(1, prog.target)) * 100)));
+
+      if (isMasked) {
+        return `
+          <div class="ach-card tier-${ach.tier}">
+            <div class="ach-icon-cell">🔮</div>
+            <div class="ach-info-cell">
+              <div class="ach-title-line">
+                <span class="ach-name">#${ach.num}. ???</span>
+                <span class="ach-tier-tag" style="color:${tMeta.color};">${tMeta.label.toUpperCase()}</span>
+              </div>
+              <div class="ach-orin-whisper">${escapeHtml(ach.orinHint)}</div>
+              <div class="ach-reward-line">✦ Mythic Spoils Await</div>
+            </div>
+          </div>
+        `;
+      }
+
+      const actionHtml = isUnlocked
+        ? (isClaimed
+            ? `<span class="ach-claimed-pill">✓ CLAIMED</span>`
+            : `<button type="button" class="ach-claim-btn" data-claim-id="${ach.id}">CLAIM</button>`)
+        : "";
+
+      return `
+        <div class="ach-card tier-${ach.tier} ${isUnlocked ? "unlocked" : ""}">
+          <div class="ach-icon-cell">${ach.icon || "🏆"}</div>
+          <div class="ach-info-cell">
+            <div class="ach-title-line">
+              <span class="ach-name">#${ach.num}. ${escapeHtml(ach.name)}</span>
+              <span class="ach-tier-tag" style="color:${tMeta.color};">${tMeta.label.toUpperCase()}</span>
+            </div>
+            <div class="ach-desc">${escapeHtml(ach.desc)}</div>
+            <div class="ach-reward-line">🎁 ${escapeHtml(formatRewardShort(ach.reward) || "Trophy Prestige")}</div>
+            ${!isUnlocked && prog.target > 1 ? `
+              <div class="ach-prog-mini">
+                <div class="ach-bar-track"><div class="ach-bar-fill" style="width:${barPct}%"></div></div>
+                <span class="ach-prog-num">${prog.current}/${prog.target}</span>
+              </div>
+            ` : ""}
+          </div>
+          ${actionHtml}
+        </div>
+      `;
+    }).join("");
+
+    bodyEl.innerHTML = `
+      <div class="ach-profile-card ${hasPlatSeal ? "plat-plate" : (hasGoldPlate ? "gold-plate" : "")}">
+        <div class="ach-prof-top">
+          <div class="ach-prof-avatar">${escapeHtml(a.profile.equippedBadge || "🏆")}</div>
+          <div class="ach-prof-meta">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <span class="ach-callsign-text ${hasGoldPlate ? "gold-shimmer" : ""}">${escapeHtml(shownCallsign)}</span>
+              ${hasPlatSeal ? `<span class="lb-plat-chip">💠 100% PLATINUM</span>` : ""}
+            </div>
+            <span class="ach-title-pill">« ${escapeHtml(a.profile.equippedTitle || "Astral Traveler")} »</span>
+          </div>
+          ${unclaimedCnt > 0 ? `<button type="button" id="btn-ach-claim-all" class="ach-claim-btn">CLAIM ALL (${unclaimedCnt})</button>` : ""}
+        </div>
+
+        <div class="ach-prof-controls">
+          <div>
+            <div style="font-size:0.58rem;color:#94a3b8;font-weight:800;margin-bottom:2px;">PUBLIC CALLSIGN</div>
+            <input id="ach-callsign-input" class="ach-input" maxlength="18" value="${escapeHtml(shownCallsign)}" placeholder="Enter callsign..." />
+          </div>
+          <div>
+            <div style="font-size:0.58rem;color:#94a3b8;font-weight:800;margin-bottom:2px;">EQUIPPED BADGE</div>
+            <select id="ach-badge-select" class="ach-select">
+              ${badges.map(b => `<option value="${escapeHtml(b.icon)}" ${b.icon === a.profile.equippedBadge ? "selected" : ""}>${escapeHtml(b.icon)} ${escapeHtml(b.label)}</option>`).join("")}
+            </select>
+          </div>
+          <div style="grid-column:1 / -1;">
+            <div style="font-size:0.58rem;color:#94a3b8;font-weight:800;margin-bottom:2px;">EQUIPPED TITLE (${titles.length} UNLOCKED)</div>
+            <select id="ach-title-select" class="ach-select">
+              ${titles.map(t => `<option value="${escapeHtml(t)}" ${t === a.profile.equippedTitle ? "selected" : ""}>« ${escapeHtml(t)} »</option>`).join("")}
+            </select>
+          </div>
+        </div>
+
+        <div class="ach-master-bar-wrap">
+          <div class="ach-master-bar-labels">
+            <span>Master Trophy Progress</span>
+            <span>${unlockedTotal} / ${ACHIEVEMENTS.length} (${pct}%) • Best Die Streak: ${Number(a.stats.bestDiceStreak || 0)}x</span>
+          </div>
+          <div class="ach-bar-track"><div class="ach-bar-fill" style="width:${pct}%"></div></div>
+        </div>
+        ${perksHtml}
+      </div>
+
+      <div class="ach-filter-row">
+        ${filters.map(f => `<button type="button" class="ach-filter-pill ${activeTierFilter === f.id ? "active" : ""}" data-afilt="${f.id}">${f.label}</button>`).join("")}
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:7px;">
+        ${cardsHtml || `<div class="modal-desc" style="text-align:center;padding:16px 0;">No achievements in this filter right now.</div>`}
+      </div>
+    `;
+
+    // Bind profile inputs
+    const csInput = document.getElementById("ach-callsign-input");
+    if (csInput) {
+      csInput.onchange = () => {
+        a.profile.callsign = sanitizeCallsign(csInput.value, (user && user.email) || "");
+        persistAchievementSaveQuietly();
+        renderModal();
+      };
+    }
+    const badgeSel = document.getElementById("ach-badge-select");
+    if (badgeSel) {
+      badgeSel.onchange = () => {
+        a.profile.equippedBadge = badgeSel.value || "🏆";
+        persistAchievementSaveQuietly();
+        renderModal();
+      };
+    }
+    const titleSel = document.getElementById("ach-title-select");
+    if (titleSel) {
+      titleSel.onchange = () => {
+        a.profile.equippedTitle = titleSel.value || "Astral Traveler";
+        persistAchievementSaveQuietly();
+        renderModal();
+      };
+    }
+
+    const claimAllBtn = document.getElementById("btn-ach-claim-all");
+    if (claimAllBtn) {
+      claimAllBtn.onclick = () => {
+        const n = claimAllRewards();
+        if (n > 0 && typeof window.showToast === "function") {
+          window.showToast(`🏆 Claimed ${n} achievement reward${n === 1 ? "" : "s"}!`);
+        }
+        renderModal();
+      };
+    }
+
+    bodyEl.querySelectorAll(".btn-toggle-myth-perk").forEach(btn => {
+      btn.onclick = () => {
+        const pk = btn.dataset.pkey;
+        a.perksEnabled[pk] = a.perksEnabled[pk] === false;
+        persistAchievementSaveQuietly();
+        renderModal();
+      };
+    });
+
+    bodyEl.querySelectorAll(".ach-filter-pill").forEach(btn => {
+      btn.onclick = () => {
+        activeTierFilter = btn.dataset.afilt || "all";
+        renderModal();
+      };
+    });
+
+    bodyEl.querySelectorAll("[data-claim-id]").forEach(btn => {
+      btn.onclick = () => {
+        const id = btn.dataset.claimId;
+        const ach = ACH_BY_ID[id];
+        if (claimReward(id) && ach && typeof window.showToast === "function") {
+          window.showToast(`🎁 Claimed ${ach.name}: ${formatRewardShort(ach.reward)}`);
+        }
+        renderModal();
+      };
+    });
+  }
+
+  function renderPlayerDossierView(bodyEl, prof) {
+    const sd = getSave();
+    const viewerAch = ensureAchievementState(sd);
+    const viewerUnlocked = (viewerAch && viewerAch.unlocked) || {};
+    const theirIds = Array.isArray(prof.unlocked_ids) ? prof.unlocked_ids : [];
+    const theirSet = new Set(theirIds);
+    const m = (prof.metrics && typeof prof.metrics === "object") ? prof.metrics : {};
+
+    const sbIcons = [
+      { done: m.sb01, icon: "🔥", label: "Ignis-Prime" },
+      { done: m.sb02, icon: "🐉", label: "Avaros" },
+      { done: m.sb03, icon: "⏳", label: "Chronos-Null" },
+      { done: m.sb04, icon: "🌀", label: "Primordial Zero" }
+    ];
+
+    const earnedCards = ACHIEVEMENTS
+      .filter(ach => theirSet.has(ach.id))
+      .sort((x, y) => (TIER_META[y.tier].rank - TIER_META[x.tier].rank) || (y.num - x.num))
+      .map(ach => {
+        const tMeta = TIER_META[ach.tier] || TIER_META.regular;
+        // Word-of-mouth mystery rule: if this is a Hidden Myth (#101-#105) and the VIEWER hasn't unlocked it yet, keep the requirement masked!
+        const maskForViewer = Boolean(ach.hidden && !viewerUnlocked[ach.id]);
+        if (maskForViewer) {
+          return `
+            <div class="ach-card tier-myth unlocked">
+              <div class="ach-icon-cell">🔮</div>
+              <div class="ach-info-cell">
+                <div class="ach-title-line">
+                  <span class="ach-name">#${ach.num}. [Secret Myth Earned]</span>
+                  <span class="ach-tier-tag" style="color:${tMeta.color};">ASTRAL MYTH</span>
+                </div>
+                <div class="ach-orin-whisper">${escapeHtml(ach.orinHint)}</div>
+                <div class="ach-reward-line" style="color:#c084fc;">Unlock this myth yourself to reveal its true name &amp; trial.</div>
+              </div>
+            </div>
+          `;
+        }
+        return `
+          <div class="ach-card tier-${ach.tier} unlocked">
+            <div class="ach-icon-cell">${ach.icon || "🏆"}</div>
+            <div class="ach-info-cell">
+              <div class="ach-title-line">
+                <span class="ach-name">#${ach.num}. ${escapeHtml(ach.name)}</span>
+                <span class="ach-tier-tag" style="color:${tMeta.color};">${tMeta.label.toUpperCase()}</span>
+              </div>
+              <div class="ach-desc">${escapeHtml(ach.desc)}</div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+    bodyEl.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <button type="button" id="btn-dossier-back" class="hud-chip-btn">◀ BACK TO LEADERBOARD</button>
+        <span style="font-size:0.65rem;color:#94a3b8;">Updated ${prof.updated_at ? new Date(prof.updated_at).toLocaleDateString() : "Recently"}</span>
+      </div>
+
+      <div class="ach-profile-card ${prof.has_platinum_seal ? "plat-plate" : (prof.has_gold_nameplate ? "gold-plate" : "")}">
+        <div class="ach-prof-top">
+          <div class="ach-prof-avatar">${escapeHtml(prof.equipped_badge || "🏆")}</div>
+          <div class="ach-prof-meta">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <span class="ach-callsign-text ${prof.has_gold_nameplate ? "gold-shimmer" : ""}">${escapeHtml(prof.callsign || "Traveler")}</span>
+              ${prof.has_platinum_seal ? `<span class="lb-plat-chip">💠 100% PLATINUM</span>` : ""}
+            </div>
+            <span class="ach-title-pill">« ${escapeHtml(prof.equipped_title || "Astral Traveler")} »</span>
+          </div>
+          <div class="lb-score">
+            <div class="lb-score-top">🏆 ${Number(prof.achievement_count || theirIds.length)}/${ACHIEVEMENTS.length}</div>
+            <div class="lb-score-sub">Lv.${Number(prof.party_level || 1)} • ${escapeHtml(prof.highest_difficulty || "Standard")}</div>
+          </div>
+        </div>
+
+        <div class="dossier-metrics-grid">
+          <div class="dossier-stat-box">
+            <span>CAMPAIGNS CLEARED</span>
+            <strong>★ ${Number(prof.clear_count || 0)} Clears</strong>
+          </div>
+          <div class="dossier-stat-box">
+            <span>OTHER REALM SOVEREIGNS</span>
+            <strong>${sbIcons.map(s => `<span title="${s.label}" style="opacity:${s.done ? "1" : "0.25"};margin-right:4px;">${s.icon}</span>`).join("")}</strong>
+          </div>
+          <div class="dossier-stat-box">
+            <span>WEAPONS &amp; RELICS</span>
+            <strong>⚔️ ${Number(m.weaponsUnlocked || 0)}/${Number(m.weaponsTotal || 56)} • 🔮 ${Number(m.relicsUnlocked || 0)}/${Number(m.relicsTotal || 36)}</strong>
+          </div>
+          <div class="dossier-stat-box">
+            <span>ARMOR &amp; +5 FORGE SLOTS</span>
+            <strong>🛡️ ${Number(m.armorUnlocked || 0)}/${Number(m.armorTotal || 468)} • 🔨 ${Number(m.temperedPlus5 || 0)}/40</strong>
+          </div>
+          <div class="dossier-stat-box">
+            <span>BEST SAME-DIE STREAK</span>
+            <strong>🎲 ${Number(m.bestDiceStreak || 0)}x Consecutive</strong>
+          </div>
+          <div class="dossier-stat-box">
+            <span>NAT 20s • COMBOS • MIMICS</span>
+            <strong>🎯 ${Number(m.combatNat20s || 0)} • 💥 ${Number(m.primerCombos || 0)} • 👹 ${Number(m.mimicsSlain || 0)}</strong>
+          </div>
+        </div>
+      </div>
+
+      <div style="font-size:0.72rem;font-weight:900;color:#fde047;margin-top:2px;">EARNED ACHIEVEMENTS (${theirIds.length})</div>
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        ${earnedCards || `<div class="modal-desc">No achievements synced yet.</div>`}
+      </div>
+    `;
+
+    document.getElementById("btn-dossier-back").onclick = () => {
+      inspectedProfile = null;
+      renderModal();
+    };
+  }
+
+  function renderLeaderboardTab(bodyEl) {
+    if (inspectedProfile) {
+      renderPlayerDossierView(bodyEl, inspectedProfile);
+      return;
+    }
+
+    const user = getLoggedInUser();
+    const syncBannerHtml = user
+      ? `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:rgba(15,23,42,0.9);border:1px solid #334155;border-radius:9px;padding:7px 10px;">
+          <span style="font-size:0.68rem;color:#cbd5e1;">Tap any player to inspect their Trophy Showcase &amp; Armory metrics.</span>
+          <button type="button" id="btn-lb-sync-now" class="hud-chip-btn" style="white-space:nowrap;">☁️ SYNC MY CARD</button>
+        </div>
+      `
+      : `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:rgba(15,23,42,0.9);border:1px solid #475569;border-radius:9px;padding:8px 10px;">
+          <span style="font-size:0.68rem;color:#cbd5e1;">Log in via <strong>SAVE / LOAD</strong> to publish your Callsign &amp; Trophies to the global Leaderboard!</span>
+          <button type="button" id="btn-lb-refresh" class="hud-chip-btn">↻ REFRESH</button>
+        </div>
+      `;
+
+    if (leaderboardLoading) {
+      bodyEl.innerHTML = `${syncBannerHtml}<div class="modal-desc" style="text-align:center;padding:24px 0;">🌐 Consulting the Astral Archives...</div>`;
+      return;
+    }
+
+    if (leaderboardError) {
+      bodyEl.innerHTML = `
+        ${syncBannerHtml}
+        <div class="ach-profile-card">
+          <div style="font-size:0.76rem;font-weight:900;color:#f87171;">⚠️ Leaderboard Table Not Ready Yet</div>
+          <div class="modal-desc">Run <code>supabase_leaderboard.sql</code> in your Supabase SQL Editor to activate public profiles (${escapeHtml(leaderboardError)}).</div>
+        </div>
+      `;
+    } else if (!leaderboardRowsCache.length) {
+      bodyEl.innerHTML = `
+        ${syncBannerHtml}
+        <div class="modal-desc" style="text-align:center;padding:24px 0;">No travelers on the board yet — sign in &amp; tap <strong>SYNC MY CARD</strong> to claim Rank #1!</div>
+      `;
+    } else {
+      const listHtml = leaderboardRowsCache.map((row, idx) => {
+        const rank = idx + 1;
+        const medal = rank === 1 ? "🥇" : (rank === 2 ? "🥈" : (rank === 3 ? "🥉" : `#${rank}`));
+        const isMe = user && row.user_id === user.id;
+        return `
+          <div class="lb-row ${row.has_platinum_seal ? "plat-row" : ""}" data-lb-idx="${idx}" style="${isMe ? "border-color:#38bdf8;" : ""}">
+            <div class="lb-rank">${medal}</div>
+            <div class="lb-badge">${escapeHtml(row.equipped_badge || "🏆")}</div>
+            <div class="lb-main">
+              <div class="lb-name-line">
+                <span class="lb-name ${row.has_gold_nameplate ? "gold-shimmer" : ""}">${escapeHtml(row.callsign || "Traveler")}${isMe ? " (You)" : ""}</span>
+                ${row.has_platinum_seal ? `<span class="lb-plat-chip">💠 100%</span>` : ""}
+              </div>
+              <div class="lb-sub">« ${escapeHtml(row.equipped_title || "Astral Traveler")} » • Lv.${Number(row.party_level || 1)}</div>
+            </div>
+            <div class="lb-score">
+              <div class="lb-score-top">🏆 ${Number(row.achievement_count || 0)}/${ACHIEVEMENTS.length}</div>
+              <div class="lb-score-sub">★ ${Number(row.clear_count || 0)} Clear${Number(row.clear_count || 0) === 1 ? "" : "s"}</div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      bodyEl.innerHTML = `${syncBannerHtml}<div style="display:flex;flex-direction:column;gap:6px;">${listHtml}</div>`;
+    }
+
+    const syncBtn = document.getElementById("btn-lb-sync-now");
+    if (syncBtn) {
+      syncBtn.onclick = async () => {
+        syncBtn.disabled = true;
+        syncBtn.textContent = "SYNCING...";
+        evaluateAll({ silent: true });
+        const r = await syncPublicProfileNow();
+        if (r.ok && typeof window.showToast === "function") window.showToast("☁️ Public Trophy Card updated!");
+        else if (!r.ok && typeof window.showToast === "function") window.showToast(`⚠️ Sync error: ${r.reason}`);
+        await loadAndRenderLeaderboard();
+      };
+    }
+    const refBtn = document.getElementById("btn-lb-refresh");
+    if (refBtn) refBtn.onclick = () => loadAndRenderLeaderboard();
+
+    bodyEl.querySelectorAll(".lb-row").forEach(rowEl => {
+      rowEl.onclick = () => {
+        const picked = leaderboardRowsCache[Number(rowEl.dataset.lbIdx)];
+        if (picked) {
+          inspectedProfile = picked;
+          renderModal();
+        }
+      };
+    });
+  }
+
+  function renderModal() {
+    const modal = ensureModalDom();
+    if (!modal) return;
+    document.getElementById("ach-tab-trophies").classList.toggle("active", activeMainTab === "trophies");
+    document.getElementById("ach-tab-leaderboard").classList.toggle("active", activeMainTab === "leaderboard");
+    const bodyEl = document.getElementById("ach-modal-body");
+    if (!bodyEl) return;
+    if (activeMainTab === "leaderboard") renderLeaderboardTab(bodyEl);
+    else renderMyTrophiesTab(bodyEl);
+  }
+
+  function openModal(tab = "trophies") {
+    injectStyles();
+    evaluateAll({ silent: false });
+    const modal = ensureModalDom();
+    activeMainTab = tab === "leaderboard" ? "leaderboard" : "trophies";
+    inspectedProfile = null;
+    modal.classList.remove("hidden");
+    modal.style.display = "flex";
+    if (activeMainTab === "leaderboard") loadAndRenderLeaderboard();
+    else renderModal();
+  }
+
+  function closeModal() {
+    const modal = document.getElementById("modal-achievements");
+    if (modal) {
+      modal.classList.add("hidden");
+      modal.style.display = "none";
+    }
+  }
+
+  // ==================== AUTOMATIC SAVE & CLOUD WRAPPERS ====================
+  function hookGlobalSavePipelines() {
+    // Wrap writeLocalSave so state-driven milestones (Levels, Rubies, Armory, Forge, Clears, Superbosses) evaluate automatically
+    if (typeof window.writeLocalSave === "function" && !window.writeLocalSave._achWrapped) {
+      const origWrite = window.writeLocalSave;
+      const wrappedWrite = function (dataObj) {
+        const res = origWrite.apply(this, arguments);
+        try {
+          evaluateAll({ silent: false });
+          schedulePublicProfileSync();
+        } catch (_) {}
+        return res;
+      };
+      wrappedWrite._achWrapped = true;
+      window.writeLocalSave = wrappedWrite;
+    }
+
+    // Wrap CloudSave.saveToCloud so syncing cloud saves also updates public player_profiles
+    if (window.CloudSave && typeof window.CloudSave.saveToCloud === "function" && !window.CloudSave.saveToCloud._achWrapped) {
+      const origCloud = window.CloudSave.saveToCloud;
+      const wrappedCloud = async function (dataObj) {
+        const res = await origCloud.apply(this, arguments);
+        try { await syncPublicProfileNow(); } catch (_) {}
+        return res;
+      };
+      wrappedCloud._achWrapped = true;
+      window.CloudSave.saveToCloud = wrappedCloud;
+    }
+
+    patchHeroStanceFallbacksForT14();
+  }
+
+  function bootstrap() {
+    injectStyles();
+    injectHudButtons();
+    hookGlobalSavePipelines();
+    // Run initial silent/live sync once GameData & saveData finish booting
+    setTimeout(() => {
+      injectHudButtons();
+      hookGlobalSavePipelines();
+      const sd = getSave();
+      if (sd) {
+        syncMythicRewardCatalog(sd);
+        evaluateAll({ silent: true });
+        updateHudNotificationDots();
+      }
+    }, 900);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bootstrap);
+  } else {
+    bootstrap();
+  }
+
+  window.AchievementSystem = {
+    ACHIEVEMENTS,
+    evaluateAll,
+    unlockAchievement,
+    claimReward,
+    claimAllRewards,
+    incrementStat,
+    recordBoardRoll,
+    recordCombatEvent,
+    recordBattleVictory,
+    recordCampfireRest,
+    recordEventCard,
+    recordNewCampaignStart,
+    recordChestOpened: () => incrementStat("chestsOpened", 1, true),
+    recordBranchChosen: () => incrementStat("branchesChosen", 1, true),
+    recordShopVisited: () => incrementStat("shopsVisited", 1, true),
+    recordShopSpend: (amt) => incrementStat("rubiesSpentShop", Number(amt || 0), true),
+    recordPeddlerDeal: () => incrementStat("peddlerDeals", 1, true),
+    recordBoardUtilityUsed: () => incrementStat("boardUtilsUsed", 1, true),
+    getMaxTemperCap,
+    getStartingLbBonus,
+    isTurbo4xUnlocked,
+    getBarnabyDiscountMult,
+    syncPublicProfileNow,
+    openModal,
+    closeModal,
+    getUnclaimedCount
+  };
+})();
