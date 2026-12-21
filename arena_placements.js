@@ -1673,9 +1673,8 @@ window.ARENA_PLACEMENTS = {
       "y": 0.8,
       "scale": 1.75
     }
-  }
-};
- "arena_sb_01_ignis_prime": {
+  },
+  "arena_sb_01_ignis_prime": {
     "heroes": {
       "lambchop": {
         "x": 0.081,
