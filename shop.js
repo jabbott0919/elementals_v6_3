@@ -208,10 +208,7 @@ const ShopModal = (() => {
     if (tab === "armor") return visitStockCache.armor;
     if (tab === "relics") return visitStockCache.relics;
     if (tab === "consumables") {
-      const list = t.consumables || [];
-      const maxPriceByBoard = currentBoardIndex <= 1 ? 60 : (currentBoardIndex <= 2 ? 120 : 9999);
-      const filtered = list.filter(c => getBasePrice(c, "consumables") <= maxPriceByBoard);
-      return filtered.length > 0 ? filtered : list;
+      return t.consumables || [];
     }
     return [];
   }

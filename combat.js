@@ -2521,6 +2521,20 @@ const CombatEngine = (() => {
       }
     }
 
+    // Stun Diminishing Returns (enemies): 1st & 2nd land; 3rd/4th/5th nullified with Immunity +3/+2/+1; resets after 5th.
+    if (statusId === "sts_stun" && unit.side !== "HERO") {
+      const drCount = Number(unit._stunDrCount || 0);
+      if (drCount < 2) {
+        unit._stunDrCount = drCount + 1;
+      } else {
+        const immLabel = drCount === 2 ? "Immunity +3" : (drCount === 3 ? "Immunity +2" : "Immunity +1");
+        unit._stunDrCount = drCount >= 4 ? 0 : drCount + 1;
+        spawnPopup(getUnitArenaSlotEl(unit), immLabel, COMBAT_POPUP_COLORS.miss, 1);
+        logCombat(`🛡️ ${unit.name} resists Stun (${immLabel})!`);
+        return;
+      }
+    }
+
     const sd = getSave();
     if (statusId === "sts_freeze" && sd && sd.pendingModifiers && sd.pendingModifiers.waterWindEncounters > 0) {
       duration += Number(sd.pendingModifiers.freezeExtendRounds || 0);

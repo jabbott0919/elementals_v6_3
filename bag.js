@@ -205,6 +205,34 @@
     return true;
   }
 
+  function getBoardTargetBlockReason(itemId, ally) {
+    if (!ally) return "Invalid target";
+    const hp = Number(ally.hp || 0);
+    const maxHp = Number(ally.maxHp || 1);
+    const mp = Number(ally.mp || 0);
+    const maxMp = Number(ally.maxMp || 0);
+    const isRevive = /^itm_revive_/.test(itemId);
+    const isHpPot = /^itm_hp_/.test(itemId);
+    const isMpPot = /^itm_mp_/.test(itemId);
+    const isHybridPot = /^itm_hybrid_/.test(itemId);
+    if (isRevive) {
+      return hp > 0 ? "Alive" : null;
+    }
+    if (isHpPot) {
+      if (hp <= 0) return "KO'd";
+      if (hp >= maxHp) return "HP Full";
+    }
+    if (isMpPot) {
+      if (hp <= 0) return "KO'd";
+      if (mp >= maxMp) return "MP Full";
+    }
+    if (isHybridPot) {
+      if (hp <= 0) return "KO'd";
+      if (hp >= maxHp && mp >= maxMp) return "Full";
+    }
+    return null;
+  }
+
   function activateBoardConsumable(item, chosenArg = null) {
     const sd = getSave();
     if (!sd) return;
@@ -235,18 +263,33 @@
       pm.doubleRubyTilesRemaining = Number(pm.doubleRubyTilesRemaining || 0) + 3;
       if (typeof window.showToast === "function") window.showToast(`🧲 Fortune's Magnet! 2x Ruby rewards for the next ${pm.doubleRubyTilesRemaining} reward tiles.`);
     } else if (id === "itm_revive_02" || id === "itm_cure_02") {
-      if (!consumeOne(id)) return;
-      (sd.party || []).forEach(h => {
-        if (id === "itm_revive_02") { h.hp = h.maxHp; h.mp = h.maxMp; h.stance = "idle"; }
-        if (id === "itm_cure_02") { h.statuses = []; }
-      });
-      if (typeof window.showToast === "function") window.showToast(`✨ Used ${item.name} on the entire party!`);
+      if (id === "itm_revive_02") {
+        const koAllies = (sd.party || []).filter(h => Number(h.hp || 0) <= 0);
+        if (!koAllies.length) {
+          if (typeof window.showToast === "function") window.showToast("No KO'd party members to revive!");
+          return;
+        }
+        if (!consumeOne(id)) return;
+        koAllies.forEach(h => { h.hp = h.maxHp; h.mp = h.maxMp; h.stance = "idle"; });
+        if (typeof window.showToast === "function") window.showToast(`✨ Used ${item.name} — revived ${koAllies.length} KO'd ${koAllies.length === 1 ? "ally" : "allies"}!`);
+      } else {
+        if (!consumeOne(id)) return;
+        (sd.party || []).forEach(h => { h.statuses = []; });
+        if (typeof window.showToast === "function") window.showToast(`✨ Used ${item.name} on the entire party!`);
+      }
     } else {
       if (chosenArg === null) { subPickerMode = "ALLY"; render(); return; }
       const ally = (sd.party || [])[Number(chosenArg)];
       if (!ally) return;
-      if (id === "itm_revive_01" && (ally.hp || 0) > 0) {
-        if (typeof window.showToast === "function") window.showToast(`${ally.name} is not KO'd!`);
+      const blockReason = getBoardTargetBlockReason(id, ally);
+      if (blockReason) {
+        if (typeof window.showToast === "function") {
+          window.showToast(
+            id === "itm_revive_01"
+              ? `${ally.name} is not KO'd!`
+              : `${ally.name} cannot be targeted (${blockReason})!`
+          );
+        }
         return;
       }
       if (!consumeOne(id)) return;
@@ -375,8 +418,13 @@
         subEl.querySelectorAll("[data-dface]").forEach(b => { b.onclick = () => activateBoardConsumable(sel, Number(b.dataset.dface)); });
       } else if (subPickerMode === "ALLY" && sel.tab === "consumables") {
         subEl.classList.remove("hidden");
-        subEl.innerHTML = `<div class="bag-sub-title">Use ${sel.name} on Who?</div><div class="bag-ally-row">${(sd.party || []).map((h, i) => `<button type="button" class="bag-mini-choice" data-aidx="${i}">${h.name}<br><small>${h.hp}/${h.maxHp} HP • ${h.mp}/${h.maxMp} MP</small></button>`).join("")}</div>`;
-        subEl.querySelectorAll("[data-aidx]").forEach(b => { b.onclick = () => activateBoardConsumable(sel, Number(b.dataset.aidx)); });
+        subEl.innerHTML = `<div class="bag-sub-title">Use ${sel.name} on Who?</div><div class="bag-ally-row">${(sd.party || []).map((h, i) => {
+          const reason = getBoardTargetBlockReason(sel.id, h);
+          const disAttr = reason ? ' disabled style="opacity:0.45;cursor:not-allowed;"' : "";
+          const badge = reason ? ` • ${reason}` : "";
+          return `<button type="button" class="bag-mini-choice" data-aidx="${i}"${disAttr}>${h.name}<br><small>${h.hp}/${h.maxHp} HP • ${h.mp}/${h.maxMp} MP${badge}</small></button>`;
+        }).join("")}</div>`;
+        subEl.querySelectorAll("[data-aidx]:not([disabled])").forEach(b => { b.onclick = () => activateBoardConsumable(sel, Number(b.dataset.aidx)); });
       } else if (subPickerMode === "RELIC_HERO" && sel.tab === "relics") {
         subEl.classList.remove("hidden");
         const curWearerIdx = sel.wearerInfo ? Number(sel.wearerInfo.heroIdx) : -1;
