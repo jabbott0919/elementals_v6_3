@@ -1,5 +1,9 @@
-// other_realm.js — Elementals v7.1.7 "The Other Realm" Superboss Sanctuary, Orin Riddles & 4 Mythic Relics
+// other_realm.js — Elementals v7.2.1 "The Other Realm" Interactive Animated Hub, Orin's Study & 4 Mythic Relics
 (function () {
+  const OR_ICON_BASE = "assets/ui/icons/";
+  const OR_VIDEO_HUB = "assets/videos/bg_other_realm_loop.mp4";
+  const OR_VIDEO_HUT = "assets/videos/bg_orin_hut_loop.mp4";
+
   const MYTHIC_RELICS = [
     {
       relic_id: "rel_33",
@@ -70,6 +74,10 @@
       secondaryElement: "Holy",
       aegisCycle: [["Fire", "Holy"], ["Holy", "Radiation"], ["Radiation", "Fire"]],
       sprite: "assets/enemies/boss_sb_01_ignis_prime.png",
+      sealIcon: OR_ICON_BASE + "ui_seal_sb_01.png",
+      bossIcon: OR_ICON_BASE + "ui_icon_sb_01_ignis_prime.png",
+      crownIcon: OR_ICON_BASE + "ui_crown_sb_01.png",
+      mapPos: { left: "26%", top: "48%" },
       relicId: "rel_33",
       relicName: "Halo of the Fallen Sun",
       rematchRubies: 1200,
@@ -93,6 +101,10 @@
       secondaryElement: "Fire",
       aegisCycle: [["Earth", "Fire"], ["Fire", "Dark"], ["Dark", "Earth"]],
       sprite: "assets/enemies/boss_sb_02_avaros.png",
+      sealIcon: OR_ICON_BASE + "ui_seal_sb_02.png",
+      bossIcon: OR_ICON_BASE + "ui_icon_sb_02_avaros.png",
+      crownIcon: OR_ICON_BASE + "ui_crown_sb_02.png",
+      mapPos: { left: "73%", top: "36%" },
       relicId: "rel_34",
       relicName: "Crown of the Gilded Wyrm",
       rematchRubies: 1600,
@@ -116,6 +128,10 @@
       secondaryElement: "Ice",
       aegisCycle: [["Lightning", "Ice"], ["Ice", "Wind"], ["Wind", "Void"]],
       sprite: "assets/enemies/boss_sb_03_chronos_null.png",
+      sealIcon: OR_ICON_BASE + "ui_seal_sb_03.png",
+      bossIcon: OR_ICON_BASE + "ui_icon_sb_03_chronos_null.png",
+      crownIcon: OR_ICON_BASE + "ui_crown_sb_03.png",
+      mapPos: { left: "30%", top: "24%" },
       relicId: "rel_35",
       relicName: "Singularity Chronometer",
       rematchRubies: 2000,
@@ -139,6 +155,10 @@
       secondaryElement: "Dark",
       aegisCycle: [["Void", "Dark"], ["Holy", "Lightning"], ["Fire", "Ice"], ["Radiation", "Earth"]],
       sprite: "assets/enemies/boss_sb_04_primordial_zero.png",
+      sealIcon: OR_ICON_BASE + "ui_seal_sb_04.png",
+      bossIcon: OR_ICON_BASE + "ui_icon_sb_04_primordial_zero.png",
+      crownIcon: OR_ICON_BASE + "ui_crown_sb_04.png",
+      mapPos: { left: "69%", top: "14%" },
       relicId: "rel_36",
       relicName: "Heart of the Tenth Eclipse",
       rematchRubies: 2500,
@@ -155,6 +175,7 @@
   ];
 
   let _preRiftPartySnapshot = null;
+  let _selectedBossId = null;
 
   function getSave() { return window.saveData || window.GameState; }
   function saveNow(sd) { if (typeof window.writeLocalSave === "function") window.writeLocalSave(sd); }
@@ -198,7 +219,6 @@
     gd.relics = gd.tables.relics;
   }
 
-  // Wrap LootSystem methods so random chest/Peddler/boss drops exclude rel_33..rel_36
   function guardLootSystemFromMythics() {
     if (!window.LootSystem || window.LootSystem._mythicGuarded) return;
     window.LootSystem._mythicGuarded = true;
@@ -268,8 +288,6 @@
     ensureSaveFields(sd);
 
     const bIdx = Number(sd.boardIndex || 1);
-
-    // Orin passive realm whisper (once per board per run if that board's rift is still sealed)
     const boardBoss = SUPERBOSSES.find(b => b.realmBoard === bIdx);
     if (boardBoss && !sd.otherRealmUnlocks[boardBoss.id] && !sd.runFlags.orinHintsShown[`b${bIdx}`]) {
       sd.runFlags.orinHintsShown[`b${bIdx}`] = true;
@@ -281,12 +299,10 @@
       }
     }
 
-    // Trigger 2: Avaros (Board 3+, 3,000+ Rubies & Peddler Blood Pact signed this run)
     if (!sd.otherRealmUnlocks.sb_02_avaros && bIdx >= 3 && Number(sd.rubies || 0) >= 3000 && sd.runFlags.bloodPactSigned) {
       triggerSealShatter("sb_02_avaros");
     }
 
-    // Trigger 3: Chronos-Null (Board 4, 3+ armed board modifiers active at once)
     if (!sd.otherRealmUnlocks.sb_03_chronos_null && bIdx === 4 && sd.pendingModifiers) {
       const pm = sd.pendingModifiers;
       let armedCount = 0;
@@ -307,7 +323,6 @@
     if (!sd || !combatSummary) return;
     ensureSaveFields(sd);
 
-    // Trigger 1: Ignis-Prime (Board 1 or 2, used Tier 3 HYPER Limit, all 4 heroes alive & >= 80% HP)
     if (!sd.otherRealmUnlocks.sb_01_ignis_prime && Number(combatSummary.boardIndex || 1) <= 2 && combatSummary.usedHyperLimit) {
       const party = sd.party || [];
       const allHealthy = party.length === 4 && party.every(h => (h.hp || 0) > 0 && (h.hp / Math.max(1, h.maxHp || 1)) >= 0.80);
@@ -316,7 +331,6 @@
       }
     }
 
-    // Trigger 4: Primordial Zero (Veteran or Ascendant, Realm Boss defeated with 0 KOs & 3+ Primer Detonations)
     if (!sd.otherRealmUnlocks.sb_04_primordial_zero && combatSummary.encounterType === "BOSS") {
       const diff = typeof window.getActiveDifficulty === "function" ? window.getActiveDifficulty(sd) : null;
       const isHighDiff = diff && (diff.difficulty_id === "diff_veteran" || diff.difficulty_id === "diff_ascendant");
@@ -333,6 +347,7 @@
     if (body) {
       body.innerHTML = `
         <div class="or-shatter-kicker">A MIGHTY CHALLENGER AWAITS IN THE OTHER REALM</div>
+        <img src="${boss.bossIcon}" alt="${boss.name}" style="width:84px;height:84px;border-radius:50%;object-fit:cover;margin:6px auto;border:2px solid #fde047;" onerror="this.style.display='none';" />
         <div class="or-shatter-name">${boss.name}</div>
         <div class="or-shatter-sub">Level ${boss.level} • ${boss.element} / ${boss.secondaryElement} Sovereign</div>
         <div class="or-shatter-relic">Mythic Trophy: <strong>${boss.relicName}</strong></div>
@@ -364,13 +379,8 @@
     ensureSaveFields(sd);
     if (!sd.otherRealmUnlocks[boss.id]) return;
 
-    const hub = document.getElementById("modal-other-realm");
-    if (hub) {
-      hub.classList.add("hidden");
-      hub.style.display = "none";
-    }
+    closeHubModal();
 
-    // Snapshot pre-fight HP/MP/LB ONLY — consumables used during the attempt stay spent!
     _preRiftPartySnapshot = (sd.party || []).map(h => ({
       id: h.id,
       hp: Math.max(1, Number(h.hp || h.maxHp || 100)),
@@ -458,13 +468,13 @@
       if (lootTitle) lootTitle.textContent = `🏆 OTHER REALM SOVEREIGN VANQUISHED`;
       lootList.innerHTML = `
         ${firstClear ? `
-          <div class="shop-item-row or-mythic-loot-card">
-            <img class="shop-wpn-thumb" src="${relCandidates[0]}" data-fallbacks="${relCandidates.slice(1).join("|")}" data-fidx="0" alt="${boss.relicName}" onerror="if(window.stepImgFallback)window.stepImgFallback(this);else this.style.display='none';" />
-            <div>
-              <div class="shop-item-title" style="color:#f5d0fe;">🌟 MYTHIC RELIC: ${boss.relicName}</div>
-              <div class="shop-item-sub">${relRow ? relRow.effect_description : ""}${equipNote}</div>
-            </div>
+        <div class="shop-item-row or-mythic-loot-card">
+          <img class="shop-wpn-thumb" src="${relCandidates[0]}" data-fallbacks="${relCandidates.slice(1).join("|")}" data-fidx="0" alt="${boss.relicName}" onerror="if(window.stepImgFallback)window.stepImgFallback(this);else this.style.display='none';" />
+          <div>
+            <div class="shop-item-title" style="color:#f5d0fe;">🌟 MYTHIC RELIC: ${boss.relicName}</div>
+            <div class="shop-item-sub">${relRow ? relRow.effect_description : ""}${equipNote}</div>
           </div>
+        </div>
         ` : ""}
         <div class="shop-item-row">
           <div>
@@ -488,29 +498,322 @@
     }
   }
 
-  function applyOtherRealmHubBackdrop(cardEl) {
-    if (!cardEl || cardEl.dataset.bgProbed === "1") return;
-    cardEl.dataset.bgProbed = "1";
-    const candidates = [
-      "assets/arenas/arena_other_realm.png",
-      "assets/arenas/arena_other_realm.jpg",
-      "assets/ui/bg_other_realm.png",
-      "assets/ui/bg_other_realm.jpg"
-    ];
-    let idx = 0;
-    const tryNext = () => {
-      if (idx >= candidates.length) return;
-      const url = candidates[idx++];
-      const img = new Image();
-      img.onload = () => {
-        cardEl.style.backgroundImage = `linear-gradient(180deg, rgba(10, 12, 24, 0.68) 0%, rgba(10, 12, 24, 0.88) 100%), url('${url}')`;
-        cardEl.style.backgroundSize = "cover";
-        cardEl.style.backgroundPosition = "center";
-      };
-      img.onerror = tryNext;
-      img.src = url;
-    };
-    tryNext();
+  // ==================== INTERACTIVE VIDEO HUB & ORIN'S STUDY ====================
+  function ensureHubStyles() {
+    if (document.getElementById("or-v721-styles")) return;
+    const style = document.createElement("style");
+    style.id = "or-v721-styles";
+    style.textContent = `
+      .or-stage-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 112;
+        background: #05060f;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .or-stage-backdrop.hidden { display: none !important; }
+      .or-stage-frame {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        max-width: 540px;
+        overflow: hidden;
+        background: #05060f;
+      }
+      .or-bg-video {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        pointer-events: none;
+      }
+      .or-top-bar {
+        position: absolute;
+        top: calc(10px + env(safe-area-inset-top));
+        left: 12px;
+        right: 12px;
+        z-index: 5;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        pointer-events: none;
+      }
+      .or-top-bar > * { pointer-events: auto; }
+      .or-title-pill {
+        background: rgba(9, 13, 28, 0.72);
+        border: 1px solid rgba(192, 132, 252, 0.55);
+        color: #f3e8ff;
+        padding: 6px 12px;
+        border-radius: 999px;
+        font-size: 0.78rem;
+        font-weight: 900;
+        letter-spacing: 0.6px;
+        backdrop-filter: blur(6px);
+      }
+      .or-haven-pin {
+        position: absolute;
+        z-index: 4;
+        transform: translate(-50%, -50%);
+        width: 78px;
+        height: 78px;
+        border-radius: 50%;
+        border: 2px solid rgba(253, 224, 71, 0.65);
+        background: radial-gradient(circle, rgba(15,23,42,0.78) 0%, rgba(15,23,42,0.35) 100%);
+        padding: 4px;
+        cursor: pointer;
+        box-shadow: 0 0 18px rgba(168, 85, 247, 0.45);
+        transition: transform 0.16s ease, box-shadow 0.16s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .or-haven-pin:active { transform: translate(-50%, -50%) scale(0.92); }
+      .or-haven-pin.is-sealed {
+        border-color: rgba(192, 132, 252, 0.8);
+        animation: orSealPulse 2.4s ease-in-out infinite;
+      }
+      .or-haven-pin.is-unsealed {
+        border-color: #fde047;
+        box-shadow: 0 0 22px rgba(253, 224, 71, 0.75);
+      }
+      .or-haven-pin.is-vanquished {
+        border-color: #4ade80;
+        box-shadow: 0 0 22px rgba(74, 222, 128, 0.68);
+      }
+      .or-haven-pin img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        border-radius: 50%;
+        pointer-events: none;
+      }
+      @keyframes orSealPulse {
+        0%, 100% { box-shadow: 0 0 14px rgba(168, 85, 247, 0.4); }
+        50% { box-shadow: 0 0 26px rgba(192, 132, 252, 0.9); }
+      }
+      .or-hut-hotspot {
+        position: absolute;
+        left: 2%;
+        bottom: 3%;
+        width: 44%;
+        height: 29%;
+        z-index: 4;
+        background: transparent;
+        border: 2px dashed rgba(253, 224, 71, 0.0);
+        border-radius: 18px;
+        cursor: pointer;
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        padding-bottom: 8px;
+      }
+      .or-hut-label {
+        background: rgba(9, 13, 28, 0.76);
+        border: 1px solid rgba(253, 224, 71, 0.55);
+        color: #fef08a;
+        font-size: 0.68rem;
+        font-weight: 800;
+        padding: 4px 10px;
+        border-radius: 999px;
+        letter-spacing: 0.4px;
+        backdrop-filter: blur(4px);
+      }
+      .or-boss-drawer {
+        position: absolute;
+        left: 10px;
+        right: 10px;
+        bottom: calc(12px + env(safe-area-inset-bottom));
+        z-index: 6;
+        background: rgba(9, 13, 28, 0.90);
+        border: 1px solid rgba(192, 132, 252, 0.55);
+        border-radius: 14px;
+        padding: 12px;
+        backdrop-filter: blur(8px);
+        box-shadow: 0 12px 32px rgba(0,0,0,0.65);
+      }
+      .or-boss-drawer.hidden { display: none !important; }
+      .or-hut-view {
+        position: absolute;
+        inset: 0;
+        z-index: 8;
+        background: #05060f;
+      }
+      .or-hut-view.hidden { display: none !important; }
+    `;
+    document.head.appendChild(style);
+  }
+
+  function buildHubStageDom(modal) {
+    ensureHubStyles();
+    if (modal.dataset.orV721 === "1") return;
+    modal.dataset.orV721 = "1";
+    modal.className = "or-stage-backdrop hidden";
+    modal.style.cssText = "display:none;";
+
+    modal.innerHTML = `
+      <div class="or-stage-frame" id="or-stage-frame">
+        <video id="or-hub-video" class="or-bg-video" autoplay loop muted playsinline webkit-playsinline preload="auto">
+          <source src="${OR_VIDEO_HUB}" type="video/mp4" />
+        </video>
+
+        <div class="or-top-bar">
+          <div class="or-title-pill">🌌 THE OTHER REALM</div>
+          <button id="btn-close-other-realm" type="button" class="modal-close-btn">✕</button>
+        </div>
+
+        <div id="or-haven-pins-layer"></div>
+
+        <button id="btn-or-hut-hotspot" type="button" class="or-hut-hotspot" aria-label="Enter Orin's Study">
+          <span class="or-hut-label">🔮 Orin's Study</span>
+        </button>
+
+        <div id="or-boss-drawer" class="or-boss-drawer hidden"></div>
+
+        <div id="or-hut-view" class="or-hut-view hidden">
+          <video id="or-hut-video" class="or-bg-video" autoplay loop muted playsinline webkit-playsinline preload="auto">
+            <source src="${OR_VIDEO_HUT}" type="video/mp4" />
+          </video>
+          <div class="or-top-bar">
+            <button id="btn-or-hut-back" type="button" class="hud-chip-btn">◀ OTHER REALM</button>
+            <div class="or-title-pill">🔮 ORIN'S STUDY</div>
+            <button id="btn-or-hut-close" type="button" class="modal-close-btn">✕</button>
+          </div>
+          <!-- Dialogue box intentionally omitted for now; ready to drop in after review -->
+        </div>
+      </div>
+    `;
+
+    const closeAll = () => closeHubModal();
+    const btnClose = modal.querySelector("#btn-close-other-realm");
+    if (btnClose) btnClose.onclick = closeAll;
+
+    const btnHutClose = modal.querySelector("#btn-or-hut-close");
+    if (btnHutClose) btnHutClose.onclick = closeAll;
+
+    const btnHutHotspot = modal.querySelector("#btn-or-hut-hotspot");
+    if (btnHutHotspot) btnHutHotspot.onclick = openOrinHutView;
+
+    const btnHutBack = modal.querySelector("#btn-or-hut-back");
+    if (btnHutBack) btnHutBack.onclick = closeOrinHutView;
+  }
+
+  function playLoopVideo(videoEl) {
+    if (!videoEl) return;
+    videoEl.muted = true;
+    videoEl.defaultMuted = true;
+    videoEl.playsInline = true;
+    videoEl.loop = true;
+    videoEl.play().catch(() => {});
+  }
+
+  function pauseLoopVideo(videoEl) {
+    if (!videoEl) return;
+    try { videoEl.pause(); } catch (_) {}
+  }
+
+  function openOrinHutView() {
+    const modal = document.getElementById("modal-other-realm");
+    if (!modal) return;
+    const drawer = modal.querySelector("#or-boss-drawer");
+    if (drawer) drawer.classList.add("hidden");
+    const hutView = modal.querySelector("#or-hut-view");
+    const hubVid = modal.querySelector("#or-hub-video");
+    const hutVid = modal.querySelector("#or-hut-video");
+    if (hutView) hutView.classList.remove("hidden");
+    pauseLoopVideo(hubVid);
+    playLoopVideo(hutVid);
+  }
+
+  function closeOrinHutView() {
+    const modal = document.getElementById("modal-other-realm");
+    if (!modal) return;
+    const hutView = modal.querySelector("#or-hut-view");
+    const hubVid = modal.querySelector("#or-hub-video");
+    const hutVid = modal.querySelector("#or-hut-video");
+    if (hutView) hutView.classList.add("hidden");
+    pauseLoopVideo(hutVid);
+    playLoopVideo(hubVid);
+  }
+
+  function renderBossDrawer(bossId) {
+    const sd = getSave();
+    const modal = document.getElementById("modal-other-realm");
+    if (!sd || !modal) return;
+    const drawer = modal.querySelector("#or-boss-drawer");
+    if (!drawer) return;
+
+    const b = SUPERBOSSES.find(x => x.id === bossId);
+    if (!b) {
+      drawer.classList.add("hidden");
+      return;
+    }
+
+    _selectedBossId = b.id;
+    const unlocked = Boolean(sd.otherRealmUnlocks[b.id]);
+    const defeated = Boolean(sd.otherRealmDefeated[b.id]);
+    const relRow = MYTHIC_RELICS.find(r => r.relic_id === b.relicId);
+    const activeIcon = defeated ? b.crownIcon : (unlocked ? b.bossIcon : b.sealIcon);
+
+    drawer.innerHTML = `
+      <div style="display:flex;align-items:flex-start;gap:10px;">
+        <img src="${activeIcon}" alt="${unlocked ? b.name : "Sealed Sovereign"}" style="width:58px;height:58px;border-radius:50%;object-fit:cover;border:2px solid ${defeated ? "#4ade80" : (unlocked ? "#fde047" : "#a855f7")};flex-shrink:0;" onerror="this.style.display='none';" />
+        <div style="min-width:0;flex:1;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+            <span style="font-size:0.68rem;font-weight:900;color:${defeated ? "#4ade80" : (unlocked ? "#fde047" : "#c084fc")};">
+              ${defeated ? "👑 VANQUISHED" : (unlocked ? `⚡ RIFT UNSEALED • Lv.${b.level}` : `🔒 SEALED • REALM ${b.realmBoard}`)}
+            </span>
+            <button type="button" id="btn-or-drawer-close" class="modal-close-btn" style="width:24px;height:24px;font-size:0.75rem;">✕</button>
+          </div>
+          <div style="font-size:0.9rem;font-weight:900;color:#f8fafc;margin:2px 0;">
+            ${unlocked ? b.name : `Unidentified Realm ${b.realmBoard} Sovereign`}
+          </div>
+          ${unlocked
+            ? `<div style="font-size:0.71rem;color:#cbd5e1;margin-bottom:4px;">Aegis: <strong>${b.aegisCycle.map(p => p.join("/")).join(" → ")}</strong></div>
+               <div style="font-size:0.71rem;color:#f5d0fe;line-height:1.25;"><strong>${b.relicName}</strong> — ${relRow ? relRow.effect_description : ""}</div>`
+            : `<div style="font-size:0.72rem;color:#e9d5ff;font-style:italic;line-height:1.3;">🔮 Orin whispers: "${b.orinHint}"</div>`}
+        </div>
+      </div>
+      <div style="margin-top:10px;">
+        <button type="button" class="title-btn ${unlocked ? "gold" : ""}" id="btn-or-drawer-fight" style="width:100%;min-height:40px;font-size:0.8rem;" ${!unlocked ? "disabled" : ""}>
+          ${!unlocked ? "🔒 SEAL INTACT" : (defeated ? `🔁 REMATCH (◆ ${b.rematchRubies})` : "⚔️ ENTER RIFT")}
+        </button>
+      </div>
+    `;
+
+    const dClose = drawer.querySelector("#btn-or-drawer-close");
+    if (dClose) dClose.onclick = () => { drawer.classList.add("hidden"); _selectedBossId = null; };
+
+    const dFight = drawer.querySelector("#btn-or-drawer-fight");
+    if (dFight && unlocked) dFight.onclick = () => challengeBoss(b.id);
+
+    drawer.classList.remove("hidden");
+  }
+
+  function renderHavenPins() {
+    const sd = getSave();
+    const modal = document.getElementById("modal-other-realm");
+    if (!sd || !modal) return;
+    const layer = modal.querySelector("#or-haven-pins-layer");
+    if (!layer) return;
+
+    layer.innerHTML = SUPERBOSSES.map(b => {
+      const unlocked = Boolean(sd.otherRealmUnlocks[b.id]);
+      const defeated = Boolean(sd.otherRealmDefeated[b.id]);
+      const stateCls = defeated ? "is-vanquished" : (unlocked ? "is-unsealed" : "is-sealed");
+      const iconSrc = defeated ? b.crownIcon : (unlocked ? b.bossIcon : b.sealIcon);
+      return `
+        <button type="button" class="or-haven-pin ${stateCls}" data-sbid="${b.id}" style="left:${b.mapPos.left};top:${b.mapPos.top};" aria-label="${unlocked ? b.name : `Realm ${b.realmBoard} Sealed Haven`}">
+          <img src="${iconSrc}" alt="${unlocked ? b.name : "?"}" />
+        </button>
+      `;
+    }).join("");
+
+    layer.querySelectorAll(".or-haven-pin").forEach(btn => {
+      btn.onclick = () => renderBossDrawer(btn.dataset.sbid);
+    });
   }
 
   function openHubModal() {
@@ -520,60 +823,29 @@
     injectMythicRelicsIntoCatalog();
 
     const modal = document.getElementById("modal-other-realm");
-    const listEl = document.getElementById("other-realm-boss-list");
-    if (!modal || !listEl) return;
+    if (!modal) return;
+    buildHubStageDom(modal);
+    closeOrinHutView();
+    renderHavenPins();
 
-    const cardEl = modal.querySelector(".or-modal-card");
-    if (cardEl) applyOtherRealmHubBackdrop(cardEl);
-
-    listEl.innerHTML = SUPERBOSSES.map(b => {
-      const unlocked = Boolean(sd.otherRealmUnlocks[b.id]);
-      const defeated = Boolean(sd.otherRealmDefeated[b.id]);
-      const relRow = MYTHIC_RELICS.find(r => r.relic_id === b.relicId);
-      const relIcons = typeof window.getItemIconCandidates === "function" ? window.getItemIconCandidates(relRow, "relics") : [];
-      const fallbackSvg = "data:image/svg+xml;utf8," + encodeURIComponent(
-        `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96"><circle cx="48" cy="48" r="40" fill="#1e1b4b" stroke="#a855f7" stroke-width="3"/><text x="48" y="57" font-size="34" text-anchor="middle" fill="#e9d5ff">?</text></svg>`
-      );
-
-      return `
-        <div class="or-boss-plaque ${unlocked ? (defeated ? "is-vanquished" : "is-unsealed") : "is-sealed"}">
-          <div class="or-boss-top">
-            <div class="or-boss-art-wrap">
-              <img class="or-boss-art ${unlocked ? "" : "silhouette"}" src="${b.sprite}" alt="${unlocked ? b.name : "Sealed Sovereign"}" onerror="this.onerror=null;this.src='${fallbackSvg}';" />
-            </div>
-            <div class="or-boss-meta">
-              <div class="or-boss-status-line">
-                ${defeated
-                  ? `<span class="or-badge vanquished">🏆 VANQUISHED</span>`
-                  : (unlocked
-                    ? `<span class="or-badge unsealed">⚡ RIFT UNSEALED • Lv.${b.level}</span>`
-                    : `<span class="or-badge sealed">🔒 SEALED • REALM ${b.realmBoard}</span>`)}
-              </div>
-              <div class="or-boss-title">${unlocked ? b.name : `Unidentified Realm ${b.realmBoard} Sovereign`}</div>
-              ${unlocked
-                ? `<div class="or-boss-affinities">Aegis Cycle: <strong>${b.aegisCycle.map(p => p.join("/")).join(" → ")}</strong></div>
-                   <div class="or-relic-preview">
-                     ${relIcons[0] ? `<img class="or-relic-mini" src="${relIcons[0]}" data-fallbacks="${relIcons.slice(1).join("|")}" data-fidx="0" alt="" onerror="if(window.stepImgFallback)window.stepImgFallback(this);else this.style.display='none';" />` : ""}
-                     <span><strong>${b.relicName}</strong> — ${relRow ? relRow.effect_description : ""}</span>
-                   </div>`
-                : `<div class="or-orin-box">🔮 <em>Orin whispers:</em> "${b.orinHint}"</div>`}
-            </div>
-          </div>
-          <div class="or-boss-actions">
-            <button type="button" class="title-btn ${unlocked ? "gold" : ""} or-challenge-btn" data-sbid="${b.id}" ${!unlocked ? "disabled" : ""}>
-              ${!unlocked ? "🔒 SEAL INTACT" : (defeated ? `🔁 REMATCH (◆ ${b.rematchRubies})` : "⚔️ ENTER RIFT")}
-            </button>
-          </div>
-        </div>
-      `;
-    }).join("");
-
-    listEl.querySelectorAll(".or-challenge-btn").forEach(btn => {
-      btn.onclick = () => challengeBoss(btn.dataset.sbid);
-    });
+    const drawer = modal.querySelector("#or-boss-drawer");
+    if (drawer) {
+      if (_selectedBossId) renderBossDrawer(_selectedBossId);
+      else drawer.classList.add("hidden");
+    }
 
     modal.classList.remove("hidden");
     modal.style.display = "flex";
+    playLoopVideo(modal.querySelector("#or-hub-video"));
+  }
+
+  function closeHubModal() {
+    const modal = document.getElementById("modal-other-realm");
+    if (!modal) return;
+    pauseLoopVideo(modal.querySelector("#or-hub-video"));
+    pauseLoopVideo(modal.querySelector("#or-hut-video"));
+    modal.classList.add("hidden");
+    modal.style.display = "none";
   }
 
   function bootOtherRealm() {
@@ -581,26 +853,9 @@
     guardLootSystemFromMythics();
 
     const btnOpen = document.getElementById("btn-other-realm");
-    const modal = document.getElementById("modal-other-realm");
-    const btnClose = document.getElementById("btn-close-other-realm");
-
     if (btnOpen) {
       btnOpen.innerHTML = ic("ui_other_realm", "🌌");
       btnOpen.addEventListener("click", openHubModal);
-    }
-    if (btnClose && modal) {
-      btnClose.addEventListener("click", () => {
-        modal.classList.add("hidden");
-        modal.style.display = "none";
-      });
-    }
-    if (modal) {
-      modal.addEventListener("click", (ev) => {
-        if (ev.target === modal) {
-          modal.classList.add("hidden");
-          modal.style.display = "none";
-        }
-      });
     }
     syncHudBadge();
   }
@@ -618,6 +873,9 @@
     evaluatePostCombatTriggers,
     triggerSealShatter,
     openHubModal,
+    closeHubModal,
+    openOrinHutView,
+    closeOrinHutView,
     challengeBoss,
     restorePartyAfterRiftDefeat,
     grantSuperbossVictoryRewards,
