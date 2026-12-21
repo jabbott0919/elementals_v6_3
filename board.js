@@ -934,9 +934,19 @@ const BoardEngine = (() => {
  return entry;
  }
 
- function getNextPeddlerBark() {
- peddlerBarkCursor = (peddlerBarkCursor + 1) % PEDDLER_RIFT_BARKS.length;
- return PEDDLER_RIFT_BARKS[peddlerBarkCursor];
+ function getNextPeddlerBark(boardNum = 1) {
+ const b = Math.min(5, Math.max(1, Number(boardNum || currentBoardId || 1)));
+ const csvFallbacks = {
+ 1: "Shh... stepped out between the roots before the forest noticed. Rubies or lifeblood, travelers—my relics are older than Thornbark, and far less patient.",
+ 2: "Even the frost won't seal a crack in the Astral Veil. Take a relic while my lantern lasts—pay in glittering stone, or leave your warmth in the ice.",
+ 3: "Smells like brimstone and desperate bargains down here. Barnaby melts his boots past the first ridge; I only trade in what survives the fire. Coin, or blood?",
+ 4: "Thin air, high stakes, and nowhere to fall but down. Two doors open in the rift tonight—buy the relic cleanly, or bleed for it above the clouds.",
+ 5: "Malakor's doorstep is no place for empty hands. I slipped past his gaze once, and I won't stay long—name your toll before the Void shuts the door."
+ };
+ const line = typeof window.getDialogueLine === "function"
+ ? window.getDialogueLine(`PED_B${b}`, csvFallbacks[b] || PEDDLER_RIFT_BARKS[0])
+ : (csvFallbacks[b] || PEDDLER_RIFT_BARKS[0]);
+ return line ? `"${line.replace(/^"|"$/g, "")}"` : PEDDLER_RIFT_BARKS[0];
  }
 
  window.getNextBarnabyBark = getNextBarnabyBark;
@@ -1006,7 +1016,7 @@ const BoardEngine = (() => {
  let barkLine = "";
  let barkVoiceAudio = null;
  if (cutinKey === "SHOP") barkLine = getNextBarnabyBark(bNum);
- else if (cutinKey === "PEDDLER") barkLine = getNextPeddlerBark();
+ else if (cutinKey === "PEDDLER") barkLine = getNextPeddlerBark(bNum);
  else if (cutinKey === "BLACKSMITH") {
  const bsEntry = getNextBlacksmithBarkEntry(bNum);
  barkLine = bsEntry.text;

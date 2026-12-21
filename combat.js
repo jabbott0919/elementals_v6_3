@@ -1,6 +1,46 @@
 // combat.js — Elementals v7.0.18 Open-Arena Turn-Based Combat Engine (540x960 Portrait, Action Menu Tree, Overhead Bars, Primer Pulse, Bestiary & Character Sheet Modals)
 
 const CombatEngine = (() => {
+  
+  const SUPERBOSS_DIALOGUE_FALLBACKS = {
+    sb_01_ignis_prime: {
+      INTRO: "You dragged a blinding spark from the lower realms and dared wake the sun. Kneel before the pyre that purified empires—or be reduced to ash.",
+      P2: "Enough. I have held back the corona for too long. Look upon the fallen sun—unveiled, and burning.",
+      DEFEAT: "The flame... grows cold. Carry this halo well, mortals... it was never meant for trembling hands."
+    },
+    sb_02_avaros: {
+      INTRO: "Rubies and spilled blood... a familiar fragrance. You come seeking my crown? Then bleed upon the gold, and prove you deserve to keep it.",
+      P2: "Thieves! Vermin! This hoard is woven into my very scales. Now watch as the mountain melts around you!",
+      DEFEAT: "My scales... dim... take the crown, then... see how heavy gold becomes when the dark closes in..."
+    },
+    sb_03_chronos_null: {
+      INTRO: "Three threads of borrowed fate, knotted at the fourth crossroads. You think yourself clever for bending the die? Let us see how well you move when time itself stops.",
+      P2: "No. The second must not advance. I sealed the fracture when the keystone fell—and I will lock you inside it forever.",
+      DEFEAT: "The pendulum... swings again. The gears yield... to the next... second..."
+    },
+    sb_04_primordial_zero: {
+      INTRO: "I am the silence left where the keystone used to speak. Eight elements kneel in the void—and you stand before the wound that will swallow them all.",
+      P2: "Your resolve does not crack... fascinating. Then endure the weight of an eclipse that has no dawn!",
+      DEFEAT: "The wound... closes. For now... the eight remain bound... but the dark remembers your names..."
+    }
+  };
+  const SB_LINE_PREFIX = {
+    sb_01_ignis_prime: "SB01",
+    sb_02_avaros: "SB02",
+    sb_03_chronos_null: "SB03",
+    sb_04_primordial_zero: "SB04"
+  };
+  function getSuperbossLine(sbId, phase) {
+    const key = String(sbId || "").toLowerCase();
+    const prefix = SB_LINE_PREFIX[key];
+    const fb = (SUPERBOSS_DIALOGUE_FALLBACKS[key] && SUPERBOSS_DIALOGUE_FALLBACKS[key][phase]) || "";
+    if (!prefix) return fb;
+    if (typeof window.getDialogueLine === "function") {
+      return window.getDialogueLine(`${prefix}_${phase}`, fb);
+    }
+    return fb;
+  }
+
   const ELEMENT_MATRIX = {
     Fire:      { Wind: 1.5, Ice: 1.5, Earth: 0.5, Water: 0.5 },
     Water:     { Fire: 1.5, Earth: 1.5, Lightning: 0.5, Wind: 0.5 },
@@ -2367,7 +2407,14 @@ const CombatEngine = (() => {
     renderCombatScene();
     const startMsg = `Round ${state.round} begins!${opts.ambush ? " (AMBUSH!)" : ""}`;
     logCombat(startMsg);
-    showActionCallout(startMsg);
+    if (isSuperboss && state.superbossId) {
+      const sbIntro = getSuperbossLine(state.superbossId, "INTRO");
+      const sbName = (state.enemies[0] && state.enemies[0].name) || "Sovereign";
+      if (sbIntro) { logCombat(`🗣️ ${sbName}: "${sbIntro}"`); showActionCallout(`"${sbIntro}"`); }
+      else showActionCallout(startMsg);
+    } else {
+      showActionCallout(startMsg);
+    }
     advanceTurn();
 
     if (!window._freshArenaPlacementsLoaded && typeof fetch === "function") {
@@ -3053,9 +3100,11 @@ const CombatEngine = (() => {
       enemy.shieldHp = Math.max(enemy.shieldHp || 0, Math.round(enemy.maxHp * 0.35));
       enemy.atk = Math.round(enemy.atk * 1.15);
       enemy.matk = Math.round(enemy.matk * 1.15);
+      const sbP2Line = getSuperbossLine(enemy.superboss_id || state.superbossId, "P2");
       const sbAwakenMsg = `🔥 ${enemy.name} awakens! (+${enemy.shieldHp} Astral Barrier — shatter with Primer Detonations!)`;
       logCombat(sbAwakenMsg);
-      showActionCallout(sbAwakenMsg);
+      if (sbP2Line) { logCombat(`🗣️ ${enemy.name}: "${sbP2Line}"`); showActionCallout(`"${sbP2Line}"`); }
+      else showActionCallout(sbAwakenMsg);
     }
   }
 
@@ -4011,6 +4060,9 @@ const CombatEngine = (() => {
     };
 
     if (state.type === "SUPERBOSS" && window.OtherRealm && typeof window.OtherRealm.grantSuperbossVictoryRewards === "function") {
+      const sbDefLine = getSuperbossLine(state.superbossId, "DEFEAT");
+      const sbName = (state.enemies[0] && state.enemies[0].name) || "Sovereign";
+      if (sbDefLine) { logCombat(`🗣️ ${sbName}: "${sbDefLine}"`); showActionCallout(`"${sbDefLine}"`); }
       window.OtherRealm.grantSuperbossVictoryRewards(state.superbossId, finishAndExit);
       return;
     }

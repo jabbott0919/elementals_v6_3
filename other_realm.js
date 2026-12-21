@@ -904,6 +904,13 @@
     _hutRafId = requestAnimationFrame(tick);
   }
 
+  function getOrinLine(lineId, fallbackText) {
+    if (typeof window.getDialogueLine === "function") {
+      return window.getDialogueLine(lineId, fallbackText);
+    }
+    return fallbackText;
+  }
+
   function setOrinStudyText(text, speaker = "🔮 Archivist Orin") {
     const modal = document.getElementById("modal-other-realm");
     if (!modal) return;
@@ -929,18 +936,18 @@
         const unlocked = Boolean(sd && sd.otherRealmUnlocks && sd.otherRealmUnlocks[bId]);
         const defeated = Boolean(sd && sd.otherRealmDefeated && sd.otherRealmDefeated[bId]);
         if (defeated) {
-          setOrinStudyText(ORIN_STUDY_DIALOGUE.clears[bId] || ORIN_STUDY_DIALOGUE.statusDefeated, `👑 ${boss ? boss.name : "Victory"}`);
+          setOrinStudyText(getOrinLine(`ORIN_CLEAR_SB0${SUPERBOSSES.findIndex(x=>x.id===bId)+1}`, ORIN_STUDY_DIALOGUE.clears[bId] || ORIN_STUDY_DIALOGUE.statusDefeated), `👑 ${boss ? boss.name : "Victory"}`);
         } else if (unlocked) {
-          setOrinStudyText(ORIN_STUDY_DIALOGUE.statusUnsealed, `⚡ ${boss ? boss.name : "Rift Unsealed"}`);
+          setOrinStudyText(getOrinLine("ORIN_STATUS_UNSEALED", ORIN_STUDY_DIALOGUE.statusUnsealed), `⚡ ${boss ? boss.name : "Rift Unsealed"}`);
         } else {
-          setOrinStudyText(ORIN_STUDY_DIALOGUE.riddles[bId] || ORIN_STUDY_DIALOGUE.statusSealed, `🔮 Riddle — ${boss ? boss.name : "Sealed Haven"}`);
+          setOrinStudyText(getOrinLine(`ORIN_RIDDLE_SB0${SUPERBOSSES.findIndex(x=>x.id===bId)+1}`, ORIN_STUDY_DIALOGUE.riddles[bId] || ORIN_STUDY_DIALOGUE.statusSealed), `🔮 Riddle — ${boss ? boss.name : "Sealed Haven"}`);
         }
       };
     });
 
     const fatherBtn = modal.querySelector("#btn-orin-father");
     if (fatherBtn) {
-      fatherBtn.onclick = () => setOrinStudyText(ORIN_STUDY_DIALOGUE.metaFather, "🔮 Archivist Orin");
+      fatherBtn.onclick = () => setOrinStudyText(getOrinLine("ORIN_META_FATHER", ORIN_STUDY_DIALOGUE.metaFather), "🔮 Archivist Orin");
     }
 
     const banterBtn = modal.querySelector("#btn-orin-banter");
@@ -962,7 +969,7 @@
     if (sd && !sd.runFlags.orinPrologueSeen) {
       sd.runFlags.orinPrologueSeen = true;
       saveNow(sd);
-      setOrinStudyText(ORIN_STUDY_DIALOGUE.prologue, "🔮 Archivist Orin");
+      setOrinStudyText(getOrinLine("ORIN_STUDY_01", ORIN_STUDY_DIALOGUE.prologue), "🔮 Archivist Orin");
     } else {
       const line = ORIN_STUDY_DIALOGUE.banter[_orinBanterIdx % ORIN_STUDY_DIALOGUE.banter.length];
       _orinBanterIdx++;

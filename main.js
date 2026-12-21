@@ -77,7 +77,7 @@ window.getHeroStanceFallbackPaths = function (hero, stance = "idle") {
 
 function createDefaultSave() {
  return {
- version: "7.2.0",
+ version: "7.3.0",
  achievements: null,
  otherRealmUnlocks: {},
  otherRealmDefeated: {},
@@ -305,6 +305,7 @@ window.GameData = {
  lootDrops: [],
  economy: [],
  events: [],
+ dialogue: [],
  tables: {}
 };
 
@@ -1108,7 +1109,7 @@ async function loadAllGameData() {
  const [
  heroes, weapons, armor, relics, consumables,
  heroSpells, combatRules, statusEffects, primers, enemyScaling,
- arenas, enemies, enemyAbilities, lootDrops, economy, events, difficultyModifiers
+ arenas, enemies, enemyAbilities, lootDrops, economy, events, difficultyModifiers, dialogueRows
  ] = await Promise.all([
  fetchCSV(["assets/data/heroes.csv"]),
  fetchCSV(["assets/data/weapons.csv", "assets/data/elementals_weapons_v6.5.csv"]),
@@ -1126,7 +1127,8 @@ async function loadAllGameData() {
  fetchCSV(["assets/data/loot_drops.csv", "assets/data/elementals_loot_drops_v6.2.csv"]),
  fetchCSV(["assets/data/forge_and_economy.csv"]),
  fetchCSV(["assets/events/elementals_events_v6.2.csv", "assets/data/elementals_events_v6.2.csv", "assets/data/events.csv"]),
- fetchCSV(["assets/data/difficulty_modifiers.csv", "assets/data/elementals_difficulty_modifiers.csv"])
+ fetchCSV(["assets/data/difficulty_modifiers.csv", "assets/data/elementals_difficulty_modifiers.csv"]),
+ fetchCSV(["assets/data/elementals_master_dialogue_v7.3.csv", "elementals_master_dialogue_v7.3.csv", "assets/data/dialogue.csv"])
  ]);
 
  const existingWpnIds = new Set((weapons || []).map(w => String(w.item_id || w.weapon_id || "").toUpperCase()));
@@ -1146,14 +1148,15 @@ async function loadAllGameData() {
  loot_drops: lootDrops,
  forge_and_economy: economy,
  events,
- difficulty_modifiers: difficultyModifiers
+ difficulty_modifiers: difficultyModifiers,
+ dialogue: dialogueRows
  };
 
  Object.assign(window.GameData, {
  ready: true,
  heroes, weapons, armor, relics, consumables,
  heroSpells, combatRules, statusEffects, primers, enemyScaling,
- arenas, enemies, enemyAbilities, lootDrops, economy, events, difficultyModifiers,
+ arenas, enemies, enemyAbilities, lootDrops, economy, events, difficultyModifiers, dialogue: dialogueRows,
  tables: tablesMap
  });
 
@@ -1174,6 +1177,16 @@ window.getEconParam = function (ruleId, fallbackVal = 0) {
  const num = parseFloat(raw);
  return isNaN(num) ? fallbackVal : num;
 };
+
+window.getDialogueLine = function (lineId, fallbackText = "") {
+ const target = String(lineId || "").trim().toUpperCase();
+ if (!target) return fallbackText;
+ const rows = (window.GameData && (window.GameData.dialogue || (window.GameData.tables && window.GameData.tables.dialogue))) || [];
+ const match = rows.find(r => String(r.line_id || r.cue_id || "").trim().toUpperCase() === target);
+ if (match && match.dialogue_text) return String(match.dialogue_text).trim();
+ return fallbackText;
+};
+
 
 // ==================== SAVE / LOAD PERSISTENCE ====================
 function normalizeSave(raw) {
@@ -2213,6 +2226,12 @@ document.addEventListener("DOMContentLoaded", async () => {
  if (window.CombatEngine && currentState === GAME_STATE.COMBAT) window.CombatEngine.renderCombatScene();
  window.showToast(`⬆️ Party set to Level ${nextLv}!`);
  });
+ bindDbg("dbg-lv-down", () => {
+ const nextLv = Math.max(1, Number(saveData.level || 1) - 1);
+ saveData.level = nextLv; window.syncPartyMaxStats(true); writeLocalSave(saveData); updateBoardHud();
+ if (window.CombatEngine && currentState === GAME_STATE.COMBAT) window.CombatEngine.renderCombatScene();
+ window.showToast(`⬇️ Party set to Level ${nextLv}!`);
+ });
  bindDbg("dbg-lv-max", () => {
  saveData.level = 25; saveData.xp = 4575; window.syncPartyMaxStats(true); writeLocalSave(saveData); updateBoardHud();
  if (window.CombatEngine && currentState === GAME_STATE.COMBAT) window.CombatEngine.renderCombatScene();
@@ -2256,9 +2275,40 @@ document.addEventListener("DOMContentLoaded", async () => {
  window.showToast("🏆 Instant Victory triggered!");
  }
  });
+ bindDbg("dbg-reset-account", () => {
+ const ok = window.confirm(
+ "Reset your entire account to 0?\n\n" +
+ "This wipes board/tile progress, Rubies, Levels, Inventory, Armory, Slot Tempers, Achievements, and all 4 Other Realm Superboss seals/crowns so you can test from scratch."
+ );
+ if (!ok) return;
+ const fresh = createDefaultSave();
+ fresh.otherRealmUnlocks = {};
+ fresh.otherRealmDefeated = {};
+ fresh.runFlags = { bloodPactSigned: false, orinHintsShown: {} };
+ fresh.bossesDefeated = {};
+ fresh.lootedChests = {};
+ fresh.seenCutins = {};
+ fresh.clearCount = 0;
+ fresh.achievements = null;
+ bindSaveGlobals(fresh);
+ try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+ writeLocalSave(saveData);
+ window.syncPartyMaxStats(true);
+ if (typeof BoardEngine !== "undefined" && typeof BoardEngine.syncFromSave === "function") BoardEngine.syncFromSave();
+ if (typeof window.syncSettingsUi === "function") window.syncSettingsUi();
+ updateBoardHud();
+ if (window.BagModal && typeof window.BagModal.render === "function") window.BagModal.render();
+ if (window.OtherRealm && typeof window.OtherRealm.openHubModal === "function") {
+ const orModal = document.getElementById("modal-other-realm");
+ if (orModal && orModal.style.display !== "none" && !orModal.classList.contains("hidden")) {
+ window.OtherRealm.openHubModal();
+ }
+ }
+ window.showToast("🗑️ Account reset to 0! All 4 Superboss seals re-locked.");
+ });
 
  const elVer = document.getElementById("credits-version");
- if (elVer) elVer.textContent = "v7.2.0";
+ if (elVer) elVer.textContent = "v7.3.0";
  const elThanks = document.getElementById("credits-special-thanks");
  if (elThanks && !elThanks.textContent.trim()) {
  elThanks.textContent = "Mal, Gen, Beefstew, Lambchop & Every Astral Traveler";
