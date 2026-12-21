@@ -1740,8 +1740,7 @@ window.ARENA_PLACEMENTS = {
       "y": 0.8,
       "scale": 1.75
     }
-  },
-  "arena_sb_02_avaros": {
+  },"arena_sb_02_avaros": {
     "heroes": {
       "lambchop": {
         "x": 0.088,
@@ -1767,9 +1766,9 @@ window.ARENA_PLACEMENTS = {
     "enemies": {
       "1": [
         {
-          "x": 0.802,
-          "y": 0.892,
-          "scale": 5.5
+          "x": 0.769,
+          "y": 0.888,
+          "scale": 5
         }
       ],
       "2": [
@@ -1811,8 +1810,8 @@ window.ARENA_PLACEMENTS = {
   "arena_sb_03_chronos_null": {
     "heroes": {
       "lambchop": {
-        "x": 0.246,
-        "y": 0.658,
+        "x": 0.087,
+        "y": 0.702,
         "scale": 1.3
       },
       "mal": {
@@ -1821,22 +1820,22 @@ window.ARENA_PLACEMENTS = {
         "scale": 1.3
       },
       "gen": {
-        "x": 0.089,
-        "y": 0.883,
+        "x": 0.102,
+        "y": 0.864,
         "scale": 1.2
       },
       "beefstew": {
-        "x": 0.133,
-        "y": 0.803,
+        "x": 0.283,
+        "y": 0.802,
         "scale": 2
       }
     },
     "enemies": {
       "1": [
         {
-          "x": 0.772,
-          "y": 0.835,
-          "scale": 6.5
+          "x": 0.766,
+          "y": 0.853,
+          "scale": 5
         }
       ],
       "2": [
@@ -1901,9 +1900,9 @@ window.ARENA_PLACEMENTS = {
     "enemies": {
       "1": [
         {
-          "x": 0.662,
-          "y": 0.818,
-          "scale": 6.5
+          "x": 0.684,
+          "y": 0.878,
+          "scale": 4.95
         }
       ],
       "2": [
