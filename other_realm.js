@@ -198,6 +198,12 @@
       "Before you ask—no, Beefstew cannot look through the brass lens again. Last time he fogged it up and sneezed hard enough to rattle the constellations.",
       "I made tea for Gen and Mal. I wasn't sure what to pour for Beefstew and Lambchop, so I left a bowl of lukewarm water by the hearth. Nobody seems offended."
     ],
+    lore: {
+      malakor: "Before he tore the keystone loose, Malakor was the steward of the Void Citadel—keeper of the silence between the eight elements. Something cracked when the outer realms grew loud, and he decided the only way to quiet creation was to swallow it whole. The five boards you've walked are the fractures left in his wake.",
+      keystone: "The Elemental Keystone bound Fire, Water, Earth, Wind, Lightning, Holy, Dark, and Void into a single turning wheel. When Malakor wrenched it free, two hidden echoes slipped loose too—Frost and Fallout. Every time you prime one element and detonate another, you're striking the seam where that wheel used to turn.",
+      relics: "The four Sovereigns guard relics forged before Aetherguard even had a name. Unlike the trinkets Barnaby peddles or the steel tempered at the Astral Forge, Mythic Relics bend the rules of battle itself—doubling strikes, hoarding wealth as armor, bending time, or shattering death once per fight.",
+      peddler: "That hooded fellow stepping out between the boards? Don't mistake him for Barnaby. Barnaby pays his taxes to the astral roads and dusts his velvet coat. The Mysterious Peddler walks through the cracks Malakor left behind. If he asks for rubies, pay him. If he asks for blood… well, know that Avaros listens when a bargain is signed in red."
+    },
     riddles: {
       sb_01_ignis_prime: "The winged sun-knight on the golden steps doesn't care about Malakor's rot—he remembers only the blinding peak of a warrior's fury. In the early realms, he listens for a flare born at the very brink of power, unleashed while the vanguard still stands nearly unscathed. Bring him that light, and the Solar Seraph will open his eyes.",
       sb_02_avaros: "You can hear Avaros's scales clink from here when the star-wind shifts. That dragon swallowed the wealth of kingdoms before Aetherguard ever fell. He wakes only for greed tempered by reckless sacrifice—a sovereign's mountain of unspent rubies in the third realm or beyond, held by hands that have already signed a darker bargain in blood.",
@@ -683,57 +689,91 @@
         background: #05060f;
       }
       .or-hut-view.hidden { display: none !important; }
-      .or-study-panel {
+      .or-study-speech-bubble {
         position: absolute;
-        left: 10px;
-        right: 10px;
-        bottom: calc(12px + env(safe-area-inset-bottom));
+        left: 12px;
+        right: 12px;
+        top: 34%;
         z-index: 9;
-        background: rgba(9, 13, 28, 0.88);
-        border: 1px solid rgba(253, 224, 71, 0.45);
+        background: rgba(9, 13, 28, 0.48);
+        border: 1px solid rgba(253, 224, 71, 0.42);
         border-radius: 14px;
-        padding: 12px;
-        backdrop-filter: blur(8px);
-        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.68);
+        padding: 10px 12px;
+        backdrop-filter: blur(4px);
+        -webkit-backdrop-filter: blur(4px);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42);
         display: flex;
         flex-direction: column;
-        gap: 8px;
+        gap: 5px;
       }
       .or-study-speaker {
-        font-size: 0.68rem;
+        font-size: 0.66rem;
         font-weight: 900;
         letter-spacing: 0.8px;
         color: #fde047;
         text-transform: uppercase;
+        text-shadow: 0 1px 4px rgba(0,0,0,0.9);
       }
       .or-study-text {
-        font-size: 0.78rem;
-        line-height: 1.42;
+        font-size: 0.76rem;
+        line-height: 1.38;
         color: #f8fafc;
         font-style: italic;
-        max-height: 120px;
+        max-height: 132px;
         overflow-y: auto;
         -webkit-overflow-scrolling: touch;
+        text-shadow: 0 1px 4px rgba(0,0,0,0.92);
+      }
+      .or-study-choices-dock {
+        position: absolute;
+        left: 10px;
+        right: 10px;
+        bottom: calc(10px + env(safe-area-inset-bottom));
+        z-index: 9;
+        background: rgba(9, 13, 28, 0.42);
+        border: 1px solid rgba(192, 132, 252, 0.35);
+        border-radius: 14px;
+        padding: 8px;
+        backdrop-filter: blur(4px);
+        -webkit-backdrop-filter: blur(4px);
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+      .or-study-section-tag {
+        font-size: 0.6rem;
+        font-weight: 800;
+        letter-spacing: 0.7px;
+        color: #cbd5e1;
+        text-transform: uppercase;
+        padding: 0 2px;
+        text-shadow: 0 1px 3px rgba(0,0,0,0.9);
       }
       .or-study-btn-grid {
         display: grid;
         grid-template-columns: repeat(2, 1fr);
-        gap: 6px;
+        gap: 5px;
       }
       .or-study-chip {
-        padding: 6px 8px;
+        padding: 6px 7px;
         border-radius: 8px;
         border: 1px solid rgba(192, 132, 252, 0.55);
-        background: rgba(30, 27, 75, 0.72);
+        background: rgba(30, 27, 75, 0.54);
         color: #f3e8ff;
-        font-size: 0.67rem;
+        font-size: 0.65rem;
         font-weight: 800;
         cursor: pointer;
         text-align: center;
+        text-shadow: 0 1px 3px rgba(0,0,0,0.9);
+      }
+      .or-study-chip.lore {
+        border-color: rgba(125, 211, 252, 0.55);
+        background: rgba(12, 74, 110, 0.48);
+        color: #e0f2fe;
       }
       .or-study-chip.gold {
         border-color: rgba(253, 224, 71, 0.65);
-        background: rgba(120, 53, 15, 0.45);
+        background: rgba(120, 53, 15, 0.48);
         color: #fef08a;
       }
       .or-study-chip.full {
@@ -781,14 +821,24 @@
             <div class="or-title-pill">🔮 ORIN'S STUDY</div>
             <button id="btn-or-hut-close" type="button" class="modal-close-btn">✕</button>
           </div>
-          <div id="or-study-panel" class="or-study-panel">
+          <div id="or-study-speech" class="or-study-speech-bubble">
             <div class="or-study-speaker">🔮 Archivist Orin</div>
             <div id="or-study-text" class="or-study-text"></div>
+          </div>
+          <div id="or-study-dock" class="or-study-choices-dock">
+            <div class="or-study-section-tag">Sovereign Islands</div>
             <div class="or-study-btn-grid">
               <button type="button" class="or-study-chip" data-orin-boss="sb_01_ignis_prime">☀️ Solar Sanctuary</button>
               <button type="button" class="or-study-chip" data-orin-boss="sb_02_avaros">🐉 Gilded Cavern</button>
               <button type="button" class="or-study-chip" data-orin-boss="sb_03_chronos_null">⏳ Clockwork Skyland</button>
               <button type="button" class="or-study-chip" data-orin-boss="sb_04_primordial_zero">🌑 Eclipse Monolith</button>
+            </div>
+            <div class="or-study-section-tag" style="margin-top:2px;">Ask Orin About…</div>
+            <div class="or-study-btn-grid">
+              <button type="button" class="or-study-chip lore" data-orin-lore="malakor">🌑 Malakor &amp; the Void</button>
+              <button type="button" class="or-study-chip lore" data-orin-lore="keystone">✨ The Keystone &amp; Elements</button>
+              <button type="button" class="or-study-chip lore" data-orin-lore="relics">👑 Mythic Relics</button>
+              <button type="button" class="or-study-chip lore" data-orin-lore="peddler">🧳 Mysterious Peddler</button>
               <button type="button" class="or-study-chip gold full" id="btn-orin-father">“How did you find us across the galaxy?”</button>
               <button type="button" class="or-study-chip full" id="btn-orin-banter">☕ Chat (Study Banter)</button>
             </div>
@@ -942,6 +992,21 @@
         } else {
           setOrinStudyText(getOrinLine(`ORIN_RIDDLE_SB0${SUPERBOSSES.findIndex(x=>x.id===bId)+1}`, ORIN_STUDY_DIALOGUE.riddles[bId] || ORIN_STUDY_DIALOGUE.statusSealed), `🔮 Riddle — ${boss ? boss.name : "Sealed Haven"}`);
         }
+      };
+    });
+
+    modal.querySelectorAll("[data-orin-lore]").forEach(btn => {
+      btn.onclick = () => {
+        const lKey = btn.dataset.orinLore;
+        const labels = {
+          malakor: "🌑 Lore — Malakor & the Void",
+          keystone: "✨ Lore — The Keystone & Elements",
+          relics: "👑 Lore — Mythic Relics",
+          peddler: "🧳 Lore — The Mysterious Peddler"
+        };
+        const lineId = `ORIN_LORE_${String(lKey || "").toUpperCase()}`;
+        const fb = (ORIN_STUDY_DIALOGUE.lore && ORIN_STUDY_DIALOGUE.lore[lKey]) || "";
+        setOrinStudyText(getOrinLine(lineId, fb), labels[lKey] || "🔮 Archivist Orin");
       };
     });
 
