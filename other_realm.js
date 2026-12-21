@@ -1,8 +1,9 @@
-// other_realm.js — Elementals v7.2.1 "The Other Realm" Interactive Animated Hub, Orin's Study & 4 Mythic Relics
+// other_realm.js — Elementals v7.2.3 "The Other Realm" Interactive Animated Hub (Exact Island Alignment + 0.5s Cross-Fade Loop) & 4 Mythic Relics
 (function () {
   const OR_ICON_BASE = "assets/ui/icons/";
   const OR_VIDEO_HUB = "assets/videos/bg_other_realm_loop.mp4";
   const OR_VIDEO_HUT = "assets/videos/bg_orin_hut_loop.mp4";
+  const HUT_FADE_SEC = 0.5;
 
   const MYTHIC_RELICS = [
     {
@@ -77,7 +78,7 @@
       sealIcon: OR_ICON_BASE + "ui_seal_sb_01.png",
       bossIcon: OR_ICON_BASE + "ui_icon_sb_01_ignis_prime.png",
       crownIcon: OR_ICON_BASE + "ui_crown_sb_01.png",
-      mapPos: { left: "26%", top: "48%" },
+      mapPos: { left: "75%", top: "57%" },
       relicId: "rel_33",
       relicName: "Halo of the Fallen Sun",
       rematchRubies: 1200,
@@ -104,7 +105,7 @@
       sealIcon: OR_ICON_BASE + "ui_seal_sb_02.png",
       bossIcon: OR_ICON_BASE + "ui_icon_sb_02_avaros.png",
       crownIcon: OR_ICON_BASE + "ui_crown_sb_02.png",
-      mapPos: { left: "73%", top: "36%" },
+      mapPos: { left: "28%", top: "45%" },
       relicId: "rel_34",
       relicName: "Crown of the Gilded Wyrm",
       rematchRubies: 1600,
@@ -131,7 +132,7 @@
       sealIcon: OR_ICON_BASE + "ui_seal_sb_03.png",
       bossIcon: OR_ICON_BASE + "ui_icon_sb_03_chronos_null.png",
       crownIcon: OR_ICON_BASE + "ui_crown_sb_03.png",
-      mapPos: { left: "30%", top: "24%" },
+      mapPos: { left: "76%", top: "31%" },
       relicId: "rel_35",
       relicName: "Singularity Chronometer",
       rematchRubies: 2000,
@@ -158,7 +159,7 @@
       sealIcon: OR_ICON_BASE + "ui_seal_sb_04.png",
       bossIcon: OR_ICON_BASE + "ui_icon_sb_04_primordial_zero.png",
       crownIcon: OR_ICON_BASE + "ui_crown_sb_04.png",
-      mapPos: { left: "69%", top: "14%" },
+      mapPos: { left: "30%", top: "14%" },
       relicId: "rel_36",
       relicName: "Heart of the Tenth Eclipse",
       rematchRubies: 2500,
@@ -176,6 +177,12 @@
 
   let _preRiftPartySnapshot = null;
   let _selectedBossId = null;
+
+  // Dual-video cross-fade state for Orin's Study
+  let _hutLoopActive = false;
+  let _hutCrossfading = false;
+  let _hutActiveSlot = 0; // 0 = A, 1 = B
+  let _hutRafId = null;
 
   function getSave() { return window.saveData || window.GameState; }
   function saveNow(sd) { if (typeof window.writeLocalSave === "function") window.writeLocalSave(sd); }
@@ -530,6 +537,10 @@
         object-fit: cover;
         pointer-events: none;
       }
+      .or-hut-layer {
+        transition: opacity ${HUT_FADE_SEC}s linear;
+        will-change: opacity;
+      }
       .or-top-bar {
         position: absolute;
         top: calc(10px + env(safe-area-inset-top));
@@ -648,8 +659,8 @@
 
   function buildHubStageDom(modal) {
     ensureHubStyles();
-    if (modal.dataset.orV721 === "1") return;
-    modal.dataset.orV721 = "1";
+    if (modal.dataset.orV723 === "1") return;
+    modal.dataset.orV723 = "1";
     modal.className = "or-stage-backdrop hidden";
     modal.style.cssText = "display:none;";
 
@@ -673,7 +684,10 @@
         <div id="or-boss-drawer" class="or-boss-drawer hidden"></div>
 
         <div id="or-hut-view" class="or-hut-view hidden">
-          <video id="or-hut-video" class="or-bg-video" autoplay loop muted playsinline webkit-playsinline preload="auto">
+          <video id="or-hut-video-a" class="or-bg-video or-hut-layer" muted playsinline webkit-playsinline preload="auto" style="opacity:1;z-index:2;">
+            <source src="${OR_VIDEO_HUT}" type="video/mp4" />
+          </video>
+          <video id="or-hut-video-b" class="or-bg-video or-hut-layer" muted playsinline webkit-playsinline preload="auto" style="opacity:0;z-index:1;">
             <source src="${OR_VIDEO_HUT}" type="video/mp4" />
           </video>
           <div class="or-top-bar">
@@ -714,6 +728,85 @@
     try { videoEl.pause(); } catch (_) {}
   }
 
+  function stopHutCrossfadeLoop() {
+    _hutLoopActive = false;
+    _hutCrossfading = false;
+    if (_hutRafId) {
+      cancelAnimationFrame(_hutRafId);
+      _hutRafId = null;
+    }
+    const modal = document.getElementById("modal-other-realm");
+    if (!modal) return;
+    pauseLoopVideo(modal.querySelector("#or-hut-video-a"));
+    pauseLoopVideo(modal.querySelector("#or-hut-video-b"));
+  }
+
+  function startHutCrossfadeLoop() {
+    const modal = document.getElementById("modal-other-realm");
+    if (!modal) return;
+    const vidA = modal.querySelector("#or-hut-video-a");
+    const vidB = modal.querySelector("#or-hut-video-b");
+    if (!vidA || !vidB) return;
+
+    stopHutCrossfadeLoop();
+    _hutLoopActive = true;
+    _hutCrossfading = false;
+    _hutActiveSlot = 0;
+
+    [vidA, vidB].forEach(v => {
+      v.muted = true;
+      v.defaultMuted = true;
+      v.playsInline = true;
+      v.loop = false;
+      v.currentTime = 0;
+    });
+
+    vidA.style.transition = "none";
+    vidB.style.transition = "none";
+    vidA.style.zIndex = "2";
+    vidB.style.zIndex = "1";
+    vidA.style.opacity = "1";
+    vidB.style.opacity = "0";
+    vidA.play().catch(() => {});
+
+    const tick = () => {
+      if (!_hutLoopActive) return;
+      const cur = _hutActiveSlot === 0 ? vidA : vidB;
+      const nxt = _hutActiveSlot === 0 ? vidB : vidA;
+
+      if (cur.duration && !isNaN(cur.duration) && cur.duration > HUT_FADE_SEC + 0.1) {
+        const remaining = cur.duration - cur.currentTime;
+        if (remaining <= HUT_FADE_SEC && !_hutCrossfading) {
+          _hutCrossfading = true;
+
+          nxt.currentTime = 0;
+          nxt.style.transition = "none";
+          nxt.style.zIndex = "2";
+          cur.style.zIndex = "1";
+          nxt.style.opacity = "0";
+          nxt.play().catch(() => {});
+
+          void nxt.offsetWidth;
+          nxt.style.transition = `opacity ${HUT_FADE_SEC}s linear`;
+          nxt.style.opacity = "1";
+
+          setTimeout(() => {
+            if (!_hutLoopActive) return;
+            cur.pause();
+            cur.currentTime = 0;
+            cur.style.transition = "none";
+            cur.style.opacity = "0";
+            _hutActiveSlot = _hutActiveSlot === 0 ? 1 : 0;
+            _hutCrossfading = false;
+          }, HUT_FADE_SEC * 1000 + 60);
+        }
+      }
+      _hutRafId = requestAnimationFrame(tick);
+    };
+
+    _hutRafId = requestAnimationFrame(tick);
+  }
+
   function openOrinHutView() {
     const modal = document.getElementById("modal-other-realm");
     if (!modal) return;
@@ -721,10 +814,9 @@
     if (drawer) drawer.classList.add("hidden");
     const hutView = modal.querySelector("#or-hut-view");
     const hubVid = modal.querySelector("#or-hub-video");
-    const hutVid = modal.querySelector("#or-hut-video");
     if (hutView) hutView.classList.remove("hidden");
     pauseLoopVideo(hubVid);
-    playLoopVideo(hutVid);
+    startHutCrossfadeLoop();
   }
 
   function closeOrinHutView() {
@@ -732,9 +824,8 @@
     if (!modal) return;
     const hutView = modal.querySelector("#or-hut-view");
     const hubVid = modal.querySelector("#or-hub-video");
-    const hutVid = modal.querySelector("#or-hut-video");
     if (hutView) hutView.classList.add("hidden");
-    pauseLoopVideo(hutVid);
+    stopHutCrossfadeLoop();
     playLoopVideo(hubVid);
   }
 
@@ -843,7 +934,7 @@
     const modal = document.getElementById("modal-other-realm");
     if (!modal) return;
     pauseLoopVideo(modal.querySelector("#or-hub-video"));
-    pauseLoopVideo(modal.querySelector("#or-hut-video"));
+    stopHutCrossfadeLoop();
     modal.classList.add("hidden");
     modal.style.display = "none";
   }
