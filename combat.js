@@ -2237,15 +2237,19 @@ const CombatEngine = (() => {
 
     const isSuperboss = state.type === "SUPERBOSS";
     const isBoss = state.type === "BOSS" || isSuperboss;
+    const rawSbSlug = isSuperboss && state.superbossId
+      ? String(state.superbossId).trim().toLowerCase().replace(/^(arena_|boss_)/, "")
+      : "";
+    const sbArenaId = rawSbSlug ? `arena_${rawSbSlug}` : "arena_other_realm";
     state.arena = isSuperboss
       ? {
-          arena_id: "arena_other_realm",
+          arena_id: sbArenaId,
           realm_name: "The Other Realm",
           boosted_element_1: "Void",
           boosted_element_2: "Holy",
           boost_mult: 1.15,
           is_boss_arena: "True",
-          bg_asset: "assets/arenas/arena_other_realm.png"
+          bg_asset: `assets/arenas/${sbArenaId}.png`
         }
       : pickArenaForBoard(state.boardIndex, state.tileId, isBoss);
 
@@ -2254,6 +2258,17 @@ const CombatEngine = (() => {
       uiCombat.style.backgroundColor = "#090d16";
       const bgCandidates = [];
       if (isSuperboss) {
+        if (sbArenaId && sbArenaId !== "arena_other_realm") {
+          bgCandidates.push(`assets/arenas/${sbArenaId}.png`);
+          bgCandidates.push(`assets/arenas/${sbArenaId}.jpg`);
+          bgCandidates.push(`assets/arenas/${sbArenaId}.jpeg`);
+          bgCandidates.push(`assets/arenas/${sbArenaId}.webp`);
+          if (rawSbSlug) {
+            bgCandidates.push(`assets/arenas/${rawSbSlug}.png`);
+            bgCandidates.push(`assets/arenas/${rawSbSlug}.jpg`);
+            bgCandidates.push(`assets/arenas/${rawSbSlug}.webp`);
+          }
+        }
         bgCandidates.push("assets/arenas/arena_other_realm.png");
         bgCandidates.push("assets/arenas/arena_other_realm.jpg");
         bgCandidates.push("assets/ui/bg_other_realm.png");
@@ -5897,18 +5912,80 @@ const CombatEngine = (() => {
       "y": 0.8,
       "scale": 1.75
     }
+  },
+  "arena_sb_01_ignis_prime": {
+    "heroes": {
+      "lambchop": { "x": 0.081, "y": 0.749, "scale": 1.3 },
+      "mal": { "x": 0.328, "y": 0.875, "scale": 1.3 },
+      "gen": { "x": 0.116, "y": 0.823, "scale": 1.2 },
+      "beefstew": { "x": 0.315, "y": 0.76, "scale": 2 }
+    },
+    "enemies": {
+      "1": [{ "x": 0.768, "y": 0.87, "scale": 4.55 }],
+      "2": [{ "x": 0.759, "y": 0.719, "scale": 1.4 }, { "x": 0.835, "y": 0.866, "scale": 1.4 }],
+      "3": [{ "x": 0.783, "y": 0.696, "scale": 1.3 }, { "x": 0.671, "y": 0.818, "scale": 1.3 }, { "x": 0.866, "y": 0.894, "scale": 1.3 }]
+    },
+    "elite": { "x": 0.78, "y": 0.8, "scale": 1.75 }
+  },
+  "arena_sb_02_avaros": {
+    "heroes": {
+      "lambchop": { "x": 0.088, "y": 0.754, "scale": 1.3 },
+      "mal": { "x": 0.312, "y": 0.846, "scale": 1.3 },
+      "gen": { "x": 0.132, "y": 0.825, "scale": 1.2 },
+      "beefstew": { "x": 0.297, "y": 0.726, "scale": 2 }
+    },
+    "enemies": {
+      "1": [{ "x": 0.802, "y": 0.892, "scale": 5.5 }],
+      "2": [{ "x": 0.759, "y": 0.719, "scale": 1.4 }, { "x": 0.835, "y": 0.866, "scale": 1.4 }],
+      "3": [{ "x": 0.783, "y": 0.696, "scale": 1.3 }, { "x": 0.671, "y": 0.818, "scale": 1.3 }, { "x": 0.866, "y": 0.894, "scale": 1.3 }]
+    },
+    "elite": { "x": 0.78, "y": 0.8, "scale": 1.75 }
+  },
+  "arena_sb_03_chronos_null": {
+    "heroes": {
+      "lambchop": { "x": 0.246, "y": 0.658, "scale": 1.3 },
+      "mal": { "x": 0.302, "y": 0.9, "scale": 1.3 },
+      "gen": { "x": 0.089, "y": 0.883, "scale": 1.2 },
+      "beefstew": { "x": 0.133, "y": 0.803, "scale": 2 }
+    },
+    "enemies": {
+      "1": [{ "x": 0.772, "y": 0.835, "scale": 6.5 }],
+      "2": [{ "x": 0.759, "y": 0.719, "scale": 1.4 }, { "x": 0.835, "y": 0.866, "scale": 1.4 }],
+      "3": [{ "x": 0.783, "y": 0.696, "scale": 1.3 }, { "x": 0.671, "y": 0.818, "scale": 1.3 }, { "x": 0.866, "y": 0.894, "scale": 1.3 }]
+    },
+    "elite": { "x": 0.78, "y": 0.8, "scale": 1.75 }
+  },
+  "arena_sb_04_primordial_zero": {
+    "heroes": {
+      "lambchop": { "x": 0.084, "y": 0.728, "scale": 1.3 },
+      "mal": { "x": 0.308, "y": 0.88, "scale": 1.3 },
+      "gen": { "x": 0.114, "y": 0.832, "scale": 1.2 },
+      "beefstew": { "x": 0.319, "y": 0.753, "scale": 2 }
+    },
+    "enemies": {
+      "1": [{ "x": 0.662, "y": 0.818, "scale": 6.5 }],
+      "2": [{ "x": 0.759, "y": 0.719, "scale": 1.4 }, { "x": 0.835, "y": 0.866, "scale": 1.4 }],
+      "3": [{ "x": 0.783, "y": 0.696, "scale": 1.3 }, { "x": 0.671, "y": 0.818, "scale": 1.3 }, { "x": 0.866, "y": 0.894, "scale": 1.3 }]
+    },
+    "elite": { "x": 0.78, "y": 0.8, "scale": 1.75 }
   }
 };
 
   function getCustomArenaPlacement() {
     const extMap = window.ARENA_PLACEMENTS || globalThis.ARENA_PLACEMENTS;
     const map = (extMap && typeof extMap === "object" && Object.keys(extMap).length > 0)
-      ? extMap
+      ? Object.assign({}, EMBEDDED_ARENA_PLACEMENTS, extMap)
       : EMBEDDED_ARENA_PLACEMENTS;
     if (!map || typeof map !== "object") return null;
     const rawAid = state.arena && state.arena.arena_id ? String(state.arena.arena_id) : "";
+    const activeSbRaw = state.superbossId || (state.enemies && state.enemies[0] && state.enemies[0].superboss_id) || "";
+    const sbSlug = (state.type === "SUPERBOSS" && activeSbRaw)
+      ? String(activeSbRaw).trim().toLowerCase().replace(/^(arena_|boss_)/, "")
+      : "";
+    const sbKey = sbSlug ? `arena_${sbSlug}` : null;
     const isB5P2 = state.type === "BOSS" && Number(state.boardIndex) === 5 && Boolean(state.malakorPhase2Triggered);
     const candidates = [
+      sbKey,
       isB5P2 ? "arena_b5_boss_p2" : null,
       rawAid,
       rawAid.toLowerCase(),
@@ -6074,12 +6151,13 @@ const CombatEngine = (() => {
             || (enmObj && enmObj.isBoss && customPlace.boss && (Array.isArray(customPlace.boss) ? customPlace.boss[idx] : customPlace.boss));
           const eliteOverride = (enmObj && enmObj.isElite && idx === 0 && customPlace && (customPlace.elite || (Array.isArray(customPlace.elites) && customPlace.elites[0]))) || null;
           const c = bossOverride || eliteOverride || eCoords[idx];
+          const isBossEnm = Boolean(enmObj && (enmObj.isBoss || enmObj.isSuperboss));
+          const isEliteEnm = Boolean(enmObj && enmObj.isElite);
           const rawSc = (c && typeof c.scale === "number")
             ? c.scale
             : (typeof mobScales[idx] === "number" ? mobScales[idx] : (mobScales[idx] && typeof mobScales[idx].scale === "number" ? mobScales[idx].scale : 1));
-          const sc = Math.min(2.50, Math.max(0.50, Number(rawSc || 1)));
-          const isBossEnm = Boolean(enmObj && enmObj.isBoss);
-          const isEliteEnm = Boolean(enmObj && enmObj.isElite);
+          const maxAllowedScale = isBossEnm ? 6.50 : 2.50;
+          const sc = Math.min(maxAllowedScale, Math.max(0.50, Number(rawSc || 1)));
           // Exact 1:1 pixel formula from arena_mapper.html (rankBase * sc, height-driven, width: auto)
           const rankBase = isBossEnm ? 106 : (isEliteEnm ? 78 : (mobBaseByCount[eCount] || 64));
           const px = Math.round(rankBase * sc);
@@ -6087,14 +6165,18 @@ const CombatEngine = (() => {
           if (spr) {
             spr.style.setProperty("height", `${px}px`, "important");
             spr.style.setProperty("width", "auto", "important");
-            spr.style.maxWidth = `${Math.round(px * 1.35)}px`;
-            spr.style.maxHeight = "none";
+            spr.style.setProperty("max-width", isBossEnm ? "none" : `${Math.round(px * 1.35)}px`, "important");
+            spr.style.setProperty("max-height", "none", "important");
             spr.style.objectFit = "contain";
           }
           if (c && typeof c.x === "number" && typeof c.y === "number") {
-            // Exact same coordinate bounds as arena_mapper.html (0..1 x, -0.04..1.12 y) — zero vertical crushing
-            const clampedX = Math.min(1.0, Math.max(0.0, Number(c.x)));
-            const clampedY = Math.min(1.12, Math.max(-0.04, Number(c.y)));
+            // Exact coordinate bounds from arena_mapper.html v7.1.8 (bosses/superbosses allow -0.25..1.40 x and -0.10..1.25 y)
+            const minX = isBossEnm ? -0.25 : -0.05;
+            const maxX = isBossEnm ? 1.40 : 1.05;
+            const minY = isBossEnm ? -0.10 : -0.04;
+            const maxY = isBossEnm ? 1.25 : 1.12;
+            const clampedX = Math.min(maxX, Math.max(minX, Number(c.x)));
+            const clampedY = Math.min(maxY, Math.max(minY, Number(c.y)));
             if (uiCombat && el.parentNode !== uiCombat) {
               uiCombat.appendChild(el);
             }
@@ -6295,16 +6377,16 @@ const CombatEngine = (() => {
           const rawScale = (c && typeof c.scale === "number")
             ? c.scale
             : (typeof scalesMap[hid] === "number" ? scalesMap[hid] : (scalesMap[hid] && typeof scalesMap[hid].scale === "number" ? scalesMap[hid].scale : 1));
-          const sc = Math.min(2.50, Math.max(0.50, Number(rawScale || 1)));
+          const sc = Math.min(6.50, Math.max(0.50, Number(rawScale || 1)));
           const spr = el.querySelector(".combat-hero-sprite");
           if (spr) {
             normalizeHeroSpriteBox(spr, hid, sc);
             spr.onload = () => normalizeHeroSpriteBox(spr, hid, sc);
           }
           if (c && typeof c.x === "number" && typeof c.y === "number") {
-            // Use exact coordinates from arena_placements.js (0..1 x, -0.04..1.12 y) across all arenas
-            const clampedX = Math.min(1.0, Math.max(0.0, Number(c.x)));
-            const clampedY = Math.min(1.12, Math.max(-0.04, Number(c.y)));
+            // Match arena_mapper.html v7.1.8 hero coordinate bounds (-0.05..1.05 x, -0.10..1.25 y)
+            const clampedX = Math.min(1.05, Math.max(-0.05, Number(c.x)));
+            const clampedY = Math.min(1.25, Math.max(-0.10, Number(c.y)));
             if (uiCombat && el.parentNode !== uiCombat) {
               uiCombat.appendChild(el);
             }
