@@ -191,6 +191,23 @@
     statusSealed: "The seal's still holding. Listen to the verse again—Aetherguard's old titans don't answer by accident.",
     statusUnsealed: "You broke the chain, didn't you? I felt the floor shake from here. Go on then—the island's waiting.",
     statusDefeated: "Well. You actually did it. My telescope barely caught the end of that fight. Take a breath—my owl's finally impressed.",
+    partial: {
+      sb_01_ignis_prime: {
+        stage1: "You're already in the early realms where Ignis-Prime listens… Build your Limit Gauge to 300 and let a Hyper-flare blaze while all four of you still stand nearly unscathed. Then he'll open his eyes."
+      },
+      sb_02_avaros: {
+        boardOnly: "You've reached the third realm—Avaros is close enough to smell gold. Find the Mysterious Peddler and sign a bargain in blood, then keep at least 3,000 Rubies unspent.",
+        pactOnly: "I can still smell the ink of that blood pact on your hands… Avaros stirs! Now hoard 3,000 unspent Rubies once you're in the third realm or beyond, and his scales will crack.",
+        rubiesOnly: "That's a king's ransom rattling in your pouch! You have the 3,000 Rubies—now walk into the third realm or beyond and sign a darker bargain with the Mysterious Peddler to wake him."
+      },
+      sb_03_chronos_null: {
+        armed1: "One thread of twisted fate wraps around you already… Chronos-Null hates a clean roll. Stack two more board blessings at once on the fourth board and his gears will start ticking.",
+        armed2: "Two threads of fate! You're one ward shy of jamming his clockwork. Arm a third modifier on the fourth board and the Skyland will fracture open."
+      },
+      sb_04_primordial_zero: {
+        highDiff: "You're already walking the crueler path—good. Now stand before a Realm Boss without a single ally falling, and trigger three elemental Primer Detonations in that same battle."
+      }
+    },
     banter: [
       "Beefstew, please stop sniffing the binding on that third-age star chart. It's goat-skin, and I don't want to explain the irony.",
       "My owl has watched empires fall through that telescope without blinking once. Yet Lambchop chewing on the hem of my robe has him completely rattled.",
@@ -691,38 +708,73 @@
       .or-hut-view.hidden { display: none !important; }
       .or-study-speech-bubble {
         position: absolute;
-        left: 12px;
-        right: 12px;
-        top: 34%;
+        left: 10px;
+        right: 10px;
+        top: 23.5%;
         z-index: 9;
-        background: rgba(9, 13, 28, 0.48);
-        border: 1px solid rgba(253, 224, 71, 0.42);
-        border-radius: 14px;
-        padding: 10px 12px;
+        background: rgba(9, 13, 28, 0.50);
+        border: 1px solid rgba(253, 224, 71, 0.44);
+        border-radius: 12px;
+        padding: 7px 8px 8px 10px;
         backdrop-filter: blur(4px);
         -webkit-backdrop-filter: blur(4px);
-        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42);
+        box-shadow: 0 8px 22px rgba(0, 0, 0, 0.42);
         display: flex;
         flex-direction: column;
-        gap: 5px;
+        gap: 3px;
       }
       .or-study-speaker {
-        font-size: 0.66rem;
+        font-size: 0.62rem;
         font-weight: 900;
         letter-spacing: 0.8px;
         color: #fde047;
         text-transform: uppercase;
         text-shadow: 0 1px 4px rgba(0,0,0,0.9);
       }
+      .or-study-text-row {
+        display: flex;
+        align-items: stretch;
+        gap: 6px;
+      }
       .or-study-text {
-        font-size: 0.76rem;
-        line-height: 1.38;
+        flex: 1;
+        min-width: 0;
+        font-size: 0.74rem;
+        line-height: 1.35;
         color: #f8fafc;
         font-style: italic;
-        max-height: 132px;
+        height: calc(0.74rem * 1.35 * 4);
         overflow-y: auto;
         -webkit-overflow-scrolling: touch;
+        touch-action: pan-y;
+        padding-right: 2px;
         text-shadow: 0 1px 4px rgba(0,0,0,0.92);
+      }
+      .or-study-scroll-btns {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 4px;
+        flex-shrink: 0;
+      }
+      .or-scroll-arrow {
+        width: 24px;
+        flex: 1;
+        min-height: 24px;
+        border-radius: 6px;
+        border: 1px solid rgba(253, 224, 71, 0.45);
+        background: rgba(15, 23, 42, 0.55);
+        color: #fde047;
+        font-size: 0.62rem;
+        font-weight: 900;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+      }
+      .or-scroll-arrow:active {
+        background: rgba(253, 224, 71, 0.25);
       }
       .or-study-choices-dock {
         position: absolute;
@@ -730,24 +782,15 @@
         right: 10px;
         bottom: calc(10px + env(safe-area-inset-bottom));
         z-index: 9;
-        background: rgba(9, 13, 28, 0.42);
+        background: rgba(9, 13, 28, 0.40);
         border: 1px solid rgba(192, 132, 252, 0.35);
         border-radius: 14px;
-        padding: 8px;
+        padding: 7px;
         backdrop-filter: blur(4px);
         -webkit-backdrop-filter: blur(4px);
         display: flex;
         flex-direction: column;
         gap: 5px;
-      }
-      .or-study-section-tag {
-        font-size: 0.6rem;
-        font-weight: 800;
-        letter-spacing: 0.7px;
-        color: #cbd5e1;
-        text-transform: uppercase;
-        padding: 0 2px;
-        text-shadow: 0 1px 3px rgba(0,0,0,0.9);
       }
       .or-study-btn-grid {
         display: grid;
@@ -758,9 +801,10 @@
         padding: 6px 7px;
         border-radius: 8px;
         border: 1px solid rgba(192, 132, 252, 0.55);
-        background: rgba(30, 27, 75, 0.54);
+        background: rgba(30, 27, 75, 0.52);
         color: #f3e8ff;
-        font-size: 0.65rem;
+        font-size: 0.62rem;
+        line-height: 1.22;
         font-weight: 800;
         cursor: pointer;
         text-align: center;
@@ -823,24 +867,26 @@
           </div>
           <div id="or-study-speech" class="or-study-speech-bubble">
             <div class="or-study-speaker">🔮 Archivist Orin</div>
-            <div id="or-study-text" class="or-study-text"></div>
+            <div class="or-study-text-row">
+              <div id="or-study-text" class="or-study-text"></div>
+              <div class="or-study-scroll-btns">
+                <button type="button" id="btn-orin-scroll-up" class="or-scroll-arrow" aria-label="Scroll Up">▲</button>
+                <button type="button" id="btn-orin-scroll-down" class="or-scroll-arrow" aria-label="Scroll Down">▼</button>
+              </div>
+            </div>
           </div>
           <div id="or-study-dock" class="or-study-choices-dock">
-            <div class="or-study-section-tag">Sovereign Islands</div>
             <div class="or-study-btn-grid">
-              <button type="button" class="or-study-chip" data-orin-boss="sb_01_ignis_prime">☀️ Solar Sanctuary</button>
-              <button type="button" class="or-study-chip" data-orin-boss="sb_02_avaros">🐉 Gilded Cavern</button>
-              <button type="button" class="or-study-chip" data-orin-boss="sb_03_chronos_null">⏳ Clockwork Skyland</button>
-              <button type="button" class="or-study-chip" data-orin-boss="sb_04_primordial_zero">🌑 Eclipse Monolith</button>
-            </div>
-            <div class="or-study-section-tag" style="margin-top:2px;">Ask Orin About…</div>
-            <div class="or-study-btn-grid">
-              <button type="button" class="or-study-chip lore" data-orin-lore="malakor">🌑 Malakor &amp; the Void</button>
-              <button type="button" class="or-study-chip lore" data-orin-lore="keystone">✨ The Keystone &amp; Elements</button>
-              <button type="button" class="or-study-chip lore" data-orin-lore="relics">👑 Mythic Relics</button>
-              <button type="button" class="or-study-chip lore" data-orin-lore="peddler">🧳 Mysterious Peddler</button>
+              <button type="button" class="or-study-chip" data-orin-boss="sb_01_ignis_prime">“What wakes the Solar Sanctuary?”</button>
+              <button type="button" class="or-study-chip" data-orin-boss="sb_02_avaros">“How do we reach the Gilded Cavern?”</button>
+              <button type="button" class="or-study-chip" data-orin-boss="sb_03_chronos_null">“What's sealed in the Clockwork Skyland?”</button>
+              <button type="button" class="or-study-chip" data-orin-boss="sb_04_primordial_zero">“What waits at the Eclipse Monolith?”</button>
+              <button type="button" class="or-study-chip lore" data-orin-lore="malakor">“Who was Malakor before the Void?”</button>
+              <button type="button" class="or-study-chip lore" data-orin-lore="keystone">“What happened to the Keystone?”</button>
+              <button type="button" class="or-study-chip lore" data-orin-lore="relics">“Why are Mythic Relics so strong?”</button>
+              <button type="button" class="or-study-chip lore" data-orin-lore="peddler">“Who is the Mysterious Peddler?”</button>
               <button type="button" class="or-study-chip gold full" id="btn-orin-father">“How did you find us across the galaxy?”</button>
-              <button type="button" class="or-study-chip full" id="btn-orin-banter">☕ Chat (Study Banter)</button>
+              <button type="button" class="or-study-chip full" id="btn-orin-banter">“Anything happening in the study tonight?”</button>
             </div>
           </div>
         </div>
@@ -973,9 +1019,49 @@
     }
   }
 
+  function getDynamicSealedHint(bId, sd) {
+    const p = ORIN_STUDY_DIALOGUE.partial || {};
+    const bIdx = Number((sd && sd.boardIndex) || 1);
+    const rubies = Number((sd && sd.rubies) || 0);
+    const pact = Boolean(sd && sd.runFlags && sd.runFlags.bloodPactSigned);
+
+    if (bId === "sb_01_ignis_prime" && bIdx <= 2 && p.sb_01_ignis_prime) {
+      return p.sb_01_ignis_prime.stage1;
+    }
+    if (bId === "sb_02_avaros" && p.sb_02_avaros) {
+      if (pact && rubies < 3000) return p.sb_02_avaros.pactOnly;
+      if (rubies >= 3000 && !pact) return p.sb_02_avaros.rubiesOnly;
+      if (bIdx >= 3) return p.sb_02_avaros.boardOnly;
+    }
+    if (bId === "sb_03_chronos_null" && p.sb_03_chronos_null) {
+      const pm = (sd && sd.pendingModifiers) || {};
+      let armed = 0;
+      if (Number(pm.forcedNextDiceRoll || 0) >= 1) armed++;
+      if (pm.wardOfPassageActive) armed++;
+      if (Number(pm.nextMoveBonus || 0) !== 0) armed++;
+      if (Number(pm.doubleRubyTilesRemaining || 0) > 0) armed++;
+      if (armed >= 2) return p.sb_03_chronos_null.armed2;
+      if (armed === 1) return p.sb_03_chronos_null.armed1;
+    }
+    if (bId === "sb_04_primordial_zero" && p.sb_04_primordial_zero) {
+      const diff = typeof window.getActiveDifficulty === "function" ? window.getActiveDifficulty(sd) : null;
+      if (diff && (diff.difficulty_id === "diff_veteran" || diff.difficulty_id === "diff_ascendant")) {
+        return p.sb_04_primordial_zero.highDiff;
+      }
+    }
+    const idx = SUPERBOSSES.findIndex(x => x.id === bId) + 1;
+    return getOrinLine(`ORIN_RIDDLE_SB0${idx}`, ORIN_STUDY_DIALOGUE.riddles[bId] || ORIN_STUDY_DIALOGUE.statusSealed);
+  }
+
   function wireOrinStudyButtons(modal) {
     if (!modal || modal.dataset.orinWired === "1") return;
     modal.dataset.orinWired = "1";
+    const upBtn = modal.querySelector("#btn-orin-scroll-up");
+    const dnBtn = modal.querySelector("#btn-orin-scroll-down");
+    const txtBox = modal.querySelector("#or-study-text");
+    if (upBtn && txtBox) upBtn.onclick = () => txtBox.scrollBy({ top: -48, behavior: "smooth" });
+    if (dnBtn && txtBox) dnBtn.onclick = () => txtBox.scrollBy({ top: 48, behavior: "smooth" });
+
 
     modal.querySelectorAll("[data-orin-boss]").forEach(btn => {
       btn.onclick = () => {
@@ -990,7 +1076,8 @@
         } else if (unlocked) {
           setOrinStudyText(getOrinLine("ORIN_STATUS_UNSEALED", ORIN_STUDY_DIALOGUE.statusUnsealed), `⚡ ${boss ? boss.name : "Rift Unsealed"}`);
         } else {
-          setOrinStudyText(getOrinLine(`ORIN_RIDDLE_SB0${SUPERBOSSES.findIndex(x=>x.id===bId)+1}`, ORIN_STUDY_DIALOGUE.riddles[bId] || ORIN_STUDY_DIALOGUE.statusSealed), `🔮 Riddle — ${boss ? boss.name : "Sealed Haven"}`);
+          const dynamicMsg = getDynamicSealedHint(bId, sd);
+          setOrinStudyText(dynamicMsg, `🔮 ${boss ? boss.name : "Sealed Haven"}`);
         }
       };
     });
