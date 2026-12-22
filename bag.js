@@ -102,7 +102,11 @@
           Number(w.int_bonus || 0) ? ["INT BONUS", `+${w.int_bonus}`] : null,
           Number(w.def_bonus || 0) ? ["DEF BONUS", `+${w.def_bonus}`] : null,
           Number(w.spd_bonus || 0) ? ["SPD BONUS", `+${w.spd_bonus}`] : null,
-          ["TIER", `T${String(w.tier_num ?? 0).padStart(2, "0")}`]
+          String(w.acc_bonus || "").toUpperCase() === "MASTERED" ? ["ACC", "MASTERED"] : (Number(w.acc_bonus || 0) ? ["ACC BONUS", `+${w.acc_bonus}`] : null),
+          up === "WPN_MAL_T13S" ? ["CRIT", "MASTERED"] : null,
+          up === "WPN_BEEFSTEW_T13S" ? ["TENACITY", "MASTERED"] : null,
+          up === "WPN_LAMBCHOP_T13S" ? ["MP COST", "MASTERED"] : null,
+          ["TIER", String(w.tier || `T${String(w.tier_num ?? 0).padStart(2, "0")}`)]
         ].filter(Boolean),
         icons: typeof window.getItemIconCandidates === "function" ? window.getItemIconCandidates(w, "weapons") : [`assets/weapons/${id.toLowerCase()}.png`]
       });

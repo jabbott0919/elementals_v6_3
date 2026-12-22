@@ -1372,7 +1372,8 @@ window.getHeroComputedStats = function (hero) {
  mres: Math.round(baseMres + (lvl - 1) * mresPerLv),
  spd: Math.round(baseSpd + (lvl - 1) * spdPerLv),
  eva: baseEva,
- acc: baseAcc
+ acc: baseAcc,
+ tenacity: ({ beefstew: 45, mal: 25, gen: 15, lambchop: 10 }[shortId] ?? 15)
  };
 
  if (hero.weaponId) {
@@ -1384,7 +1385,8 @@ window.getHeroComputedStats = function (hero) {
  stats.def += Number(wpn.def_bonus || 0);
  stats.maxHp += Number(wpn.hp_bonus || 0);
  stats.spd += Number(wpn.spd_bonus || 0);
- stats.acc += Number(wpn.acc_bonus || 0);
+ const rawAccBonus = Number(wpn.acc_bonus);
+ if (!Number.isNaN(rawAccBonus)) stats.acc += rawAccBonus;
  }
  if (String(hero.weaponId).toUpperCase() === "WPN_GEN_T14") {
  stats.eva += 25;
@@ -1501,7 +1503,7 @@ window.syncPartyMaxStats = function (fullHeal = false) {
  saveData.party.forEach(h => {
  const st = window.getHeroComputedStats(h);
  h.maxHp = st.maxHp; h.maxMp = st.maxMp; h.atk = st.atk; h.matk = st.matk;
- h.wis = st.wis; h.def = st.def; h.mres = st.mres; h.spd = st.spd; h.eva = st.eva; h.acc = st.acc;
+ h.wis = st.wis; h.def = st.def; h.mres = st.mres; h.spd = st.spd; h.eva = st.eva; h.acc = st.acc; h.tenacity = st.tenacity;
  if (fullHeal) { h.hp = h.maxHp; h.mp = h.maxMp; }
  else { h.hp = Math.min(h.maxHp, h.hp ?? h.maxHp); h.mp = Math.min(h.maxMp, h.mp ?? h.maxMp); }
  });

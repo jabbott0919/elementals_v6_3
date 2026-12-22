@@ -774,6 +774,45 @@ const CombatEngine = (() => {
     return Boolean(unit && Array.isArray(unit.statuses) && unit.statuses.some(s => s.id === statusId));
   }
 
+  const BASE_TENACITY_BY_HERO = { beefstew: 45, mal: 25, gen: 15, lambchop: 10 };
+
+  function getHeroWeaponUpper(hero) {
+    return String((hero && hero.weaponId) || "").trim().toUpperCase();
+  }
+
+  function hasNeonWeapon(hero, expectedId) {
+    return getHeroWeaponUpper(hero) === String(expectedId || "").toUpperCase();
+  }
+
+  function getHeroTenacity(hero) {
+    if (!hero) return 10;
+    if (hasNeonWeapon(hero, "WPN_BEEFSTEW_T13S")) return 999999;
+    const shortId = String(hero.id || "").toLowerCase().replace(/^hero_/, "");
+    return Math.max(1, Number(hero.tenacity || BASE_TENACITY_BY_HERO[shortId] || 15));
+  }
+
+  function pickEnemySingleTarget(aliveHeroes) {
+    if (!Array.isArray(aliveHeroes) || aliveHeroes.length === 0) return null;
+    if (aliveHeroes.length === 1) return aliveHeroes[0];
+    // Beefstew Neon Protocol: TENACITY MASTERED holds all single-target hate while alive
+    const masterTank = aliveHeroes.find(h => hasNeonWeapon(h, "WPN_BEEFSTEW_T13S"));
+    if (masterTank) return masterTank;
+    const sd = getSave();
+    const diff = typeof window.getActiveDifficulty === "function" ? window.getActiveDifficulty(sd) : null;
+    if (diff && diff.difficulty_id === "diff_story") {
+      return aliveHeroes[Math.floor(Math.random() * aliveHeroes.length)];
+    }
+    const weights = aliveHeroes.map(h => getHeroTenacity(h));
+    const total = weights.reduce((a, b) => a + b, 0);
+    let r = Math.random() * total;
+    for (let i = 0; i < aliveHeroes.length; i++) {
+      r -= weights[i];
+      if (r <= 0) return aliveHeroes[i];
+    }
+    return aliveHeroes[0];
+  }
+
+
   function logCombat(msg) {
     const logBox = document.getElementById("combat-log") || document.getElementById("combat-log-text");
     if (!logBox) return;
@@ -2460,6 +2499,7 @@ const CombatEngine = (() => {
       h.defending = false;
       h.stance = (h.hp || 0) <= 0 ? "ko" : "idle";
       h._cheatDeathUsed = false;
+      h._neonAutoResUsed = false;
       h._umbralShieldUsed = false;
       h._chronoBonusTurnUsedThisRound = false;
       const overclockLb = (window.AchievementSystem && typeof window.AchievementSystem.getStartingLbBonus === "function") ? Number(window.AchievementSystem.getStartingLbBonus(sd) || 0) : 0;
@@ -2870,6 +2910,8 @@ const CombatEngine = (() => {
       d20 = 20;
       mods.forcedNat20NextAttack = false;
     }
+    const genNeverMiss = attackerIsHero && hasNeonWeapon(attackerUnit, "WPN_GEN_T13S");
+    const malMasterCrit = attackerIsHero && hasNeonWeapon(attackerUnit, "WPN_MAL_T13S");
 
     let critMult = 1.0;
     let label = "";
@@ -2878,9 +2920,9 @@ const CombatEngine = (() => {
       critMult = 2.0;
       label = "NAT 20 SUPER CRIT!";
       if (attackerIsHero && window.AchievementSystem && typeof window.AchievementSystem.recordCombatEvent === "function") window.AchievementSystem.recordCombatEvent("NAT20");
-    } else if (d20 === 1) {
-      critMult = 1.5;
-      label = "NAT 1 CRIT!";
+    } else if (d20 === 1 || malMasterCrit) {
+      critMult = malMasterCrit ? Math.max(1.5, critMult) : 1.5;
+      label = malMasterCrit ? "CRIT: MASTERED!" : "NAT 1 CRIT!";
       if (attackerIsHero && window.AchievementSystem && typeof window.AchievementSystem.recordCombatEvent === "function") window.AchievementSystem.recordCombatEvent("NAT1");
     } else {
       let targetEva = hasStatus(targetUnit, "sts_stun") ? 0 : Number((targetUnit && targetUnit.eva) || 6);
@@ -2900,7 +2942,7 @@ const CombatEngine = (() => {
         effAcc += Number(mods.accEvaModPct || 0);
       }
 
-      if ((d20 + effAcc) < targetEva) {
+      if (!genNeverMiss && (d20 + effAcc) < targetEva) {
         return { dmg: 0, d20, isCrit: false, label: `EVADED! (${d20})` };
       }
       if (!attackerIsHero && attackerUnit && Number(attackerUnit.bonusCritChance || 0) > 0 && Math.random() < Number(attackerUnit.bonusCritChance)) {
@@ -3292,6 +3334,39 @@ const CombatEngine = (() => {
     logCombat(line);
     showActionCallout(res.dmg > 0 ? `${hero.name} hits ${target.name} for -${hpLost || res.dmg} HP!` : `${target.name} evades ${hero.name}!`);
 
+    // Neon Protocol (T13-S) Basic Attack Passives
+    if (!isAccurate && hasNeonWeapon(hero, "WPN_GEN_T13S") && res.dmg > 0) {
+      const ricDmg = Math.max(1, Math.round(res.dmg * 0.60));
+      state.enemies.forEach(other => {
+        if (other !== target && other.hp > 0) {
+          const obHp = other.hp;
+          other.hp = Math.max(0, obHp - absorbWithShield(other, ricDmg, false));
+          const oLost = Math.max(0, obHp - other.hp);
+          const oEl = document.querySelector(`.enemy-slot[data-uid="${other.uid}"]`);
+          spawnPopup(oEl, `-${oLost || ricDmg} HP!`, COMBAT_POPUP_COLORS.dmg, 1);
+        }
+      });
+      logCombat(`🏹 Protocol: Ricochet bounces -${ricDmg} HP to all remaining foes!`);
+    }
+    if (!isAccurate && hasNeonWeapon(hero, "WPN_BEEFSTEW_T13S") && res.dmg > 0 && target.hp > 0) {
+      if (Math.random() < 0.50) {
+        applyStatus(target, "sts_stun", 1, hero.atk, hero);
+        applyStatus(target, "sts_void_hex", 2, hero.atk, hero);
+        logCombat(`🔨 EMP Ground-Lock stuns ${target.name} & shreds DEF/M.RES (2t)!`);
+      }
+    }
+    if (!isAccurate && hasNeonWeapon(hero, "WPN_LAMBCHOP_T13S") && res.dmg > 0) {
+      const livingAllies = (getSave().party || []).filter(a => (a.hp || 0) > 0);
+      if (livingAllies.length > 0) {
+        const share = Math.max(1, Math.ceil((res.dmg * 0.10) / livingAllies.length));
+        livingAllies.forEach(a => {
+          a.hp = Math.min(a.maxHp, a.hp + share);
+          spawnPopup(document.querySelector(`.hero-slot[data-hero-id="${a.id}"]`), `+${share} HP!`, COMBAT_POPUP_COLORS.heal, 1);
+        });
+        logCombat(`🌙 System Restore siphons +${share} HP to each living ally!`);
+      }
+    }
+
     // Mythic Relic rel_33 (Halo of the Fallen Sun): Basic & Accurate Attacks strike twice (+50% Solar splash & +10 LB)
     if (target.hp > 0 && (getHeroRelicHookSum(hero, "mythic_fallen_sun") > 0 || String(hero.weaponId || "").toUpperCase() === "WPN_MAL_T14")) {
       const bonusDmg = Math.max(1, Math.round((res.dmg || Math.round(hero.atk * 0.5)) * 0.50));
@@ -3318,6 +3393,9 @@ const CombatEngine = (() => {
     }
     if (cost > 0 && casterHero && getHeroRelicHookSum(casterHero, "mythic_chronometer") > 0) {
       cost = Math.max(1, Math.floor(cost * 0.5));
+    }
+    if (casterHero && hasNeonWeapon(casterHero, "WPN_LAMBCHOP_T13S")) {
+      cost = 0;
     }
     return {
       id: s.ability_id || s.spell_id || "SPL_CUSTOM",
@@ -4148,7 +4226,7 @@ const CombatEngine = (() => {
 
     const targets = targetType === "All_Heroes"
       ? aliveHeroes
-      : [aliveHeroes[Math.floor(Math.random() * aliveHeroes.length)]];
+      : [pickEnemySingleTarget(aliveHeroes)].filter(Boolean);
 
     const targetLogLines = [];
     targets.forEach(target => {
@@ -4186,6 +4264,16 @@ const CombatEngine = (() => {
 
       if (totalDmg > 0) {
         target._wasHitSinceLastTurn = true;
+        // Mal Neon Protocol (T13-S): 50% physical-only counterattack (max 1x per enemy attack)
+        if (!isMagical && hasNeonWeapon(target, "WPN_MAL_T13S") && enemy.hp > 0 && Math.random() < 0.50) {
+          const cDmg = Math.max(1, Math.round(Number(target.atk || 20) * 0.75 * 1.5));
+          const ebHp = enemy.hp;
+          enemy.hp = Math.max(0, ebHp - absorbWithShield(enemy, cDmg, false));
+          applyStatus(enemy, "sts_burn", 2, target.atk, target);
+          addLimitGauge(target, 10);
+          spawnPopup(document.querySelector(`.enemy-slot[data-uid="${enemy.uid}"]`), `-${Math.max(0, ebHp - enemy.hp) || cDmg} RIPOSTE!`, COMBAT_POPUP_COLORS.dmg, 1);
+          logCombat(`⚔️ Overclocked Riposte! ${target.name} counters ${enemy.name} for -${Math.max(0, ebHp - enemy.hp) || cDmg} Crit DMG (+10 LB, [Burn])!`);
+        }
         if (String(target.weaponId || "").toUpperCase() === "WPN_BEEFSTEW_T14" && enemy.hp > 0) {
           const thorns = Math.max(1, Math.round(totalDmg * 0.25));
           enemy.hp = Math.max(1, enemy.hp - thorns);
@@ -4207,7 +4295,14 @@ const CombatEngine = (() => {
       if (target.hp <= 0) {
         const cheatHpPct = getHeroRelicHookSum(target, "cheat_death_hp_pct");
         const mods = (sd && sd.pendingModifiers) || {};
-        if (!target._cheatDeathUsed && cheatHpPct > 0) {
+        if (!target._neonAutoResUsed && hasNeonWeapon(target, "WPN_LAMBCHOP_T13S")) {
+          target._neonAutoResUsed = true;
+          target.hp = Number(target.maxHp || 100);
+          target.mp = Number(target.maxMp || 50);
+          target.stance = "idle";
+          revived = true;
+          logCombat(`🌙 System Restore! ${target.name} auto-revives to 100% HP & MP!`);
+        } else if (!target._cheatDeathUsed && cheatHpPct > 0) {
           target._cheatDeathUsed = true;
           target.hp = Math.max(1, Math.round(target.maxHp * cheatHpPct));
           target.stance = "idle";
@@ -4403,16 +4498,9 @@ const CombatEngine = (() => {
       if (typeof window.writeLocalSave === "function") window.writeLocalSave(sd);
     }
 
-    const returnToBoard = () => {
-      if (typeof window.setScreen === "function") window.setScreen("BOARD");
-      if (typeof state.onDefeat === "function") state.onDefeat();
-    };
-    if (typeof window.showPartyDefeatRecovery === "function") {
-      window.showPartyDefeatRecovery(returnToBoard);
-    } else {
-      window.showToast("HP/MP Fully Restored! Retreated to Tile 1.");
-      returnToBoard();
-    }
+    window.showToast("💀 Party wiped! Retreated to Tile 1 at 100% HP & MP (all Rubies & gear retained).");
+    if (typeof window.setScreen === "function") window.setScreen("BOARD");
+    if (typeof state.onDefeat === "function") state.onDefeat();
   }
 
   // ==================== STREAMLINED ACTION MENU TREE ====================
