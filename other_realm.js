@@ -213,7 +213,14 @@
       "My owl has watched empires fall through that telescope without blinking once. Yet Lambchop chewing on the hem of my robe has him completely rattled.",
       "I scoured every archive in the galaxy for four chosen souls. Two had elemental sparks. Two were standing near a fence looking mildly confused. And somehow, you're the ones beating my record.",
       "Before you ask—no, Beefstew cannot look through the brass lens again. Last time he fogged it up and sneezed hard enough to rattle the constellations.",
-      "I made tea for Gen and Mal. I wasn't sure what to pour for Beefstew and Lambchop, so I left a bowl of lukewarm water by the hearth. Nobody seems offended."
+      "I made tea for Gen and Mal. I wasn't sure what to pour for Beefstew and Lambchop, so I left a bowl of lukewarm water by the hearth. Nobody seems offended.",
+      "If my owl offers you a game of dice, keep one hand on your Ruby pouch. That bird has robbed three archmages, a wandering merchant, and my own coin jar blind—and he doesn't even spend it on anything.",
+      "I remembered something devastatingly important that I needed to tell you… but then I forgot it.",
+      "Quiet tonight, isn't it? When the stars line up right between the rafters, you can almost hear Aetherguard breathing again. Don't waste that sound when you get back down there.",
+      "People assume an archivist knows every secret in the cosmos. Mostly I just know where I put the spare inkwell and which floorboards creak.",
+      "Mal keeps trying to optimize my bookshelf by color. I told him the fourth shelf is holding back a minor rift—he said it would look nicer in chronological order.",
+      "Gen asked if it ever snows in the Other Realm. I told her only when Chronos-Null gets nostalgic—and then she stared at the telescope for ten minutes straight.",
+      "You four have lasted longer out there than the last three 'chosen' expeditions combined. I'd clap, but I'm holding a very fragile teacup and a very grumpy owl."
     ],
     lore: {
       malakor: "Before he tore the keystone loose, Malakor was the steward of the Void Citadel—keeper of the silence between the eight elements. Something cracked when the outer realms grew loud, and he decided the only way to quiet creation was to swallow it whole. The five boards you've walked are the fractures left in his wake.",
@@ -850,6 +857,35 @@
         flex-direction: column;
         gap: 5px;
       }
+      .or-folder-header {
+        font-size: 0.68rem;
+        font-weight: 900;
+        letter-spacing: 0.6px;
+        color: #fde047;
+        text-align: center;
+        text-transform: uppercase;
+        text-shadow: 0 1px 4px rgba(0,0,0,0.9);
+        margin-bottom: 1px;
+      }
+      .or-folder-row {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 5px;
+      }
+      .or-folder-tab.active {
+        border-color: #fde047 !important;
+        box-shadow: 0 0 10px rgba(253, 224, 71, 0.45);
+        filter: brightness(1.18);
+      }
+      .or-folder-panel {
+        margin-top: 2px;
+        padding-top: 5px;
+        border-top: 1px solid rgba(192, 132, 252, 0.35);
+      }
+      .or-folder-panel.hidden,
+      .or-panel-group.hidden {
+        display: none !important;
+      }
       .or-study-btn-grid {
         display: grid;
         grid-template-columns: repeat(2, 1fr);
@@ -940,18 +976,36 @@
             </div>
           </div>
           <div id="or-study-dock" class="or-study-choices-dock">
-            <div class="or-study-btn-grid">
-              <button type="button" class="or-study-chip" data-orin-boss="sb_01_ignis_prime">“What wakes the Solar Sanctuary?”</button>
-              <button type="button" class="or-study-chip" data-orin-boss="sb_02_avaros">“How do we reach the Gilded Cavern?”</button>
-              <button type="button" class="or-study-chip" data-orin-boss="sb_03_chronos_null">“What's sealed in the Clockwork Skyland?”</button>
-              <button type="button" class="or-study-chip" data-orin-boss="sb_04_primordial_zero">“What waits at the Eclipse Monolith?”</button>
-              <button type="button" class="or-study-chip lore" data-orin-lore="malakor">“Who was Malakor before the Void?”</button>
-              <button type="button" class="or-study-chip lore" data-orin-lore="keystone">“What happened to the Keystone?”</button>
-              <button type="button" class="or-study-chip lore" data-orin-lore="relics">“Why are Mythic Relics so strong?”</button>
-              <button type="button" class="or-study-chip lore" data-orin-lore="peddler">“Who is the Mysterious Peddler?”</button>
-              <button type="button" class="or-study-chip gold full" id="btn-orin-father">“How did you find us across the galaxy?”</button>
-              <button type="button" class="or-study-chip gold full" id="btn-orin-riddles">🧩 Orin's Riddles (16 Lore Puzzles)</button>
-              <button type="button" class="or-study-chip full" id="btn-orin-banter">“Anything happening in the study tonight?”</button>
+            <div class="or-folder-header">Ask Orin about…</div>
+            <div class="or-folder-row">
+              <button type="button" class="or-study-chip lore or-folder-tab" data-orin-folder="lore">📜 General Lore</button>
+              <button type="button" class="or-study-chip gold or-folder-tab" data-orin-folder="riddles">🧩 Orin's Riddles</button>
+              <button type="button" class="or-study-chip or-folder-tab" data-orin-folder="rift">🌌 The Rift</button>
+              <button type="button" class="or-study-chip or-folder-tab" data-orin-folder="banter">💬 Friendly Banter</button>
+            </div>
+            <div id="or-folder-panel" class="or-folder-panel hidden">
+              <div id="or-panel-lore" class="or-panel-group hidden">
+                <div class="or-study-btn-grid">
+                  <button type="button" class="or-study-chip lore" data-orin-lore="malakor">“Who was Malakor before the Void?”</button>
+                  <button type="button" class="or-study-chip lore" data-orin-lore="keystone">“What happened to the Keystone?”</button>
+                  <button type="button" class="or-study-chip lore" data-orin-lore="relics">“Why are Mythic Relics so strong?”</button>
+                  <button type="button" class="or-study-chip lore" data-orin-lore="peddler">“Who is the Mysterious Peddler?”</button>
+                  <button type="button" class="or-study-chip gold full" id="btn-orin-father">“How did you find us across the galaxy?”</button>
+                </div>
+              </div>
+              <div id="or-panel-rift" class="or-panel-group hidden">
+                <div class="or-study-btn-grid">
+                  <button type="button" class="or-study-chip" data-orin-boss="sb_01_ignis_prime">“What wakes the Solar Sanctuary?”</button>
+                  <button type="button" class="or-study-chip" data-orin-boss="sb_02_avaros">“How do we reach the Gilded Cavern?”</button>
+                  <button type="button" class="or-study-chip" data-orin-boss="sb_03_chronos_null">“What's sealed in the Clockwork Skyland?”</button>
+                  <button type="button" class="or-study-chip" data-orin-boss="sb_04_primordial_zero">“What waits at the Eclipse Monolith?”</button>
+                </div>
+              </div>
+              <div id="or-panel-banter" class="or-panel-group hidden">
+                <div class="or-study-btn-grid">
+                  <button type="button" class="or-study-chip full" id="btn-orin-banter">“Anything happening in the study tonight?”</button>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -1181,6 +1235,34 @@
       };
     });
 
+    const folderPanel = modal.querySelector("#or-folder-panel");
+    const folderTabs = modal.querySelectorAll(".or-folder-tab");
+    const folderGroups = {
+      lore: modal.querySelector("#or-panel-lore"),
+      rift: modal.querySelector("#or-panel-rift"),
+      banter: modal.querySelector("#or-panel-banter")
+    };
+    const setActiveFolder = (key) => {
+      if (key === "riddles") {
+        openRiddlesModal();
+        return;
+      }
+      const targetGroup = folderGroups[key];
+      const alreadyOpen = targetGroup && !targetGroup.classList.contains("hidden");
+      Object.values(folderGroups).forEach(g => { if (g) g.classList.add("hidden"); });
+      folderTabs.forEach(t => t.classList.remove("active"));
+      if (alreadyOpen || !targetGroup) {
+        if (folderPanel) folderPanel.classList.add("hidden");
+      } else {
+        targetGroup.classList.remove("hidden");
+        if (folderPanel) folderPanel.classList.remove("hidden");
+        const activeTab = modal.querySelector(`.or-folder-tab[data-orin-folder="${key}"]`);
+        if (activeTab) activeTab.classList.add("active");
+      }
+    };
+    folderTabs.forEach(tab => {
+      tab.onclick = () => setActiveFolder(tab.dataset.orinFolder);
+    });
     const riddlesBtn = modal.querySelector("#btn-orin-riddles");
     if (riddlesBtn) {
       riddlesBtn.onclick = () => openRiddlesModal();
