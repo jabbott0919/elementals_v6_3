@@ -681,9 +681,30 @@ window.equipUnlockedItem = function (itemId, targetHeroIdx = null, preferredSlot
  const hero = (saveData.party || []).find(h => String(h.id || "").toLowerCase() === ownerRaw)
  || (targetHeroIdx !== null ? saveData.party[targetHeroIdx] : null);
  if (!hero) return false;
- hero.weaponId = wpnRow.item_id || wpnRow.weapon_id || itemId;
+ const eqWpnId = wpnRow.item_id || wpnRow.weapon_id || itemId;
+ hero.weaponId = eqWpnId;
  window.syncPartyMaxStats(false);
  writeLocalSave(saveData);
+ // T13-S Neon Protocol first-equip bark
+ const wUp = String(eqWpnId).toUpperCase();
+ if (wUp.includes("T13S") || wUp.includes("T13_S") || wUp.includes("NEON")) {
+   if (!saveData.runFlags) saveData.runFlags = { bloodPactSigned: false, orinHintsShown: {}, neonBarksSeen: {} };
+   if (!saveData.runFlags.neonBarksSeen) saveData.runFlags.neonBarksSeen = {};
+   const hKey = String(hero.id || "").toUpperCase();
+   const barkMap = {
+     GEN: ["BARK_GEN_NEON", "Whoa—it hums right along the bowstring. Let's see how fast this draws."],
+     MAL: ["BARK_MAL_NEON", "Now that's a glow-up. Almost too bright to look at—I love it."],
+     BEEFSTEW: ["BARK_BEF_NEON", "Heavy, loud, and glowing neon? Best shiny rock I ever found!"],
+     LAMBCHOP: ["BARK_LAM_NEON", "A little flashy for stealth work... I'll make an exception."]
+   };
+   const barkEntry = barkMap[hKey];
+   if (barkEntry && !saveData.runFlags.neonBarksSeen[hKey]) {
+     saveData.runFlags.neonBarksSeen[hKey] = true;
+     writeLocalSave(saveData);
+     const line = typeof window.getDialogueLine === "function" ? window.getDialogueLine(barkEntry[0], barkEntry[1]) : barkEntry[1];
+     if (typeof window.showToast === "function") setTimeout(() => window.showToast(`${hero.name}: "${line}"`), 350);
+   }
+ }
  return { equipped: true, label: `${hero.name} equipped ${wpnRow.weapon_name || wpnRow.item_name || itemId}!` };
  }
 
@@ -1128,7 +1149,7 @@ async function loadAllGameData() {
  fetchCSV(["assets/data/forge_and_economy.csv"]),
  fetchCSV(["assets/events/elementals_events_v6.2.csv", "assets/data/elementals_events_v6.2.csv", "assets/data/events.csv"]),
  fetchCSV(["assets/data/difficulty_modifiers.csv", "assets/data/elementals_difficulty_modifiers.csv"]),
- fetchCSV(["assets/data/elementals_master_dialogue_v7.3.csv", "elementals_master_dialogue_v7.3.csv", "assets/data/dialogue.csv"])
+ fetchCSV(["assets/data/elementals_master_dialogue_final.csv", "elementals_master_dialogue_final.csv", "assets/data/elementals_master_dialogue_v7.3.csv", "elementals_master_dialogue_v7.3.csv", "assets/data/dialogue.csv"])
  ]);
 
  const existingWpnIds = new Set((weapons || []).map(w => String(w.item_id || w.weapon_id || "").toUpperCase()));

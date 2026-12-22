@@ -4403,9 +4403,16 @@ const CombatEngine = (() => {
       if (typeof window.writeLocalSave === "function") window.writeLocalSave(sd);
     }
 
-    window.showToast("💀 Party wiped! Retreated to Tile 1 at 100% HP & MP (all Rubies & gear retained).");
-    if (typeof window.setScreen === "function") window.setScreen("BOARD");
-    if (typeof state.onDefeat === "function") state.onDefeat();
+    const returnToBoard = () => {
+      if (typeof window.setScreen === "function") window.setScreen("BOARD");
+      if (typeof state.onDefeat === "function") state.onDefeat();
+    };
+    if (typeof window.showPartyDefeatRecovery === "function") {
+      window.showPartyDefeatRecovery(returnToBoard);
+    } else {
+      window.showToast("HP/MP Fully Restored! Retreated to Tile 1.");
+      returnToBoard();
+    }
   }
 
   // ==================== STREAMLINED ACTION MENU TREE ====================
