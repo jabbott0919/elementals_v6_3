@@ -4620,7 +4620,7 @@ const CombatEngine = (() => {
           _cd = true;
           setTimeout(() => { _cd = false; }, 1600);
           if (typeof window.showToast === "function") {
-            window.showToast('🌙 Lambchop: "I'm not gonna kill you, but I don't have to save you, either."');
+            window.showToast('🌙 Lambchop: "I\'m not gonna kill you, but I don\'t have to save you, either."');
           }
         };
         document.body.appendChild(egg);

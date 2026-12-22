@@ -720,26 +720,31 @@
         width: 19.5%;
         height: 15.5%;
         z-index: 9;
-        background: radial-gradient(circle, rgba(125, 211, 252, 0.16) 0%, rgba(56, 189, 248, 0.05) 60%, transparent 100%);
-        border: 1.5px solid rgba(125, 211, 252, 0.55);
-        border-radius: 10px;
+        background: transparent;
+        border: none;
         cursor: pointer;
         padding: 0;
-        box-shadow: 0 0 12px rgba(56, 189, 248, 0.35), inset 0 0 10px rgba(125, 211, 252, 0.2);
-        animation: orChartGlow 2.8s ease-in-out infinite;
         -webkit-tap-highlight-color: transparent;
       }
-      @keyframes orChartGlow {
-        0%, 100% {
-          box-shadow: 0 0 8px rgba(56, 189, 248, 0.28), inset 0 0 6px rgba(125, 211, 252, 0.14);
-          border-color: rgba(125, 211, 252, 0.38);
-          opacity: 0.78;
-        }
-        50% {
-          box-shadow: 0 0 22px rgba(56, 189, 248, 0.75), inset 0 0 14px rgba(186, 230, 253, 0.35);
-          border-color: rgba(186, 230, 253, 0.92);
-          opacity: 1;
-        }
+      .or-chart-sparkle {
+        position: absolute;
+        pointer-events: none;
+        color: #fef08a;
+        text-shadow: 0 0 6px #fef08a, 0 0 12px #38bdf8;
+        font-size: 13px;
+        line-height: 1;
+        opacity: 0;
+        transform: scale(0.3) rotate(0deg);
+        animation: orChartSparkle 4.5s ease-in-out infinite;
+      }
+      .or-chart-sparkle.sp1 { left: 18%; top: 16%; animation-delay: 0s; font-size: 14px; }
+      .or-chart-sparkle.sp2 { right: 16%; bottom: 22%; animation-delay: 1.5s; font-size: 11px; color: #e0f2fe; }
+      .or-chart-sparkle.sp3 { left: 52%; top: 44%; animation-delay: 3.1s; font-size: 10px; }
+      @keyframes orChartSparkle {
+        0%, 72%, 100% { opacity: 0; transform: scale(0.3) rotate(0deg); }
+        80% { opacity: 1; transform: scale(1.15) rotate(22deg); }
+        88% { opacity: 0.35; transform: scale(0.75) rotate(45deg); }
+        94% { opacity: 0.9; transform: scale(1.0) rotate(68deg); }
       }
       .or-owl-hotspot {
         position: absolute;
@@ -943,7 +948,7 @@
             <div class="or-title-pill">🔮 ORIN'S STUDY</div>
             <button id="btn-or-hut-close" type="button" class="modal-close-btn">✕</button>
           </div>
-          <button type="button" id="btn-or-bookshelf-hotspot" class="or-bookshelf-hotspot" aria-label="Open Orin's Astral Cloud"></button>
+          <button type="button" id="btn-or-bookshelf-hotspot" class="or-bookshelf-hotspot" aria-label="Open Orin's Astral Cloud"><span class="or-chart-sparkle sp1">✦</span><span class="or-chart-sparkle sp2">✧</span><span class="or-chart-sparkle sp3">✦</span></button>
           <button type="button" id="btn-or-owl-hotspot" class="or-owl-hotspot" aria-label="Play The Owl's Wager"></button>
           <div id="or-study-speech" class="or-study-speech-bubble">
             <div class="or-study-speaker">🔮 Archivist Orin</div>
