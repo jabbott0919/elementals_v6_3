@@ -331,7 +331,7 @@
         <div class="cx-tome">
           <div class="cx-spine"></div>
           <div class="cx-topbar">
-            <span>📖 AETHERGUARD CODEX</span>
+            <span style="display:flex;align-items:center;gap:6px;"><img src="assets/ui/icons/ui_guidebook_icon.png" alt="Guide" style="width:18px;height:18px;object-fit:contain;vertical-align:middle;margin-right:4px;" />AETHERGUARD CODEX</span>
             <button type="button" class="cx-close-btn" id="btn-close-codex">✕ CLOSE</button>
           </div>
           <div class="cx-page-stage" id="cx-page-stage">
