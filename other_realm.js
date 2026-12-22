@@ -735,6 +735,35 @@
         gap: 3px;
         backdrop-filter: blur(4px);
       }
+      .or-owl-hotspot {
+        position: absolute;
+        right: 4%;
+        top: 44%;
+        width: 24%;
+        height: 22%;
+        z-index: 9;
+        background: transparent;
+        border: 1px dashed rgba(253, 224, 71, 0.0);
+        border-radius: 12px;
+        cursor: pointer;
+        display: flex;
+        align-items: flex-end;
+        justify-content: flex-end;
+        padding: 4px 6px;
+      }
+      .or-owl-pill {
+        background: rgba(9, 13, 28, 0.78);
+        border: 1px solid rgba(253, 224, 71, 0.75);
+        color: #fef08a;
+        font-size: 0.58rem;
+        font-weight: 800;
+        padding: 2px 7px;
+        border-radius: 999px;
+        display: flex;
+        align-items: center;
+        gap: 3px;
+        backdrop-filter: blur(4px);
+      }
       .or-study-speech-bubble {
         position: absolute;
         left: 10px;
@@ -896,6 +925,9 @@
           </div>
           <button type="button" id="btn-or-bookshelf-hotspot" class="or-bookshelf-hotspot" aria-label="Open Orin's Library">
             <span class="or-bookshelf-pill"><img src="assets/ui/icons/ui_cloud.png" alt="" style="width:14px;height:14px;object-fit:contain;" /> Library</span>
+          </button>
+          <button type="button" id="btn-or-owl-hotspot" class="or-owl-hotspot" aria-label="Play The Owl's Wager">
+            <span class="or-owl-pill">🎲 Wager</span>
           </button>
           <div id="or-study-speech" class="or-study-speech-bubble">
             <div class="or-study-speaker">🔮 Archivist Orin</div>
@@ -1103,6 +1135,10 @@
           window.GameGuideModal.open(0);
         }
       };
+    }
+    const owlBtn = modal.querySelector("#btn-or-owl-hotspot");
+    if (owlBtn) {
+      owlBtn.onclick = () => openOwlWagerModal();
     }
     const upBtn = modal.querySelector("#btn-orin-scroll-up");
     const dnBtn = modal.querySelector("#btn-orin-scroll-down");
@@ -1554,6 +1590,201 @@
     modal.style.display = "flex";
   }
 
+
+  // ==================== THE OWL'S WAGER (PARTIAL-INFO 2d6 DICE) ====================
+  let _owlStreak = 0;
+
+  function calcOwlOdds(pVis, oVis) {
+    // Exact probability across the 36 hidden (pHid, oHid) outcomes
+    let higher = 0, lower = 0, tie = 0;
+    for (let ph = 1; ph <= 6; ph++) {
+      for (let oh = 1; oh <= 6; oh++) {
+        const pt = pVis + ph;
+        const ot = oVis + oh;
+        if (pt > ot) higher++;
+        else if (pt < ot) lower++;
+        else tie++;
+      }
+    }
+    const safeMult = (wins) => {
+      if (wins <= 0) return 5.0;
+      const fair = 36 / wins;
+      return Math.max(1.25, Math.min(6.0, Math.round((fair * 0.92) * 20) / 20));
+    };
+    return {
+      higherMult: safeMult(higher),
+      lowerMult: safeMult(lower),
+      tieMult: 6.0,
+      higherPct: Math.round((higher / 36) * 100),
+      lowerPct: Math.round((lower / 36) * 100)
+    };
+  }
+
+  function openOwlWagerModal() {
+    const sd = getSave();
+    if (!sd) return;
+    ensureSaveFields(sd);
+
+    let modal = document.getElementById("modal-owl-wager");
+    if (!modal) {
+      modal = document.createElement("div");
+      modal.id = "modal-owl-wager";
+      modal.className = "modal-backdrop";
+      modal.style.cssText = "display:none;z-index:129;background:rgba(3,6,14,0.88);align-items:center;justify-content:center;padding:12px;";
+      modal.innerHTML = `
+        <div class="modal-card" style="max-width:410px;width:100%;max-height:88vh;display:flex;flex-direction:column;">
+          <div class="modal-header">
+            <span id="owl-modal-title">🦉 THE OWL'S WAGER</span>
+            <button type="button" id="btn-close-owl" class="modal-close-btn">✕</button>
+          </div>
+          <div class="modal-body" id="owl-modal-body" style="overflow-y:auto;gap:10px;text-align:center;"></div>
+        </div>
+      `;
+      document.body.appendChild(modal);
+      modal.querySelector("#btn-close-owl").onclick = () => { modal.style.display = "none"; };
+      modal.addEventListener("click", (ev) => { if (ev.target === modal) modal.style.display = "none"; });
+    }
+
+    let phase = "BET"; // "BET" | "RESULT"
+    let stake = 100;
+    let pVis = 1 + Math.floor(Math.random() * 6);
+    let pHid = 1 + Math.floor(Math.random() * 6);
+    let oVis = 1 + Math.floor(Math.random() * 6);
+    let oHid = 1 + Math.floor(Math.random() * 6);
+    let lastMsg = "";
+    let lastColor = "#fde047";
+
+    const rollNewHand = () => {
+      pVis = 1 + Math.floor(Math.random() * 6);
+      pHid = 1 + Math.floor(Math.random() * 6);
+      oVis = 1 + Math.floor(Math.random() * 6);
+      oHid = 1 + Math.floor(Math.random() * 6);
+      phase = "BET";
+    };
+
+    const renderDieBox = (val, hidden = false, accent = "#fde047") => `
+      <div style="width:48px;height:48px;border-radius:10px;background:${hidden ? "rgba(30,41,59,0.9)" : "linear-gradient(145deg,#fef3c7,#d97706)"};border:2px solid ${hidden ? "#64748b" : accent};color:${hidden ? "#94a3b8" : "#1e1b4b"};font-size:1.35rem;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,0.45);">
+        ${hidden ? "?" : val}
+      </div>
+    `;
+
+    const render = () => {
+      const body = modal.querySelector("#owl-modal-body");
+      if (!body) return;
+      const rubies = Number(sd.rubies || 0);
+      const odds = calcOwlOdds(pVis, oVis);
+      const allInAmt = Math.min(5000, Math.floor(rubies * 0.5));
+      if (stake > rubies && rubies > 0) stake = Math.min(100, rubies);
+
+      const pTotal = pVis + pHid;
+      const oTotal = oVis + oHid;
+      const revealed = phase === "RESULT";
+
+      body.innerHTML = `
+        <div style="display:flex;justify-content:space-between;font-size:0.72rem;color:#cbd5e1;font-weight:800;">
+          <span>◆ ${rubies} Rubies</span>
+          <span>Streak: ${_owlStreak} (Best: ${sd.owlBestStreak || 0})</span>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0;">
+          <div style="background:rgba(15,23,42,0.85);border:1px solid rgba(56,189,248,0.4);border-radius:10px;padding:8px;">
+            <div style="font-size:0.65rem;font-weight:900;color:#7dd3fc;margin-bottom:6px;">YOUR 2d6 ${revealed ? `(${pTotal})` : ""}</div>
+            <div style="display:flex;justify-content:center;gap:6px;">
+              ${renderDieBox(pVis, false, "#38bdf8")}
+              ${renderDieBox(pHid, !revealed, "#38bdf8")}
+            </div>
+          </div>
+          <div style="background:rgba(15,23,42,0.85);border:1px solid rgba(192,132,252,0.4);border-radius:10px;padding:8px;">
+            <div style="font-size:0.65rem;font-weight:900;color:#d8b4fe;margin-bottom:6px;">OWL'S 2d6 ${revealed ? `(${oTotal})` : ""}</div>
+            <div style="display:flex;justify-content:center;gap:6px;">
+              ${renderDieBox(oVis, false, "#c084fc")}
+              ${renderDieBox(oHid, !revealed, "#c084fc")}
+            </div>
+          </div>
+        </div>
+
+        ${revealed ? `
+          <div style="background:rgba(15,23,42,0.9);border:1.5px solid ${lastColor};border-radius:10px;padding:10px;font-size:0.80rem;font-weight:800;color:${lastColor};">
+            ${lastMsg}
+          </div>
+          <button type="button" id="btn-owl-again" class="title-btn gold" style="min-height:42px;font-size:0.85rem;">🎲 ROLL AGAIN</button>
+        ` : `
+          <div style="font-size:0.66rem;font-weight:800;color:#94a3b8;text-transform:uppercase;letter-spacing:0.6px;">Select Stake</div>
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;">
+            ${[
+              [100, "100"],
+              [500, "500"],
+              [1500, "1.5k"],
+              [Math.max(100, allInAmt), "50%"]
+            ].map(([amt, lbl]) => `
+              <button type="button" class="hud-chip-btn owl-stake-btn" data-stake="${amt}" style="padding:5px 2px;font-size:0.68rem;${stake === amt ? "border-color:#fde047;background:rgba(180,83,9,0.75);color:#fff;" : ""}" ${rubies < amt ? "disabled" : ""}>◆ ${lbl}</button>
+            `).join("")}
+          </div>
+
+          <div style="font-size:0.66rem;font-weight:800;color:#94a3b8;text-transform:uppercase;letter-spacing:0.6px;margin-top:2px;">Make Your Call</div>
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            <button type="button" class="title-btn primary owl-call-btn" data-call="higher" style="min-height:38px;font-size:0.78rem;" ${rubies < stake || stake <= 0 ? "disabled" : ""}>📈 I'M HIGHER (${odds.higherPct}% • ${odds.higherMult.toFixed(2)}×)</button>
+            <button type="button" class="title-btn owl-call-btn" data-call="lower" style="min-height:38px;font-size:0.78rem;border-color:#c084fc;" ${rubies < stake || stake <= 0 ? "disabled" : ""}>📉 I'M LOWER (${odds.lowerPct}% • ${odds.lowerMult.toFixed(2)}×)</button>
+            <button type="button" class="title-btn gold owl-call-btn" data-call="tie" style="min-height:38px;font-size:0.78rem;" ${rubies < stake || stake <= 0 ? "disabled" : ""}>⚖️ DEAD TIE (6.00×)</button>
+          </div>
+          <div style="font-size:0.64rem;color:#94a3b8;font-style:italic;">"Even a bad hand pays if you call the loss." — Archivist Orin</div>
+        `}
+      `;
+
+      if (revealed) {
+        const againBtn = body.querySelector("#btn-owl-again");
+        if (againBtn) againBtn.onclick = () => { rollNewHand(); render(); };
+      } else {
+        body.querySelectorAll(".owl-stake-btn").forEach(btn => {
+          btn.onclick = () => { stake = Number(btn.dataset.stake); render(); };
+        });
+        body.querySelectorAll(".owl-call-btn").forEach(btn => {
+          btn.onclick = () => {
+            const call = btn.dataset.call;
+            if (rubies < stake || stake <= 0) return;
+            const oddsNow = calcOwlOdds(pVis, oVis);
+            const outcome = pTotal > oTotal ? "higher" : (pTotal < oTotal ? "lower" : "tie");
+
+            if (call === outcome) {
+              const mult = call === "tie" ? oddsNow.tieMult : (call === "higher" ? oddsNow.higherMult : oddsNow.lowerMult);
+              const payout = Math.round(stake * mult);
+              const profit = payout - stake;
+              sd.rubies = rubies + profit;
+              sd.owlWins = Number(sd.owlWins || 0) + 1;
+              _owlStreak++;
+              if (_owlStreak > Number(sd.owlBestStreak || 0)) sd.owlBestStreak = _owlStreak;
+
+              let bonusNote = "";
+              if (call === "higher" && pTotal === 12) {
+                if (window.LootSystem && typeof window.LootSystem.grantItemToSave === "function") {
+                  window.LootSystem.grantItemToSave("itm_revive_01", 1);
+                  bonusNote = " + Phoenix Feather (Boxcars!)";
+                }
+              }
+              lastColor = "#4ade80";
+              lastMsg = `🦉 You called ${call.toUpperCase()} and nailed it! +${profit} Rubies (${mult.toFixed(2)}×)${bonusNote}`;
+            } else if (outcome === "tie" && call !== "tie") {
+              lastColor = "#fde047";
+              lastMsg = `⚖️ Dead Tie (${pTotal} vs ${oTotal})! Push — your ◆ ${stake} stake is returned.`;
+            } else {
+              sd.rubies = Math.max(0, rubies - stake);
+              _owlStreak = 0;
+              lastColor = "#f87171";
+              lastMsg = `🦉 Wrong call (${pTotal} vs ${oTotal})! The Owl blinks smugly and takes ◆ ${stake} Rubies.`;
+            }
+            saveNow(sd);
+            if (typeof window.updateBoardHud === "function") window.updateBoardHud();
+            phase = "RESULT";
+            render();
+          };
+        });
+      }
+    };
+
+    render();
+    modal.style.display = "flex";
+  }
+
   window.OtherRealm = {
     MYTHIC_RELICS,
     SUPERBOSSES,
@@ -1570,6 +1801,7 @@
     closeHubModal,
     openOrinHutView,
     openRiddlesModal,
+    openOwlWagerModal,
     closeOrinHutView,
     challengeBoss,
     restorePartyAfterRiftDefeat,
