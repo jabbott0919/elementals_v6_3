@@ -1192,7 +1192,25 @@
     }
     const owlBtn = modal.querySelector("#btn-or-owl-hotspot");
     if (owlBtn) {
-      owlBtn.onclick = () => openOwlWagerModal();
+      let _owlPokeCount = 0;
+      owlBtn.onclick = () => {
+        _owlPokeCount++;
+        if (_owlPokeCount === 10) {
+          const sdNow = getSave();
+          if (sdNow) {
+            sdNow.rubies = Number(sdNow.rubies || 0) + 100;
+            if (window.LootSystem && typeof window.LootSystem.grantItemToSave === "function") {
+              window.LootSystem.grantItemToSave("itm_hp_02", 1);
+            }
+            saveNow(sdNow);
+            if (typeof window.updateBoardHud === "function") window.updateBoardHud();
+          }
+          setOrinStudyText("Stop poking him. He knows where I hide the spare keys. Here—take a Hi-Potion and 100 Rubies so he stops glaring at me.", "🦉 Impatient Owl");
+          if (typeof window.showToast === "function") window.showToast("🦉 Secret! +100 Rubies & 1 Hi-Potion!");
+          return;
+        }
+        openOwlWagerModal();
+      };
     }
     const upBtn = modal.querySelector("#btn-orin-scroll-up");
     const dnBtn = modal.querySelector("#btn-orin-scroll-down");
@@ -1842,6 +1860,9 @@
                   window.LootSystem.grantItemToSave("itm_revive_01", 1);
                   bonusNote = " + Phoenix Feather (Boxcars!)";
                 }
+              } else if (call === "lower" && pTotal === 2) {
+                sd.rubies += 100;
+                bonusNote = " + 100 Rubies (Snake Eyes! Orin: 'Even the abyss pays its debts.')";
               }
               lastColor = "#4ade80";
               lastMsg = `🦉 You called ${call.toUpperCase()} and nailed it! +${profit} Rubies (${mult.toFixed(2)}×)${bonusNote}`;

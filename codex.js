@@ -441,7 +441,21 @@
     document.getElementById("btn-close-codex").onclick = close;
     modal.addEventListener("click", (ev) => { if (ev.target === modal) close(); });
     document.getElementById("cx-prev-btn").onclick = () => goToPage(currentPage - 1);
-    document.getElementById("cx-next-btn").onclick = () => goToPage(currentPage + 1);
+    let _marginTaps = 0;
+    document.getElementById("cx-next-btn").onclick = () => {
+      if (currentPage >= PAGES.length - 1) {
+        _marginTaps++;
+        if (_marginTaps >= 3) {
+          _marginTaps = 0;
+          if (typeof window.showToast === "function") {
+            window.showToast('📜 Torn Margin Note: "Note to self: DO NOT leave the Elemental Matrix page near Beefstew again." — Orin');
+          }
+        }
+        return;
+      }
+      _marginTaps = 0;
+      goToPage(currentPage + 1);
+    };
 
     const stage = document.getElementById("cx-page-stage");
     stage.addEventListener("pointerdown", (ev) => { touchStartX = ev.clientX; });

@@ -2311,6 +2311,23 @@ const CombatEngine = (() => {
       ${tabContentHtml}
     `;
 
+    const profileArtImg = bodyEl.querySelector(".sheet-watercolor-img");
+    if (profileArtImg && shortId === "beefstew") {
+      let _beefTaps = 0;
+      profileArtImg.style.cursor = "pointer";
+      profileArtImg.addEventListener("click", () => {
+        _beefTaps++;
+        if (_beefTaps >= 5) {
+          _beefTaps = 0;
+          hero.hp = Math.min(hero.maxHp || 100, (hero.hp || 0) + 1);
+          if (typeof window.showToast === "function") {
+            window.showToast('🌿 Beefstew: "*munch munch* ...Do you have any clover?" (+1 HP)');
+          }
+          if (typeof window.updateBoardHud === "function") window.updateBoardHud();
+        }
+      });
+    }
+
     bodyEl.querySelectorAll(".sheet-hero-pill").forEach(btn => {
       btn.onclick = () => {
         state.selectedAllyIdx = Number(btn.dataset.sidx);
@@ -2480,6 +2497,7 @@ const CombatEngine = (() => {
     state.anyHeroKodThisBattle = false;
     state.primerDetonationsThisBattle = 0;
     state.tenthEclipseReviveUsed = false;
+    state._genBattleTaps = 0;
     closeAllMenus();
 
     const isSuperboss = state.type === "SUPERBOSS";
@@ -3558,6 +3576,11 @@ const CombatEngine = (() => {
     const msg = parts.join(" • ");
     logCombat(msg);
     showActionCallout(`${hero.name} casts ${sp.name}${targetDesc}`);
+    if (state.type === "MIMIC" && String(hero.id || "").toLowerCase() === "lambchop" && !state._mimicTruceShown) {
+      state._mimicTruceShown = true;
+      logCombat('🎁 The Gilded Mimic pauses, deeply confused. "Friend...?"');
+      if (typeof window.showToast === "function") window.showToast('🎁 The Gilded Mimic looks deeply confused. "Friend...?"');
+    }
     renderCombatScene();
     healPopQueue.forEach(p => {
       spawnPopup(document.querySelector(`.hero-slot[data-hero-id="${p.id}"]`), `+${p.val} HP!`, COMBAT_POPUP_COLORS.heal);
@@ -4496,6 +4519,10 @@ const CombatEngine = (() => {
     const rawGold = state.enemies.reduce((sum, e) => sum + Number(e.gold_reward || 15), 0);
     const wyrmGoldMult = (window.OtherRealm && window.OtherRealm.partyHasMythicRelic("rel_34", sd)) ? 2 : 1;
     const totalGold = rawGold * wyrmGoldMult;
+    if (sd && (Number(sd.rubies || 0) + totalGold) === 777) {
+      (sd.party || []).forEach(h => { h.lb = Math.min(300, Number(h.lb || 0) + 50); });
+      if (typeof window.showToast === "function") window.showToast("🎰 Jackpot frequency detected! Exact 777 Rubies (+50 LB to party!)");
+    }
     const primaryLootTable = state.enemies[0] ? state.enemies[0].loot_table_id : `DROP_B${state.boardIndex}_MOB`;
 
     const finishAndExit = () => {
@@ -4579,6 +4606,28 @@ const CombatEngine = (() => {
     }
 
     window.showToast("💀 Party wiped! Retreated to Tile 1 at 100% HP & MP (all Rubies & gear retained).");
+    (function showDefeatLambchopEasterEgg() {
+      let egg = document.getElementById("lambchop-defeat-egg");
+      if (!egg) {
+        egg = document.createElement("button");
+        egg.id = "lambchop-defeat-egg";
+        egg.type = "button";
+        egg.setAttribute("aria-label", "Wake Lambchop");
+        egg.style.cssText = "position:fixed;right:12%;bottom:24%;width:30%;height:26%;z-index:135;background:transparent;border:none;cursor:pointer;-webkit-tap-highlight-color:transparent;";
+        let _cd = false;
+        egg.onclick = () => {
+          if (_cd) return;
+          _cd = true;
+          setTimeout(() => { _cd = false; }, 1600);
+          if (typeof window.showToast === "function") {
+            window.showToast('🌙 Lambchop: "I'm not gonna kill you, but I don't have to save you, either."');
+          }
+        };
+        document.body.appendChild(egg);
+      }
+      egg.style.display = "block";
+      setTimeout(() => { if (egg) egg.style.display = "none"; }, 8000);
+    })();
     if (typeof window.setScreen === "function") window.setScreen("BOARD");
     if (typeof state.onDefeat === "function") state.onDefeat();
   }
@@ -6869,6 +6918,12 @@ const CombatEngine = (() => {
       const handleHeroArenaSelect = (idx) => {
         const ally = sd.party[idx];
         if (!ally) return;
+        if (String(ally.id || "").toLowerCase() === "gen") {
+          state._genBattleTaps = (state._genBattleTaps || 0) + 1;
+          if (state._genBattleTaps === 5 && typeof window.showToast === "function") {
+            window.showToast('🎨 Gen: "Wait—who painted this backdrop? The lighting is gorgeous... I kind of want to grab my brushes and add more stars."');
+          }
+        }
         if (isAllyTargetContext && state.pendingAllyAction) {
           state.selectedAllyIdx = idx;
           const active = getActiveActor();

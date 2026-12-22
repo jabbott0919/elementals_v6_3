@@ -2227,6 +2227,36 @@ document.addEventListener("DOMContentLoaded", async () => {
  }
 
  const modalCredits = document.getElementById("modal-credits");
+ let _malTitleTaps = 0;
+ let _malTitleTimer = null;
+ const malTitleSpot = document.getElementById("btn-easter-mal-title");
+ if (malTitleSpot) {
+  malTitleSpot.addEventListener("click", () => {
+   _malTitleTaps++;
+   clearTimeout(_malTitleTimer);
+   _malTitleTimer = setTimeout(() => { _malTitleTaps = 0; }, 3500);
+   if (_malTitleTaps >= 5) {
+    _malTitleTaps = 0;
+    window.showToast('🔥 Mal: "Honestly? I could have coded a better game than this."');
+   }
+  });
+ }
+
+ let _creditsVerTaps = 0;
+ const creditsVerEl = document.getElementById("credits-version");
+ if (creditsVerEl) {
+  creditsVerEl.style.cursor = "pointer";
+  creditsVerEl.addEventListener("click", () => {
+   _creditsVerTaps++;
+   if (_creditsVerTaps >= 7) {
+    _creditsVerTaps = 0;
+    const th = document.getElementById("credits-special-thanks");
+    if (th) th.textContent = 'Orin whispers: "Special thanks to the creator for keeping Beefstew out of the star charts and somehow balancing all four of these idiots."';
+    window.showToast("✨ Secret Credits note unlocked!");
+   }
+  });
+ }
+
  const btnCredits = document.getElementById("btn-credits");
  const btnCloseCredits = document.getElementById("btn-close-credits");
  if (btnCredits && modalCredits) btnCredits.addEventListener("click", () => { modalCredits.classList.remove("hidden"); modalCredits.style.display = "flex"; });
