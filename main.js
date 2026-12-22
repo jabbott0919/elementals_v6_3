@@ -85,6 +85,7 @@ function createDefaultSave() {
  orinRiddlesSolved: {},
  owlWins: 0,
  owlBestStreak: 0,
+ enemiesEncountered: {},
  runFlags: { bloodPactSigned: false, orinHintsShown: {} },
  boardIndex: 1,
  tileIndex: 1,
@@ -1294,6 +1295,7 @@ function normalizeSave(raw) {
  if (!merged.orinRiddlesSolved || typeof merged.orinRiddlesSolved !== "object") merged.orinRiddlesSolved = {};
  merged.owlWins = Math.max(0, Number(merged.owlWins || 0));
  merged.owlBestStreak = Math.max(0, Number(merged.owlBestStreak || 0));
+ if (!merged.enemiesEncountered || typeof merged.enemiesEncountered !== "object") merged.enemiesEncountered = {};
  if (!merged.runFlags || typeof merged.runFlags !== "object") merged.runFlags = { bloodPactSigned: false, orinHintsShown: {} };
  if (!merged.runFlags.orinHintsShown || typeof merged.runFlags.orinHintsShown !== "object") merged.runFlags.orinHintsShown = {};
  merged.musicVolume = Math.max(0, Math.min(100, Number(merged.musicVolume ?? merged.masterVolume ?? 100)));
@@ -1977,6 +1979,7 @@ document.addEventListener("DOMContentLoaded", async () => {
  fresh.orinRiddlesSolved = Object.assign({}, prior.orinRiddlesSolved || {});
  fresh.owlWins = Number(prior.owlWins || 0);
  fresh.owlBestStreak = Number(prior.owlBestStreak || 0);
+ fresh.enemiesEncountered = Object.assign({}, prior.enemiesEncountered || {});
  fresh.audioMuted = Boolean(prior.audioMuted);
  fresh.musicVolume = Number(prior.musicVolume ?? prior.masterVolume ?? 100);
  fresh.sfxVolume = Number(prior.sfxVolume ?? 100);

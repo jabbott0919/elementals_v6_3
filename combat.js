@@ -1124,6 +1124,67 @@ const CombatEngine = (() => {
     MIMIC_CHEST: { name: "The Gilded Mimic", element: "Dark", secondary: "Void" }
   };
 
+  const ENEMY_BESTIARY_LORE = {
+    ENEMY_B1_01: "A mischievous breeze-sprite with a habit of untying bootlaces and stealing shiny coins. Harmless alone, infuriating in a trio.",
+    ENEMY_B1_02: "Its hide is so thickly woven with living loam and lichen that it mostly looks like an angry shrub with tusks. Do not offer it snacks.",
+    ENEMY_B1_03: "Crystallized morning mist held together by stubbornness. Tastes faintly of peppermint and glacial regret.",
+    ENEMY_B1_04: "Hunts from the highest boughs without rustling a single leaf. If the birds suddenly go quiet, look up.",
+    ENEMY_B1_05: "A tangled snare of briars that remembers every traveler who ever complained about the path.",
+    ENEMY_B1_06: "Stray sparks of sanctuary light lingering in the deep woods. Usually polite, right until you step on their moss.",
+    ENEMY_B1_07: "Timber, river stone, and sheer stubbornness bound into a walking barricade. Moves like a landslide and hits like one, too.",
+    ENEMY_B1_08: "A radiant caretaker of the sunlit glades. She offers warm light to the worthy—and blinding thorns to everyone else.",
+    ENEMY_B1_09: "Said to be the first creature to bless the Verdant Wilds when the Keystone turned. Its antlers hum softly in the presence of magic.",
+    BOSS_B1_100: "Centuries of root and storm bound into a single sovereign guardian. When Malakor tore the Keystone free, the great oak woke screaming—and hasn't slept since.",
+
+    ENEMY_B2_01: "Sounds like a bag of dropped marbles skittering across a stone floor. Somehow, it still manages to ambush people.",
+    ENEMY_B2_02: "Flutters on wings of razor-thin rime. Its screech is mostly just cold air whistling through an attitude problem.",
+    ENEMY_B2_03: "Drifts through subterranean pools scattering rainbow refractions. Pretty to look at; deeply unpleasant to bump into in the dark.",
+    ENEMY_B2_04: "An opportunist of the deep fissures that prefers shadows, damp rocks, and knees it can nip from behind.",
+    ENEMY_B2_05: "Living permafrost carved from a forgotten winter. It doesn't hate you—it just thinks everything is better frozen solid.",
+    ENEMY_B2_06: "A rough crust of stone hiding a core of humming amethyst and void-rot. Crack the shell and the cave echoes for hours.",
+    ENEMY_B2_07: "Her wail turns breath to frost needles mid-air. Archivist Orin claims she used to be a soprano until the caverns froze over.",
+    ENEMY_B2_08: "Virtually indestructible, deeply vain, and surprisingly loud when it trips over a loose pebble.",
+    ENEMY_B2_09: "Drawn to lanterns, spells, and glowing Limit Gauges. Its wing-dust glitters like powdered starlight.",
+    BOSS_B2_100: "Monarch of the crystal deep. Every scale reflects a different shard of the cavern's memory, and its breath can freeze a spell mid-cast.",
+
+    ENEMY_B3_01: "A loyal little furnace with too many teeth and a wagging tail that keeps setting the grass on fire.",
+    ENEMY_B3_02: "Leaves a glowing trail of molten slag wherever it oozes. Slow enough to outrun, hot enough that you really shouldn't try to jump over it.",
+    ENEMY_B3_03: "All smoke, cackling, and bad ideas. If you smell sulfur and hear giggling, check your pack for matches.",
+    ENEMY_B3_04: "Forged from cooled volcanic glass. Its edges stay razor-sharp even when it's slamming face-first into a shield.",
+    ENEMY_B3_05: "Drifts up from the caldera vents smelling faintly of burnt toast and impending doom.",
+    ENEMY_B3_06: "Too small to be a dragon, too proud to admit it. Roars at boulders just to hear the echo.",
+    ENEMY_B3_07: "A walking slag-heap animated by caldera tremors. Beefstew considers it a rival in the \"loudest footsteps\" category.",
+    ENEMY_B3_08: "A fierce ember-bird reborn from the caldera's hearth. Radiates a heat so pure it burns away shadow itself.",
+    ENEMY_B3_09: "A jagged anomaly born where Fallout slipped loose from the broken Keystone. It hums with a faint, sickly glow that makes compasses spin.",
+    BOSS_B3_100: "The molten heart of the Ashen Caldera given legs and a grudge. Beneath its cracked crust burns a furnace hot enough to melt sovereign steel.",
+
+    ENEMY_B4_01: "Dives straight out of low-hanging mist at ridiculous speeds. Mostly leaves travelers with messy hair and bruised pride.",
+    ENEMY_B4_02: "Static electricity wrapped in feathers. Never pet one unless you want your hair standing straight up until Board 5.",
+    ENEMY_B4_03: "Pure high-altitude daylight swirling into a silhouette. Polite, serene, and blindingly bright at 6 AM.",
+    ENEMY_B4_04: "An honored sentinel of the sky-bridges. Fights with crisp form, steady wings, and an impeccable posture.",
+    ENEMY_B4_05: "Stitches thunderheads together like lace, calling down rain and lightning in neat, terrifying patterns.",
+    ENEMY_B4_06: "Its wingspan casts a shadow wide enough to darken an entire floating island. When it flaps, the clouds apologize.",
+    ENEMY_B4_07: "Guarding the upper spires against anything that climbs too high without earning its wings.",
+    ENEMY_B4_08: "Swims effortlessly through thin air and storm-water alike. Proof that you don't need an ocean to be a sea monster.",
+    ENEMY_B4_09: "A messenger of unbroken light. Its gaze weighs intent before its blade ever leaves its sheath.",
+    BOSS_B4_100: "Ruler of the Celestial Skylands. With a single beat of its gilded wings, it commands the gale and brings the sky crashing down.",
+
+    ENEMY_B5_01: "Steps cleanly between seconds, appearing wherever you least want it to stand.",
+    ENEMY_B5_02: "A silhouette left behind where a shadow used to be. Unnervingly quiet, even for a ghost.",
+    ENEMY_B5_03: "Tracks the scent of spent mana across the citadel walls. Still occasionally distracted by Beefstew.",
+    ENEMY_B5_04: "Flickers slightly out of sync with the room. Sometimes it hits you before it finishes winding up.",
+    ENEMY_B5_05: "Heavy void-forged plate wrapped around an oath that outlived the kingdom it swore to protect.",
+    ENEMY_B5_06: "Just floats there, staring directly into your soul and your inventory.",
+    ENEMY_B5_07: "Unthreads stray magic like a loose sweater string. Keep your MP reserves tucked in.",
+    ENEMY_B5_08: "A towering fracture of fallout and void-stone that shouldn't physically fit through the hallway—and yet somehow does.",
+    ENEMY_B5_09: "Wears the dying halo of a swallowed star, balancing equal measures of shadow and broken light.",
+    BOSS_B5_100_P1: "Once the quiet steward of the Void Citadel, keeper of the silence between the eight elements—until the noise of the outer realms broke him.",
+    BOSS_B5_100_P2: "The final fracture unmasked. With the Keystone torn loose and the elements bleeding together, Malakor stands at the edge of the silence he swore to impose on all creation.",
+
+    MIMIC_CHEST: "Gold on the trim, ruby eyes beneath the lid, and zero patience for small talk. Known quote: \"FOOD!\""
+  };
+  window.ENEMY_BESTIARY_LORE = ENEMY_BESTIARY_LORE;
+
   const MIMIC_ABILITIES = [
     {
       ability_id: "eab_mimic_a",
@@ -2366,6 +2427,11 @@ const CombatEngine = (() => {
         </div>
       </div>
 
+      ${(() => {
+        const lKey = String(enm.canonical_key || enm.enemy_id || "").toUpperCase();
+        const lore = ENEMY_BESTIARY_LORE[lKey] || "";
+        return lore ? `<div style="margin:6px 0 8px;padding:7px 9px;border-radius:8px;background:rgba(15,23,42,0.65);border-left:3px solid #f59e0b;font-size:0.74rem;line-height:1.35;color:#e2e8f0;font-style:italic;">"${lore}"</div>` : "";
+      })()}
       <div class="inspect-stats-grid">
         <div class="inspect-stat-cell"><span>HP</span><strong>${enm.hp}/${enm.maxHp}</strong></div>
         <div class="inspect-stat-cell"><span>MP</span><strong>${enm.mp}/${enm.maxMp}</strong></div>
@@ -2490,6 +2556,13 @@ const CombatEngine = (() => {
     }
 
     state.enemies = buildEncounterEnemies(opts);
+    if (sd) {
+      if (!sd.enemiesEncountered || typeof sd.enemiesEncountered !== "object") sd.enemiesEncountered = {};
+      state.enemies.forEach(e => {
+        const key = String(e.canonical_key || e.enemy_id || e.entity_id || "").toUpperCase();
+        if (key) sd.enemiesEncountered[key] = true;
+      });
+    }
     state.selectedTargetIdx = 0;
     state.selectedAllyIdx = findLowestHpAliveAllyIndex();
 

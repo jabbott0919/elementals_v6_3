@@ -550,16 +550,26 @@
       </div>
       <div style="font-family:system-ui,sans-serif;font-size:0.62rem;font-weight:900;letter-spacing:1.2px;color:#8a5a18;margin:6px 0 4px;">CATALOGUED BEASTS (${enemies.length})</div>
       <div class="cx-grid-2">
-        ${enemies.map(e => {
-          const eid = String(e.entity_id || e.enemy_id || "enemy").toLowerCase();
-          return `
-            <div class="cx-mini-card" style="align-items:center;text-align:center;">
-              <img src="assets/enemies/${eid}.png" alt="${e.enemy_name || eid}" style="width:44px;height:44px;object-fit:contain;" onerror="this.style.display='none'" />
-              <b>${e.enemy_name || eid}</b>
-              <span style="font-size:0.60rem;color:#5a2e08;">${e.element_primary || "Neutral"} • B${e.board_index || 1}</span>
-            </div>
-          `;
-        }).join("")}
+        ${(() => {
+          const sd = window.saveData || window.GameState || {};
+          const seen = (sd.enemiesEncountered && typeof sd.enemiesEncountered === "object") ? sd.enemiesEncountered : {};
+          const loreMap = (window.ENEMY_BESTIARY_LORE && typeof window.ENEMY_BESTIARY_LORE === "object") ? window.ENEMY_BESTIARY_LORE : {};
+          return enemies.map(e => {
+            const rawId = String(e.entity_id || e.enemy_id || "enemy");
+            const eid = rawId.toLowerCase();
+            const upperKey = rawId.toUpperCase();
+            const isSeen = Boolean(seen[upperKey]);
+            const lore = isSeen ? (loreMap[upperKey] || "") : "Not yet encountered.";
+            return `
+              <div class="cx-mini-card" style="align-items:center;text-align:center;${isSeen ? "" : "opacity:0.72;"}">
+                <img src="assets/enemies/${eid}.png" alt="${isSeen ? (e.enemy_name || eid) : "???"}" style="width:44px;height:44px;object-fit:contain;${isSeen ? "" : "filter:brightness(0.18);"}" onerror="this.style.display='none'" />
+                <b>${isSeen ? (e.enemy_name || eid) : "???"}</b>
+                <span style="font-size:0.60rem;color:#5a2e08;">${isSeen ? `${e.element_primary || "Neutral"} • B${e.board_index || 1}` : `Board ${e.board_index || 1}`}</span>
+                <span style="font-size:0.57rem;line-height:1.25;color:#3f2610;font-style:italic;margin-top:3px;">${lore}</span>
+              </div>
+            `;
+          }).join("");
+        })()}
       </div>
     `;
     if (numEl) numEl.textContent = "Bestiary";
