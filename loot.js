@@ -516,9 +516,13 @@ const LootSystem = (() => {
     }
 
     // DROP_CHEST: 40 * board_index Rubies (55% roll) + 30% consumable + 15% top-tier gear
+    // Fallback guarantees chests never open empty if all three independent rolls miss.
     const milestone = getArmoryMilestoneBonuses();
-    const rolledRubies = Math.random() < 0.55 ? (40 * bIdx) : 0;
+    let rolledRubies = Math.random() < 0.55 ? (40 * bIdx) : 0;
     const dropRoll = rollTableDrops("DROP_CHEST", bIdx, "CHEST");
+    if (rolledRubies === 0 && dropRoll.extraRubies === 0 && dropRoll.items.length === 0) {
+      rolledRubies = 40 * bIdx;
+    }
     let magnetMult = 1;
     if (sd && sd.pendingModifiers && Number(sd.pendingModifiers.doubleRubyTilesRemaining || 0) > 0) {
       magnetMult = 2;
