@@ -715,61 +715,45 @@
       .or-hut-view.hidden { display: none !important; }
       .or-bookshelf-hotspot {
         position: absolute;
-        left: 10%;
-        top: 42%;
-        width: 52%;
-        height: 22%;
+        left: 1.5%;
+        top: 39.5%;
+        width: 19.5%;
+        height: 15.5%;
         z-index: 9;
-        background: transparent;
-        border: 1px dashed rgba(56, 189, 248, 0.0);
-        border-radius: 12px;
+        background: radial-gradient(circle, rgba(125, 211, 252, 0.16) 0%, rgba(56, 189, 248, 0.05) 60%, transparent 100%);
+        border: 1.5px solid rgba(125, 211, 252, 0.55);
+        border-radius: 10px;
         cursor: pointer;
-        display: flex;
-        align-items: flex-end;
-        justify-content: flex-start;
-        padding: 4px 6px;
+        padding: 0;
+        box-shadow: 0 0 12px rgba(56, 189, 248, 0.35), inset 0 0 10px rgba(125, 211, 252, 0.2);
+        animation: orChartGlow 2.8s ease-in-out infinite;
+        -webkit-tap-highlight-color: transparent;
       }
-      .or-bookshelf-pill {
-        background: rgba(9, 13, 28, 0.72);
-        border: 1px solid rgba(56, 189, 248, 0.65);
-        color: #e0f2fe;
-        font-size: 0.58rem;
-        font-weight: 800;
-        padding: 2px 7px;
-        border-radius: 999px;
-        display: flex;
-        align-items: center;
-        gap: 3px;
-        backdrop-filter: blur(4px);
+      @keyframes orChartGlow {
+        0%, 100% {
+          box-shadow: 0 0 8px rgba(56, 189, 248, 0.28), inset 0 0 6px rgba(125, 211, 252, 0.14);
+          border-color: rgba(125, 211, 252, 0.38);
+          opacity: 0.78;
+        }
+        50% {
+          box-shadow: 0 0 22px rgba(56, 189, 248, 0.75), inset 0 0 14px rgba(186, 230, 253, 0.35);
+          border-color: rgba(186, 230, 253, 0.92);
+          opacity: 1;
+        }
       }
       .or-owl-hotspot {
         position: absolute;
-        right: 4%;
-        top: 44%;
+        right: 3%;
+        top: 43%;
         width: 24%;
-        height: 22%;
+        height: 21%;
         z-index: 9;
         background: transparent;
-        border: 1px dashed rgba(253, 224, 71, 0.0);
+        border: none;
         border-radius: 12px;
         cursor: pointer;
-        display: flex;
-        align-items: flex-end;
-        justify-content: flex-end;
-        padding: 4px 6px;
-      }
-      .or-owl-pill {
-        background: rgba(9, 13, 28, 0.78);
-        border: 1px solid rgba(253, 224, 71, 0.75);
-        color: #fef08a;
-        font-size: 0.58rem;
-        font-weight: 800;
-        padding: 2px 7px;
-        border-radius: 999px;
-        display: flex;
-        align-items: center;
-        gap: 3px;
-        backdrop-filter: blur(4px);
+        padding: 0;
+        -webkit-tap-highlight-color: transparent;
       }
       .or-study-speech-bubble {
         position: absolute;
@@ -959,12 +943,8 @@
             <div class="or-title-pill">🔮 ORIN'S STUDY</div>
             <button id="btn-or-hut-close" type="button" class="modal-close-btn">✕</button>
           </div>
-          <button type="button" id="btn-or-bookshelf-hotspot" class="or-bookshelf-hotspot" aria-label="Open Orin's Library">
-            <span class="or-bookshelf-pill"><img src="assets/ui/icons/ui_cloud.png" alt="" style="width:14px;height:14px;object-fit:contain;" /> Library</span>
-          </button>
-          <button type="button" id="btn-or-owl-hotspot" class="or-owl-hotspot" aria-label="Play The Owl's Wager">
-            <span class="or-owl-pill">🎲 Wager</span>
-          </button>
+          <button type="button" id="btn-or-bookshelf-hotspot" class="or-bookshelf-hotspot" aria-label="Open Orin's Astral Cloud"></button>
+          <button type="button" id="btn-or-owl-hotspot" class="or-owl-hotspot" aria-label="Play The Owl's Wager"></button>
           <div id="or-study-speech" class="or-study-speech-bubble">
             <div class="or-study-speaker">🔮 Archivist Orin</div>
             <div class="or-study-text-row">

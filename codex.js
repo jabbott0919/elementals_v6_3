@@ -71,7 +71,7 @@
           <button type="button" class="cx-toc-row" data-cx-go="7"><span>VI. Limit Breaks (300 LB)</span><b>p. 8</b></button>
           <button type="button" class="cx-toc-row" data-cx-go="8"><span>VII. Statuses &amp; Tenacity</span><b>p. 9</b></button>
           <button type="button" class="cx-toc-row" data-cx-go="9"><span>VIII. Shops, Chests &amp; Events</span><b>p. 10</b></button>
-          <button type="button" class="cx-toc-row" data-cx-go="10"><span>IX. The Forge &amp; Neon Protocol</span><b>p. 11</b></button>
+          <button type="button" class="cx-toc-row" data-cx-go="10"><span>IX. The Astral Blacksmith</span><b>p. 11</b></button>
           <button type="button" class="cx-toc-row" data-cx-go="11"><span>X. The Other Realm</span><b>p. 12</b></button>
           <button type="button" class="cx-toc-row" data-cx-go="12"><span>XI. Icon &amp; Symbol Codex</span><b>p. 13</b></button>
         </div>
@@ -228,21 +228,21 @@
         </ul>
       `
     },
-    // 10: Astral Blacksmith & Neon Protocol
+    // 10: The Astral Blacksmith
     {
       tab: "Forge",
       html: () => `
         <div class="cx-chapter-kicker">CHAPTER IX</div>
-        <h2 class="cx-h2">The Forge &amp; Neon Protocol</h2>
-        <p class="cx-p">After defeating a Realm Boss, visit the <strong>Astral Blacksmith</strong> to permanently temper any of your 10 equipment slots (<code>+1</code> to <code>+5</code> Sovereign, higher with hidden feats). Tempers stay with the <em>slot</em> even when you swap gear!</p>
-        <div class="cx-callout"><b>⚡ T13-S "Neon Protocol" Set:</b><br>
-        Four rule-bending weapons that each stamp <strong>MASTERED</strong> on one signature stat:
+        <h2 class="cx-h2">The Astral Blacksmith</h2>
+        <p class="cx-p">After defeating a Realm Boss at Tile 100, you will visit the <strong>Astral Blacksmith</strong> at the Forge between boards.</p>
+        <div class="cx-callout">
+          <b>Permanent Slot Tempering</b><br>
+          Invest Rubies to temper any of your <strong>10 equipment slots</strong> (Weapon, Head, Chest, Gloves, Legs, Feet, Cloak, Neck, Ring 1, and Ring 2) from <code>+1</code> up to <code>+5</code> Sovereign—and even higher through hidden feats.
         </div>
         <ul class="cx-ul">
-          <li><strong>Mal (Greatsword):</strong> <code>CRIT: MASTERED</code> + 50% physical counterattack (+10 LB, [Burn]).</li>
-          <li><strong>Gen (Compound Bow):</strong> <code>ACC: MASTERED</code> + regular attacks ricochet to all remaining foes (60% DMG).</li>
-          <li><strong>Beefstew (Greathammer):</strong> <code>TENACITY: MASTERED</code> + 50% Stun/shred on regular attacks.</li>
-          <li><strong>Lambchop (Scythe):</strong> <code>MP COST: MASTERED</code> (0 MP spells), 1× auto-revive, and 10% party HP/MP siphon.</li>
+          <li><strong>Slot-Bound Upgrades:</strong> Tempers stay permanently attached to the <em>slot</em> itself, so swapping to stronger gear keeps your forged bonus.</li>
+          <li><strong>Escalating Power:</strong> Higher temper ranks add flat primary/secondary stat boosts plus a percentage multiplier to the item equipped in that slot.</li>
+          <li><strong>Relic Slots Excluded:</strong> Mastery Relic slots (Relic 1 &amp; Relic 2) are bound to the soul and cannot be hammered at the anvil.</li>
         </ul>
       `
     },
@@ -311,9 +311,12 @@
 
         const renderRow = ([slug, emoji, name, desc]) => {
           const src = `assets/ui/icons/${slug}.png`;
+          const extraFallback = slug === "ui_mimic"
+            ? `assets/enemies/enemy_mimic.png|assets/npcs/npc_18_gilded_mimic.png|assets/ui/icons/${slug}.PNG|assets/ui/icons/mimic.png`
+            : `assets/ui/icons/${slug}.PNG`;
           return `
             <div class="cx-hero-row" style="padding:4px 6px;gap:7px;">
-              <img src="${src}" alt="${name}" style="width:28px;height:28px;border-radius:6px;object-fit:contain;background:rgba(15,23,42,0.12);border:1px solid rgba(138,90,24,0.35);flex-shrink:0;" onerror="this.style.display='none';this.nextElementSibling.style.display='inline-flex';" />
+              <img src="${src}" data-fb="${extraFallback}" data-fbi="0" alt="${name}" style="width:28px;height:28px;border-radius:6px;object-fit:contain;background:rgba(15,23,42,0.12);border:1px solid rgba(138,90,24,0.35);flex-shrink:0;" onerror="const list=(this.dataset.fb||'').split('|').filter(Boolean);const i=Number(this.dataset.fbi||0);if(i<list.length){this.dataset.fbi=String(i+1);this.src=list[i];}else{this.onerror=null;this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='inline-flex';}" />
               <span style="display:none;width:28px;height:28px;align-items:center;justify-content:center;font-size:1.05rem;flex-shrink:0;">${emoji}</span>
               <div style="min-width:0;">
                 <b style="font-size:0.72rem;color:#2b1606;">${name}</b>
