@@ -1558,6 +1558,91 @@ window.startCombatEncounter = function (opts = {}) {
  }
 };
 
+
+const HAVEN_META = {
+ 1: { name: "BOARD 1: VERDANT WILDS", quote: "The first Waygate is open, Aetherguard. Step forward into the Verdant Wilds!" },
+ 2: { name: "BOARD 2: CRYSTALLINE CAVERNS", quote: "Two runes answer the call. The frost-lit path into the Crystalline Caverns awaits." },
+ 3: { name: "BOARD 3: ASHEN CALDERA", quote: "The top keystone burns bright. Brace yourselves—the Ashen Caldera won't forgive hesitation." },
+ 4: { name: "BOARD 4: CELESTIAL SKYLANDS", quote: "Four runes humming in harmony. Mind the storm-bridges up in the Celestial Skylands." },
+ 5: { name: "BOARD 5: THE VOID CITADEL", quote: "All five runes are ablaze. The Waygate is complete—Malakor waits beyond." }
+};
+
+window.showWaygateHaven = function (boardNum) {
+ const bNum = Math.min(5, Math.max(1, Number(boardNum || (saveData && saveData.boardIndex) || 1)));
+ if (saveData) {
+  saveData.boardIndex = bNum;
+  writeLocalSave(saveData);
+ }
+ const haven = document.getElementById("ui-haven");
+ if (!haven) {
+  setScreen(GAME_STATE.BOARD);
+  if (typeof BoardEngine !== "undefined" && typeof BoardEngine.startBuildAnimation === "function") BoardEngine.startBuildAnimation();
+  return;
+ }
+ const uiTitle = document.getElementById("ui-title");
+ const uiBoard = document.getElementById("ui-board");
+ const uiCombat = document.getElementById("ui-combat");
+ const uiHaven = document.getElementById("ui-haven");
+ if (uiHaven) uiHaven.style.display = "none";
+ if (uiTitle) uiTitle.style.display = "none";
+ if (uiBoard) uiBoard.style.display = "none";
+ if (uiCombat) uiCombat.style.display = "none";
+
+ const meta = HAVEN_META[bNum] || HAVEN_META[1];
+ const badgeEl = document.getElementById("haven-realm-badge");
+ const subEl = document.getElementById("haven-subtitle");
+ const quoteEl = document.getElementById("haven-orin-quote");
+ const enterBtn = document.getElementById("btn-haven-enter-board");
+ const studyBtn = document.getElementById("btn-haven-orin-study");
+ const bagBtn = document.getElementById("btn-haven-bag");
+ const vidEl = document.getElementById("haven-bg-video");
+
+ if (badgeEl) badgeEl.textContent = meta.name;
+ if (subEl) subEl.textContent = `THE WAYGATE HAVEN • ${bNum}/5 RUNES LIT`;
+ if (quoteEl) quoteEl.textContent = `"${meta.quote}"`;
+ if (enterBtn) enterBtn.textContent = `▶ ENTER BOARD ${bNum}`;
+
+ if (vidEl) {
+  vidEl.muted = true;
+  vidEl.defaultMuted = true;
+  vidEl.playsInline = true;
+  vidEl.loop = true;
+  vidEl.src = `assets/videos/waygate_b${bNum}_loop.mp4`;
+  vidEl.load();
+  vidEl.play().catch(() => {});
+ }
+
+ haven.style.display = "flex";
+ currentState = "HAVEN";
+ window.currentState = currentState;
+
+ if (enterBtn) {
+  enterBtn.onclick = () => {
+   if (vidEl) { try { vidEl.pause(); } catch (_) {} }
+   haven.style.display = "none";
+   setScreen(GAME_STATE.BOARD);
+   if (typeof BoardEngine !== "undefined" && typeof BoardEngine.startBuildAnimation === "function") {
+    BoardEngine.startBuildAnimation();
+   }
+  };
+ }
+ if (studyBtn) {
+  studyBtn.onclick = () => {
+   if (window.OtherRealm && typeof window.OtherRealm.openHubModal === "function") {
+    window.OtherRealm.openHubModal();
+    if (typeof window.OtherRealm.openOrinHutView === "function") {
+     setTimeout(() => window.OtherRealm.openOrinHutView(), 80);
+    }
+   }
+  };
+ }
+ if (bagBtn) {
+  bagBtn.onclick = () => {
+   if (window.BagModal && typeof window.BagModal.open === "function") window.BagModal.open("all");
+  };
+ }
+};
+
 const BOARD_NAMES = {
  1: "Board 1: Verdant Wilds",
  2: "Board 2: Crystalline Caverns",
@@ -1884,7 +1969,16 @@ document.addEventListener("DOMContentLoaded", async () => {
  writeLocalSave(saveData);
  if (bgm) bgm.pause();
 
- const enterBoardNow = () => { setScreen(GAME_STATE.BOARD); };
+ const enterBoardNow = () => {
+  const playWaygateIntro = () => {
+   if (typeof BoardEngine !== "undefined" && typeof BoardEngine.playTileCutin === "function") {
+    BoardEngine.playTileCutin("WAYGATE_INTRO", () => window.showWaygateHaven(1), { boardIndex: 1 });
+   } else {
+    window.showWaygateHaven(1);
+   }
+  };
+  playWaygateIntro();
+ };
  const overlay = document.getElementById("cutinOverlay") || document.getElementById("cutin-overlay");
  const video = document.getElementById("cutinVideo") || document.getElementById("cutin-video");
  const npcStage = document.getElementById("cutin-npc-stage");

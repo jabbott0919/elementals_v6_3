@@ -49,6 +49,9 @@ const BoardEngine = (() => {
  let diceRolling = false;
  let lastDiceRoll = null;
  let lastTime = 0;
+ let isBuildingBoard = false;
+ let buildStartTime = 0;
+ const BUILD_DURATION_MS = 2100;
 
  const cam = {
  x: 0,
@@ -94,6 +97,7 @@ const BoardEngine = (() => {
  speaker: "THE ASTRAL BLACKSMITH",
  label: "ASTRAL FORGE"
  },
+ WAYGATE_INTRO: { srcs: ["assets/videos/waygate_intro.mp4"], label: "WAYGATE AWAKENING..." },
  BOARD_DISSOLVE: { srcs: ["assets/videos/board_dissolve_b1.mp4"], label: "REALM UNRAVELING..." },
  BOSS: { srcs: ["assets/vfx/tile_animation_boss.mp4", "assets/videos/boss_cutin.mp4"], label: "BOSS ENCOUNTER!" },
  BOSS_B1: { srcs: ["assets/videos/boss_b1_treant_intro.mp4", "assets/videos/boss_b1_100.mp4"], label: "ELDER THORNBARK!" },
@@ -326,7 +330,7 @@ const BoardEngine = (() => {
  }
 
  function switchBoard(delta) {
- if (isMoving || diceRolling || waitingForBranchChoice) return;
+ if (isMoving || diceRolling || waitingForBranchChoice || isBuildingBoard) return;
  let next = currentBoardId + Number(delta || 0);
  if (next < 1) next = BOARD_COUNT;
  if (next > BOARD_COUNT) next = 1;
@@ -709,6 +713,24 @@ const BoardEngine = (() => {
  }
 
  rafId = requestAnimationFrame(tick);
+ }
+
+ function startBuildAnimation() {
+ isBuildingBoard = true;
+ buildStartTime = performance.now();
+ cam.manualPan = false;
+ cam.initialized = false;
+ setRollButtonEnabled(false);
+ const canvas = document.getElementById("stage");
+ if (canvas) {
+  const skipBuild = () => {
+   if (!isBuildingBoard) return;
+   isBuildingBoard = false;
+   setRollButtonEnabled(true);
+   canvas.removeEventListener("pointerdown", skipBuild);
+  };
+  canvas.addEventListener("pointerdown", skipBuild, { once: true });
+ }
  }
 
  function rollDice() {
@@ -1185,7 +1207,15 @@ const BoardEngine = (() => {
  currentTileId = 1;
  cam.manualPan = false;
  cam.initialized = false;
- if (typeof window.showToast === "function") window.showToast(`🌟 Realm Cleared! Advancing to Board ${currentBoardId}!`);
+ savePosition();
+ if (typeof window.updateBoardHud === "function") window.updateBoardHud();
+ if (typeof window.showWaygateHaven === "function") {
+  window.showWaygateHaven(currentBoardId);
+ } else {
+  setRollButtonEnabled(true);
+ }
+ if (typeof onComplete === "function") onComplete();
+ return;
  } else {
  if (window.saveData) {
  window.saveData.clearCount = Number(window.saveData.clearCount || 0) + 1;
@@ -1320,6 +1350,12 @@ const BoardEngine = (() => {
 
  function update(now) {
  if (!lastTime) lastTime = now;
+ if (isBuildingBoard) {
+  if (now - buildStartTime >= BUILD_DURATION_MS) {
+   isBuildingBoard = false;
+   setRollButtonEnabled(true);
+  }
+ }
  const dt = Math.min(0.1, (now - lastTime) / 1000);
  lastTime = now;
 
@@ -1423,6 +1459,8 @@ const BoardEngine = (() => {
 
  const tiles = Array.isArray(boardData.tiles) ? boardData.tiles : [];
  const pulsePhase = (Math.sin(performance.now() * 0.007) + 1) * 0.5;
+ const buildProg = isBuildingBoard ? Math.min(1, Math.max(0, (performance.now() - buildStartTime) / BUILD_DURATION_MS)) : 1;
+ const visibleTileCount = isBuildingBoard ? Math.max(1, Math.ceil(buildProg * tiles.length)) : tiles.length;
 
  if (tiles.length > 0) {
  ctx.lineCap = "round";
@@ -1432,6 +1470,7 @@ const BoardEngine = (() => {
  const nextArr = Array.isArray(t.next) ? t.next : [];
  const isFork = nextArr.length > 1;
  nextArr.forEach(nid => {
+ if (isBuildingBoard && (Number(t.id) > visibleTileCount || Number(nid) > visibleTileCount)) return;
  const nt = getTileById(boardData, nid);
  if (!nt) return;
  const p2 = getTilePixelPos(nt, bw, bh);
@@ -1461,7 +1500,15 @@ const BoardEngine = (() => {
  const isBranchChoice = waitingForBranchChoice && activeBranchOptions.includes(Number(t.id));
  const medFile = MEDALLION_MAP[rawType] || "tile_safe.png";
  const medImg = tileMedallions[medFile];
- const size = rawType === "BOSS" ? 56 : (isCurrent ? 46 : 38);
+ const tileIdxRatio = tiles.length > 1 ? ((Number(t.id) - 1) / (tiles.length - 1)) : 0;
+ let buildScale = 1;
+ if (isBuildingBoard) {
+  const localT = (buildProg - tileIdxRatio) * 8;
+  if (localT <= 0) return;
+  buildScale = localT >= 1 ? 1 : Math.min(1.18, Math.sin(localT * Math.PI * 0.72) * 1.18);
+ }
+ const baseTileSize = rawType === "BOSS" ? 56 : (isCurrent ? 46 : 38);
+ const size = baseTileSize * buildScale;
 
  if (medImg && medImg._loaded) {
  ctx.beginPath();
@@ -1503,8 +1550,8 @@ const BoardEngine = (() => {
  });
  }
 
- const tokenSize = 64;
- if (partyTokenLoaded && partyTokenImg && partyTokenImg._loaded) {
+ const tokenSize = isBuildingBoard ? (buildProg > 0.85 ? 64 * ((buildProg - 0.85) / 0.15) : 0) : 64;
+ if (tokenSize > 0 && partyTokenLoaded && partyTokenImg && partyTokenImg._loaded) {
  ctx.drawImage(partyTokenImg, target.x - tokenSize / 2, target.y - tokenSize / 2, tokenSize, tokenSize);
  } else {
  ctx.beginPath();
@@ -1523,6 +1570,7 @@ const BoardEngine = (() => {
  syncFromSave,
  switchBoard,
  rollDice,
+ startBuildAnimation,
  update,
  render,
  playTileCutin,
