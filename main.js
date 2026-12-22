@@ -2442,6 +2442,17 @@ document.addEventListener("DOMContentLoaded", async () => {
  window.showToast("🗑️ Account reset to 0! All 4 Superboss seals re-locked.");
  });
 
+
+ const openGuide = (p = 0) => {
+  if (window.GameGuideModal && typeof window.GameGuideModal.open === "function") window.GameGuideModal.open(p);
+ };
+ const btnTitleGuide = document.getElementById("btn-title-guide");
+ if (btnTitleGuide) btnTitleGuide.addEventListener("click", () => openGuide(0));
+ const btnBoardGuide = document.getElementById("btn-board-guide");
+ if (btnBoardGuide) btnBoardGuide.addEventListener("click", () => openGuide(0));
+ const btnHavenGuide = document.getElementById("btn-haven-guide");
+ if (btnHavenGuide) btnHavenGuide.addEventListener("click", () => openGuide(0));
+
  const elVer = document.getElementById("credits-version");
  if (elVer) elVer.textContent = "v7.3.0";
  const elThanks = document.getElementById("credits-special-thanks");

@@ -30,6 +30,7 @@
  <button id="btn-new-game" type="button" class="title-btn gold">NEW GAME</button>
  <button id="btn-save-load" type="button" class="title-btn">SAVE / LOAD</button>
  <button id="btn-menu" type="button" class="title-btn">MENU</button>
+ <button id="btn-title-guide" type="button" class="title-btn">📖 GUIDE</button>
  <button id="btn-credits" type="button" class="title-btn">CREDITS</button>
  </div>
  </div>
@@ -51,6 +52,7 @@
  <button id="btn-zoom-out" type="button" class="cam-btn" title="Zoom Out">－</button>
  <button id="btn-recenter" type="button" class="cam-btn" title="Center Camera">◎</button>
  <button id="btn-other-realm" type="button" class="cam-btn other-realm-hud-btn" title="The Other Realm">🌌</button>
+ <button id="btn-board-guide" type="button" class="cam-btn" title="Game Guide">📖</button>
  <button id="btn-board-settings" type="button" class="cam-btn" title="Game Settings">⚙️</button>
  <button id="btn-debug-menu" type="button" class="cam-btn" title="Debug Menu">🛠️</button>
  </div>
@@ -127,7 +129,8 @@
    <div style="display:flex;flex-direction:column;gap:8px;width:100%;max-width:340px;margin:0 auto;">
     <div id="haven-orin-quote" style="background:rgba(9,13,28,0.78);border:1px solid rgba(251,191,36,0.5);border-radius:12px;padding:8px 12px;color:#f8fafc;font-size:0.76rem;line-height:1.35;font-style:italic;text-align:center;backdrop-filter:blur(4px);">"The first Waygate is open, Aetherguard. Step forward when you're ready."</div>
     <button id="btn-haven-enter-board" type="button" class="title-btn gold" style="min-height:46px;font-size:0.95rem;">▶ ENTER BOARD 1</button>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;">
+     <button id="btn-haven-guide" type="button" class="title-btn" style="min-height:38px;font-size:0.72rem;padding:4px;">📖 GUIDE</button>
      <button id="btn-haven-orin-study" type="button" class="title-btn primary" style="min-height:38px;font-size:0.76rem;">🔮 ORIN'S STUDY</button>
      <button id="btn-haven-bag" type="button" class="title-btn" style="min-height:38px;font-size:0.76rem;">🎒 PARTY &amp; BAG</button>
     </div>
@@ -651,5 +654,6 @@
  <script src="arena_placements.js?v=7.5.0"></script>
  <script src="combat.js?v=7.5.0"></script>
  <script src="achievements.js?v=7.5.0"></script>
+ <script src="codex.js?v=7.5.2"></script>
 </body>
 </html>
