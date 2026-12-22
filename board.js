@@ -723,13 +723,15 @@ const BoardEngine = (() => {
  setRollButtonEnabled(false);
  const canvas = document.getElementById("stage");
  if (canvas) {
+  const allowSkipAt = buildStartTime + 350;
   const skipBuild = () => {
    if (!isBuildingBoard) return;
+   if (performance.now() < allowSkipAt) return;
    isBuildingBoard = false;
    setRollButtonEnabled(true);
    canvas.removeEventListener("pointerdown", skipBuild);
   };
-  canvas.addEventListener("pointerdown", skipBuild, { once: true });
+  canvas.addEventListener("pointerdown", skipBuild);
  }
  }
 

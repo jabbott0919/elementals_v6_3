@@ -3,7 +3,6 @@
   const OR_ICON_BASE = "assets/ui/icons/";
   const OR_VIDEO_HUB = "assets/videos/bg_other_realm_loop.mp4";
   const OR_VIDEO_HUT = "assets/videos/bg_orin_hut_loop.mp4";
-  const OR_VIDEO_DEFEAT = "assets/videos/orin_defeat_loop.mp4";
   const HUT_FADE_SEC = 0.5;
 
   const MYTHIC_RELICS = [
@@ -339,8 +338,6 @@
     sd.otherRealmUnlocks[bossId] = true;
     saveNow(sd);
     syncHudBadge();
-    const popLine = getOrinLine("ORIN_UNSEAL_POP", "Wait... I felt a seal crack across the stars. Check The Other Realm when you can.");
-    if (typeof window.showToast === "function") window.showToast(`🔮 ${popLine}`);
     showSealBreakPopup(boss);
     return true;
   }
@@ -879,7 +876,18 @@
             </div>
           </div>
           <div id="or-study-dock" class="or-study-choices-dock">
-            <div id="or-study-btn-grid" class="or-study-btn-grid"></div>
+            <div class="or-study-btn-grid">
+              <button type="button" class="or-study-chip" data-orin-boss="sb_01_ignis_prime">“What wakes the Solar Sanctuary?”</button>
+              <button type="button" class="or-study-chip" data-orin-boss="sb_02_avaros">“How do we reach the Gilded Cavern?”</button>
+              <button type="button" class="or-study-chip" data-orin-boss="sb_03_chronos_null">“What's sealed in the Clockwork Skyland?”</button>
+              <button type="button" class="or-study-chip" data-orin-boss="sb_04_primordial_zero">“What waits at the Eclipse Monolith?”</button>
+              <button type="button" class="or-study-chip lore" data-orin-lore="malakor">“Who was Malakor before the Void?”</button>
+              <button type="button" class="or-study-chip lore" data-orin-lore="keystone">“What happened to the Keystone?”</button>
+              <button type="button" class="or-study-chip lore" data-orin-lore="relics">“Why are Mythic Relics so strong?”</button>
+              <button type="button" class="or-study-chip lore" data-orin-lore="peddler">“Who is the Mysterious Peddler?”</button>
+              <button type="button" class="or-study-chip gold full" id="btn-orin-father">“How did you find us across the galaxy?”</button>
+              <button type="button" class="or-study-chip full" id="btn-orin-banter">“Anything happening in the study tonight?”</button>
+            </div>
           </div>
         </div>
       </div>
@@ -952,6 +960,13 @@
     vidB.style.zIndex = "1";
     vidA.style.opacity = "1";
     vidB.style.opacity = "0";
+    vidA.setAttribute("playsinline", "");
+    vidA.setAttribute("webkit-playsinline", "");
+    vidA.setAttribute("muted", "");
+    vidB.setAttribute("playsinline", "");
+    vidB.setAttribute("webkit-playsinline", "");
+    vidB.setAttribute("muted", "");
+    vidA.load();
     vidA.play().catch(() => {});
 
     const tick = () => {
@@ -1045,63 +1060,22 @@
     return getOrinLine(`ORIN_RIDDLE_SB0${idx}`, ORIN_STUDY_DIALOGUE.riddles[bId] || ORIN_STUDY_DIALOGUE.statusSealed);
   }
 
-  function getMasterDialogueRows() {
-    return (window.GameData && (window.GameData.dialogue || (window.GameData.tables && window.GameData.tables.dialogue))) || [];
-  }
+  function wireOrinStudyButtons(modal) {
+    if (!modal || modal.dataset.orinWired === "1") return;
+    modal.dataset.orinWired = "1";
+    const upBtn = modal.querySelector("#btn-orin-scroll-up");
+    const dnBtn = modal.querySelector("#btn-orin-scroll-down");
+    const txtBox = modal.querySelector("#or-study-text");
+    if (upBtn && txtBox) upBtn.onclick = () => txtBox.scrollBy({ top: -48, behavior: "smooth" });
+    if (dnBtn && txtBox) dnBtn.onclick = () => txtBox.scrollBy({ top: 48, behavior: "smooth" });
 
-  function renderOrinRootMenu(modal) {
-    const grid = modal.querySelector("#or-study-btn-grid");
-    if (!grid) return;
-    grid.style.maxHeight = "";
-    grid.style.overflowY = "";
-    grid.innerHTML = `
-      <button type="button" class="or-study-chip full" id="btn-orin-root-banter">1. Basic Banter</button>
-      <button type="button" class="or-study-chip gold full" id="btn-orin-root-sovereigns">2. Tell us about the Sovereigns.</button>
-      <button type="button" class="or-study-chip lore full" id="btn-orin-root-questions">3. Can we ask you some questions?</button>
-    `;
-    const bBtn = grid.querySelector("#btn-orin-root-banter");
-    if (bBtn) bBtn.onclick = () => {
-      const pool = getMasterDialogueRows().filter(r => r.menu_tab === "Basic Banter");
-      if (pool.length) {
-        const pick = pool[_orinBanterIdx % pool.length];
-        _orinBanterIdx++;
-        setOrinStudyText(pick.dialogue_text, "🔮 Archivist Orin");
-      } else {
-        const line = ORIN_STUDY_DIALOGUE.banter[_orinBanterIdx % ORIN_STUDY_DIALOGUE.banter.length];
-        _orinBanterIdx++;
-        setOrinStudyText(line, "🔮 Archivist Orin");
-      }
-    };
-    const sBtn = grid.querySelector("#btn-orin-root-sovereigns");
-    if (sBtn) sBtn.onclick = () => renderOrinSovereignMenu(modal);
-    const qBtn = grid.querySelector("#btn-orin-root-questions");
-    if (qBtn) qBtn.onclick = () => renderOrinQuestionsMenu(modal);
-  }
 
-  function renderOrinSovereignMenu(modal) {
-    const grid = modal.querySelector("#or-study-btn-grid");
-    if (!grid) return;
-    const sd = getSave();
-    ensureSaveFields(sd);
-    grid.style.maxHeight = "";
-    grid.style.overflowY = "";
-    const shortLabels = {
-      sb_01_ignis_prime: "Ignis-Prime",
-      sb_02_avaros: "Avaros",
-      sb_03_chronos_null: "Chronos-Null",
-      sb_04_primordial_zero: "Primordial Zero"
-    };
-    const bossBtns = SUPERBOSSES.map(b => {
-      const defeated = Boolean(sd && sd.otherRealmDefeated && sd.otherRealmDefeated[b.id]);
-      const unlocked = Boolean(sd && sd.otherRealmUnlocks && sd.otherRealmUnlocks[b.id]);
-      const tag = defeated ? "👑" : (unlocked ? "⚡" : "🔒");
-      return `<button type="button" class="or-study-chip" data-orin-boss="${b.id}">${tag} ${shortLabels[b.id] || b.name}</button>`;
-    }).join("");
-    grid.innerHTML = `${bossBtns}<button type="button" class="or-study-chip gold full" id="btn-orin-menu-back">◀ Back</button>`;
-    grid.querySelectorAll("[data-orin-boss]").forEach(btn => {
+    modal.querySelectorAll("[data-orin-boss]").forEach(btn => {
       btn.onclick = () => {
         const bId = btn.dataset.orinBoss;
         const boss = SUPERBOSSES.find(b => b.id === bId);
+        const sd = getSave();
+        ensureSaveFields(sd);
         const unlocked = Boolean(sd && sd.otherRealmUnlocks && sd.otherRealmUnlocks[bId]);
         const defeated = Boolean(sd && sd.otherRealmDefeated && sd.otherRealmDefeated[bId]);
         if (defeated) {
@@ -1109,109 +1083,41 @@
         } else if (unlocked) {
           setOrinStudyText(getOrinLine("ORIN_STATUS_UNSEALED", ORIN_STUDY_DIALOGUE.statusUnsealed), `⚡ ${boss ? boss.name : "Rift Unsealed"}`);
         } else {
-          setOrinStudyText(getDynamicSealedHint(bId, sd), `🔮 ${boss ? boss.name : "Sealed Haven"}`);
+          const dynamicMsg = getDynamicSealedHint(bId, sd);
+          setOrinStudyText(dynamicMsg, `🔮 ${boss ? boss.name : "Sealed Haven"}`);
         }
       };
     });
-    const back = grid.querySelector("#btn-orin-menu-back");
-    if (back) back.onclick = () => renderOrinRootMenu(modal);
-  }
 
-  function renderOrinQuestionsMenu(modal) {
-    const grid = modal.querySelector("#or-study-btn-grid");
-    if (!grid) return;
-    grid.style.maxHeight = "140px";
-    grid.style.overflowY = "auto";
-    const rows = getMasterDialogueRows().filter(r => r.menu_tab === "General Lore & Questions");
-    if (rows.length) {
-      grid.innerHTML = rows.map(r =>
-        `<button type="button" class="or-study-chip lore" data-orin-line-id="${r.line_id}">${r.menu_label || r.context_trigger}</button>`
-      ).join("") + `<button type="button" class="or-study-chip gold full" id="btn-orin-menu-back">◀ Back</button>`;
-      grid.querySelectorAll("[data-orin-line-id]").forEach(btn => {
-        btn.onclick = () => {
-          const hit = rows.find(r => r.line_id === btn.dataset.orinLineId);
-          if (hit) setOrinStudyText(hit.dialogue_text, `🔮 ${hit.menu_label || "Archivist Orin"}`);
+    modal.querySelectorAll("[data-orin-lore]").forEach(btn => {
+      btn.onclick = () => {
+        const lKey = btn.dataset.orinLore;
+        const labels = {
+          malakor: "🌑 Lore — Malakor & the Void",
+          keystone: "✨ Lore — The Keystone & Elements",
+          relics: "👑 Lore — Mythic Relics",
+          peddler: "🧳 Lore — The Mysterious Peddler"
         };
-      });
-    } else {
-      grid.innerHTML = `
-        <button type="button" class="or-study-chip lore" data-orin-lore="malakor">Who is Malakor?</button>
-        <button type="button" class="or-study-chip lore" data-orin-lore="keystone">What is the Keystone?</button>
-        <button type="button" class="or-study-chip lore" data-orin-lore="relics">What are Mythic Relics?</button>
-        <button type="button" class="or-study-chip lore" data-orin-lore="peddler">Who is the Peddler?</button>
-        <button type="button" class="or-study-chip gold full" id="btn-orin-father">How did you find us?</button>
-        <button type="button" class="or-study-chip gold full" id="btn-orin-menu-back">◀ Back</button>
-      `;
-      grid.querySelectorAll("[data-orin-lore]").forEach(btn => {
-        btn.onclick = () => {
-          const k = btn.dataset.orinLore;
-          setOrinStudyText(getOrinLine(`ORIN_LORE_${k.toUpperCase()}`, ORIN_STUDY_DIALOGUE.lore[k] || ""), "🔮 Archivist Orin");
-        };
-      });
-      const fb = grid.querySelector("#btn-orin-father");
-      if (fb) fb.onclick = () => setOrinStudyText(getOrinLine("ORIN_META_FATHER", ORIN_STUDY_DIALOGUE.metaFather), "🔮 Archivist Orin");
-    }
-    const back = grid.querySelector("#btn-orin-menu-back");
-    if (back) back.onclick = () => renderOrinRootMenu(modal);
-  }
+        const lineId = `ORIN_LORE_${String(lKey || "").toUpperCase()}`;
+        const fb = (ORIN_STUDY_DIALOGUE.lore && ORIN_STUDY_DIALOGUE.lore[lKey]) || "";
+        setOrinStudyText(getOrinLine(lineId, fb), labels[lKey] || "🔮 Archivist Orin");
+      };
+    });
 
-  function wireOrinStudyButtons(modal) {
-    if (!modal || modal.dataset.orinWired === "1") {
-      renderOrinRootMenu(modal);
-      return;
+    const fatherBtn = modal.querySelector("#btn-orin-father");
+    if (fatherBtn) {
+      fatherBtn.onclick = () => setOrinStudyText(getOrinLine("ORIN_META_FATHER", ORIN_STUDY_DIALOGUE.metaFather), "🔮 Archivist Orin");
     }
-    modal.dataset.orinWired = "1";
-    const upBtn = modal.querySelector("#btn-orin-scroll-up");
-    const dnBtn = modal.querySelector("#btn-orin-scroll-down");
-    const txtBox = modal.querySelector("#or-study-text");
-    if (upBtn && txtBox) upBtn.onclick = () => txtBox.scrollBy({ top: -48, behavior: "smooth" });
-    if (dnBtn && txtBox) dnBtn.onclick = () => txtBox.scrollBy({ top: 48, behavior: "smooth" });
-    renderOrinRootMenu(modal);
-  }
 
-  // Couch Defeat Recovery Screen (assets/videos/orin_defeat_loop.mp4)
-  window.showPartyDefeatRecovery = function (onDone) {
-    let overlay = document.getElementById("orin-defeat-overlay");
-    if (!overlay) {
-      overlay = document.createElement("div");
-      overlay.id = "orin-defeat-overlay";
-      overlay.className = "or-stage-backdrop";
-      overlay.innerHTML = `
-        <div class="or-stage-frame">
-          <video id="or-defeat-video" class="or-bg-video" autoplay loop muted playsinline webkit-playsinline preload="auto">
-            <source src="${OR_VIDEO_DEFEAT}" type="video/mp4" />
-          </video>
-          <div style="position:absolute;top:calc(16px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:6;background:rgba(15,23,42,0.88);border:2px solid #4ade80;border-radius:999px;padding:7px 18px;color:#bbf7d0;font-weight:900;font-size:0.9rem;letter-spacing:0.5px;white-space:nowrap;box-shadow:0 6px 20px rgba(0,0,0,0.75);">
-            💚 HP/MP Fully Restored!
-          </div>
-          <div style="position:absolute;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:6;background:rgba(9,13,28,0.86);border:1.5px solid #fbbf24;border-radius:14px;padding:12px 14px;backdrop-filter:blur(6px);display:flex;flex-direction:column;gap:10px;">
-            <div style="font-size:0.68rem;font-weight:900;color:#fde047;letter-spacing:0.8px;">🔮 ARCHIVIST ORIN</div>
-            <div id="or-defeat-text" style="font-size:0.8rem;line-height:1.4;color:#f8fafc;font-style:italic;"></div>
-            <button type="button" id="btn-or-defeat-continue" class="title-btn gold" style="width:100%;min-height:40px;font-size:0.82rem;">RETURN TO BOARD</button>
-          </div>
-        </div>
-      `;
-      document.body.appendChild(overlay);
+    const banterBtn = modal.querySelector("#btn-orin-banter");
+    if (banterBtn) {
+      banterBtn.onclick = () => {
+        const line = ORIN_STUDY_DIALOGUE.banter[_orinBanterIdx % ORIN_STUDY_DIALOGUE.banter.length];
+        _orinBanterIdx++;
+        setOrinStudyText(line, "🔮 Archivist Orin");
+      };
     }
-    const wipeChoices = [
-      ["ORIN_WIPE_01", "Easy now—nobody move. I pulled all four of you back before the final blow landed. You're safe on the couch, Beefstew's snoring, and my owl is judging you harshly. Rest up and head back out when you're ready."],
-      ["ORIN_WIPE_02", "Well, that got loud. Good news: everyone's still in one piece. Bad news: Lambchop took the only good throw pillow. Catch your breath—Aetherguard isn't going anywhere."]
-    ];
-    const pick = wipeChoices[Math.floor(Math.random() * wipeChoices.length)];
-    const txtEl = overlay.querySelector("#or-defeat-text");
-    if (txtEl) txtEl.textContent = `"${getOrinLine(pick[0], pick[1])}"`;
-    const vid = overlay.querySelector("#or-defeat-video");
-    playLoopVideo(vid);
-    overlay.classList.remove("hidden");
-    overlay.style.display = "flex";
-    const btn = overlay.querySelector("#btn-or-defeat-continue");
-    if (btn) btn.onclick = () => {
-      pauseLoopVideo(vid);
-      overlay.classList.add("hidden");
-      overlay.style.display = "none";
-      if (typeof onDone === "function") onDone();
-    };
-  };
+  }
 
   function openOrinHutView() {
     const modal = document.getElementById("modal-other-realm");

@@ -64,7 +64,7 @@
         <h2 class="cx-h2">Table of Contents</h2>
         <div class="cx-toc-list">
           <button type="button" class="cx-toc-row" data-cx-go="2"><span>I. The Mission &amp; The Board</span><b>p. 3</b></button>
-          <button type="button" class="cx-toc-row" data-cx-go="3"><span>II. Meet the Aetherguard</span><b>p. 4</b></button>
+          <button type="button" class="cx-toc-row" data-cx-go="3"><span>II. Meet the Elementals</span><b>p. 4</b></button>
           <button type="button" class="cx-toc-row" data-cx-go="4"><span>III. Turn-Based Combat</span><b>p. 5</b></button>
           <button type="button" class="cx-toc-row" data-cx-go="5"><span>IV. The Elemental Matrix</span><b>p. 6</b></button>
           <button type="button" class="cx-toc-row" data-cx-go="6"><span>V. Primers &amp; Detonators</span><b>p. 7</b></button>
@@ -73,6 +73,7 @@
           <button type="button" class="cx-toc-row" data-cx-go="9"><span>VIII. Shops, Chests &amp; Events</span><b>p. 10</b></button>
           <button type="button" class="cx-toc-row" data-cx-go="10"><span>IX. The Forge &amp; Neon Protocol</span><b>p. 11</b></button>
           <button type="button" class="cx-toc-row" data-cx-go="11"><span>X. The Other Realm</span><b>p. 12</b></button>
+          <button type="button" class="cx-toc-row" data-cx-go="12"><span>XI. Icon &amp; Symbol Codex</span><b>p. 13</b></button>
         </div>
         <p class="cx-tip">💡 Swipe left/right or tap the edges of any page to flip. Use the tabs on the right to jump between sections.</p>
       `
@@ -99,7 +100,7 @@
       tab: "Party",
       html: () => `
         <div class="cx-chapter-kicker">CHAPTER II</div>
-        <h2 class="cx-h2">Meet the Aetherguard</h2>
+        <h2 class="cx-h2">Meet the Elementals</h2>
         <p class="cx-p">Each hero brings distinct elements, weapons, and a base <strong>Tenacity</strong> rating that governs single-target enemy hate:</p>
         <div class="cx-hero-list">
           <div class="cx-hero-row">
@@ -154,8 +155,8 @@
             <tr><td>🌍 Earth</td><td>Lightning, Fire</td><td>Wind, Water</td></tr>
             <tr><td>💨 Wind</td><td>Earth, Water</td><td>Fire, Ice</td></tr>
             <tr><td>⚡ Lightning</td><td>Water, Ice</td><td>Earth</td></tr>
-            <tr><td>✨ Holy / ☢️ Rad.</td><td>Dark, Void</td><td>—</td></tr>
-            <tr><td>🌑 Dark / 🌀 Void</td><td>Holy, opposite</td><td>—</td></tr>
+            <tr><td>✨ Holy / ☢️ Rad.</td><td>Dark, Void</td><td>Dark, Void</td></tr>
+            <tr><td>🌑 Dark / 🌀 Void</td><td>Holy, Radiation</td><td>Holy, Radiation</td></tr>
           </tbody>
         </table>
         <p class="cx-tip">Every combat arena also boosts 2 elements (+10% to +15% DMG) shown in the top-right chip.</p>
@@ -242,22 +243,93 @@
         </ul>
       `
     },
-    // 11: The Other Realm
+    // 11: The Other Realm (Spoiler-Free)
     {
       tab: "Rift",
       html: () => `
         <div class="cx-chapter-kicker">CHAPTER X</div>
         <h2 class="cx-h2">The Other Realm</h2>
-        <p class="cx-p">Beyond the five boards lies <strong>The Other Realm</strong>, home to Archivist Orin's Study and four hidden Astral Seals.</p>
-        <p class="cx-p">Shatter the seals by performing daring feats across the realms to unlock the four Sovereign Superbosses:</p>
-        <ul class="cx-ul">
-          <li><strong>Ignis Prime</strong> — Sovereign of the Fallen Sun</li>
-          <li><strong>Avaros</strong> — Sovereign of the Gilded Hoard</li>
-          <li><strong>Chronos Null</strong> — Sovereign of the Broken Second</li>
-          <li><strong>Primordial Zero</strong> — Sovereign of the Eclipse</li>
-        </ul>
-        <p class="cx-tip">Defeat in The Other Realm restores your pre-rift HP &amp; MP without resetting your board tile (used battle consumables remain spent). Good luck, Aetherguard!</p>
+        <p class="cx-p">Whispers speak of a quiet pocket between the boards known as <strong>The Other Realm</strong>—where Archivist Orin tends his study and watches over four sealed doors.</p>
+        <div class="cx-callout">
+          <b>??? — Sealed Mysteries</b><br>
+          Very little is recorded about what waits behind those seals. Visit <strong>Orin's Study</strong> as your journey unfolds to hear what rumors he has uncovered.
+        </div>
+        <p class="cx-tip">Good luck, Elementals!</p>
       `
+    }    ,
+    // 12: Icon & Symbol Codex
+    {
+      tab: "Icons",
+      html: () => {
+        const groups = [
+          {
+            title: "Elements",
+            items: [
+              ["elem_fire", "🔥", "Fire", "Strong vs Wind/Ice; weak vs Earth/Water."],
+              ["elem_water", "💧", "Water", "Strong vs Fire/Earth; weak vs Lightning/Wind."],
+              ["elem_ice", "❄️", "Ice", "Strong vs Fire/Earth; weak vs Lightning/Wind."],
+              ["elem_earth", "🌍", "Earth", "Strong vs Lightning/Fire; weak vs Wind/Water."],
+              ["elem_wind", "💨", "Wind", "Strong vs Earth/Water; weak vs Fire/Ice."],
+              ["elem_lightning", "⚡", "Lightning", "Strong vs Water/Ice; weak vs Earth."],
+              ["elem_holy", "✨", "Holy", "Strong vs Dark/Void; mutual weakness with Dark/Void."],
+              ["elem_radiation", "☢️", "Radiation", "Strong vs Dark/Void; applies DoT burn."],
+              ["elem_dark", "🌑", "Dark", "Strong vs Holy/Radiation; mutual weakness."],
+              ["elem_void", "🌀", "Void", "Strong vs Holy/Radiation; shreds DEF/M.RES."]
+            ]
+          },
+          {
+            title: "HUD & Navigation",
+            items: [
+              ["ui_guidebook_icon", "📖", "Game Guide", "Opens The Aetherguard Codex rulebook."],
+              ["ui_bag", "🎒", "Inventory / Bag", "Weapons, armor, accessories, consumables & relics."],
+              ["ui_party", "🛡️", "Party / Armory", "Character sheets, stats, spells & 12-slot armory."],
+              ["ui_forge", "🔨", "Astral Forge", "Permanent slot tempering (+1 to +5+ Sovereign)."],
+              ["ui_other_realm", "🌌", "The Other Realm", "Portal to Orin's Study & the 4 sealed havens."],
+              ["ui_mimic", "🎁", "Mimic", "A disguised chest that ambushes the party."]
+            ]
+          },
+          {
+            title: "Equipment Slots",
+            items: [
+              ["slot_weapon", "⚔️", "Weapon", "Hero's primary armament & passive trigger."],
+              ["slot_head", "👑", "Head", "Helm or crown slot (DEF/M.RES/HP)."],
+              ["slot_chest", "🛡️", "Chest", "Main armor piece (P.DEF/HP)."],
+              ["slot_gloves", "🧤", "Gloves", "Hands slot (STR/ACC)."],
+              ["slot_legs", "🦵", "Legs", "Greaves slot (P.DEF/SPD)."],
+              ["slot_boots", "🥾", "Boots", "Feet slot (SPD/EVA)."],
+              ["slot_cloak", "🧥", "Cloak", "Accessory slot (M.DEF/EVA)."],
+              ["slot_neck", "📿", "Neck", "Amulet slot (INT/WIS)."],
+              ["slot_ring1", "💍", "Ring 1 / 2", "Accessory ring slots for bonus stats."],
+              ["slot_relic1", "🔮", "Relic 1 / 2", "Personal Mastery Relic slots (2 per hero)."],
+              ["slot_consumable", "🧪", "Consumable", "Potions, elixirs, revives & board utilities."]
+            ]
+          }
+        ];
+
+        const renderRow = ([slug, emoji, name, desc]) => {
+          const src = `assets/ui/icons/${slug}.png`;
+          return `
+            <div class="cx-hero-row" style="padding:4px 6px;gap:7px;">
+              <img src="${src}" alt="${name}" style="width:28px;height:28px;border-radius:6px;object-fit:contain;background:rgba(15,23,42,0.12);border:1px solid rgba(138,90,24,0.35);flex-shrink:0;" onerror="this.style.display='none';this.nextElementSibling.style.display='inline-flex';" />
+              <span style="display:none;width:28px;height:28px;align-items:center;justify-content:center;font-size:1.05rem;flex-shrink:0;">${emoji}</span>
+              <div style="min-width:0;">
+                <b style="font-size:0.72rem;color:#2b1606;">${name}</b>
+                <p style="margin:1px 0 0;font-size:0.64rem;line-height:1.25;">${desc}</p>
+              </div>
+            </div>
+          `;
+        };
+
+        return `
+          <div class="cx-chapter-kicker">CHAPTER XI</div>
+          <h2 class="cx-h2">Icon &amp; Symbol Codex</h2>
+          <p class="cx-p">Quick reference for every icon and symbol you will encounter across the realms:</p>
+          ${groups.map(g => `
+            <div style="font-family:system-ui,sans-serif;font-size:0.62rem;font-weight:900;letter-spacing:1.2px;color:#8a5a18;margin:7px 0 4px;text-transform:uppercase;">${g.title}</div>
+            <div class="cx-hero-list" style="gap:4px;">${g.items.map(renderRow).join("")}</div>
+          `).join("")}
+        `;
+      }
     }
   ];
 

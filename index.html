@@ -5,8 +5,8 @@
  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
  <meta name="apple-mobile-web-app-capable" content="yes" />
  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
- <title>Elementals v7.5.0</title>
- <link rel="stylesheet" href="style.css?v=7.5.0" />
+ <title>Elementals v7.5.4</title>
+ <link rel="stylesheet" href="style.css?v=7.5.4" />
 </head>
 <body>
  <div id="game-shell">
@@ -30,7 +30,6 @@
  <button id="btn-new-game" type="button" class="title-btn gold">NEW GAME</button>
  <button id="btn-save-load" type="button" class="title-btn">SAVE / LOAD</button>
  <button id="btn-menu" type="button" class="title-btn">MENU</button>
- <button id="btn-title-guide" type="button" class="title-btn"><img src="assets/ui/icons/ui_guidebook_icon.png" alt="Guide" style="width:18px;height:18px;object-fit:contain;vertical-align:middle;margin-right:4px;" />GUIDE</button>
  <button id="btn-credits" type="button" class="title-btn">CREDITS</button>
  </div>
  </div>
@@ -79,7 +78,6 @@
  <div class="board-bottom-hud">
  <div id="board-party-strip" class="board-party-strip"></div>
  <div class="board-action-bar">
- <button id="btn-open-shop" type="button" class="board-sub-btn">🛒 SHOP</button>
  <button id="btn-open-bag" type="button" class="board-sub-btn">🎒 BAG</button>
  <button id="btn-roll-dice" type="button" class="dice-roll-btn">🎲 ROLL</button>
  <button id="btn-open-armory" type="button" class="board-sub-btn">🛡️ PARTY</button>
@@ -118,22 +116,17 @@
  </div>
 
 
- <!-- WAYGATE HAVEN LANDING SCREEN (v7.5.0) -->
+ <!-- WAYGATE HAVEN LANDING SCREEN (v7.5.4) -->
  <div id="ui-haven" class="screen-layer" style="display:none;z-index:22;background:#050811;align-items:center;justify-content:center;">
   <video id="haven-bg-video" autoplay loop muted playsinline webkit-playsinline preload="auto" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;z-index:0;"></video>
-  <div style="position:relative;z-index:2;width:100%;height:100%;display:flex;flex-direction:column;justify-content:space-between;padding:calc(16px + env(safe-area-inset-top)) 14px calc(20px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(5,8,17,0.52) 0%,rgba(5,8,17,0.08) 38%,rgba(5,8,17,0.18) 72%,rgba(5,8,17,0.82) 100%);">
-   <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
-    <div id="haven-realm-badge" style="padding:5px 14px;border-radius:999px;background:rgba(15,23,42,0.82);border:1.5px solid #fbbf24;color:#fde047;font-size:0.78rem;font-weight:900;letter-spacing:1px;text-transform:uppercase;box-shadow:0 4px 16px rgba(0,0,0,0.65);">BOARD 1: VERDANT WILDS</div>
+  <div style="position:relative;z-index:2;width:100%;height:100%;display:flex;flex-direction:column;justify-content:space-between;padding:calc(14px + env(safe-area-inset-top)) 14px calc(22px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(5,8,17,0.68) 0%,rgba(5,8,17,0.06) 30%,rgba(5,8,17,0.06) 78%,rgba(5,8,17,0.62) 100%);">
+   <div style="display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;max-width:360px;margin:0 auto;">
+    <div id="haven-realm-badge" style="padding:5px 14px;border-radius:999px;background:rgba(15,23,42,0.84);border:1.5px solid #fbbf24;color:#fde047;font-size:0.78rem;font-weight:900;letter-spacing:1px;text-transform:uppercase;box-shadow:0 4px 16px rgba(0,0,0,0.65);">BOARD 1: VERDANT WILDS</div>
     <div id="haven-subtitle" style="font-size:0.68rem;font-weight:800;color:#e2e8f0;letter-spacing:0.6px;text-shadow:0 2px 6px rgba(0,0,0,0.95);">THE WAYGATE HAVEN • 1/5 RUNES LIT</div>
+    <div id="haven-orin-quote" style="width:100%;margin-top:4px;background:rgba(9,13,28,0.80);border:1px solid rgba(251,191,36,0.52);border-radius:12px;padding:8px 12px;color:#f8fafc;font-size:0.76rem;line-height:1.35;font-style:italic;text-align:center;backdrop-filter:blur(4px);">"The first Waygate is open, Elementals. Step forward into the Verdant Wilds!"</div>
    </div>
-   <div style="display:flex;flex-direction:column;gap:8px;width:100%;max-width:340px;margin:0 auto;">
-    <div id="haven-orin-quote" style="background:rgba(9,13,28,0.78);border:1px solid rgba(251,191,36,0.5);border-radius:12px;padding:8px 12px;color:#f8fafc;font-size:0.76rem;line-height:1.35;font-style:italic;text-align:center;backdrop-filter:blur(4px);">"The first Waygate is open, Aetherguard. Step forward when you're ready."</div>
-    <button id="btn-haven-enter-board" type="button" class="title-btn gold" style="min-height:46px;font-size:0.95rem;">▶ ENTER BOARD 1</button>
-    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;">
-     <button id="btn-haven-guide" type="button" class="title-btn" style="min-height:38px;font-size:0.72rem;padding:4px;display:flex;align-items:center;justify-content:center;gap:3px;"><img src="assets/ui/icons/ui_guidebook_icon.png" alt="Guide" style="width:18px;height:18px;object-fit:contain;vertical-align:middle;margin-right:4px;" />GUIDE</button>
-     <button id="btn-haven-orin-study" type="button" class="title-btn primary" style="min-height:38px;font-size:0.76rem;">🔮 ORIN'S STUDY</button>
-     <button id="btn-haven-bag" type="button" class="title-btn" style="min-height:38px;font-size:0.76rem;">🎒 PARTY &amp; BAG</button>
-    </div>
+   <div style="display:flex;flex-direction:column;align-items:center;width:100%;max-width:320px;margin:0 auto;">
+    <button id="btn-haven-enter-board" type="button" class="title-btn gold" style="min-height:48px;font-size:0.98rem;width:100%;box-shadow:0 8px 24px rgba(0,0,0,0.65);">▶ ENTER BOARD 1</button>
    </div>
   </div>
  </div>
@@ -514,6 +507,7 @@
  <button id="dbg-boss" type="button" class="debug-action-btn gold">👑 Jump to Boss</button>
  <button id="dbg-mimic" type="button" class="debug-action-btn">🎁 Force Mimic</button>
  <button id="dbg-event" type="button" class="debug-action-btn">✨ Draw Event</button>
+ <button id="dbg-shop" type="button" class="debug-action-btn">🛒 Force Shop</button>
  <button id="dbg-blacksmith" type="button" class="debug-action-btn gold">🔨 Blacksmith</button>
  <button id="dbg-dissolve" type="button" class="debug-action-btn gold">🌌 Dissolve → Forge</button>
  <button id="dbg-unseal-other-realm" type="button" class="debug-action-btn gold" style="grid-column:1 / -1;">🌌 Unseal All 4 Other Realm Superbosses</button>
@@ -639,21 +633,21 @@
  <div id="toast-container"></div>
  </div>
 
- <script src="ui_icons.js?v=7.5.0"></script>
- <script src="boards_data.js?v=7.5.0"></script>
- <script src="board.js?v=7.5.0"></script>
+ <script src="ui_icons.js?v=7.5.4"></script>
+ <script src="boards_data.js?v=7.5.4"></script>
+ <script src="board.js?v=7.5.4"></script>
  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
- <script src="cloud_save.js?v=7.5.0"></script>
- <script src="main.js?v=7.5.0"></script>
- <script src="loot.js?v=7.5.0"></script>
- <script src="other_realm.js?v=7.5.0"></script>
- <script src="shop.js?v=7.5.0"></script>
- <script src="bag.js?v=7.5.0"></script>
- <script src="events.js?v=7.5.0"></script>
- <script src="rest.js?v=7.5.0"></script>
- <script src="arena_placements.js?v=7.5.0"></script>
- <script src="combat.js?v=7.5.0"></script>
- <script src="achievements.js?v=7.5.0"></script>
- <script src="codex.js?v=7.5.3"></script>
+ <script src="cloud_save.js?v=7.5.4"></script>
+ <script src="main.js?v=7.5.4"></script>
+ <script src="loot.js?v=7.5.4"></script>
+ <script src="other_realm.js?v=7.5.5"></script>
+ <script src="shop.js?v=7.5.4"></script>
+ <script src="bag.js?v=7.5.4"></script>
+ <script src="events.js?v=7.5.4"></script>
+ <script src="rest.js?v=7.5.4"></script>
+ <script src="arena_placements.js?v=7.5.4"></script>
+ <script src="combat.js?v=7.5.4"></script>
+ <script src="achievements.js?v=7.5.4"></script>
+ <script src="codex.js?v=7.5.5"></script>
 </body>
 </html>

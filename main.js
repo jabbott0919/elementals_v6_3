@@ -1562,7 +1562,7 @@ window.startCombatEncounter = function (opts = {}) {
 
 
 const HAVEN_META = {
- 1: { name: "BOARD 1: VERDANT WILDS", quote: "The first Waygate is open, Aetherguard. Step forward into the Verdant Wilds!" },
+ 1: { name: "BOARD 1: VERDANT WILDS", quote: "The first Waygate is open, Elementals. Step forward into the Verdant Wilds!" },
  2: { name: "BOARD 2: CRYSTALLINE CAVERNS", quote: "Two runes answer the call. The frost-lit path into the Crystalline Caverns awaits." },
  3: { name: "BOARD 3: ASHEN CALDERA", quote: "The top keystone burns bright. Brace yourselves—the Ashen Caldera won't forgive hesitation." },
  4: { name: "BOARD 4: CELESTIAL SKYLANDS", quote: "Four runes humming in harmony. Mind the storm-bridges up in the Celestial Skylands." },
@@ -1624,7 +1624,7 @@ window.showWaygateHaven = function (boardNum) {
    haven.style.display = "none";
    setScreen(GAME_STATE.BOARD);
    if (typeof BoardEngine !== "undefined" && typeof BoardEngine.startBuildAnimation === "function") {
-    BoardEngine.startBuildAnimation();
+    requestAnimationFrame(() => BoardEngine.startBuildAnimation());
    }
   };
  }
@@ -2308,6 +2308,13 @@ document.addEventListener("DOMContentLoaded", async () => {
  } else startBoss();
  });
  bindDbg("dbg-mimic", () => { if (typeof window.startCombatEncounter === "function") window.startCombatEncounter({ type: "MIMIC", boardId: Number(saveData.boardIndex || 1), tileId: Number(saveData.tileIndex || 1), ambush: true }); });
+ bindDbg("dbg-shop", () => {
+  if (currentState === GAME_STATE.COMBAT) setScreen(GAME_STATE.BOARD);
+  const bNum = Number(saveData.boardIndex || 1);
+  const launchShop = () => { if (window.ShopModal && typeof window.ShopModal.open === "function") window.ShopModal.open({ boardIndex: bNum, keepCutinBark: true }); };
+  if (typeof BoardEngine !== "undefined" && typeof BoardEngine.playTileCutin === "function") BoardEngine.playTileCutin("SHOP", launchShop, { boardIndex: bNum });
+  else launchShop();
+ });
  bindDbg("dbg-event", () => { if (currentState === GAME_STATE.COMBAT) setScreen(GAME_STATE.BOARD); if (window.EventSystem && typeof window.EventSystem.trigger === "function") window.EventSystem.trigger({ boardIndex: Number(saveData.boardIndex || 1) }); });
  bindDbg("dbg-blacksmith", () => {
  if (currentState === GAME_STATE.COMBAT) setScreen(GAME_STATE.BOARD);
