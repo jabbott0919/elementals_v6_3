@@ -918,6 +918,7 @@
               <button type="button" class="or-study-chip lore" data-orin-lore="relics">“Why are Mythic Relics so strong?”</button>
               <button type="button" class="or-study-chip lore" data-orin-lore="peddler">“Who is the Mysterious Peddler?”</button>
               <button type="button" class="or-study-chip gold full" id="btn-orin-father">“How did you find us across the galaxy?”</button>
+              <button type="button" class="or-study-chip gold full" id="btn-orin-riddles">🧩 Orin's Riddles (16 Lore Puzzles)</button>
               <button type="button" class="or-study-chip full" id="btn-orin-banter">“Anything happening in the study tonight?”</button>
             </div>
           </div>
@@ -1144,6 +1145,10 @@
       };
     });
 
+    const riddlesBtn = modal.querySelector("#btn-orin-riddles");
+    if (riddlesBtn) {
+      riddlesBtn.onclick = () => openRiddlesModal();
+    }
     const fatherBtn = modal.querySelector("#btn-orin-father");
     if (fatherBtn) {
       fatherBtn.onclick = () => setOrinStudyText(getOrinLine("ORIN_META_FATHER", ORIN_STUDY_DIALOGUE.metaFather), "🔮 Archivist Orin");
@@ -1315,6 +1320,240 @@
     syncHudBadge();
   }
 
+
+  // ==================== ORIN'S RIDDLES (16 TIERED LORE RIDDLES) ====================
+  const ORIN_RIDDLES = [
+    // Tier 1: Easy — Otherworldly Nursery Rhymes (150 * Board # Rubies + 1 Consumable)
+    {
+      id: "r01", tier: 1, tierLabel: "Easy", rubyBase: 150, rewardType: "consumable",
+      title: "The Hungry Box",
+      text: "Gold on the trim and a latch on the wood,\nPromising riches that look mighty good.\nLift up the lid if you’re feeling quite brave—\nOne little word is the feast that it craves!",
+      choices: ['"Gold!"', '"Food!"', '"Run!"', '"Shiny!"'],
+      answer: 1
+    },
+    {
+      id: "r02", tier: 1, tierLabel: "Easy", rubyBase: 150, rewardType: "consumable",
+      title: "The Tax-Paying Merchant",
+      text: "Twenty-five, fifty, and seventy-five,\nDusting his coat just to keep trade alive.\nPays all his taxes and sells on the trail—\nNo refunds for Mimics, no credit on sale!",
+      choices: ["Archivist Orin", "Barnaby", "The Astral Blacksmith", "The Mysterious Peddler"],
+      answer: 1
+    },
+    {
+      id: "r03", tier: 1, tierLabel: "Easy", rubyBase: 150, rewardType: "consumable",
+      title: "The Vanguard's Trio",
+      text: "Red on his blade and a spark in his eye,\nLeading the charge underneath a split sky.\nFlame in the front, and bright light when he stands—\nWhat is the third force he holds in his hands?",
+      choices: ["Lightning", "Ice", "Radiation", "Wind"],
+      answer: 2
+    },
+    {
+      id: "r04", tier: 1, tierLabel: "Easy", rubyBase: 150, rewardType: "consumable",
+      title: "The Banned Telescope",
+      text: "Brass on the roof pointed out to the sky,\nFogged by a breath and a very loud sigh.\nBeefstew stepped close just to steal him a peek—\nWhat did he rattle for most of the week?",
+      choices: ["The owl's perch", "The constellations", "The hearth fire", "The floorboards"],
+      answer: 1
+    },
+    // Tier 2: Medium — Otherworldly Nursery Rhymes (300 * Board # Rubies + 1 Rare Consumable)
+    {
+      id: "r05", tier: 2, tierLabel: "Medium", rubyBase: 300, rewardType: "rare_consumable",
+      title: "The Ranger's Edge",
+      text: "Quick as a gale and as cool as the snow,\nBending the breeze to the pull of her bow.\nHardest to pin when the battle turns bleak—\nWhich trait makes her strike before foes even speak?",
+      choices: ["Tenacity", "Speed", "Wisdom", "Defense"],
+      answer: 1
+    },
+    {
+      id: "r06", tier: 2, tierLabel: "Medium", rubyBase: 300, rewardType: "rare_consumable",
+      title: "The Permanent Hammer",
+      text: "Blades may be traded and armor may crack,\nYet star-tempered steel never vanishes back.\nWhen you unequip old gear to put on the new,\nWhere does the Blacksmith’s bright blessing stay true?",
+      choices: ["The old weapon", "Your Ruby pouch", "The equipment slot itself", "The board tile"],
+      answer: 2
+    },
+    {
+      id: "r07", tier: 2, tierLabel: "Medium", rubyBase: 300, rewardType: "rare_consumable",
+      title: "The Two-Element Spark",
+      text: "First leave a glow on the hide of your foe,\nThen strike with a rival to make it all blow.\nPair up two forces to shatter the seam—\nWhat is the name of this two-parted scheme?",
+      choices: ["Primer & Detonator", "Ward & Counter", "Surge & Break", "Echo & Rift"],
+      answer: 0
+    },
+    {
+      id: "r08", tier: 2, tierLabel: "Medium", rubyBase: 300, rewardType: "rare_consumable",
+      title: "The Voidweaver's Weight",
+      text: "Poems of endings and dust from the grave,\nQuiet as shadow, yet oddly she saves.\nMonsters ignore her to swing at the rest—\nWhat is it, oddly, she seems to do best?",
+      choices: ["Tank", "Support", "Counter", "Ambush"],
+      answer: 1
+    },
+    // Tier 3: Hard — Archivist's Word-Vomit (600 * Board # Rubies + 1 Weapon/Armor Piece)
+    {
+      id: "r09", tier: 3, tierLabel: "Hard", rubyBase: 600, rewardType: "gear",
+      title: "The Broken Wheel's Echoes",
+      text: "Eight! Eight tidy spokes turning smooth as a brass astrolabe—Fire, Water, Earth, Wind, Lightning, Holy, Dark, Void—until somebody got loud in the Citadel and yanked the pin clean out, and suddenly the seam hissed and two uninvited little ghosts fell right through the cracks, one that bites colder than winter and one that hums after the flash fades, and now everyone pretends they were always on the wheel when they really just slipped loose together—what pair am I rambling about?",
+      choices: ["Light & Shadow", "Frost & Fallout (Ice & Radiation)", "Thunder & Mist", "Stone & Void"],
+      answer: 1
+    },
+    {
+      id: "r10", tier: 3, tierLabel: "Hard", rubyBase: 600, rewardType: "gear",
+      title: "The Steward's Fall",
+      text: "People love calling him a tyrant from page one—no, no, read the margin notes! Before the yelling started, before the boards fractured like dropped teacups, he sat in the quiet dark of the Citadel doing the dullest, most vital job imaginable: tending the hush between the eight forces so none of them drowned out the rest—until the outer realms wouldn't stop buzzing and he snapped and tried to eat the whole chorus. What was he, before the fall?",
+      choices: ["Forgemaster of the Keystone", "Steward of the silence between elements", "First Archivist of the Study", "Keeper of the Waygate"],
+      answer: 1
+    },
+    {
+      id: "r11", tier: 3, tierLabel: "Hard", rubyBase: 600, rewardType: "gear",
+      title: "The Owl's Dilemma",
+      text: "Do you know how old that bird is? Empires have crumbled to chalk dust right through that brass lens and he didn't even blink once—not a single feather out of place!—yet the very second one small, soft-spoken guest gets bored during my lecture and starts absentmindedly gnawing on the frayed hem of my velvet robe, the poor creature puffs up twice his size and won't come down from the rafters. What tiny menace broke his composure?",
+      choices: ["Mal lighting sparks near the scrolls", "Lambchop chewing the hem of my robe", "Gen’s cold draft", "Barnaby’s tax receipts"],
+      answer: 1
+    },
+    {
+      id: "r12", tier: 3, tierLabel: "Hard", rubyBase: 600, rewardType: "gear",
+      title: "The Two Tolls",
+      text: "Do NOT mix him up with Barnaby—Barnaby dusts his coat, pays his road tax, and refuses to deal in anything that breathes back! No, the hooded one slips sideways through the cracks Malakor left behind, lays a relic on the air between you, and says coin or skin; refuse his glittering stones and you walk away stripped to a heartbeat, dry as a bone where your magic lives, knocked down a full tier of fury, with a purple curse clinging to your ribs for two fights. Name the price of the darker ink.",
+      choices: ["Rubies, XP, and a weapon", "1 HP, 0 MP, and -100 Limit (plus Void Hex)", "Half your tiles, a Relic, and Blind", "2,000 Rubies and a boss rematch"],
+      answer: 1
+    },
+    // Tier 4: Very Hard — Archivist's Word-Vomit (1000 * Board # Rubies + 1 Unowned Mastery Relic)
+    {
+      id: "r13", tier: 4, tierLabel: "Very Hard", rubyBase: 1000, rewardType: "relic",
+      title: "The Unseen Link",
+      text: "Four travelers, zero saddlebags, not a single wheelbarrow of parchment between you—and yet somehow, sixty trading cards in glossy sleeves, every beast you’ve met, and an entire rulebook keep showing up right in your pocket the instant you blink! I didn’t shrink the library, I’m not a pack mule, and I certainly didn't hand you the key to my shelves; I just blew one curling ribbon of magic pipe-smoke up through the rafters and linked my study straight to your pockets. What do you call it?",
+      choices: ["A Waygate rune", "The Astral Cloud", "Malakor’s fracture", "The loaded d6"],
+      answer: 1
+    },
+    {
+      id: "r14", tier: 4, tierLabel: "Very Hard", rubyBase: 1000, rewardType: "relic",
+      title: "The Stun Threshold",
+      text: "Listen closely because nobody ever counts past two: the first blow locks their knees, fine; the second rattles their teeth and buys you another breath, splendid; then somebody gets greedy and swings a third time thinking the trick lasts forever, and suddenly their skull rings shut like a vault door—ignoring the stun flat out and flashing a cheeky little count-down badge before the whole cycle resets after five. What exact words flash on that third blocked blow?",
+      choices: ["Stun Guard", "Immunity +3", "Iron Will", "Null Ward"],
+      answer: 1
+    },
+    {
+      id: "r15", tier: 4, tierLabel: "Very Hard", rubyBase: 1000, rewardType: "relic",
+      title: "The Quiet Night",
+      text: "Oh, you’d love the whole neat story right now, wouldn’t you? How an old archivist squinted across the dark between stars and plucked two elemental sparks and two wildly confused pasture-dwellers right out of thin air—well, save your ink, it’s a story for a much quieter night than this one, and all you’re getting out of me is that I happened to know someone important, and I’m very glad I listened to him. Who was it?",
+      choices: ["King", "Mentor", "Father", "Creator"],
+      answer: 2
+    },
+    {
+      id: "r16", tier: 4, tierLabel: "Very Hard", rubyBase: 1000, rewardType: "relic",
+      title: "The Forgemaster's Order",
+      text: "Twelve slots on the Armory silhouette—looks neat, looks symmetrical, makes every neat-freak grin—until you actually climb the steps to the Titan's anvil with a sack of Rubies and realize two of those glowing sockets refuse the hammer completely because they aren’t forged steel at all, they’re ancient charms bound to the soul. Count the ones that will take the heat on a single hero—weapon included—and don’t get tripped up by the pair that won’t!",
+      choices: ["6", "8", "10", "12"],
+      answer: 2
+    }
+  ];
+
+  let _activeRiddleIdx = 0;
+  let _riddleWrongChoices = {};
+
+  function openRiddlesModal() {
+    const sd = getSave();
+    if (!sd) return;
+    ensureSaveFields(sd);
+    if (!sd.orinRiddlesSolved || typeof sd.orinRiddlesSolved !== "object") sd.orinRiddlesSolved = {};
+
+    let modal = document.getElementById("modal-orin-riddles");
+    if (!modal) {
+      modal = document.createElement("div");
+      modal.id = "modal-orin-riddles";
+      modal.className = "modal-backdrop";
+      modal.style.cssText = "display:none;z-index:128;background:rgba(3,6,14,0.85);align-items:center;justify-content:center;padding:12px;";
+      modal.innerHTML = `
+        <div class="modal-card" style="max-width:420px;width:100%;max-height:86vh;display:flex;flex-direction:column;">
+          <div class="modal-header">
+            <span id="riddle-modal-title">🧩 ORIN'S RIDDLES</span>
+            <button type="button" id="btn-close-riddles" class="modal-close-btn">✕</button>
+          </div>
+          <div class="modal-body" id="riddle-modal-body" style="overflow-y:auto;gap:8px;"></div>
+        </div>
+      `;
+      document.body.appendChild(modal);
+      modal.querySelector("#btn-close-riddles").onclick = () => { modal.style.display = "none"; };
+      modal.addEventListener("click", (ev) => { if (ev.target === modal) modal.style.display = "none"; });
+    }
+
+    const renderRiddle = () => {
+      const r = ORIN_RIDDLES[_activeRiddleIdx] || ORIN_RIDDLES[0];
+      const solved = Boolean(sd.orinRiddlesSolved[r.id]);
+      const wrongSet = _riddleWrongChoices[r.id] || new Set();
+      const solvedCount = ORIN_RIDDLES.filter(x => sd.orinRiddlesSolved[x.id]).length;
+      const body = modal.querySelector("#riddle-modal-body");
+      const titleEl = modal.querySelector("#riddle-modal-title");
+      if (titleEl) titleEl.textContent = `🧩 ORIN'S RIDDLES (${solvedCount}/${ORIN_RIDDLES.length})`;
+      if (!body) return;
+
+      const bIdx = Math.max(1, Number(sd.boardIndex || 1));
+      const fullRuby = r.rubyBase * bIdx;
+      const retryRuby = Math.max(50, Math.round(fullRuby * 0.5));
+      const payoutLabel = wrongSet.size > 0 ? `◆ ${retryRuby} Rubies (retry)` : `◆ ${fullRuby} Rubies + Bonus`;
+
+      body.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.72rem;color:#fde047;font-weight:800;">
+          <span>#${_activeRiddleIdx + 1} • ${r.tierLabel.toUpperCase()}</span>
+          <span>${solved ? "✅ SOLVED" : payoutLabel}</span>
+        </div>
+        <div style="font-size:0.92rem;font-weight:900;color:#f8fafc;">${r.title}</div>
+        <div style="background:rgba(15,23,42,0.85);border:1px solid rgba(253,224,71,0.35);border-radius:10px;padding:10px;font-size:0.78rem;line-height:1.42;color:#e2e8f0;font-style:italic;white-space:pre-line;">"${r.text}"</div>
+        <div style="display:flex;flex-direction:column;gap:6px;margin-top:4px;">
+          ${r.choices.map((c, ci) => {
+            const isWrong = wrongSet.has(ci);
+            const isCorrect = solved && ci === r.answer;
+            const styleExtra = isCorrect
+              ? "border-color:#4ade80;background:rgba(20,83,45,0.65);color:#bbf7d0;"
+              : (isWrong ? "opacity:0.42;text-decoration:line-through;" : "");
+            return `<button type="button" class="title-btn" data-rchoice="${ci}" style="min-height:38px;font-size:0.76rem;text-align:left;padding:6px 10px;${styleExtra}" ${solved || isWrong ? "disabled" : ""}>${["A","B","C","D"][ci]}) ${c}</button>`;
+          }).join("")}
+        </div>
+        <div style="display:flex;justify-content:space-between;gap:8px;margin-top:8px;">
+          <button type="button" id="btn-riddle-prev" class="hud-chip-btn" ${_activeRiddleIdx <= 0 ? "disabled" : ""}>◀ PREV</button>
+          <button type="button" id="btn-riddle-next" class="hud-chip-btn" ${_activeRiddleIdx >= ORIN_RIDDLES.length - 1 ? "disabled" : ""}>NEXT ▶</button>
+        </div>
+      `;
+
+      body.querySelector("#btn-riddle-prev").onclick = () => { if (_activeRiddleIdx > 0) { _activeRiddleIdx--; renderRiddle(); } };
+      body.querySelector("#btn-riddle-next").onclick = () => { if (_activeRiddleIdx < ORIN_RIDDLES.length - 1) { _activeRiddleIdx++; renderRiddle(); } };
+      body.querySelectorAll("[data-rchoice]").forEach(btn => {
+        btn.onclick = () => {
+          const picked = Number(btn.dataset.rchoice);
+          if (picked === r.answer) {
+            const firstTry = wrongSet.size === 0;
+            const rubyReward = firstTry ? fullRuby : retryRuby;
+            sd.orinRiddlesSolved[r.id] = true;
+            sd.rubies = Number(sd.rubies || 0) + rubyReward;
+            let extraNote = "";
+            if (window.LootSystem) {
+              if (r.rewardType === "consumable" && typeof window.LootSystem.grantItemToSave === "function") {
+                window.LootSystem.grantItemToSave("itm_hp_02", 1);
+                extraNote = " + 1 Hi-Potion!";
+              } else if (r.rewardType === "rare_consumable" && typeof window.LootSystem.grantItemToSave === "function") {
+                window.LootSystem.grantItemToSave("itm_revive_01", 1);
+                extraNote = " + 1 Phoenix Feather!";
+              } else if (r.rewardType === "gear" && typeof window.LootSystem.rollSmartArmorDrop === "function") {
+                const gr = window.LootSystem.rollSmartArmorDrop(Math.max(1, (bIdx - 1) * 3 + 1), Math.min(12, bIdx * 3), 50);
+                if (gr && gr.item) extraNote = ` + ${gr.item.name}!`;
+              } else if (r.rewardType === "relic" && typeof window.LootSystem.rollSmartRelicDrop === "function") {
+                const rr = window.LootSystem.rollSmartRelicDrop(50);
+                if (rr && rr.item) extraNote = ` + Relic: ${rr.item.name}!`;
+              }
+            }
+            saveNow(sd);
+            if (typeof window.updateBoardHud === "function") window.updateBoardHud();
+            if (typeof window.showToast === "function") window.showToast(`🎉 Correct! +${rubyReward} Rubies${extraNote}`);
+            renderRiddle();
+          } else {
+            if (!_riddleWrongChoices[r.id]) _riddleWrongChoices[r.id] = new Set();
+            _riddleWrongChoices[r.id].add(picked);
+            if (typeof window.showToast === "function") window.showToast("🔮 Orin chuckles: \"Not quite! Try another guess.\"");
+            renderRiddle();
+          }
+        };
+      });
+    };
+
+    const firstUnsolved = ORIN_RIDDLES.findIndex(x => !sd.orinRiddlesSolved[x.id]);
+    _activeRiddleIdx = firstUnsolved >= 0 ? firstUnsolved : 0;
+    renderRiddle();
+    modal.style.display = "flex";
+  }
+
   window.OtherRealm = {
     MYTHIC_RELICS,
     SUPERBOSSES,
@@ -1330,6 +1569,7 @@
     openHubModal,
     closeHubModal,
     openOrinHutView,
+    openRiddlesModal,
     closeOrinHutView,
     challengeBoss,
     restorePartyAfterRiftDefeat,

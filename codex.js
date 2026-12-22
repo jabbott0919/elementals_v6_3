@@ -528,7 +528,7 @@
       ["assets/npcs/npc_01_wandering_peddler.png", "Barnaby", "Wandering Peddler", "Runs the 4-tab Emporium at Tiles 25, 50, and 75 across the five realms."],
       ["assets/npcs/npc_02_spectral_blacksmith.png", "Astral Blacksmith", "Titan of the Anvil", "Permanently tempers your 10 equipment slots after each Realm Boss."],
       ["assets/npcs/npc_10_rift_walker.png", "Mysterious Peddler", "Rift Smuggler", "Offers a single forbidden Mastery Relic per visit—for Rubies or blood."],
-      ["assets/npcs/npc_18_gilded_mimic.png", "The Gilded Mimic", "Disguised Chest", "Lurks inside event chests waiting to ambush careless travelers."]
+      ["assets/npcs/npc_18_gilded_mimic.png", "The Gilded Mimic", "Disguised Chest", "Lurks inside event chests waiting to ambush careless travelers. Known quote: \"FOOD!\""]
     ];
 
     const enemies = ((window.GameData && window.GameData.tables && window.GameData.tables.enemies) || []).slice(0, 24);

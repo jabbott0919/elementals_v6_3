@@ -82,6 +82,7 @@ function createDefaultSave() {
  otherRealmUnlocks: {},
  otherRealmDefeated: {},
  eventsDiscovered: {},
+ orinRiddlesSolved: {},
  runFlags: { bloodPactSigned: false, orinHintsShown: {} },
  boardIndex: 1,
  tileIndex: 1,
@@ -1288,6 +1289,7 @@ function normalizeSave(raw) {
  if (!merged.otherRealmUnlocks || typeof merged.otherRealmUnlocks !== "object") merged.otherRealmUnlocks = {};
  if (!merged.otherRealmDefeated || typeof merged.otherRealmDefeated !== "object") merged.otherRealmDefeated = {};
  if (!merged.eventsDiscovered || typeof merged.eventsDiscovered !== "object") merged.eventsDiscovered = {};
+ if (!merged.orinRiddlesSolved || typeof merged.orinRiddlesSolved !== "object") merged.orinRiddlesSolved = {};
  if (!merged.runFlags || typeof merged.runFlags !== "object") merged.runFlags = { bloodPactSigned: false, orinHintsShown: {} };
  if (!merged.runFlags.orinHintsShown || typeof merged.runFlags.orinHintsShown !== "object") merged.runFlags.orinHintsShown = {};
  merged.musicVolume = Math.max(0, Math.min(100, Number(merged.musicVolume ?? merged.masterVolume ?? 100)));
@@ -1942,6 +1944,7 @@ document.addEventListener("DOMContentLoaded", async () => {
  fresh.otherRealmUnlocks = Object.assign({}, prior.otherRealmUnlocks || {});
  fresh.otherRealmDefeated = Object.assign({}, prior.otherRealmDefeated || {});
  fresh.eventsDiscovered = Object.assign({}, prior.eventsDiscovered || {});
+ fresh.orinRiddlesSolved = Object.assign({}, prior.orinRiddlesSolved || {});
  fresh.audioMuted = Boolean(prior.audioMuted);
  fresh.musicVolume = Number(prior.musicVolume ?? prior.masterVolume ?? 100);
  fresh.sfxVolume = Number(prior.sfxVolume ?? 100);

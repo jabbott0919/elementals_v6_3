@@ -345,7 +345,7 @@ const EventSystem = (() => {
  if (typeof BoardEngine !== "undefined" && typeof BoardEngine.playTileCutin === "function") BoardEngine.playTileCutin("MIMIC_FIGHT", startMimicBattle);
  else startMimicBattle();
  }, "FIGHT MIMIC!");
- return "👹 Disguised Mimic attacks! Defeat it for bonus Ruby spoils!";
+ return "👹 The Gilded Mimic bursts open: \"FOOD!\" Defeat it for bonus Ruby spoils!";
  }
  return "Mimic Chest escaped!";
  case "HAZ_11":
@@ -505,7 +505,7 @@ const EventSystem = (() => {
  if (typeof BoardEngine !== "undefined" && typeof BoardEngine.playTileCutin === "function") BoardEngine.playTileCutin("MIMIC_FIGHT", startMimicBattle);
  else startMimicBattle();
  }, "FIGHT MIMIC!");
- return `${rollPrefix}Ambush! The Gilded Mimic bursts from the chest!`;
+ return `${rollPrefix}Ambush! The Gilded Mimic bursts from the chest screaming: \"FOOD!\"`;
  }
  return `${rollPrefix}The Gilded Mimic vanishes!`;
  case "WILD_14":
