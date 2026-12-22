@@ -1458,11 +1458,37 @@ window.getHeroComputedStats = function (hero) {
  });
  const maxSetPieces = Math.max(0, ...Object.values(setCounts));
  hero.activeSetPieces = maxSetPieces;
+ // 2-Piece Set Bonus
  if (maxSetPieces >= 2) {
  if (shortId === "mal") { stats.atk = Math.round(stats.atk * 1.06); stats.def = Math.round(stats.def * 1.04); }
  else if (shortId === "gen") { stats.matk = Math.round(stats.matk * 1.06); stats.acc = Math.max(stats.acc + 1, Math.round(stats.acc * 1.04)); }
  else if (shortId === "beefstew") { stats.maxHp = Math.round(stats.maxHp * 1.08); stats.def = Math.round(stats.def * 1.06); }
  else if (shortId === "lambchop") { stats.matk = Math.round(stats.matk * 1.06); stats.wis = Math.round(stats.wis * 1.06); }
+ }
+ // 4-Piece Set Bonus
+ if (maxSetPieces >= 4) {
+ if (shortId === "mal") { stats.atk = Math.round(stats.atk * 1.10); stats.matk = Math.round(stats.matk * 1.08); }
+ else if (shortId === "gen") { stats.spd = Math.round(stats.spd * 1.10); stats.eva = Math.round(stats.eva + 5); }
+ else if (shortId === "beefstew") { stats.def = Math.round(stats.def * 1.12); stats.mres = Math.round(stats.mres * 1.10); }
+ else if (shortId === "lambchop") { stats.maxMp = Math.round(stats.maxMp * 1.12); stats.wis = Math.round(stats.wis * 1.10); }
+ }
+ // 6-Piece Set Bonus
+ if (maxSetPieces >= 6) {
+ if (shortId === "mal") { stats.maxHp = Math.round(stats.maxHp * 1.12); stats.spd = Math.round(stats.spd * 1.08); }
+ else if (shortId === "gen") { stats.atk = Math.round(stats.atk * 1.12); stats.matk = Math.round(stats.matk * 1.12); }
+ else if (shortId === "beefstew") { stats.maxHp = Math.round(stats.maxHp * 1.15); stats.atk = Math.round(stats.atk * 1.10); }
+ else if (shortId === "lambchop") { stats.matk = Math.round(stats.matk * 1.15); stats.mres = Math.round(stats.mres * 1.10); }
+ }
+ // 8-Piece Set Bonus (Full Regalia)
+ if (maxSetPieces >= 8) {
+ stats.maxHp = Math.round(stats.maxHp * 1.12);
+ stats.maxMp = Math.round(stats.maxMp * 1.12);
+ stats.atk = Math.round(stats.atk * 1.12);
+ stats.matk = Math.round(stats.matk * 1.12);
+ stats.wis = Math.round(stats.wis * 1.12);
+ stats.def = Math.round(stats.def * 1.12);
+ stats.mres = Math.round(stats.mres * 1.12);
+ stats.spd = Math.round(stats.spd * 1.12);
  }
  }
 

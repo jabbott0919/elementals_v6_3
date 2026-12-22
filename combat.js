@@ -2119,8 +2119,11 @@ const CombatEngine = (() => {
 
           <div class="sheet-set-banner">
             ${activeSets.length > 0
-              ? `✨ Active 2-Piece Set Bonus: <strong>${activeSets.map(([n, c]) => `${n} (${c} pcs)`).join(", ")}</strong> <span class="stat-bonus-pos">(+Stats Active)</span>`
-              : `🛡️ Equip 2+ pieces of a matching Armor Set to activate Set Bonuses.`}
+              ? `✨ Active Set Bonus: <strong>${activeSets.map(([n, c]) => {
+                  const tier = c >= 8 ? "8pc" : (c >= 6 ? "6pc" : (c >= 4 ? "4pc" : "2pc"));
+                  return `${n} (${c} pcs • ${tier})`;
+                }).join(", ")}</strong> <span class="stat-bonus-pos">(+Stats Active)</span>`
+              : `🛡️ Equip 2 / 4 / 6 / 8 pieces of a matching Armor Set to unlock tiered Set Bonuses.`}
           </div>
 
           ${detailHtml}
