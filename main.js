@@ -1606,7 +1606,12 @@ window.showWaygateHaven = function (boardNum) {
  if (quoteEl) quoteEl.textContent = `"${meta.quote}"`;
  if (enterBtn) enterBtn.textContent = `▶ ENTER BOARD ${bNum}`;
 
+ const stillPath = `assets/ui/waygate_b${bNum}.png`;
+ haven.style.backgroundImage = `url('${stillPath}')`;
+ haven.style.backgroundSize = "cover";
+ haven.style.backgroundPosition = "center";
  if (vidEl) {
+  vidEl.poster = stillPath;
   vidEl.muted = true;
   vidEl.defaultMuted = true;
   vidEl.playsInline = true;
@@ -1975,6 +1980,17 @@ document.addEventListener("DOMContentLoaded", async () => {
  if (bgm) bgm.pause();
 
  const enterBoardNow = () => {
+  // Show the Haven screen underneath with its still fallback image right away
+  // so the title screen can never flash through during video loads.
+  const havenEl = document.getElementById("ui-haven");
+  const uiTitleEl = document.getElementById("ui-title");
+  if (uiTitleEl) uiTitleEl.style.display = "none";
+  if (havenEl) {
+   havenEl.style.backgroundImage = "url('assets/ui/waygate_b1.png')";
+   havenEl.style.backgroundSize = "cover";
+   havenEl.style.backgroundPosition = "center";
+   havenEl.style.display = "flex";
+  }
   const playWaygateIntro = () => {
    if (typeof BoardEngine !== "undefined" && typeof BoardEngine.playTileCutin === "function") {
     BoardEngine.playTileCutin("WAYGATE_INTRO", () => window.showWaygateHaven(1), { boardIndex: 1 });
