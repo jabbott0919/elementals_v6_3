@@ -342,6 +342,16 @@
       .cx-book-wrap { position:relative; width:100%; max-width:410px; height:min(86vh, 690px); perspective:1400px; display:flex; align-items:stretch; }
       .cx-tome { position:relative; flex:1; background:linear-gradient(135deg,#2a1b12 0%,#1a110b 100%); border:3px solid #b48a3e; border-radius:10px 16px 16px 10px; padding:10px 10px 10px 16px; box-shadow:0 20px 55px rgba(0,0,0,0.85), inset 8px 0 18px rgba(0,0,0,0.65); display:flex; flex-direction:column; overflow:hidden; }
       .cx-spine { position:absolute; left:0; top:0; bottom:0; width:10px; background:linear-gradient(90deg,#120b07,#4f361a,#1b1109); border-right:1px solid rgba(251,191,36,0.4); }
+      .cx-shelf-bar { display:grid; grid-template-columns:1fr 1fr 1fr; gap:4px; margin:0 2px 6px; }
+      .cx-shelf-btn { background:rgba(15,23,42,0.85); border:1px solid #8a5a18; color:#e7d5ad; border-radius:6px; padding:4px 4px; font-size:0.62rem; font-weight:800; cursor:pointer; }
+      .cx-shelf-btn.active { background:linear-gradient(180deg,#f59e0b,#b45309); border-color:#fef08a; color:#fff; }
+      .cx-binder-grid { display:grid; grid-template-columns:1fr 1fr; gap:7px; margin-top:6px; }
+      .cx-binder-slot { position:relative; background:rgba(15,23,42,0.12); border:2px dashed rgba(138,90,24,0.45); border-radius:8px; padding:6px; text-align:center; min-height:92px; display:flex; flex-direction:column; align-items:center; justify-content:center; overflow:hidden; }
+      .cx-binder-slot.owned { border-style:solid; border-color:#b48a3e; background:linear-gradient(135deg,rgba(255,255,255,0.55) 0%,rgba(235,217,173,0.45) 100%); box-shadow:inset 0 0 12px rgba(255,255,255,0.35); }
+      .cx-binder-slot.owned::after { content:""; position:absolute; inset:0; background:linear-gradient(125deg,rgba(255,255,255,0.28) 0%,transparent 48%); pointer-events:none; }
+      .cx-binder-slot img { width:100%; height:56px; object-fit:cover; border-radius:5px; margin-bottom:4px; }
+      .cx-binder-name { font-size:0.62rem; font-weight:800; color:#2b1606; line-height:1.15; }
+      .cx-binder-id { font-family:system-ui,sans-serif; font-size:0.55rem; color:#8a5a18; font-weight:800; }
       .cx-topbar { display:flex; justify-content:space-between; align-items:center; padding:0 2px 6px; color:#f3d28e; font-size:0.68rem; font-weight:800; letter-spacing:0.8px; }
       .cx-close-btn { background:rgba(15,23,42,0.8); border:1px solid #b48a3e; color:#fef08a; border-radius:8px; padding:3px 9px; font-weight:900; cursor:pointer; }
       .cx-page-stage { position:relative; flex:1; transform-style:preserve-3d; overflow:hidden; border-radius:6px 10px 10px 6px; }
@@ -403,8 +413,13 @@
         <div class="cx-tome">
           <div class="cx-spine"></div>
           <div class="cx-topbar">
-            <span style="display:flex;align-items:center;gap:6px;"><img src="assets/ui/icons/ui_guidebook_icon.png" alt="Guide" style="width:18px;height:18px;object-fit:contain;vertical-align:middle;margin-right:4px;" />AETHERGUARD CODEX</span>
+            <span style="display:flex;align-items:center;gap:6px;"><img src="assets/ui/icons/ui_cloud.png" alt="Cloud" style="width:18px;height:18px;object-fit:contain;vertical-align:middle;margin-right:4px;" />ORIN'S ASTRAL CLOUD</span>
             <button type="button" class="cx-close-btn" id="btn-close-codex">✕ CLOSE</button>
+          </div>
+          <div class="cx-shelf-bar">
+            <button type="button" class="cx-shelf-btn active" data-cx-shelf="codex">📖 Codex</button>
+            <button type="button" class="cx-shelf-btn" data-cx-shelf="bestiary">👹 Bestiary</button>
+            <button type="button" class="cx-shelf-btn" data-cx-shelf="binder">🃏 Events</button>
           </div>
           <div class="cx-page-stage" id="cx-page-stage">
             <div class="cx-page" id="cx-page-el"></div>
@@ -487,7 +502,10 @@
   function open(startPage = 0) {
     const modal = ensureModal();
     currentPage = Math.max(0, Math.min(PAGES.length - 1, Number(startPage || 0)));
-    renderCurrentPage(null);
+    document.querySelectorAll(".cx-shelf-btn").forEach(btn => {
+      btn.onclick = () => setShelf(btn.dataset.cxShelf);
+    });
+    setShelf("codex");
     modal.style.display = "flex";
   }
 
@@ -496,5 +514,115 @@
     if (modal) modal.style.display = "none";
   }
 
-  window.GameGuideModal = { open, close, goToPage };
+
+  let activeShelf = "codex";
+
+  function renderBestiaryView() {
+    const pageEl = document.getElementById("cx-page-el");
+    const numEl = document.getElementById("cx-page-num");
+    const prevBtn = document.getElementById("cx-prev-btn");
+    const nextBtn = document.getElementById("cx-next-btn");
+    if (!pageEl) return;
+
+    const npcs = [
+      ["assets/npcs/npc_01_wandering_peddler.png", "Barnaby", "Wandering Peddler", "Runs the 4-tab Emporium at Tiles 25, 50, and 75 across the five realms."],
+      ["assets/npcs/npc_02_spectral_blacksmith.png", "Astral Blacksmith", "Titan of the Anvil", "Permanently tempers your 10 equipment slots after each Realm Boss."],
+      ["assets/npcs/npc_10_rift_walker.png", "Mysterious Peddler", "Rift Smuggler", "Offers a single forbidden Mastery Relic per visit—for Rubies or blood."],
+      ["assets/npcs/npc_18_gilded_mimic.png", "The Gilded Mimic", "Disguised Chest", "Lurks inside event chests waiting to ambush careless travelers."]
+    ];
+
+    const enemies = ((window.GameData && window.GameData.tables && window.GameData.tables.enemies) || []).slice(0, 24);
+    pageEl.className = "cx-page flip-in";
+    pageEl.innerHTML = `
+      <div class="cx-chapter-kicker">ORIN'S FIELD JOURNAL</div>
+      <h2 class="cx-h2">Bestiary — Prologue &amp; Foes</h2>
+      <div style="font-family:system-ui,sans-serif;font-size:0.62rem;font-weight:900;letter-spacing:1.2px;color:#8a5a18;margin:4px 0 5px;">REALM CHARACTERS</div>
+      <div class="cx-hero-list" style="gap:5px;margin-bottom:10px;">
+        ${npcs.map(([src, name, role, desc]) => `
+          <div class="cx-hero-row" style="padding:5px;">
+            <img src="${src}" alt="${name}" style="width:40px;height:40px;border-radius:8px;object-fit:cover;" onerror="this.style.display='none'" />
+            <div><b>${name}</b> <span style="font-size:0.62rem;color:#8a5a18;">• ${role}</span><p>${desc}</p></div>
+          </div>
+        `).join("")}
+      </div>
+      <div style="font-family:system-ui,sans-serif;font-size:0.62rem;font-weight:900;letter-spacing:1.2px;color:#8a5a18;margin:6px 0 4px;">CATALOGUED BEASTS (${enemies.length})</div>
+      <div class="cx-grid-2">
+        ${enemies.map(e => {
+          const eid = String(e.entity_id || e.enemy_id || "enemy").toLowerCase();
+          return `
+            <div class="cx-mini-card" style="align-items:center;text-align:center;">
+              <img src="assets/enemies/${eid}.png" alt="${e.enemy_name || eid}" style="width:44px;height:44px;object-fit:contain;" onerror="this.style.display='none'" />
+              <b>${e.enemy_name || eid}</b>
+              <span style="font-size:0.60rem;color:#5a2e08;">${e.element_primary || "Neutral"} • B${e.board_index || 1}</span>
+            </div>
+          `;
+        }).join("")}
+      </div>
+    `;
+    if (numEl) numEl.textContent = "Bestiary";
+    if (prevBtn) prevBtn.disabled = true;
+    if (nextBtn) nextBtn.disabled = true;
+  }
+
+  function renderBinderView() {
+    const pageEl = document.getElementById("cx-page-el");
+    const numEl = document.getElementById("cx-page-num");
+    const prevBtn = document.getElementById("cx-prev-btn");
+    const nextBtn = document.getElementById("cx-next-btn");
+    if (!pageEl) return;
+
+    const sd = window.saveData || window.GameState || {};
+    const discovered = (sd.eventsDiscovered && typeof sd.eventsDiscovered === "object") ? sd.eventsDiscovered : {};
+    const cards = (window.GameData && window.GameData.tables && Array.isArray(window.GameData.tables.events) && window.GameData.tables.events.length > 0)
+      ? window.GameData.tables.events
+      : Array.from({ length: 60 }, (_, i) => {
+          const grp = i < 20 ? "BLESS" : (i < 40 ? "HAZ" : "WILD");
+          const num = String((i % 20) + 1).padStart(2, "0");
+          return { card_id: `${grp}_${num}`, card_name: `${grp} #${num}`, category: grp };
+        });
+
+    const ownedCount = cards.filter(c => discovered[String(c.card_id || "").toUpperCase()]).length;
+    pageEl.className = "cx-page flip-in";
+    pageEl.innerHTML = `
+      <div class="cx-chapter-kicker">VINYL SLEEVE ALBUM</div>
+      <h2 class="cx-h2">Event Card Binder (${ownedCount}/${cards.length})</h2>
+      <p class="cx-p">Every Astral Event card you trigger is permanently sleeved into your collection across runs.</p>
+      <div class="cx-binder-grid">
+        ${cards.map(c => {
+          const cid = String(c.card_id || "").toUpperCase();
+          const owned = Boolean(discovered[cid]);
+          if (!owned) {
+            return `
+              <div class="cx-binder-slot">
+                <div class="cx-binder-id">${cid}</div>
+                <div style="font-size:0.62rem;color:#8a5a18;margin-top:3px;">Undiscovered</div>
+              </div>
+            `;
+          }
+          return `
+            <div class="cx-binder-slot owned">
+              <img src="assets/events/${cid.toLowerCase()}.png" alt="${c.card_name || cid}" onerror="this.style.display='none'" />
+              <div class="cx-binder-name">${c.card_name || cid}</div>
+              <div class="cx-binder-id">${cid}</div>
+            </div>
+          `;
+        }).join("")}
+      </div>
+    `;
+    if (numEl) numEl.textContent = `${ownedCount} / ${cards.length} Cards`;
+    if (prevBtn) prevBtn.disabled = true;
+    if (nextBtn) nextBtn.disabled = true;
+  }
+
+  function setShelf(shelf) {
+    activeShelf = shelf || "codex";
+    const tabsEl = document.getElementById("cx-tabs");
+    document.querySelectorAll(".cx-shelf-btn").forEach(b => b.classList.toggle("active", b.dataset.cxShelf === activeShelf));
+    if (tabsEl) tabsEl.style.display = activeShelf === "codex" ? "flex" : "none";
+    if (activeShelf === "bestiary") renderBestiaryView();
+    else if (activeShelf === "binder") renderBinderView();
+    else renderCurrentPage(null);
+  }
+
+  window.GameGuideModal = { open, close, goToPage, setShelf };
 })();

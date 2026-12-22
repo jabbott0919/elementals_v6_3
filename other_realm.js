@@ -706,6 +706,35 @@
         background: #05060f;
       }
       .or-hut-view.hidden { display: none !important; }
+      .or-bookshelf-hotspot {
+        position: absolute;
+        left: 10%;
+        top: 42%;
+        width: 52%;
+        height: 22%;
+        z-index: 9;
+        background: transparent;
+        border: 1px dashed rgba(56, 189, 248, 0.0);
+        border-radius: 12px;
+        cursor: pointer;
+        display: flex;
+        align-items: flex-end;
+        justify-content: flex-start;
+        padding: 4px 6px;
+      }
+      .or-bookshelf-pill {
+        background: rgba(9, 13, 28, 0.72);
+        border: 1px solid rgba(56, 189, 248, 0.65);
+        color: #e0f2fe;
+        font-size: 0.58rem;
+        font-weight: 800;
+        padding: 2px 7px;
+        border-radius: 999px;
+        display: flex;
+        align-items: center;
+        gap: 3px;
+        backdrop-filter: blur(4px);
+      }
       .or-study-speech-bubble {
         position: absolute;
         left: 10px;
@@ -865,6 +894,9 @@
             <div class="or-title-pill">🔮 ORIN'S STUDY</div>
             <button id="btn-or-hut-close" type="button" class="modal-close-btn">✕</button>
           </div>
+          <button type="button" id="btn-or-bookshelf-hotspot" class="or-bookshelf-hotspot" aria-label="Open Orin's Library">
+            <span class="or-bookshelf-pill"><img src="assets/ui/icons/ui_cloud.png" alt="" style="width:14px;height:14px;object-fit:contain;" /> Library</span>
+          </button>
           <div id="or-study-speech" class="or-study-speech-bubble">
             <div class="or-study-speaker">🔮 Archivist Orin</div>
             <div class="or-study-text-row">
@@ -1063,6 +1095,14 @@
   function wireOrinStudyButtons(modal) {
     if (!modal || modal.dataset.orinWired === "1") return;
     modal.dataset.orinWired = "1";
+    const shelfBtn = modal.querySelector("#btn-or-bookshelf-hotspot");
+    if (shelfBtn) {
+      shelfBtn.onclick = () => {
+        if (window.GameGuideModal && typeof window.GameGuideModal.open === "function") {
+          window.GameGuideModal.open(0);
+        }
+      };
+    }
     const upBtn = modal.querySelector("#btn-orin-scroll-up");
     const dnBtn = modal.querySelector("#btn-orin-scroll-down");
     const txtBox = modal.querySelector("#or-study-text");
@@ -1269,7 +1309,7 @@
 
     const btnOpen = document.getElementById("btn-other-realm");
     if (btnOpen) {
-      btnOpen.innerHTML = ic("ui_other_realm", "🌌");
+      btnOpen.innerHTML = `<span style="display:flex;flex-direction:column;align-items:center;gap:2px;">${ic("ui_other_realm", "🌌")}<span>RIFT</span></span>`;
       btnOpen.addEventListener("click", openHubModal);
     }
     syncHudBadge();

@@ -657,6 +657,11 @@ const EventSystem = (() => {
  const deck = baseDeck.filter(c => { const bMin = Number(c.board_min || 1); const bMax = Number(c.board_max || 5); return bIdx >= bMin && bIdx <= bMax; });
  const pool = deck.length > 0 ? deck : CANONICAL_EVENT_DECK;
  const card = pool[Math.floor(Math.random() * pool.length)];
+ if (card && card.card_id && sd) {
+   if (!sd.eventsDiscovered || typeof sd.eventsDiscovered !== "object") sd.eventsDiscovered = {};
+   sd.eventsDiscovered[String(card.card_id).toUpperCase()] = true;
+   if (typeof window.writeLocalSave === "function") window.writeLocalSave(sd);
+ }
 
  let postActionFn = null;
  let customBtnLabel = "CONTINUE";
