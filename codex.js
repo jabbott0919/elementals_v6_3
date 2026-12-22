@@ -150,13 +150,16 @@
         <table class="cx-table">
           <thead><tr><th>Attack</th><th>1.5× Strong vs</th><th>0.5× Weak vs</th></tr></thead>
           <tbody>
-            <tr><td>🔥 Fire</td><td>Wind, Ice</td><td>Earth, Water</td></tr>
-            <tr><td>💧 Water / ❄️ Ice</td><td>Fire, Earth</td><td>Lightning, Wind</td></tr>
-            <tr><td>🌍 Earth</td><td>Lightning, Fire</td><td>Wind, Water</td></tr>
-            <tr><td>💨 Wind</td><td>Earth, Water</td><td>Fire, Ice</td></tr>
-            <tr><td>⚡ Lightning</td><td>Water, Ice</td><td>Earth</td></tr>
-            <tr><td>✨ Holy / ☢️ Rad.</td><td>Dark, Void</td><td>Dark, Void</td></tr>
-            <tr><td>🌑 Dark / 🌀 Void</td><td>Holy, Radiation</td><td>Holy, Radiation</td></tr>
+            <tr><td>🔥 Fire</td><td>Wind, Dark</td><td>Water, Earth</td></tr>
+            <tr><td>💧 Water</td><td>Fire, Earth</td><td>Wind, Lightning</td></tr>
+            <tr><td>🌍 Earth</td><td>Fire, Lightning</td><td>Water, Void</td></tr>
+            <tr><td>💨 Wind</td><td>Water, Void</td><td>Fire, Lightning</td></tr>
+            <tr><td>⚡ Lightning</td><td>Water, Wind</td><td>Earth, Dark</td></tr>
+            <tr><td>✨ Holy</td><td>Dark, Void</td><td>Dark, Void</td></tr>
+            <tr><td>🌑 Dark</td><td>Holy, Lightning</td><td>Fire, Holy</td></tr>
+            <tr><td>🌀 Void</td><td>Earth, Holy</td><td>Wind, Holy</td></tr>
+            <tr><td><strong>❄️ Ice</strong> <em>(Asc.)</em></td><td>Fire, Earth, Wind</td><td><em>None</em></td></tr>
+            <tr><td><strong>☢️ Rad.</strong> <em>(Asc.)</em></td><td>Holy, Dark, Void</td><td><em>None</em></td></tr>
           </tbody>
         </table>
         <p class="cx-tip">Every combat arena also boosts 2 elements (+10% to +15% DMG) shown in the top-right chip.</p>

@@ -136,16 +136,17 @@ const CombatEngine = (() => {
   }
 
   const ELEMENT_MATRIX = {
-    Fire:      { Wind: 1.5, Ice: 1.5, Earth: 0.5, Water: 0.5 },
-    Water:     { Fire: 1.5, Earth: 1.5, Lightning: 0.5, Wind: 0.5 },
-    Ice:       { Fire: 1.5, Earth: 1.5, Lightning: 0.5, Wind: 0.5 },
-    Earth:     { Lightning: 1.5, Fire: 1.5, Wind: 0.5, Water: 0.5 },
-    Wind:      { Earth: 1.5, Water: 1.5, Fire: 0.5, Ice: 0.5 },
-    Lightning: { Water: 1.5, Ice: 1.5, Earth: 0.5 },
+    Fire:      { Wind: 1.5, Dark: 1.5, Water: 0.5, Earth: 0.5 },
+    Water:     { Fire: 1.5, Earth: 1.5, Wind: 0.5, Lightning: 0.5 },
+    Earth:     { Fire: 1.5, Lightning: 1.5, Water: 0.5, Void: 0.5 },
+    Wind:      { Water: 1.5, Void: 1.5, Fire: 0.5, Lightning: 0.5 },
+    Lightning: { Water: 1.5, Wind: 1.5, Earth: 0.5, Dark: 0.5 },
     Holy:      { Dark: 1.5, Void: 1.5 },
-    Radiation: { Dark: 1.5, Void: 1.5 },
-    Dark:      { Holy: 1.5, Void: 1.5 },
-    Void:      { Holy: 1.5, Dark: 1.5 }
+    Dark:      { Holy: 1.5, Lightning: 1.5, Fire: 0.5 },
+    Void:      { Earth: 1.5, Holy: 1.5, Wind: 0.5 },
+    // Ascendant elements: 3 strengths (1.5x), 0 weaknesses (1.0x vs rest)
+    Ice:       { Fire: 1.5, Earth: 1.5, Wind: 1.5 },
+    Radiation: { Holy: 1.5, Dark: 1.5, Void: 1.5 }
   };
 
   const MAX_ELEMENTAL_RES = 0.70;
