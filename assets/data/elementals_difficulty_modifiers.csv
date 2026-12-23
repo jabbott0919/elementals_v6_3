@@ -1,0 +1,5 @@
+difficulty_id,difficulty_name,hp_mp_mult,str_int_mult,def_wis_mult,spd_eva_acc_bonus,xp_mult,ruby_mult,extra_mechanics_and_ai_rules
+diff_story,Story (Easy),1.00,1.00,1.00,0,1.00,1.00,Enemies prioritize random targets instead of exploiting elemental weaknesses; party heals +25% HP/MP on Safe Tiles.
+diff_standard,Standard (Normal),1.45,1.30,1.20,1,1.00,1.00,"Baseline GDD balance; enemies follow their standard AI targeting rules; designed to hit Level 25 by Board 5, Tile 75."
+diff_veteran,Veteran (Hard),1.95,1.60,1.40,3,1.15,1.25,Regular mobs gain +1 extra mob per encounter group; Tile 100 Bosses start with +15% Crit Chance; negative Event Cards deal +20% effect.
+diff_ascendant,Ascendant (Nightmare),2.60,1.95,1.65,5,1.25,1.50,All enemies gain Elemental Affinity Shield (15% resistance to non-weak elements); Bosses trigger their Phase 2 ultimate at 65% HP instead of 50%; unlocks exclusive cosmetics/titles.
