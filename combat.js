@@ -130,6 +130,14 @@ const CombatEngine = (() => {
     sb_03_chronos_null: "SB03",
     sb_04_primordial_zero: "SB04"
   };
+  const REALM_BOSS_VOICE_IDS = {
+    1: { INTRO: "dia_060", DEFEAT: "dia_062" },
+    2: { INTRO: "dia_066", DEFEAT: "dia_068" },
+    3: { INTRO: "dia_072", DEFEAT: "dia_074" },
+    4: { INTRO: "dia_078", DEFEAT: "dia_080" },
+    5: { INTRO: "dia_084", P2: "dia_085", DEFEAT: "dia_086" }
+  };
+
   function getSuperbossLine(sbId, phase) {
     const key = String(sbId || "").toLowerCase();
     const prefix = SB_LINE_PREFIX[key];
@@ -2963,10 +2971,20 @@ const CombatEngine = (() => {
       const sbName = (state.enemies[0] && state.enemies[0].name) || "Sovereign";
       if (sbIntro) { logCombat(`🗣️ ${sbName}: "${sbIntro}"`); showActionCallout(`"${sbIntro}"`); }
       else showActionCallout(startMsg);
+      if (typeof window.playVoiceLine === "function") {
+        const introPrefix = SB_LINE_PREFIX[String(state.superbossId || "").toLowerCase()];
+        if (introPrefix) window.playVoiceLine(`${introPrefix}_INTRO`);
+      }
       playSuperbossCutin(state.superbossId, "intro", sbName, () => {
         if (state.active) waitForActiveVoice(() => { if (state.active) advanceTurn(); });
       });
       return;
+    } else if (state.type === "BOSS") {
+      const bossVoices = REALM_BOSS_VOICE_IDS[Number(state.boardIndex || 1)];
+      if (bossVoices && bossVoices.INTRO && typeof window.playVoiceLine === "function") {
+        window.playVoiceLine(bossVoices.INTRO);
+      }
+      showActionCallout(startMsg);
     } else if (state.type === "MIMIC") {
       logCombat(`🗣️ The Gilded Mimic: "FOOD!"`);
       showActionCallout(`🗣️ The Gilded Mimic: "FOOD!"`);
@@ -3679,6 +3697,9 @@ const CombatEngine = (() => {
         window.AudioEngine.playCombatBgm({ type: "BOSS", boardIndex: 5, malakorPhase2: true });
       }
 
+      if (typeof window.playVoiceLine === "function" && REALM_BOSS_VOICE_IDS[5] && REALM_BOSS_VOICE_IDS[5].P2) {
+        window.playVoiceLine(REALM_BOSS_VOICE_IDS[5].P2);
+      }
       if (typeof BoardEngine !== "undefined" && typeof BoardEngine.playTileCutin === "function") {
         BoardEngine.playTileCutin("BOSS_B5_P2", () => {
           const p2Msg = `🔥 ${enemy.name} awakens!`;
@@ -4962,6 +4983,13 @@ const CombatEngine = (() => {
       }
       if (typeof state.onVictory === "function") state.onVictory();
     };
+
+    if (state.type === "BOSS") {
+      const bossVoices = REALM_BOSS_VOICE_IDS[Number(state.boardIndex || 1)];
+      if (bossVoices && bossVoices.DEFEAT && typeof window.playVoiceLine === "function") {
+        window.playVoiceLine(bossVoices.DEFEAT);
+      }
+    }
 
     if (state.type === "SUPERBOSS" && window.OtherRealm && typeof window.OtherRealm.grantSuperbossVictoryRewards === "function") {
       const sbDefLine = getSuperbossLine(state.superbossId, "DEFEAT");

@@ -98,6 +98,10 @@ const BoardEngine = (() => {
  label: "ASTRAL FORGE"
  },
  WAYGATE_INTRO: { srcs: ["assets/videos/waygate_intro.mp4"], label: "WAYGATE AWAKENING..." },
+ WAYGATE_B1_TO_B2: { srcs: ["assets/videos/waygate_b1_to_b2.mp4"], label: "ASCENDING TO THE CRYSTALLINE CAVERNS..." },
+ WAYGATE_B2_TO_B3: { srcs: ["assets/videos/waygate_b2_to_b3.mp4"], label: "ASCENDING TO THE ASHEN CALDERA..." },
+ WAYGATE_B3_TO_B4: { srcs: ["assets/videos/waygate_b3_to_b4.mp4"], label: "ASCENDING TO THE CELESTIAL SKYLANDS..." },
+ WAYGATE_B4_TO_B5: { srcs: ["assets/videos/waygate_b4_to_b5.mp4"], label: "ASCENDING TO THE VOID CITADEL..." },
  BOARD_DISSOLVE: { srcs: ["assets/videos/board_dissolve_b1.mp4"], label: "REALM UNRAVELING..." },
  BOSS: { srcs: ["assets/vfx/tile_animation_boss.mp4", "assets/videos/boss_cutin.mp4"], label: "BOSS ENCOUNTER!" },
  BOSS_B1: { srcs: ["assets/videos/boss_b1_treant_intro.mp4", "assets/videos/boss_b1_100.mp4"], label: "ELDER THORNBARK!" },
@@ -1040,26 +1044,24 @@ const BoardEngine = (() => {
 
  let barkLine = "";
  let barkVoiceAudio = null;
- if (cutinKey === "SHOP") barkLine = getNextBarnabyBark(bNum);
- else if (cutinKey === "PEDDLER") barkLine = getNextPeddlerBark(bNum);
+ if (cutinKey === "SHOP") {
+ barkLine = getNextBarnabyBark(bNum);
+ const barnSlot = (Math.max(0, barnabyBarkCursor) % 3) + 1;
+ if (typeof window.playVoiceLine === "function") {
+  window.playVoiceLine(`barn_b${bNum}_${barnSlot}`);
+ }
+ }
+ else if (cutinKey === "PEDDLER") {
+ barkLine = getNextPeddlerBark(bNum);
+ if (typeof window.playVoiceLine === "function") {
+  window.playVoiceLine(`ped_b${bNum}`);
+ }
+ }
  else if (cutinKey === "BLACKSMITH") {
  const bsEntry = getNextBlacksmithBarkEntry(bNum);
  barkLine = bsEntry.text;
- const mGainVoice = typeof window.getMusicVolumeGain === "function" ? window.getMusicVolumeGain() : 1;
- if (!(window.saveData && window.saveData.audioMuted) && mGainVoice > 0) {
- try {
- const voiceCandidates = [`assets/audio/blacksmith_${bsEntry.id}.mp3`, `assets/audio/vo_blacksmith_${bsEntry.id}.mp3`, `assets/videos/blacksmith_${bsEntry.id}.mp3`];
- let vIdx = 0;
- barkVoiceAudio = new Audio();
- barkVoiceAudio.volume = mGainVoice;
- const tryVoice = () => {
- if (!barkVoiceAudio || vIdx >= voiceCandidates.length) return;
- barkVoiceAudio.src = voiceCandidates[vIdx++];
- barkVoiceAudio.play().catch(() => {});
- };
- barkVoiceAudio.onerror = tryVoice;
- tryVoice();
- } catch (e) { barkVoiceAudio = null; }
+ if (typeof window.playVoiceLine === "function") {
+  window.playVoiceLine("dia_020");
  }
  }
 
@@ -1206,18 +1208,23 @@ const BoardEngine = (() => {
  const advanceRealm = () => {
  if (window.saveData && Array.isArray(window.saveData.party)) window.saveData.party.forEach(h => { h.lb = 0; });
  if (bNum < BOARD_COUNT) {
- currentBoardId = bNum + 1;
+ const nextBoardId = bNum + 1;
+ currentBoardId = nextBoardId;
  currentTileId = 1;
  cam.manualPan = false;
  cam.initialized = false;
  savePosition();
  if (typeof window.updateBoardHud === "function") window.updateBoardHud();
- if (typeof window.showWaygateHaven === "function") {
-  window.showWaygateHaven(currentBoardId);
- } else {
-  setRollButtonEnabled(true);
- }
- if (typeof onComplete === "function") onComplete();
+ const transitionKey = `WAYGATE_B${bNum}_TO_B${nextBoardId}`;
+ const openNextHaven = () => {
+  if (typeof window.showWaygateHaven === "function") {
+   window.showWaygateHaven(nextBoardId);
+  } else {
+   setRollButtonEnabled(true);
+  }
+  if (typeof onComplete === "function") onComplete();
+ };
+ playTileCutin(transitionKey, openNextHaven, { boardIndex: nextBoardId });
  return;
  } else {
  if (window.saveData) {
