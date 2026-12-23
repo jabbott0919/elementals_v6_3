@@ -2086,44 +2086,90 @@ html, body {
 }
 
 .cutin-dialogue-card {
-  position: absolute;
+  position: fixed;
   left: 50%;
-  top: calc(18px + env(safe-area-inset-top));
+  top: calc(14px + env(safe-area-inset-top));
   bottom: auto;
   transform: translateX(-50%);
   width: 92%;
   max-width: 460px;
-  padding: 10px 14px 12px;
+  padding: 8px 10px 9px;
   border-radius: 14px;
-  background: linear-gradient(180deg, rgba(15, 23, 42, 0.92) 0%, rgba(7, 11, 20, 0.95) 100%);
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.88) 0%, rgba(7, 11, 20, 0.92) 100%);
   border: 2px solid #fbbf24;
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.88), 0 0 18px rgba(245, 158, 11, 0.32);
-  text-align: center;
-  z-index: 8;
-  pointer-events: none;
+  text-align: left;
+  z-index: 115;
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
   animation: cutinTopBannerDrop 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .cutin-speaker-badge {
+  align-self: flex-start;
   display: inline-block;
-  margin-bottom: 5px;
+  margin: 0;
   padding: 2px 10px;
   border-radius: 999px;
   background: rgba(245, 158, 11, 0.22);
   border: 1px solid rgba(251, 191, 36, 0.6);
   color: #fde047;
-  font-size: 0.7rem;
+  font-size: 0.66rem;
   font-weight: 900;
-  letter-spacing: 0.8px;
+  letter-spacing: 0.7px;
+}
+
+.cutin-text-row {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
 }
 
 .cutin-bark-text {
+  flex: 1;
+  min-width: 0;
   margin: 0;
-  font-size: 0.9rem;
+  font-size: 0.84rem;
   font-weight: 700;
   font-style: italic;
-  line-height: 1.38;
+  line-height: 1.35;
+  height: calc(0.84rem * 1.35 * 4);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
   color: #f8fafc;
+  padding-right: 2px;
+}
+
+.cutin-scroll-btns {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.cutin-scroll-arrow {
+  width: 26px;
+  flex: 1;
+  min-height: 24px;
+  border-radius: 6px;
+  border: 1px solid rgba(253, 224, 71, 0.5);
+  background: rgba(15, 23, 42, 0.7);
+  color: #fde047;
+  font-size: 0.66rem;
+  font-weight: 900;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.cutin-scroll-arrow:active {
+  background: rgba(253, 224, 71, 0.25);
 }
 
 /* Barnaby Header Strip inside 4-Tab Shop Modal */

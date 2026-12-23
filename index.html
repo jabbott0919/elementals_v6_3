@@ -139,9 +139,15 @@
  <div class="cutin-npc-halo"></div>
  <img id="cutin-npc-img" class="cutin-npc-img" src="" alt="NPC Cut-in" />
  </div>
- <div id="cutin-dialogue-card" class="cutin-dialogue-card hidden" style="position:fixed;left:12px;right:12px;top:auto;bottom:calc(44px + env(safe-area-inset-bottom));transform:none;z-index:115;">
+ <div id="cutin-dialogue-card" class="cutin-dialogue-card hidden">
  <div id="cutin-speaker-badge" class="cutin-speaker-badge">BARNABY THE WANDERING PEDDLER</div>
+ <div class="cutin-text-row">
  <p id="cutin-bark-text" class="cutin-bark-text">"Step right up, travelers!"</p>
+ <div class="cutin-scroll-btns">
+ <button id="btn-cutin-scroll-up" type="button" class="cutin-scroll-arrow" aria-label="Scroll Up">▲</button>
+ <button id="btn-cutin-scroll-down" type="button" class="cutin-scroll-arrow" aria-label="Scroll Down">▼</button>
+ </div>
+ </div>
  </div>
  <div class="cutscene-skip-hint">Tap anywhere to skip</div>
  </div>
@@ -195,20 +201,26 @@
  <!-- Audio Controls -->
  <div class="settings-card-block">
  <div class="settings-row-inline">
- <span class="settings-label">Audio Mute</span>
+ <span class="settings-label">Master Mute</span>
  <button id="btn-settings-mute" type="button" class="hud-chip-btn">🔊 ON</button>
  </div>
  <div class="settings-slider-group">
  <div class="settings-row-inline">
  <span class="settings-sublabel">🎵 Music &amp; Cut-Ins</span>
+ <div style="display:flex;align-items:center;gap:6px;">
  <span id="settings-music-val" class="settings-val-gold">100%</span>
+ <button id="btn-settings-mute-music" type="button" class="hud-chip-btn" style="padding:3px 7px;font-size:0.66rem;">🔊</button>
+ </div>
  </div>
  <input id="settings-music-slider" type="range" min="0" max="100" value="100" class="settings-range" />
  </div>
  <div class="settings-slider-group">
  <div class="settings-row-inline">
  <span class="settings-sublabel">⚔️ Sound FX</span>
+ <div style="display:flex;align-items:center;gap:6px;">
  <span id="settings-sfx-val" class="settings-val-gold">100%</span>
+ <button id="btn-settings-mute-sfx" type="button" class="hud-chip-btn" style="padding:3px 7px;font-size:0.66rem;">🔊</button>
+ </div>
  </div>
  <input id="settings-sfx-slider" type="range" min="0" max="100" value="100" class="settings-range" />
  </div>

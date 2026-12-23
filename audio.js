@@ -1,4 +1,4 @@
-// audio.js — Elementals v7.7.6 Dynamic BGM Manager (34 Tracks, Crossfade, Music Slider & Mute Sync)
+// audio.js — Elementals v7.7.17 Dynamic BGM Manager (Web Audio GainNode Fade for iOS Safari, Separate Music/SFX Mute & Preload Cache)
 
 const AudioEngine = (() => {
   const AUDIO_BASE = "assets/audio/";
@@ -54,23 +54,54 @@ const AudioEngine = (() => {
     credits: "bgm_credits.mp3"
   };
 
-  let activeAudio = null;
+  let audioCtx = null;
+  let musicGainNode = null;
+  let activeSource = null;
+  let activeAudio = null; // Fallback HTMLAudioElement if Web Audio decode isn't ready yet
   let activeKey = null;
-  let fadingOutAudio = null;
-  let fadeRaf = null;
+  let isDucked = false;
+  let playSeq = 0; // Cancels stale async fetches when transitions happen fast
   let unlocked = false;
+
+  const bufferCache = {};
+  const fetchInFlight = {};
 
   function getSave() {
     return window.saveData || window.GameState || window.gameState || null;
   }
 
+  function ensureAudioCtx() {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return null;
+    if (!audioCtx) {
+      audioCtx = new Ctx();
+      musicGainNode = audioCtx.createGain();
+      musicGainNode.gain.value = getTargetVolume();
+      musicGainNode.connect(audioCtx.destination);
+    }
+    if (audioCtx.state === "suspended") {
+      audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+  }
+
   function getTargetVolume() {
     const sd = getSave();
-    if (sd && sd.audioMuted) return 0;
+    if (sd && (sd.audioMuted || sd.musicMuted)) return 0;
     if (typeof window.getMusicVolumeGain === "function") {
       return Math.max(0, Math.min(1, Number(window.getMusicVolumeGain())));
     }
     const raw = sd && typeof sd.musicVolume === "number" ? sd.musicVolume : 100;
+    return Math.max(0, Math.min(1, raw / 100));
+  }
+
+  function getTargetSfxVolume() {
+    const sd = getSave();
+    if (sd && (sd.audioMuted || sd.sfxMuted)) return 0;
+    if (typeof window.getSfxVolumeGain === "function") {
+      return Math.max(0, Math.min(1, Number(window.getSfxVolumeGain())));
+    }
+    const raw = sd && typeof sd.sfxVolume === "number" ? sd.sfxVolume : 100;
     return Math.max(0, Math.min(1, raw / 100));
   }
 
@@ -87,18 +118,87 @@ const AudioEngine = (() => {
     return `${AUDIO_BASE}${fname}`;
   }
 
-  function cancelFade() {
-    if (fadeRaf) {
-      cancelAnimationFrame(fadeRaf);
-      fadeRaf = null;
+  function applyGainSmooth(targetVol, durationSec = 0.08) {
+    if (!audioCtx || !musicGainNode) return;
+    const now = audioCtx.currentTime;
+    try {
+      musicGainNode.gain.cancelScheduledValues(now);
+      musicGainNode.gain.setValueAtTime(musicGainNode.gain.value, now);
+      musicGainNode.gain.linearRampToValueAtTime(Math.max(0, Math.min(1, targetVol)), now + durationSec);
+    } catch (_) {
+      musicGainNode.gain.value = targetVol;
     }
-    if (fadingOutAudio) {
+  }
+
+  function stopCurrentSources() {
+    if (activeSource) {
       try {
-        fadingOutAudio.pause();
-        fadingOutAudio.src = "";
+        activeSource.stop();
+        activeSource.disconnect();
       } catch (_) {}
-      fadingOutAudio = null;
+      activeSource = null;
     }
+    if (activeAudio) {
+      try {
+        activeAudio.pause();
+        activeAudio.src = "";
+      } catch (_) {}
+      activeAudio = null;
+    }
+  }
+
+  function loadBuffer(key) {
+    if (bufferCache[key]) return Promise.resolve(bufferCache[key]);
+    if (fetchInFlight[key]) return fetchInFlight[key];
+    const ctx = ensureAudioCtx();
+    const src = resolveSrc(key);
+    if (!ctx || !src) return Promise.resolve(null);
+
+    const tryFetch = (url) =>
+      fetch(url).then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.arrayBuffer();
+      });
+
+    fetchInFlight[key] = tryFetch(src)
+      .catch(() => {
+        if (key === "title") return tryFetch(`${AUDIO_BASE}${TRACKS.title}`);
+        throw new Error("Missing track");
+      })
+      .then((arr) => ctx.decodeAudioData(arr))
+      .then((decoded) => {
+        bufferCache[key] = decoded;
+        delete fetchInFlight[key];
+        return decoded;
+      })
+      .catch(() => {
+        delete fetchInFlight[key];
+        return null;
+      });
+
+    return fetchInFlight[key];
+  }
+
+  function startBufferPlayback(key, buffer, loop, mySeq) {
+    if (mySeq !== playSeq) return;
+    const ctx = ensureAudioCtx();
+    if (!ctx || !musicGainNode || !buffer) return;
+
+    stopCurrentSources();
+
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    src.loop = loop;
+    src.connect(musicGainNode);
+
+    const target = isDucked ? getTargetVolume() * 0.2 : getTargetVolume();
+    musicGainNode.gain.cancelScheduledValues(ctx.currentTime);
+    musicGainNode.gain.setValueAtTime(0, ctx.currentTime);
+    src.start(0);
+    musicGainNode.gain.linearRampToValueAtTime(target, ctx.currentTime + FADE_MS / 1000);
+
+    activeSource = src;
+    activeKey = key;
   }
 
   function play(key, opts = {}) {
@@ -107,15 +207,15 @@ const AudioEngine = (() => {
     if (!src) return;
 
     // Already playing this exact track
-    if (activeKey === key && activeAudio && !activeAudio.paused) {
-      activeAudio.volume = getTargetVolume();
+    if (activeKey === key && (activeSource || (activeAudio && !activeAudio.paused))) {
+      syncVolume();
       return;
     }
 
-    const oldAudio = activeAudio;
+    const mySeq = ++playSeq;
     activeKey = key;
 
-    // Avoid overlapping with #title-bgm <audio> tag if switching away from title
+    // Stop legacy #title-bgm <audio> tag
     if (key !== "title") {
       const titleTag = document.getElementById("title-bgm");
       if (titleTag && !titleTag.paused) {
@@ -123,63 +223,26 @@ const AudioEngine = (() => {
       }
     }
 
-    cancelFade();
-
-    const next = new Audio(src);
-    next.loop = loop;
-    next.preload = "auto";
-    const initVol = getTargetVolume();
-    next.volume = oldAudio ? 0 : initVol;
-    next.muted = (initVol <= 0);
-
-    // If title fallback path fails in assets/title/, try assets/audio/bgm_title.mp3
-    if (key === "title") {
-      next.onerror = () => {
-        next.onerror = null;
-        next.src = `${AUDIO_BASE}${TRACKS.title}`;
-        next.play().catch(() => {});
-      };
+    const ctx = ensureAudioCtx();
+    if (ctx && bufferCache[key]) {
+      startBufferPlayback(key, bufferCache[key], loop, mySeq);
+      return;
     }
 
-    activeAudio = next;
-    const playPromise = next.play();
-    if (playPromise && typeof playPromise.catch === "function") {
-      playPromise.catch(() => {
-        // Browser autoplay blocked until first gesture; retry automatically on unlock
-      });
-    }
-
-    if (oldAudio && !oldAudio.paused) {
-      fadingOutAudio = oldAudio;
-      const startVol = oldAudio.volume;
-      const t0 = performance.now();
-      const step = (now) => {
-        const p = Math.min(1, (now - t0) / FADE_MS);
-        const target = getTargetVolume();
-        try {
-          if (fadingOutAudio) fadingOutAudio.volume = Math.max(0, startVol * (1 - p));
-          if (activeAudio === next) next.volume = Math.max(0, target * p);
-        } catch (_) {}
-        if (p < 1) {
-          fadeRaf = requestAnimationFrame(step);
-        } else {
-          if (fadingOutAudio) {
-            try { fadingOutAudio.pause(); fadingOutAudio.src = ""; } catch (_) {}
-            fadingOutAudio = null;
-          }
-          fadeRaf = null;
+    // Fetch & decode into Web Audio buffer so iOS Safari sliders actually fade
+    if (ctx) {
+      loadBuffer(key).then((buf) => {
+        if (mySeq !== playSeq) return;
+        if (buf) {
+          startBufferPlayback(key, buf, loop, mySeq);
         }
-      };
-      fadeRaf = requestAnimationFrame(step);
+      });
     }
   }
 
   function stop() {
-    cancelFade();
-    if (activeAudio) {
-      try { activeAudio.pause(); activeAudio.src = ""; } catch (_) {}
-      activeAudio = null;
-    }
+    playSeq++;
+    stopCurrentSources();
     activeKey = null;
   }
 
@@ -191,38 +254,37 @@ const AudioEngine = (() => {
     } catch (_) {}
   }
 
-  function getTargetSfxVolume() {
-    const sd = getSave();
-    if (sd && sd.audioMuted) return 0;
-    if (typeof window.getSfxVolumeGain === "function") {
-      return Math.max(0, Math.min(1, Number(window.getSfxVolumeGain())));
-    }
-    const raw = sd && typeof sd.sfxVolume === "number" ? sd.sfxVolume : 100;
-    return Math.max(0, Math.min(1, raw / 100));
-  }
-
   function syncVolume() {
     const vol = getTargetVolume();
     const sfxVol = getTargetSfxVolume();
-    applyMediaVol(activeAudio, vol);
-    applyMediaVol(fadingOutAudio, vol);
-    applyMediaVol(document.getElementById("title-bgm"), vol);
-    // Cut-in videos (Limit Breaks, boss intros/defeats, superboss ults) follow SFX volume so baked-in sound stays unmuted when BGM is lowered
+    const effective = isDucked ? vol * 0.2 : vol;
+
+    if (audioCtx && musicGainNode) {
+      applyGainSmooth(effective, 0.05);
+    }
+    applyMediaVol(activeAudio, effective);
+    applyMediaVol(document.getElementById("title-bgm"), effective);
     applyMediaVol(document.getElementById("cutinVideo") || document.getElementById("cutin-video"), sfxVol);
-    // Looping recovery video stays muted so BGM drives the audio
     applyMediaVol(document.getElementById("defeat-recovery-video"), 0);
   }
 
   function setDucked(ducked) {
-    if (!activeAudio) return;
-    try {
-      const target = getTargetVolume();
-      activeAudio.volume = ducked ? (target * 0.2) : target;
-    } catch (_) {}
+    isDucked = Boolean(ducked);
+    syncVolume();
+  }
+
+  function preloadBoardAndBattle(boardIndex) {
+    const b = Math.min(5, Math.max(1, Number(boardIndex || 1)));
+    loadBuffer(`board_b${b}`);
+    loadBuffer(`battle_b${b}`);
+    loadBuffer(`boss_b${b}`);
+    loadBuffer("battle_elite");
+    loadBuffer("battle_mimic");
   }
 
   function playBoardBgm(boardIndex) {
     const b = Math.min(5, Math.max(1, Number(boardIndex || (getSave() && getSave().boardIndex) || 1)));
+    preloadBoardAndBattle(b);
     play(`board_b${b}`);
   }
 
@@ -247,27 +309,38 @@ const AudioEngine = (() => {
     return play(`battle_b${b}`);
   }
 
-  // Unlock audio cleanly on first tap (required on iOS Safari)
+  // Unlock AudioContext on first user gesture (required on iOS Safari)
   function unlockOnGesture() {
     if (unlocked) return;
     unlocked = true;
-    if (activeAudio && activeAudio.paused && getTargetVolume() > 0) {
-      activeAudio.volume = getTargetVolume();
-      activeAudio.play().catch(() => {});
+    const ctx = ensureAudioCtx();
+    if (ctx && ctx.state === "suspended") {
+      ctx.resume().catch(() => {});
+    }
+    if (activeKey && !activeSource && !activeAudio) {
+      play(activeKey);
     }
   }
   window.addEventListener("pointerdown", unlockOnGesture, { once: true, passive: true });
   window.addEventListener("click", unlockOnGesture, { once: true, passive: true });
 
-  // Hook Settings modal mute button & music slider automatically
   document.addEventListener("DOMContentLoaded", () => {
-    const slider = document.getElementById("settings-music-slider");
-    if (slider) {
-      slider.addEventListener("input", syncVolume);
-      slider.addEventListener("change", syncVolume);
+    const musicSlider = document.getElementById("settings-music-slider");
+    if (musicSlider) {
+      musicSlider.addEventListener("input", syncVolume);
+      musicSlider.addEventListener("change", syncVolume);
+    }
+    const sfxSlider = document.getElementById("settings-sfx-slider");
+    if (sfxSlider) {
+      sfxSlider.addEventListener("input", syncVolume);
+      sfxSlider.addEventListener("change", syncVolume);
     }
     const muteBtn = document.getElementById("btn-settings-mute");
     if (muteBtn) muteBtn.addEventListener("click", () => setTimeout(syncVolume, 20));
+    const muteMusicBtn = document.getElementById("btn-settings-mute-music");
+    if (muteMusicBtn) muteMusicBtn.addEventListener("click", () => setTimeout(syncVolume, 20));
+    const muteSfxBtn = document.getElementById("btn-settings-mute-sfx");
+    if (muteSfxBtn) muteSfxBtn.addEventListener("click", () => setTimeout(syncVolume, 20));
     const titleAudioBtn = document.getElementById("btn-title-audio");
     if (titleAudioBtn) titleAudioBtn.addEventListener("click", () => setTimeout(syncVolume, 20));
 
@@ -286,6 +359,7 @@ const AudioEngine = (() => {
     setDucked,
     playBoardBgm,
     playCombatBgm,
+    preloadBoardAndBattle,
     getActiveKey: () => activeKey
   };
 })();
