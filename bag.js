@@ -130,7 +130,7 @@
         qty: 1,
         equipped: eqArmorIds.has(up),
         typeLabel: `${(a.rarity || "Common").toUpperCase()} ${normSlot.toUpperCase()} • ${String(a.hero || "").toUpperCase()}`,
-        desc: a.set_name ? `${a.set_name} Set${a.set_bonus_2pc ? ` (2pc: ${a.set_bonus_2pc})` : ""}` : `${normSlot} equipment piece.`,
+        desc: a.set_name ? `${String(a.set_name).trim().replace(/\s+Set$/i, "")} Set${a.set_bonus_2pc ? ` (2pc: ${a.set_bonus_2pc})` : ""}` : `${normSlot} equipment piece.`,
         stats: [
           a.primary_stat ? [String(a.primary_stat).toUpperCase(), `+${a.primary_val}`] : null,
           a.secondary_stat ? [String(a.secondary_stat).toUpperCase(), `+${a.secondary_val}`] : null,

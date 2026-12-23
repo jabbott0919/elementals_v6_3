@@ -222,11 +222,13 @@
       "Gen asked if it ever snows in the Other Realm. I told her only when Chronos-Null gets nostalgic—and then she stared at the telescope for ten minutes straight.",
       "You four have lasted longer out there than the last three 'chosen' expeditions combined. I'd clap, but I'm holding a very fragile teacup and a very grumpy owl."
     ],
+    fourCrownsCleared: "All four seals broken, all four crowns claimed… Technically that leaves only one Realm Sovereign undefeated in this pocket of the sky, and I am far too fond of this teacup to duel you for my cardigan. Keep your blades sheathed—you've more than earned our blessing.",
     lore: {
       malakor: "Before he tore the keystone loose, Malakor was the steward of the Void Citadel—keeper of the silence between the eight elements. Something cracked when the outer realms grew loud, and he decided the only way to quiet creation was to swallow it whole. The five boards you've walked are the fractures left in his wake.",
       keystone: "The Elemental Keystone bound Fire, Water, Earth, Wind, Lightning, Holy, Dark, and Void into a single turning wheel. When Malakor wrenched it free, two hidden echoes slipped loose too—Frost and Fallout. Every time you prime one element and detonate another, you're striking the seam where that wheel used to turn.",
       relics: "The four Sovereigns guard relics forged before Aetherguard even had a name. Unlike the trinkets Barnaby peddles or the steel tempered at the Astral Forge, Mythic Relics bend the rules of battle itself—doubling strikes, hoarding wealth as armor, bending time, or shattering death once per fight.",
-      peddler: "That hooded fellow stepping out between the boards? Don't mistake him for Barnaby. Barnaby pays his taxes to the astral roads and dusts his velvet coat. The Mysterious Peddler walks through the cracks Malakor left behind. If he asks for rubies, pay him. If he asks for blood… well, know that Avaros listens when a bargain is signed in red."
+      peddler: "That hooded fellow stepping out between the boards? Don't mistake him for Barnaby. Barnaby pays his taxes to the astral roads and dusts his velvet coat. The Mysterious Peddler walks through the cracks Malakor left behind. If he asks for rubies, pay him. If he asks for blood… well, know that Avaros listens when a bargain is signed in red.",
+      sovereign1: "Sharp eyes. You counted the islands out my window, didn't you? Two, three, four, five… and then a dusty old cottage with a crooked chimney sitting right at the bottom of the stair. Well—somebody had to keep the first island warm, and a velvet armchair is much easier on the back than a stone pedestal. Yes, I'm the First Sovereign. Before you ask why I don't march down to the Citadel and swat Malakor myself: the five of us were forged as elemental guardians bound directly to the Keystone. When Malakor tore it free, the shockwave woke us all—and without the Keystone seated in its proper cradle, we're far too powerful for him or anyone else to command. Unfortunately, that tether cuts both ways: being bound directly to the Keystone means none of us can harm the one holding it. That's why I needed four unbound outsiders from beyond Aetherguard's sky. I can brew the tea, point the telescope, and tell you where my siblings hide their relics… but you're the only ones free to take the swing."
     },
     riddles: {
       sb_01_ignis_prime: "The winged sun-knight on the golden steps doesn't care about Malakor's rot—he remembers only the blinding peak of a warrior's fury. In the early realms, he listens for a flare born at the very brink of power, unleashed while the vanguard still stands nearly unscathed. Bring him that light, and the Solar Seraph will open his eyes.",
@@ -893,15 +895,11 @@
         text-align: center;
         text-shadow: 0 1px 3px rgba(0,0,0,0.9);
       }
-      .or-study-chip.lore {
-        border-color: rgba(125, 211, 252, 0.55);
-        background: rgba(12, 74, 110, 0.48);
-        color: #e0f2fe;
-      }
+      .or-study-chip.lore,
       .or-study-chip.gold {
-        border-color: rgba(253, 224, 71, 0.65);
-        background: rgba(120, 53, 15, 0.48);
-        color: #fef08a;
+        border-color: rgba(192, 132, 252, 0.55);
+        background: rgba(30, 27, 75, 0.52);
+        color: #f3e8ff;
       }
       .or-study-chip.full {
         grid-column: 1 / -1;
@@ -975,6 +973,7 @@
                   <button type="button" class="or-study-chip lore" data-orin-lore="keystone">“What happened to the Keystone?”</button>
                   <button type="button" class="or-study-chip lore" data-orin-lore="relics">“Why are Mythic Relics so strong?”</button>
                   <button type="button" class="or-study-chip lore" data-orin-lore="peddler">“Who is the Mysterious Peddler?”</button>
+                  <button type="button" class="or-study-chip gold full" id="btn-orin-sovereign1" data-orin-lore="sovereign1" style="display:none;">“Wait… where is the Realm 1 Sovereign?”</button>
                   <button type="button" class="or-study-chip gold full" id="btn-orin-father">“How did you find us across the galaxy?”</button>
                 </div>
               </div>
@@ -1262,7 +1261,8 @@
           malakor: "🌑 Lore — Malakor & the Void",
           keystone: "✨ Lore — The Keystone & Elements",
           relics: "👑 Lore — Mythic Relics",
-          peddler: "🧳 Lore — The Mysterious Peddler"
+          peddler: "🧳 Lore — The Mysterious Peddler",
+          sovereign1: "👑 Lore — The Missing First Sovereign"
         };
         const lineId = `ORIN_LORE_${String(lKey || "").toUpperCase()}`;
         const fb = (ORIN_STUDY_DIALOGUE.lore && ORIN_STUDY_DIALOGUE.lore[lKey]) || "";
@@ -1323,10 +1323,17 @@
     wireOrinStudyButtons(modal);
     const sd = getSave();
     ensureSaveFields(sd);
+    const allFourVanquished = Boolean(sd && SUPERBOSSES.every(b => sd.otherRealmDefeated && sd.otherRealmDefeated[b.id]));
+    const sov1Btn = modal.querySelector("#btn-orin-sovereign1");
+    if (sov1Btn) sov1Btn.style.display = allFourVanquished ? "" : "none";
     if (sd && !sd.runFlags.orinPrologueSeen) {
       sd.runFlags.orinPrologueSeen = true;
       saveNow(sd);
       setOrinStudyText(getOrinLine("ORIN_STUDY_01", ORIN_STUDY_DIALOGUE.prologue), "🔮 Archivist Orin");
+    } else if (sd && allFourVanquished && !sd.runFlags.orinFourCrownsSeen) {
+      sd.runFlags.orinFourCrownsSeen = true;
+      saveNow(sd);
+      setOrinStudyText(getOrinLine("ORIN_FOUR_CROWNS", ORIN_STUDY_DIALOGUE.fourCrownsCleared), "👑 The First Sovereign");
     } else {
       const line = ORIN_STUDY_DIALOGUE.banter[_orinBanterIdx % ORIN_STUDY_DIALOGUE.banter.length];
       _orinBanterIdx++;
@@ -1419,9 +1426,16 @@
       const defeated = Boolean(sd.otherRealmDefeated[b.id]);
       const stateCls = defeated ? "is-vanquished" : (unlocked ? "is-unsealed" : "is-sealed");
       const iconSrc = defeated ? b.crownIcon : (unlocked ? b.bossIcon : b.sealIcon);
+      const iconFile = String(iconSrc || "").split("/").pop();
+      const pinFallbacks = [
+        `assets/ui/${iconFile}`,
+        unlocked && !defeated ? b.sprite : "",
+        `assets/enemies/boss_${b.id}.png`,
+        `assets/ui/icons/${iconFile.replace(/\.png$/i, ".PNG")}`
+      ].filter(Boolean).join("|");
       return `
         <button type="button" class="or-haven-pin ${stateCls}" data-sbid="${b.id}" style="left:${b.mapPos.left};top:${b.mapPos.top};" aria-label="${unlocked ? b.name : `Realm ${b.realmBoard} Sealed Haven`}">
-          <img src="${iconSrc}" alt="${unlocked ? b.name : "?"}" />
+          <img src="${iconSrc}" data-fallbacks="${pinFallbacks}" data-fidx="0" alt="${unlocked ? b.name : "?"}" onerror="const l=(this.dataset.fallbacks||'').split('|').filter(Boolean);const fi=Number(this.dataset.fidx||0);if(fi<l.length){this.dataset.fidx=String(fi+1);this.src=l[fi];}else{this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='flex';}" /><span style="display:none;width:100%;height:100%;align-items:center;justify-content:center;font-size:1.85rem;font-weight:900;color:${defeated ? "#4ade80" : (unlocked ? "#fde047" : "#e9d5ff")};text-shadow:0 2px 10px rgba(0,0,0,0.9);">${defeated ? "👑" : "?"}</span>
         </button>
       `;
     }).join("");
@@ -1597,6 +1611,13 @@
       text: "Twelve slots on the Armory silhouette—looks neat, looks symmetrical, makes every neat-freak grin—until you actually climb the steps to the Titan's anvil with a sack of Rubies and realize two of those glowing sockets refuse the hammer completely because they aren’t forged steel at all, they’re ancient charms bound to the soul. Count the ones that will take the heat on a single hero—weapon included—and don’t get tripped up by the pair that won’t!",
       choices: ["6", "8", "10", "12"],
       answer: 2
+    },
+    {
+      id: "r17", tier: 4, tierLabel: "Very Hard", rubyBase: 1000, rewardType: "relic",
+      title: "The Missing Throne",
+      text: "Count the islands out my window if you think your arithmetic is sharp: Realm Two blazes in marble, Three hoards gold in the dark, Four ticks backward in the storm, and Five stares straight into the eclipse—yet nobody ever stops at the bottom of the asteroid stair to ask where Realm One’s Sovereign went, why Malakor can’t boss us around while the Keystone sits torn from its socket, or why cosmic law forbids us from smacking the thief who holds it ourselves! Who traded a stone pedestal for bookshelves, an owl, and a kettle on the first haven?",
+      choices: ["Barnaby the Wandering Peddler", "Archivist Orin", "The Astral Blacksmith", "The Mysterious Peddler"],
+      answer: 1
     }
   ];
 
@@ -1630,24 +1651,31 @@
     }
 
     const renderRiddle = () => {
-      const r = ORIN_RIDDLES[_activeRiddleIdx] || ORIN_RIDDLES[0];
+      const allFourNow = Boolean(sd && SUPERBOSSES.every(b => sd.otherRealmDefeated && sd.otherRealmDefeated[b.id]));
+      const visibleRiddles = allFourNow ? ORIN_RIDDLES : ORIN_RIDDLES.filter(x => x.id !== "r17");
+      if (_activeRiddleIdx >= visibleRiddles.length) _activeRiddleIdx = 0;
+      const r = visibleRiddles[_activeRiddleIdx] || visibleRiddles[0];
       const solved = Boolean(sd.orinRiddlesSolved[r.id]);
       const wrongSet = _riddleWrongChoices[r.id] || new Set();
-      const solvedCount = ORIN_RIDDLES.filter(x => sd.orinRiddlesSolved[x.id]).length;
+      const solvedCount = visibleRiddles.filter(x => sd.orinRiddlesSolved[x.id]).length;
       const body = modal.querySelector("#riddle-modal-body");
       const titleEl = modal.querySelector("#riddle-modal-title");
-      if (titleEl) titleEl.textContent = `🧩 ORIN'S RIDDLES (${solvedCount}/${ORIN_RIDDLES.length})`;
+      if (titleEl) titleEl.textContent = `🧩 ORIN'S RIDDLES (${solvedCount}/${visibleRiddles.length})`;
       if (!body) return;
 
       const bIdx = Math.max(1, Number(sd.boardIndex || 1));
       const fullRuby = r.rubyBase * bIdx;
-      const retryRuby = Math.max(50, Math.round(fullRuby * 0.5));
-      const payoutLabel = wrongSet.size > 0 ? `◆ ${retryRuby} Rubies (retry)` : `◆ ${fullRuby} Rubies + Bonus`;
+      const multByMisses = [1.0, 0.50, 0.25, 0.10];
+      const curMult = multByMisses[Math.min(3, wrongSet.size)] || 0.10;
+      const curRuby = Math.max(10, Math.round(fullRuby * curMult));
+      const payoutLabel = wrongSet.size === 0
+        ? `◆ ${fullRuby} Rubies + Bonus (1st Try)`
+        : (wrongSet.size >= 3 ? `◆ ${curRuby} / ${fullRuby} Rubies (10% Default)` : `◆ ${curRuby} / ${fullRuby} Rubies (${Math.round(curMult * 100)}%)`);
 
       body.innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.72rem;color:#fde047;font-weight:800;">
           <span>#${_activeRiddleIdx + 1} • ${r.tierLabel.toUpperCase()}</span>
-          <span>${solved ? "✅ SOLVED" : payoutLabel}</span>
+          <span>${solved ? (sd.orinRiddleAwards && sd.orinRiddleAwards[r.id] ? `✅ WON ${sd.orinRiddleAwards[r.id].won} / ${sd.orinRiddleAwards[r.id].max} ◆` : "✅ SOLVED") : payoutLabel}</span>
         </div>
         <div style="font-size:0.92rem;font-weight:900;color:#f8fafc;">${r.title}</div>
         <div style="background:rgba(15,23,42,0.85);border:1px solid rgba(253,224,71,0.35);border-radius:10px;padding:10px;font-size:0.78rem;line-height:1.42;color:#e2e8f0;font-style:italic;white-space:pre-line;">"${r.text}"</div>
@@ -1663,25 +1691,28 @@
         </div>
         <div style="display:flex;justify-content:space-between;gap:8px;margin-top:8px;">
           <button type="button" id="btn-riddle-prev" class="hud-chip-btn" ${_activeRiddleIdx <= 0 ? "disabled" : ""}>◀ PREV</button>
-          <button type="button" id="btn-riddle-next" class="hud-chip-btn" ${_activeRiddleIdx >= ORIN_RIDDLES.length - 1 ? "disabled" : ""}>NEXT ▶</button>
+          <button type="button" id="btn-riddle-next" class="hud-chip-btn" ${_activeRiddleIdx >= visibleRiddles.length - 1 ? "disabled" : ""}>NEXT ▶</button>
         </div>
       `;
 
       body.querySelector("#btn-riddle-prev").onclick = () => { if (_activeRiddleIdx > 0) { _activeRiddleIdx--; renderRiddle(); } };
-      body.querySelector("#btn-riddle-next").onclick = () => { if (_activeRiddleIdx < ORIN_RIDDLES.length - 1) { _activeRiddleIdx++; renderRiddle(); } };
+      body.querySelector("#btn-riddle-next").onclick = () => { if (_activeRiddleIdx < visibleRiddles.length - 1) { _activeRiddleIdx++; renderRiddle(); } };
       body.querySelectorAll("[data-rchoice]").forEach(btn => {
         btn.onclick = () => {
           const picked = Number(btn.dataset.rchoice);
           if (picked === r.answer) {
-            const firstTry = wrongSet.size === 0;
-            const rubyReward = firstTry ? fullRuby : retryRuby;
+            const misses = wrongSet.size;
+            const firstTry = misses === 0;
+            const rubyReward = curRuby;
             sd.orinRiddlesSolved[r.id] = true;
+            if (!sd.orinRiddleAwards || typeof sd.orinRiddleAwards !== "object") sd.orinRiddleAwards = {};
+            sd.orinRiddleAwards[r.id] = { won: rubyReward, max: fullRuby, misses };
             sd.rubies = Number(sd.rubies || 0) + rubyReward;
             let extraNote = "";
-            if (window.LootSystem) {
+            if (firstTry && window.LootSystem) {
               if (r.rewardType === "consumable" && typeof window.LootSystem.grantItemToSave === "function") {
                 window.LootSystem.grantItemToSave("itm_hp_02", 1);
-                extraNote = " + 1 Hi-Potion!";
+                extraNote = " + 1 Aetherial Elixir!";
               } else if (r.rewardType === "rare_consumable" && typeof window.LootSystem.grantItemToSave === "function") {
                 window.LootSystem.grantItemToSave("itm_revive_01", 1);
                 extraNote = " + 1 Phoenix Feather!";
@@ -1695,7 +1726,12 @@
             }
             saveNow(sd);
             if (typeof window.updateBoardHud === "function") window.updateBoardHud();
-            if (typeof window.showToast === "function") window.showToast(`🎉 Correct! +${rubyReward} Rubies${extraNote}`);
+            const toastMsg = firstTry
+              ? `🎉 First try! Won ${rubyReward} / ${fullRuby} Rubies${extraNote}`
+              : (misses >= 3
+                  ? `😅 Solved by default! Won ${rubyReward} / ${fullRuby} Rubies (10% min).`
+                  : `✅ Correct! Won ${rubyReward} / ${fullRuby} Rubies (${misses} miss${misses === 1 ? "" : "es"}).`);
+            if (typeof window.showToast === "function") window.showToast(toastMsg);
             renderRiddle();
           } else {
             if (!_riddleWrongChoices[r.id]) _riddleWrongChoices[r.id] = new Set();

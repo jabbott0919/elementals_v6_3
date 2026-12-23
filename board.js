@@ -1236,8 +1236,7 @@ const BoardEngine = (() => {
  const visitAstralBlacksmith = () => {
  playTileCutin("BLACKSMITH", () => {
  if (typeof window.openBlacksmithModal === "function") {
- if (window.AudioEngine) window.AudioEngine.play("blacksmith");
- window.openBlacksmithModal({ boardIndex: bNum, keepCutinBark: true, onClose: () => { if (window.AudioEngine) window.AudioEngine.playBoardBgm(bNum + 1); advanceRealm(); } });
+ window.openBlacksmithModal({ boardIndex: bNum, keepCutinBark: true, onClose: () => { advanceRealm(); if (bNum >= BOARD_COUNT && window.AudioEngine) window.AudioEngine.playBoardBgm(BOARD_COUNT); } });
  } else advanceRealm();
  }, { boardIndex: bNum });
  };
@@ -1298,8 +1297,7 @@ const BoardEngine = (() => {
  if (tType === "SHOP" || tType === "MERCHANT") {
  playTileCutin("SHOP", () => {
  if (window.ShopModal && typeof window.ShopModal.open === "function") {
- if (window.AudioEngine) window.AudioEngine.play("shop_barnaby");
- window.ShopModal.open({ boardIndex: bNum, keepCutinBark: true, onClose: () => { if (window.AudioEngine) window.AudioEngine.playBoardBgm(bNum); finishTurn(); } });
+ window.ShopModal.open({ boardIndex: bNum, keepCutinBark: true, onClose: finishTurn });
  } else finishTurn();
  }, { boardIndex: bNum });
  return;

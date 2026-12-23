@@ -1401,7 +1401,7 @@ const CombatEngine = (() => {
           isElite: false,
           loot_table_id: "DROP_SUPERBOSS",
           sprite: sb.sprite,
-          spriteCandidates: [sb.sprite, `assets/enemies/boss_b${sb.realmBoard}_100.png`],
+          spriteCandidates: [sb.sprite, `assets/enemies/${sb.entity_id}.PNG`, `assets/enemies/${sb.id}.png`, sb.bossIcon, `assets/ui/ui_icon_${sb.id}.png`, `assets/enemies/boss_b${sb.realmBoard}_100.png`].filter(Boolean),
           abilities: sb.abilities,
           cooldowns: {},
           primer: null,
@@ -5136,8 +5136,7 @@ const CombatEngine = (() => {
     if (!imgEl || !Array.isArray(candidates) || candidates.length === 0) return;
     const iconFallbackMap = {
       "⚔️": "assets/ui/icons/slot_weapon.png",
-      "🛡️": "assets/ui/icons/ui_party.png",
-      "👹": "assets/ui/icons/ui_mimic.png"
+      "🛡️": "assets/ui/icons/ui_party.png"
     };
     const fullList = iconFallbackMap[svgFallbackText]
       ? [...candidates, iconFallbackMap[svgFallbackText]]

@@ -77,7 +77,7 @@ window.getHeroStanceFallbackPaths = function (hero, stance = "idle") {
 
 function createDefaultSave() {
  return {
- version: "7.3.0",
+ version: "7.7.11",
  achievements: null,
  otherRealmUnlocks: {},
  otherRealmDefeated: {},
@@ -1032,6 +1032,9 @@ window.openBlacksmithModal = function (opts = {}) {
  modal.style.display = "none";
  writeLocalSave(saveData);
  updateBoardHud();
+ if (window.AudioEngine && typeof window.AudioEngine.playBoardBgm === "function" && currentState === GAME_STATE.BOARD) {
+  window.AudioEngine.playBoardBgm((saveData && saveData.boardIndex) || bIdx || 1);
+ }
  if (onClose) onClose();
  };
 
@@ -1040,6 +1043,9 @@ window.openBlacksmithModal = function (opts = {}) {
  leaveBtn.onclick = finishForge;
  }
  if (closeBtn) closeBtn.onclick = finishForge;
+ if (window.AudioEngine && typeof window.AudioEngine.play === "function") {
+  window.AudioEngine.play("blacksmith");
+ }
  renderForge();
  modal.classList.remove("hidden");
  modal.style.display = "flex";
@@ -1713,9 +1719,18 @@ function setScreen(nextScreen) {
  if (uiTitle) uiTitle.style.display = normalized === GAME_STATE.TITLE ? "flex" : "none";
  if (uiBoard) uiBoard.style.display = normalized === GAME_STATE.BOARD ? "flex" : "none";
  if (uiCombat) uiCombat.style.display = normalized === GAME_STATE.COMBAT ? "flex" : "none";
- if (normalized === GAME_STATE.BOARD) {
- updateBoardHud();
- if (typeof BoardEngine !== "undefined" && typeof BoardEngine.syncFromSave === "function") BoardEngine.syncFromSave();
+ if (normalized === GAME_STATE.TITLE) {
+  const titleTag = document.getElementById("title-bgm");
+  if (titleTag && !titleTag.paused) { try { titleTag.pause(); } catch (_) {} }
+  if (window.AudioEngine && typeof window.AudioEngine.play === "function") {
+   window.AudioEngine.play("title");
+  }
+ } else if (normalized === GAME_STATE.BOARD) {
+  updateBoardHud();
+  if (typeof BoardEngine !== "undefined" && typeof BoardEngine.syncFromSave === "function") BoardEngine.syncFromSave();
+  if (window.AudioEngine && typeof window.AudioEngine.playBoardBgm === "function") {
+   window.AudioEngine.playBoardBgm((saveData && saveData.boardIndex) || 1);
+  }
  }
 }
 window.setScreen = setScreen;
@@ -1918,14 +1933,17 @@ function toggleAudio() {
  const bgm = document.getElementById("title-bgm");
  const vid = document.getElementById("title-bg-video");
  const btn = document.getElementById("btn-title-audio");
- if (bgm) {
- bgm.muted = saveData.audioMuted;
- if (!saveData.audioMuted && currentState === GAME_STATE.TITLE) bgm.play().catch(() => {});
+ if (bgm && !bgm.paused) { try { bgm.pause(); } catch (_) {} }
+ if (window.AudioEngine) {
+  if (!saveData.audioMuted && currentState === GAME_STATE.TITLE && !window.AudioEngine.getActiveKey()) {
+   window.AudioEngine.play("title");
+  }
+  window.AudioEngine.syncVolume();
  }
  if (vid) vid.muted = true;
  if (btn) {
- btn.textContent = saveData.audioMuted ? "🔇" : "🔊";
- btn.classList.toggle("muted", saveData.audioMuted);
+  btn.textContent = saveData.audioMuted ? "🔇" : "🔊";
+  btn.classList.toggle("muted", saveData.audioMuted);
  }
  writeLocalSave(saveData);
 }
@@ -1966,10 +1984,17 @@ document.addEventListener("DOMContentLoaded", async () => {
  const vid = document.getElementById("title-bg-video");
  const bgm = document.getElementById("title-bgm");
  if (vid) vid.play().catch(() => {});
+ if (bgm) { try { bgm.pause(); } catch (_) {} }
+ if (window.AudioEngine && currentState === GAME_STATE.TITLE) {
+  window.AudioEngine.play("title");
+ }
  const unlockMedia = () => {
- if (vid && vid.paused) vid.play().catch(() => {});
- if (bgm && bgm.paused && !saveData.audioMuted && currentState === GAME_STATE.TITLE) bgm.play().catch(() => {});
- document.removeEventListener("pointerdown", unlockMedia);
+  if (vid && vid.paused) vid.play().catch(() => {});
+  if (bgm && !bgm.paused) { try { bgm.pause(); } catch (_) {} }
+  if (window.AudioEngine && !saveData.audioMuted && currentState === GAME_STATE.TITLE) {
+   window.AudioEngine.play("title");
+  }
+  document.removeEventListener("pointerdown", unlockMedia);
  };
  document.addEventListener("pointerdown", unlockMedia);
 
@@ -2032,7 +2057,8 @@ document.addEventListener("DOMContentLoaded", async () => {
 
  window.syncPartyMaxStats(true);
  writeLocalSave(saveData);
- if (bgm) bgm.pause();
+ if (bgm) { try { bgm.pause(); } catch (_) {} }
+ if (window.AudioEngine && typeof window.AudioEngine.stop === "function") window.AudioEngine.stop();
 
  const enterBoardNow = () => {
   // Show the Haven screen underneath with its still fallback image right away
@@ -2251,7 +2277,8 @@ document.addEventListener("DOMContentLoaded", async () => {
  let _malTitleTimer = null;
  const malTitleSpot = document.getElementById("btn-easter-mal-title");
  if (malTitleSpot) {
-  malTitleSpot.addEventListener("click", () => {
+  malTitleSpot.addEventListener("pointerdown", (ev) => {
+   ev.preventDefault();
    _malTitleTaps++;
    clearTimeout(_malTitleTimer);
    _malTitleTimer = setTimeout(() => { _malTitleTaps = 0; }, 3500);
@@ -2283,7 +2310,7 @@ document.addEventListener("DOMContentLoaded", async () => {
  if (btnCloseCredits && modalCredits) btnCloseCredits.addEventListener("click", () => { modalCredits.classList.add("hidden"); modalCredits.style.display = "none"; });
 
  const btnBoardTitle = document.getElementById("btn-board-title");
- if (btnBoardTitle) btnBoardTitle.addEventListener("click", () => { writeLocalSave(saveData); setScreen(GAME_STATE.TITLE); if (bgm && !saveData.audioMuted) bgm.play().catch(() => {}); });
+ if (btnBoardTitle) btnBoardTitle.addEventListener("click", () => { writeLocalSave(saveData); setScreen(GAME_STATE.TITLE); });
 
  const btnRoll = document.getElementById("btn-roll-dice");
  if (btnRoll) btnRoll.addEventListener("click", () => { if (typeof BoardEngine !== "undefined" && typeof BoardEngine.rollDice === "function") BoardEngine.rollDice(); });
@@ -2332,10 +2359,12 @@ document.addEventListener("DOMContentLoaded", async () => {
  const btnWin = document.getElementById("dbg-win");
  const btnP2Ult = document.getElementById("dbg-sb-p2-ult");
  const btnSkipDef = document.getElementById("dbg-sb-defeat");
+ const btnPartyWipe = document.getElementById("dbg-party-wipe");
  if (btn1Hp) btn1Hp.disabled = !inCombat;
  if (btnWin) btnWin.disabled = !inCombat;
  if (btnP2Ult) btnP2Ult.disabled = !inCombat;
  if (btnSkipDef) btnSkipDef.disabled = !inCombat;
+ if (btnPartyWipe) btnPartyWipe.disabled = !inCombat;
  modalDebug.classList.remove("hidden"); modalDebug.style.display = "flex";
  };
  if (btnDebugMenu) {
@@ -2519,7 +2548,14 @@ document.addEventListener("DOMContentLoaded", async () => {
  });
  bindDbg("dbg-sb-defeat", () => {
  if (window.CombatEngine && typeof window.CombatEngine.debugSkipToDefeat === "function" && window.CombatEngine.debugSkipToDefeat()) {
- window.showToast("💀 Skipped to Boss Defeat cutscene!");
+ window.showToast("🎬 Triggered Boss Victory / Defeat cutscene!");
+ } else {
+ window.showToast("⚠️ Start a battle first!");
+ }
+ });
+ bindDbg("dbg-party-wipe", () => {
+ if (window.CombatEngine && typeof window.CombatEngine.debugForcePartyWipe === "function" && window.CombatEngine.debugForcePartyWipe()) {
+ window.showToast("💀 Forced Party Wipe — Defeat Recovery Scene!");
  } else {
  window.showToast("⚠️ Start a battle first!");
  }
@@ -2568,7 +2604,7 @@ document.addEventListener("DOMContentLoaded", async () => {
  if (btnHavenGuide) btnHavenGuide.addEventListener("click", () => openGuide(0));
 
  const elVer = document.getElementById("credits-version");
- if (elVer) elVer.textContent = "v7.3.0";
+ if (elVer) elVer.textContent = "v7.7.11";
  const elThanks = document.getElementById("credits-special-thanks");
  if (elThanks && !elThanks.textContent.trim()) {
  elThanks.textContent = "Mal, Gen, Beefstew, Lambchop & Every Astral Traveler";
