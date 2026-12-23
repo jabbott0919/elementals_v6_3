@@ -77,7 +77,7 @@ window.getHeroStanceFallbackPaths = function (hero, stance = "idle") {
 
 function createDefaultSave() {
  return {
- version: "7.7.14",
+ version: "7.7.16",
  achievements: null,
  otherRealmUnlocks: {},
  otherRealmDefeated: {},
@@ -2604,7 +2604,7 @@ document.addEventListener("DOMContentLoaded", async () => {
  if (btnHavenGuide) btnHavenGuide.addEventListener("click", () => openGuide(0));
 
  const elVer = document.getElementById("credits-version");
- if (elVer) elVer.textContent = "v7.7.14";
+ if (elVer) elVer.textContent = "v7.7.16";
  const elThanks = document.getElementById("credits-special-thanks");
  if (elThanks && !elThanks.textContent.trim()) {
  elThanks.textContent = "Mal, Gen, Beefstew, Lambchop & Every Astral Traveler";

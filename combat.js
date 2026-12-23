@@ -55,6 +55,9 @@ const CombatEngine = (() => {
       video.load();
       overlay.onclick = null;
       if (skipBtn) skipBtn.onclick = null;
+      if (window.AudioEngine && typeof window.AudioEngine.setDucked === "function") {
+        window.AudioEngine.setDucked(false);
+      }
       overlay.style.opacity = "0";
       setTimeout(() => {
         overlay.classList.add("hidden");
@@ -70,11 +73,14 @@ const CombatEngine = (() => {
     if (label) label.textContent = fallbackLabel || "";
 
     const sd = getSave();
-    const mGain = typeof window.getMusicVolumeGain === "function" ? window.getMusicVolumeGain() : 1;
-    const shouldMute = Boolean((sd && sd.audioMuted) || mGain <= 0);
+    const sfxGain = typeof window.getSfxVolumeGain === "function" ? window.getSfxVolumeGain() : 1;
+    const shouldMute = Boolean((sd && sd.audioMuted) || sfxGain <= 0);
+    if (window.AudioEngine && typeof window.AudioEngine.setDucked === "function") {
+      window.AudioEngine.setDucked(true);
+    }
     video.style.display = "block";
     video.style.opacity = "1";
-    video.volume = mGain;
+    video.volume = sfxGain;
     video.muted = shouldMute;
     video.defaultMuted = shouldMute;
     video.playsInline = true;
@@ -797,6 +803,9 @@ const CombatEngine = (() => {
       video.removeAttribute("src");
       video.load();
       overlay.onclick = null;
+      if (window.AudioEngine && typeof window.AudioEngine.setDucked === "function") {
+        window.AudioEngine.setDucked(false);
+      }
       overlay.style.opacity = "0";
       setTimeout(() => {
         overlay.classList.add("hidden");
@@ -845,10 +854,13 @@ const CombatEngine = (() => {
       }
       const nextSrc = candidates[srcIdx++];
       const sd = getSave();
-      const mGain = typeof window.getMusicVolumeGain === "function" ? window.getMusicVolumeGain() : 1;
-      const shouldMute = Boolean((sd && sd.audioMuted) || mGain <= 0);
+      const sfxGain = typeof window.getSfxVolumeGain === "function" ? window.getSfxVolumeGain() : 1;
+      const shouldMute = Boolean((sd && sd.audioMuted) || sfxGain <= 0);
+      if (window.AudioEngine && typeof window.AudioEngine.setDucked === "function") {
+        window.AudioEngine.setDucked(true);
+      }
       video.style.display = "block";
-      video.volume = mGain;
+      video.volume = sfxGain;
       video.muted = shouldMute;
       video.defaultMuted = shouldMute;
       video.playsInline = true;
@@ -1858,12 +1870,12 @@ const CombatEngine = (() => {
 
     // Ensure action callout pill exists right beneath top HUD
     if (!document.getElementById("combat-callout-pill")) {
-      const topHud = uiCombat.querySelector(".combat-top-hud");
+      const statusStrip = document.getElementById("combat-side-status-strip");
       const pill = document.createElement("div");
       pill.id = "combat-callout-pill";
       pill.className = "combat-callout-pill hidden";
-      if (topHud && topHud.parentNode) {
-        topHud.insertAdjacentElement("afterend", pill);
+      if (statusStrip && statusStrip.parentNode) {
+        statusStrip.insertAdjacentElement("afterend", pill);
       } else {
         uiCombat.appendChild(pill);
       }

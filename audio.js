@@ -128,7 +128,9 @@ const AudioEngine = (() => {
     const next = new Audio(src);
     next.loop = loop;
     next.preload = "auto";
-    next.volume = oldAudio ? 0 : getTargetVolume();
+    const initVol = getTargetVolume();
+    next.volume = oldAudio ? 0 : initVol;
+    next.muted = (initVol <= 0);
 
     // If title fallback path fails in assets/title/, try assets/audio/bgm_title.mp3
     if (key === "title") {
@@ -181,15 +183,42 @@ const AudioEngine = (() => {
     activeKey = null;
   }
 
+  function applyMediaVol(el, vol) {
+    if (!el) return;
+    try {
+      el.volume = vol;
+      el.muted = (vol <= 0);
+    } catch (_) {}
+  }
+
+  function getTargetSfxVolume() {
+    const sd = getSave();
+    if (sd && sd.audioMuted) return 0;
+    if (typeof window.getSfxVolumeGain === "function") {
+      return Math.max(0, Math.min(1, Number(window.getSfxVolumeGain())));
+    }
+    const raw = sd && typeof sd.sfxVolume === "number" ? sd.sfxVolume : 100;
+    return Math.max(0, Math.min(1, raw / 100));
+  }
+
   function syncVolume() {
     const vol = getTargetVolume();
-    if (activeAudio) {
-      try { activeAudio.volume = vol; } catch (_) {}
-    }
-    const titleTag = document.getElementById("title-bgm");
-    if (titleTag) {
-      try { titleTag.volume = vol; } catch (_) {}
-    }
+    const sfxVol = getTargetSfxVolume();
+    applyMediaVol(activeAudio, vol);
+    applyMediaVol(fadingOutAudio, vol);
+    applyMediaVol(document.getElementById("title-bgm"), vol);
+    // Cut-in videos (Limit Breaks, boss intros/defeats, superboss ults) follow SFX volume so baked-in sound stays unmuted when BGM is lowered
+    applyMediaVol(document.getElementById("cutinVideo") || document.getElementById("cutin-video"), sfxVol);
+    // Looping recovery video stays muted so BGM drives the audio
+    applyMediaVol(document.getElementById("defeat-recovery-video"), 0);
+  }
+
+  function setDucked(ducked) {
+    if (!activeAudio) return;
+    try {
+      const target = getTargetVolume();
+      activeAudio.volume = ducked ? (target * 0.2) : target;
+    } catch (_) {}
   }
 
   function playBoardBgm(boardIndex) {
@@ -233,7 +262,10 @@ const AudioEngine = (() => {
   // Hook Settings modal mute button & music slider automatically
   document.addEventListener("DOMContentLoaded", () => {
     const slider = document.getElementById("settings-music-slider");
-    if (slider) slider.addEventListener("input", syncVolume);
+    if (slider) {
+      slider.addEventListener("input", syncVolume);
+      slider.addEventListener("change", syncVolume);
+    }
     const muteBtn = document.getElementById("btn-settings-mute");
     if (muteBtn) muteBtn.addEventListener("click", () => setTimeout(syncVolume, 20));
     const titleAudioBtn = document.getElementById("btn-title-audio");
@@ -251,6 +283,7 @@ const AudioEngine = (() => {
     play,
     stop,
     syncVolume,
+    setDucked,
     playBoardBgm,
     playCombatBgm,
     getActiveKey: () => activeKey
