@@ -187,6 +187,19 @@ const CombatEngine = (() => {
     return window.saveData || window.GameState;
   }
 
+  function waitForActiveVoice(cb) {
+    if (typeof window.waitForVoiceLine === "function") {
+      window.waitForVoiceLine().then(() => {
+        if (typeof cb === "function") cb();
+      }).catch(() => {
+        if (typeof cb === "function") cb();
+      });
+    } else if (typeof cb === "function") {
+      cb();
+    }
+  }
+
+
   function roll1d20() {
     return Math.floor(Math.random() * 20) + 1;
   }
@@ -2951,7 +2964,7 @@ const CombatEngine = (() => {
       if (sbIntro) { logCombat(`🗣️ ${sbName}: "${sbIntro}"`); showActionCallout(`"${sbIntro}"`); }
       else showActionCallout(startMsg);
       playSuperbossCutin(state.superbossId, "intro", sbName, () => {
-        if (state.active) advanceTurn();
+        if (state.active) waitForActiveVoice(() => { if (state.active) advanceTurn(); });
       });
       return;
     } else if (state.type === "MIMIC") {
@@ -2960,7 +2973,7 @@ const CombatEngine = (() => {
     } else {
       showActionCallout(startMsg);
     }
-    advanceTurn();
+    waitForActiveVoice(() => { if (state.active) advanceTurn(); });
 
     if (!window._freshArenaPlacementsLoaded && typeof fetch === "function") {
       window._freshArenaPlacementsLoaded = true;
@@ -3213,7 +3226,9 @@ const CombatEngine = (() => {
           state.phase = "HERO_INPUT";
           closeAllMenus();
           renderCombatScene();
-          showHeroActionMenu(hero);
+          waitForActiveVoice(() => {
+            if (state.active && state.phase === "HERO_INPUT") showHeroActionMenu(hero);
+          });
           return;
         }
       } else {
@@ -3239,7 +3254,9 @@ const CombatEngine = (() => {
           state.phase = "ENEMY_TURN";
           closeAllMenus();
           renderCombatScene();
-          setTimeout(() => executeEnemyTurn(enemy), delayMs(650));
+          setTimeout(() => waitForActiveVoice(() => {
+            if (state.active && state.phase === "ENEMY_TURN") executeEnemyTurn(enemy);
+          }), delayMs(650));
           return;
         }
       }
@@ -3683,7 +3700,14 @@ const CombatEngine = (() => {
       const sbP2Line = getSuperbossLine(enemy.superboss_id || state.superbossId, "P2");
       const sbAwakenMsg = `🔥 ${enemy.name} awakens! (+${enemy.shieldHp} Astral Barrier — shatter with Primer Detonations!)`;
       logCombat(sbAwakenMsg);
-      if (sbP2Line) { logCombat(`🗣️ ${enemy.name}: "${sbP2Line}"`); showActionCallout(`"${sbP2Line}"`); }
+      if (sbP2Line) {
+        logCombat(`🗣️ ${enemy.name}: "${sbP2Line}"`);
+        showActionCallout(`"${sbP2Line}"`);
+        if (typeof window.playVoiceLine === "function") {
+          const p2Prefix = SB_LINE_PREFIX[String(enemy.superboss_id || state.superbossId || "").toLowerCase()];
+          if (p2Prefix) window.playVoiceLine(`${p2Prefix}_P2`);
+        }
+      }
       else showActionCallout(sbAwakenMsg);
     }
   }
@@ -4943,8 +4967,14 @@ const CombatEngine = (() => {
       const sbDefLine = getSuperbossLine(state.superbossId, "DEFEAT");
       const sbName = (state.enemies[0] && state.enemies[0].name) || "Sovereign";
       if (sbDefLine) { logCombat(`🗣️ ${sbName}: "${sbDefLine}"`); showActionCallout(`"${sbDefLine}"`); }
+      if (typeof window.playVoiceLine === "function") {
+        const defPrefix = SB_LINE_PREFIX[String(state.superbossId || "").toLowerCase()];
+        if (defPrefix) window.playVoiceLine(`${defPrefix}_DEFEAT`);
+      }
       playSuperbossCutin(state.superbossId, "defeat", `${sbName} — Conquered!`, () => {
-        window.OtherRealm.grantSuperbossVictoryRewards(state.superbossId, finishAndExit);
+        waitForActiveVoice(() => {
+          window.OtherRealm.grantSuperbossVictoryRewards(state.superbossId, finishAndExit);
+        });
       });
       return;
     }
