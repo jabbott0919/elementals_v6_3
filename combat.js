@@ -444,14 +444,308 @@ const CombatEngine = (() => {
     setTimeout(() => slot.classList.remove("enemy-hit-flash"), delayMs(360));
   }
 
+  function ensureCodeVfxStyles() {
+    if (document.getElementById("el-code-vfx-styles")) return;
+    const st = document.createElement("style");
+    st.id = "el-code-vfx-styles";
+    st.textContent = `
+      .el-vfx-layer {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 110px;
+        height: 110px;
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+        z-index: 60;
+        overflow: visible;
+      }
+      .el-vfx-particle {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        border-radius: 50%;
+        pointer-events: none;
+        will-change: transform, opacity;
+        animation: elVfxBurst var(--dur, 520ms) cubic-bezier(0.16, 0.84, 0.32, 1) forwards;
+      }
+      @keyframes elVfxBurst {
+        0% { transform: translate(-50%, -50%) translate(0px, 0px) scale(0.45) rotate(0deg); opacity: 1; }
+        70% { opacity: 0.95; }
+        100% { transform: translate(-50%, -50%) translate(var(--dx, 0px), var(--dy, 0px)) scale(var(--sc, 1.1)) rotate(var(--rot, 0deg)); opacity: 0; }
+      }
+      .el-vfx-ring {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        border: 3px solid var(--clr, #38bdf8);
+        transform: translate(-50%, -50%) scale(0.3);
+        box-shadow: 0 0 12px var(--clr, #38bdf8);
+        animation: elVfxRing var(--dur, 480ms) ease-out forwards;
+      }
+      @keyframes elVfxRing {
+        0% { transform: translate(-50%, -50%) scale(0.25); opacity: 1; }
+        100% { transform: translate(-50%, -50%) scale(3.2); opacity: 0; }
+      }
+      .el-vfx-slash {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 92px;
+        height: 6px;
+        border-radius: 999px;
+        background: linear-gradient(90deg, transparent, #fff, var(--clr, #f8fafc), transparent);
+        box-shadow: 0 0 14px var(--clr, #fde047);
+        transform: translate(-50%, -50%) rotate(var(--ang, -38deg)) scaleX(0.15);
+        animation: elVfxSlash 320ms cubic-bezier(0.2, 0.9, 0.3, 1) forwards;
+      }
+      @keyframes elVfxSlash {
+        0% { transform: translate(-50%, -50%) rotate(var(--ang, -38deg)) scaleX(0.15) scaleY(0.6); opacity: 0.2; }
+        45% { transform: translate(-50%, -50%) rotate(var(--ang, -38deg)) scaleX(1.18) scaleY(1.35); opacity: 1; }
+        100% { transform: translate(-50%, -50%) rotate(var(--ang, -38deg)) scaleX(1.35) scaleY(0.1); opacity: 0; }
+      }
+      .el-vfx-bolt {
+        position: absolute;
+        left: 50%;
+        top: -90px;
+        width: 34px;
+        height: 155px;
+        transform: translateX(-50%);
+        animation: elVfxBolt 320ms ease-out forwards;
+      }
+      @keyframes elVfxBolt {
+        0% { opacity: 0; transform: translateX(-50%) scaleY(0.7); }
+        25% { opacity: 1; transform: translateX(-50%) scaleY(1.05); }
+        60% { opacity: 0.85; }
+        100% { opacity: 0; transform: translateX(-50%) scaleY(1.1); }
+      }
+      .el-vfx-pillar {
+        position: absolute;
+        left: 50%;
+        bottom: 10%;
+        width: 44px;
+        height: 170px;
+        transform: translateX(-50%);
+        background: linear-gradient(180deg, transparent, var(--clr, #fde047) 40%, #ffffff 80%, transparent);
+        filter: blur(1px);
+        animation: elVfxPillar 520ms ease-out forwards;
+      }
+      @keyframes elVfxPillar {
+        0% { opacity: 0; transform: translateX(-50%) scaleX(0.35); }
+        30% { opacity: 0.95; transform: translateX(-50%) scaleX(1.15); }
+        100% { opacity: 0; transform: translateX(-50%) scaleX(1.6); }
+      }
+      .el-vfx-reticle {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 58px;
+        height: 58px;
+        border: 2px solid #7dd3fc;
+        border-radius: 50%;
+        transform: translate(-50%, -50%) scale(1.7);
+        box-shadow: 0 0 12px #38bdf8, inset 0 0 10px rgba(125,211,252,0.5);
+        animation: elVfxReticle 380ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      }
+      .el-vfx-reticle::before, .el-vfx-reticle::after {
+        content: "";
+        position: absolute;
+        background: #e0f2fe;
+      }
+      .el-vfx-reticle::before { left: 50%; top: -8px; bottom: -8px; width: 2px; transform: translateX(-50%); }
+      .el-vfx-reticle::after  { top: 50%; left: -8px; right: -8px; height: 2px; transform: translateY(-50%); }
+      @keyframes elVfxReticle {
+        0% { transform: translate(-50%, -50%) scale(1.8) rotate(45deg); opacity: 0.25; }
+        55% { transform: translate(-50%, -50%) scale(0.85) rotate(0deg); opacity: 1; }
+        100% { transform: translate(-50%, -50%) scale(0.55) rotate(0deg); opacity: 0; }
+      }
+      .el-vfx-shake {
+        animation: elVfxShake 260ms ease-in-out !important;
+      }
+      @keyframes elVfxShake {
+        0%, 100% { margin-left: 0; margin-top: 0; }
+        25% { margin-left: -6px; margin-top: 2px; }
+        50% { margin-left: 6px; margin-top: -3px; }
+        75% { margin-left: -3px; margin-top: 2px; }
+      }
+    `;
+    document.head.appendChild(st);
+  }
+
+  const VFX_ELEMENT_COLORS = {
+    fire:      ["#ffedd5", "#fb923c", "#ef4444"],
+    water:     ["#e0f2fe", "#38bdf8", "#0284c7"],
+    ice:       ["#f0f9ff", "#67e8f9", "#38bdf8"],
+    wind:      ["#ecfdf5", "#6ee7b7", "#cbd5e1"],
+    earth:     ["#fde68a", "#a16207", "#78350f"],
+    lightning: ["#fefce8", "#fde047", "#38bdf8"],
+    holy:      ["#ffffff", "#fef08a", "#fbbf24"],
+    radiation: ["#ecfccb", "#a3e635", "#22c55e"],
+    dark:      ["#f3e8ff", "#7e22ce", "#0f172a"],
+    void:      ["#e9d5ff", "#a855f7", "#3b0764"],
+    heal:      ["#d1fae5", "#34d399", "#10b981"]
+  };
+
   function spawnTargetVfx(targetEl, vfxType = "slash", element = "Fire") {
     if (!targetEl) return;
-    const fx = document.createElement("div");
+    ensureCodeVfxStyles();
     const safeType = String(vfxType || "slash").toLowerCase();
-    const safeEl = String(element || "Fire").toLowerCase();
-    fx.className = `combat-vfx-overlay vfx-${safeType} elem-${safeEl}`;
-    targetEl.appendChild(fx);
-    setTimeout(() => fx.remove(), delayMs(480));
+    const elKey = String(element || "Fire").toLowerCase();
+    const palette = VFX_ELEMENT_COLORS[elKey] || VFX_ELEMENT_COLORS.fire;
+    const primaryClr = palette[1];
+
+    const layer = document.createElement("div");
+    layer.className = "el-vfx-layer";
+    targetEl.appendChild(layer);
+
+    const addParticle = (dx, dy, size, color, dur = 500, sc = 1.0, rot = 0, radius = "50%") => {
+      const p = document.createElement("span");
+      p.className = "el-vfx-particle";
+      p.style.width = `${size}px`;
+      p.style.height = `${size}px`;
+      p.style.background = color;
+      p.style.borderRadius = radius;
+      p.style.boxShadow = `0 0 8px ${color}`;
+      p.style.setProperty("--dx", `${Math.round(dx)}px`);
+      p.style.setProperty("--dy", `${Math.round(dy)}px`);
+      p.style.setProperty("--dur", `${dur}ms`);
+      p.style.setProperty("--sc", String(sc));
+      p.style.setProperty("--rot", `${rot}deg`);
+      layer.appendChild(p);
+    };
+
+    const addRing = (color, dur = 460) => {
+      const r = document.createElement("div");
+      r.className = "el-vfx-ring";
+      r.style.setProperty("--clr", color);
+      r.style.setProperty("--dur", `${dur}ms`);
+      layer.appendChild(r);
+    };
+
+    const addSlash = (angleDeg, color) => {
+      const s = document.createElement("div");
+      s.className = "el-vfx-slash";
+      s.style.setProperty("--ang", `${angleDeg}deg`);
+      s.style.setProperty("--clr", color);
+      layer.appendChild(s);
+    };
+
+    if (safeType === "accurate") {
+      // Crisp lock-on precision reticle + pinpoint spark
+      const ret = document.createElement("div");
+      ret.className = "el-vfx-reticle";
+      layer.appendChild(ret);
+      addSlash(-22, "#7dd3fc");
+      for (let i = 0; i < 6; i++) {
+        const a = (Math.PI * 2 * i) / 6;
+        addParticle(Math.cos(a) * 34, Math.sin(a) * 34, 5, i % 2 ? "#e0f2fe" : primaryClr, 380, 0.8);
+      }
+    } else if (safeType === "slash") {
+      // Mal's blade slash
+      addSlash(-36, primaryClr);
+      addSlash(-28, "#ffffff");
+      for (let i = 0; i < 7; i++) {
+        addParticle((Math.random() - 0.5) * 70, (Math.random() - 0.5) * 55, 5 + Math.random() * 4, palette[i % 3], 420);
+      }
+    } else if (safeType === "slice") {
+      // Lambchop's twin crescent scythe slices
+      addSlash(-42, primaryClr);
+      setTimeout(() => addSlash(34, "#e9d5ff"), 70);
+      for (let i = 0; i < 8; i++) {
+        const a = (Math.PI * 2 * i) / 8;
+        addParticle(Math.cos(a) * 42, Math.sin(a) * 32, 5, palette[i % 3], 460);
+      }
+    } else if (safeType === "whoosh") {
+      // Gen's sweeping arrow/gale streaks
+      addSlash(-10, "#e0f2fe");
+      addSlash(4, "#6ee7b7");
+      for (let i = 0; i < 9; i++) {
+        addParticle(25 + Math.random() * 42, (Math.random() - 0.5) * 34, 4 + Math.random() * 4, palette[i % 3], 380, 0.9);
+      }
+    } else if (safeType === "thud") {
+      // Beefstew's heavy hammer ground-slam + shockwave + rock debris + shake
+      addRing(primaryClr, 440);
+      targetEl.classList.remove("el-vfx-shake");
+      void targetEl.offsetWidth;
+      targetEl.classList.add("el-vfx-shake");
+      setTimeout(() => targetEl.classList.remove("el-vfx-shake"), 280);
+      for (let i = 0; i < 10; i++) {
+        const dx = (Math.random() - 0.5) * 84;
+        const dy = -12 - Math.random() * 44;
+        addParticle(dx, dy, 6 + Math.random() * 6, palette[i % 3], 520, 1.1, Math.random() * 140, "3px");
+      }
+    } else {
+      // Elemental spell & Limit Break VFX
+      if (elKey === "water") {
+        addRing("#38bdf8", 480);
+        for (let i = 0; i < 12; i++) {
+          const a = -Math.PI + (Math.PI * i) / 11;
+          addParticle(Math.cos(a) * (34 + Math.random() * 28), Math.sin(a) * (32 + Math.random() * 24) - 8, 6 + Math.random() * 5, palette[i % 3], 560, 1.15);
+        }
+      } else if (elKey === "fire") {
+        addRing("#fb923c", 420);
+        for (let i = 0; i < 14; i++) {
+          addParticle((Math.random() - 0.5) * 58, -28 - Math.random() * 58, 7 + Math.random() * 6, palette[i % 3], 580, 1.25);
+        }
+      } else if (elKey === "ice") {
+        addRing("#67e8f9", 460);
+        for (let i = 0; i < 10; i++) {
+          const a = (Math.PI * 2 * i) / 10;
+          addParticle(Math.cos(a) * 48, Math.sin(a) * 48, 8, palette[i % 3], 500, 1.1, Math.round((a * 180) / Math.PI), "2px");
+        }
+      } else if (elKey === "wind") {
+        addSlash(-12, "#6ee7b7");
+        addSlash(14, "#e0f2fe");
+        for (let i = 0; i < 10; i++) {
+          const a = (Math.PI * 2 * i) / 10;
+          addParticle(Math.cos(a) * 56, Math.sin(a) * 26, 5, palette[i % 3], 480, 1.2);
+        }
+      } else if (elKey === "earth") {
+        addRing("#a16207", 460);
+        for (let i = 0; i < 12; i++) {
+          addParticle((Math.random() - 0.5) * 76, -16 - Math.random() * 50, 7 + Math.random() * 6, palette[i % 3], 560, 1.15, Math.random() * 180, "3px");
+        }
+      } else if (elKey === "lightning") {
+        const bolt = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        bolt.setAttribute("viewBox", "0 0 40 160");
+        bolt.setAttribute("class", "el-vfx-bolt");
+        bolt.innerHTML = `<polyline points="24,0 10,58 26,58 12,118 28,118 16,160" fill="none" stroke="#fef08a" stroke-width="5" stroke-linejoin="round" style="filter:drop-shadow(0 0 8px #fde047) drop-shadow(0 0 14px #38bdf8);"/><polyline points="24,0 10,58 26,58 12,118 28,118 16,160" fill="none" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/>`;
+        layer.appendChild(bolt);
+        addRing("#fde047", 360);
+      } else if (elKey === "holy") {
+        const pil = document.createElement("div");
+        pil.className = "el-vfx-pillar";
+        pil.style.setProperty("--clr", "#fde047");
+        layer.appendChild(pil);
+        for (let i = 0; i < 10; i++) {
+          addParticle((Math.random() - 0.5) * 54, -20 - Math.random() * 55, 5 + Math.random() * 4, palette[i % 3], 560, 1.1);
+        }
+      } else if (elKey === "radiation") {
+        addRing("#a3e635", 520);
+        setTimeout(() => addRing("#22c55e", 460), 90);
+        for (let i = 0; i < 12; i++) {
+          const a = (Math.PI * 2 * i) / 12;
+          addParticle(Math.cos(a) * 46, Math.sin(a) * 46, 6, palette[i % 3], 540, 1.1);
+        }
+      } else if (elKey === "dark" || elKey === "void") {
+        addRing(primaryClr, 500);
+        for (let i = 0; i < 12; i++) {
+          const a = (Math.PI * 2 * i) / 12;
+          addParticle(Math.cos(a) * 52, Math.sin(a) * 52, 7 + Math.random() * 4, palette[i % 3], 540, 1.2);
+        }
+      } else {
+        addRing(primaryClr, 460);
+        for (let i = 0; i < 10; i++) {
+          const a = (Math.PI * 2 * i) / 10;
+          addParticle(Math.cos(a) * 44, Math.sin(a) * 44, 6, palette[i % 3], 500, 1.1);
+        }
+      }
+    }
+
+    setTimeout(() => layer.remove(), 700);
   }
 
   function playLimitBreakCutin(hero, tier, lbName, onDone) {
@@ -3258,7 +3552,7 @@ const CombatEngine = (() => {
       spawnPopup(card, tag, COMBAT_POPUP_COLORS.dmg);
       triggerEnemyHitFlash(enemy);
       playHitConfirmSfx(result.isCrit, result.d20 === 20);
-      spawnTargetVfx(card, "spell", result.bonusStatusId ? "fire" : "slash");
+      spawnTargetVfx(card, "spell", atkElem || (actingHero && actingHero.primary_element) || "Fire");
 
       // Active OP Relic On-Hit / On-Crit Hooks
       const actHero = actingHero || (() => {
@@ -3450,9 +3744,13 @@ const CombatEngine = (() => {
     renderCombatScene();
     addLimitGauge(hero, lbGain);
     triggerHeroFlash(hero);
-    playHeroAttackSfx(hero.id);
+    if (isAccurate && typeof window.tryPlayCustomSfxMp3 === "function") {
+      window.tryPlayCustomSfxMp3("sfx_atk_accurate", () => playHeroAttackSfx(hero.id));
+    } else {
+      playHeroAttackSfx(hero.id);
+    }
     const atkVfxMap = { mal: "slash", lambchop: "slice", gen: "whoosh", beefstew: "thud" };
-    const atkVfxType = atkVfxMap[String(hero.id || "").toLowerCase()] || "slash";
+    const atkVfxType = isAccurate ? "accurate" : (atkVfxMap[String(hero.id || "").toLowerCase()] || "slash");
     const targetSlotEl = document.querySelector(`.enemy-slot[data-uid="${target.uid}"]`);
     spawnTargetVfx(targetSlotEl, atkVfxType, elem);
     if (isAccurate && res.dmg > 0 && window.AchievementSystem && typeof window.AchievementSystem.recordCombatEvent === "function") window.AchievementSystem.recordCombatEvent("ACCURATE_ATTACK");
@@ -3629,8 +3927,13 @@ const CombatEngine = (() => {
       if (typeof window.showToast === "function") window.showToast('🎁 The Gilded Mimic looks deeply confused. "Friend...?"');
     }
     renderCombatScene();
+    if (healPopQueue.length > 0 && typeof playSpellCastSfx === "function") {
+      playSpellCastSfx("heal");
+    }
     healPopQueue.forEach(p => {
-      spawnPopup(document.querySelector(`.hero-slot[data-hero-id="${p.id}"]`), `+${p.val} HP!`, COMBAT_POPUP_COLORS.heal);
+      const hEl = document.querySelector(`.hero-slot[data-hero-id="${p.id}"]`);
+      spawnTargetVfx(hEl, "spell", "heal");
+      spawnPopup(hEl, `+${p.val} HP!`, COMBAT_POPUP_COLORS.heal);
     });
     addLimitGauge(hero, supLbGain);
     const finishSpellTurn = () => {
@@ -4548,7 +4851,12 @@ const CombatEngine = (() => {
         const heroCard = document.querySelector(`.hero-slot[data-hero-id="${target.id}"]`);
         spawnPopup(heroCard, target._pendingHitPopup.text, target._pendingHitPopup.color);
         if (target._pendingHitPopup.color === COMBAT_POPUP_COLORS.dmg) {
-          playHitConfirmSfx(false, false);
+          spawnTargetVfx(heroCard, isMagical ? "spell" : "slash", abElem || enemy.element || "Fire");
+          if (typeof window.tryPlayCustomSfxMp3 === "function") {
+            window.tryPlayCustomSfxMp3(isMagical ? "sfx_enemy_spell" : "sfx_enemy_phys", () => playHitConfirmSfx(false, false));
+          } else {
+            playHitConfirmSfx(false, false);
+          }
         }
         target._pendingHitPopup = null;
       }
