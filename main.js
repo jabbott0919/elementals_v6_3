@@ -1658,12 +1658,18 @@ window.showWaygateHaven = function (boardNum) {
  haven.style.display = "flex";
  currentState = "HAVEN";
  window.currentState = currentState;
+ if (window.AudioEngine && typeof window.AudioEngine.play === "function") {
+  window.AudioEngine.play("waygate_haven");
+ }
 
  if (enterBtn) {
   enterBtn.onclick = () => {
    if (vidEl) { try { vidEl.pause(); } catch (_) {} }
    haven.style.display = "none";
    setScreen(GAME_STATE.BOARD);
+   if (window.AudioEngine && typeof window.AudioEngine.playBoardBgm === "function") {
+    window.AudioEngine.playBoardBgm(bNum);
+   }
    if (typeof BoardEngine !== "undefined" && typeof BoardEngine.startBuildAnimation === "function") {
     requestAnimationFrame(() => BoardEngine.startBuildAnimation());
    }
@@ -1859,12 +1865,23 @@ window.openPeddlerModal = function (deals, onComplete) {
  };
 
  refreshDeals();
- const showModalNow = () => { modal.classList.remove("hidden"); modal.style.display = "flex"; };
+ const showModalNow = () => {
+ if (window.AudioEngine && typeof window.AudioEngine.play === "function") {
+  window.AudioEngine.play("peddler");
+ }
+ modal.classList.remove("hidden"); modal.style.display = "flex";
+ };
  if (typeof BoardEngine !== "undefined" && typeof BoardEngine.playTileCutin === "function") {
  BoardEngine.playTileCutin("PEDDLER", showModalNow, { boardIndex: Number(saveData.boardIndex || 1) });
  } else showModalNow();
  if (leaveBtn) {
- leaveBtn.onclick = () => { modal.classList.add("hidden"); modal.style.display = "none"; if (typeof onComplete === "function") onComplete(); };
+ leaveBtn.onclick = () => {
+ modal.classList.add("hidden"); modal.style.display = "none";
+ if (window.AudioEngine && typeof window.AudioEngine.playBoardBgm === "function") {
+  window.AudioEngine.playBoardBgm((saveData && saveData.boardIndex) || 1);
+ }
+ if (typeof onComplete === "function") onComplete();
+ };
  }
 };
 
@@ -2103,6 +2120,9 @@ document.addEventListener("DOMContentLoaded", async () => {
  window.syncPartyMaxStats(false);
  if (bgm) bgm.pause();
  setScreen(GAME_STATE.BOARD);
+ if (window.AudioEngine && typeof window.AudioEngine.playBoardBgm === "function") {
+  window.AudioEngine.playBoardBgm((loaded && loaded.boardIndex) || 1);
+ }
  });
  }
 

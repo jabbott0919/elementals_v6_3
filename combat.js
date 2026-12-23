@@ -2636,6 +2636,9 @@ const CombatEngine = (() => {
     renderCombatScene();
     const startMsg = `Round ${state.round} begins!${opts.ambush ? " (AMBUSH!)" : ""}`;
     logCombat(startMsg);
+    if (window.AudioEngine && typeof window.AudioEngine.playCombatBgm === "function") {
+      window.AudioEngine.playCombatBgm({ type: state.type, boardIndex: state.boardIndex, superbossId: state.superbossId, malakorPhase2: false });
+    }
     if (isSuperboss && state.superbossId) {
       const sbIntro = getSuperbossLine(state.superbossId, "INTRO");
       const sbName = (state.enemies[0] && state.enemies[0].name) || "Sovereign";
@@ -3320,6 +3323,9 @@ const CombatEngine = (() => {
       enemy.spriteCandidates = ["assets/enemies/boss_b5_100_p2.png", "assets/enemies/boss_b5_malakor_p2.png"];
       enemy.sprite = enemy.spriteCandidates[0];
       enemy.abilities = getAbilitiesForEnemy(enemy, "BOSS_B5_100_P2");
+      if (window.AudioEngine && typeof window.AudioEngine.playCombatBgm === "function") {
+        window.AudioEngine.playCombatBgm({ type: "BOSS", boardIndex: 5, malakorPhase2: true });
+      }
 
       if (typeof BoardEngine !== "undefined" && typeof BoardEngine.playTileCutin === "function") {
         BoardEngine.playTileCutin("BOSS_B5_P2", () => {
@@ -4486,6 +4492,9 @@ const CombatEngine = (() => {
   function handleVictory() {
     state.active = false;
     state.phase = "VICTORY";
+    if (window.AudioEngine && typeof window.AudioEngine.play === "function") {
+      window.AudioEngine.play("victory");
+    }
     closeAllMenus();
     const sd = getSave();
     decrementPendingEncounterModifiers();
@@ -4574,6 +4583,9 @@ const CombatEngine = (() => {
     if (window.AchievementSystem && typeof window.AchievementSystem.recordCombatEvent === "function") window.AchievementSystem.recordCombatEvent("PARTY_WIPE");
     state.active = false;
     state.phase = "DEFEAT";
+    if (window.AudioEngine && typeof window.AudioEngine.play === "function") {
+      window.AudioEngine.play("defeat");
+    }
     closeAllMenus();
     const sd = getSave();
 

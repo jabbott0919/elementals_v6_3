@@ -1306,6 +1306,7 @@
     const hubVid = modal.querySelector("#or-hub-video");
     if (hutView) hutView.classList.remove("hidden");
     pauseLoopVideo(hubVid);
+    if (window.AudioEngine) window.AudioEngine.play("orin_study");
     startHutCrossfadeLoop();
   }
 
@@ -1316,6 +1317,7 @@
     const hubVid = modal.querySelector("#or-hub-video");
     if (hutView) hutView.classList.add("hidden");
     stopHutCrossfadeLoop();
+    if (window.AudioEngine) window.AudioEngine.play("other_realm");
     playLoopVideo(hubVid);
   }
 
@@ -1417,6 +1419,7 @@
 
     modal.classList.remove("hidden");
     modal.style.display = "flex";
+    if (window.AudioEngine) window.AudioEngine.play("other_realm");
     playLoopVideo(modal.querySelector("#or-hub-video"));
   }
 
@@ -1427,6 +1430,9 @@
     stopHutCrossfadeLoop();
     modal.classList.add("hidden");
     modal.style.display = "none";
+    if (window.AudioEngine && (!window.CombatEngine || !window.CombatEngine.getState().active)) {
+      window.AudioEngine.playBoardBgm((getSave() && getSave().boardIndex) || 1);
+    }
   }
 
   function bootOtherRealm() {
@@ -1726,7 +1732,7 @@
         </div>
       `;
       document.body.appendChild(modal);
-      modal.querySelector("#btn-close-owl").onclick = () => { modal.style.display = "none"; };
+      modal.querySelector("#btn-close-owl").onclick = () => { modal.style.display = "none"; if (window.AudioEngine) window.AudioEngine.play("orin_study"); };
       modal.addEventListener("click", (ev) => { if (ev.target === modal) modal.style.display = "none"; });
     }
 
@@ -1870,6 +1876,7 @@
     };
 
     render();
+    if (window.AudioEngine) window.AudioEngine.play("owl_wager");
     modal.style.display = "flex";
   }
 

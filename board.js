@@ -340,6 +340,7 @@ const BoardEngine = (() => {
  cam.initialized = false;
  savePosition();
  if (typeof window.updateBoardHud === "function") window.updateBoardHud();
+ if (window.AudioEngine) window.AudioEngine.playBoardBgm(currentBoardId);
  }
 
  function setRollButtonEnabled(enabled) {
@@ -1235,7 +1236,8 @@ const BoardEngine = (() => {
  const visitAstralBlacksmith = () => {
  playTileCutin("BLACKSMITH", () => {
  if (typeof window.openBlacksmithModal === "function") {
- window.openBlacksmithModal({ boardIndex: bNum, keepCutinBark: true, onClose: advanceRealm });
+ if (window.AudioEngine) window.AudioEngine.play("blacksmith");
+ window.openBlacksmithModal({ boardIndex: bNum, keepCutinBark: true, onClose: () => { if (window.AudioEngine) window.AudioEngine.playBoardBgm(bNum + 1); advanceRealm(); } });
  } else advanceRealm();
  }, { boardIndex: bNum });
  };
@@ -1296,7 +1298,8 @@ const BoardEngine = (() => {
  if (tType === "SHOP" || tType === "MERCHANT") {
  playTileCutin("SHOP", () => {
  if (window.ShopModal && typeof window.ShopModal.open === "function") {
- window.ShopModal.open({ boardIndex: bNum, keepCutinBark: true, onClose: finishTurn });
+ if (window.AudioEngine) window.AudioEngine.play("shop_barnaby");
+ window.ShopModal.open({ boardIndex: bNum, keepCutinBark: true, onClose: () => { if (window.AudioEngine) window.AudioEngine.playBoardBgm(bNum); finishTurn(); } });
  } else finishTurn();
  }, { boardIndex: bNum });
  return;
@@ -1304,7 +1307,8 @@ const BoardEngine = (() => {
  if (tType === "REST") {
  playTileCutin("REST", () => {
  if (window.RestModal && typeof window.RestModal.open === "function") {
- window.RestModal.open({ boardIndex: bNum, tileId: tNum, onClose: finishTurn });
+ if (window.AudioEngine) window.AudioEngine.play("rest");
+ window.RestModal.open({ boardIndex: bNum, tileId: tNum, onClose: () => { if (window.AudioEngine) window.AudioEngine.playBoardBgm(bNum); finishTurn(); } });
  } else {
  if (typeof window.syncPartyMaxStats === "function") window.syncPartyMaxStats(true);
  if (typeof window.showToast === "function") window.showToast("⛺ Campfire Rest: Party HP & MP restored!");
