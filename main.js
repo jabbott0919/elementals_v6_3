@@ -1317,16 +1317,23 @@ window.getDialogueLine = function (lineId, fallbackText = "") {
 
 // ==================== VOICE-LINE PLAYBACK & COMBAT-PAUSE HELPERS ====================
 let _activeVoiceAudio = null;
+let _activeVoiceSource = null;
 let _activeVoicePromise = null;
 let _activeVoiceDone = null;
 let _activeVoiceTimer = null;
+const _voiceBufferCache = {};
 
 window.isVoicePlaying = function () {
+ if (_activeVoiceSource) return true;
  return Boolean(_activeVoiceAudio && !_activeVoiceAudio.paused && !_activeVoiceAudio.ended);
 };
 
 window.stopVoiceLine = function () {
  if (_activeVoiceTimer) { clearTimeout(_activeVoiceTimer); _activeVoiceTimer = null; }
+ if (_activeVoiceSource) {
+  try { _activeVoiceSource.onended = null; _activeVoiceSource.stop(); _activeVoiceSource.disconnect(); } catch (_) {}
+  _activeVoiceSource = null;
+ }
  if (_activeVoiceAudio) {
   try { _activeVoiceAudio.pause(); _activeVoiceAudio.currentTime = 0; } catch (_) {}
   _activeVoiceAudio = null;
@@ -1358,6 +1365,10 @@ window.playVoiceLine = function (lineId, opts = {}) {
    if (settled) return;
    settled = true;
    if (_activeVoiceTimer) { clearTimeout(_activeVoiceTimer); _activeVoiceTimer = null; }
+   if (_activeVoiceSource) {
+    try { _activeVoiceSource.onended = null; _activeVoiceSource.disconnect(); } catch (_) {}
+    _activeVoiceSource = null;
+   }
    if (_activeVoiceAudio) {
     _activeVoiceAudio.onended = null;
     _activeVoiceAudio.onerror = null;
@@ -1374,22 +1385,69 @@ window.playVoiceLine = function (lineId, opts = {}) {
   _activeVoiceDone = () => finish(false);
   _activeVoiceTimer = setTimeout(() => finish(false), maxWaitMs);
 
-  try {
-   const audio = new Audio(path);
-   audio.preload = "auto";
-   audio.volume = Math.max(0, Math.min(1, sfxGain));
-   _activeVoiceAudio = audio;
-   if (window.AudioEngine && typeof window.AudioEngine.setDucked === "function") {
-    window.AudioEngine.setDucked(true);
+  const playHtmlFallback = () => {
+   if (settled) return;
+   try {
+    const audio = new Audio(path);
+    audio.preload = "auto";
+    audio.volume = Math.max(0, Math.min(1, sfxGain));
+    _activeVoiceAudio = audio;
+    if (window.AudioEngine && typeof window.AudioEngine.setDucked === "function") {
+     window.AudioEngine.setDucked(true);
+    }
+    audio.onended = () => finish(true);
+    audio.onerror = () => finish(false);
+    const p = audio.play();
+    if (p && typeof p.catch === "function") {
+     p.catch(() => finish(false));
+    }
+   } catch (_) {
+    finish(false);
    }
-   audio.onended = () => finish(true);
-   audio.onerror = () => finish(false);
-   const p = audio.play();
-   if (p && typeof p.catch === "function") {
-    p.catch(() => finish(false));
+  };
+
+  const ctx = getSharedSfxAudioCtx();
+  if (ctx) {
+   const startDecoded = (decoded) => {
+    if (settled || !decoded) return;
+    if (ctx.state === "suspended") {
+     ctx.resume().catch(() => {});
+    }
+    try {
+     const src = ctx.createBufferSource();
+     const gain = ctx.createGain();
+     src.buffer = decoded;
+     gain.gain.value = Math.max(0, Math.min(1, sfxGain));
+     src.connect(gain);
+     gain.connect(ctx.destination);
+     _activeVoiceSource = src;
+     if (window.AudioEngine && typeof window.AudioEngine.setDucked === "function") {
+      window.AudioEngine.setDucked(true);
+     }
+     src.onended = () => finish(true);
+     src.start(0);
+    } catch (_) {
+     playHtmlFallback();
+    }
+   };
+
+   if (_voiceBufferCache[key]) {
+    startDecoded(_voiceBufferCache[key]);
+   } else {
+    fetch(path)
+     .then((res) => {
+      if (!res.ok) throw new Error("Missing voice");
+      return res.arrayBuffer();
+     })
+     .then((arr) => ctx.decodeAudioData(arr))
+     .then((decoded) => {
+      _voiceBufferCache[key] = decoded;
+      startDecoded(decoded);
+     })
+     .catch(() => playHtmlFallback());
    }
-  } catch (_) {
-   finish(false);
+  } else {
+   playHtmlFallback();
   }
  });
 
