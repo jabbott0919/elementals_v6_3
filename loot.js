@@ -476,6 +476,10 @@ const LootSystem = (() => {
 
     if (sd && totalRubies > 0 && !opts.alreadyAwarded) {
       sd.rubies = (sd.rubies || 0) + totalRubies;
+      if (Number(sd.rubies) === 777) {
+        (sd.party || []).forEach(h => { h.lb = Math.min(300, Number(h.lb || 0) + 50); });
+        if (typeof window.showToast === "function") window.showToast("🎰 Jackpot frequency detected! Exact 777 Rubies (+50 LB to party!)");
+      }
     }
 
     let xpRes = { xpGained: xp, leveledUp: false, newLevel: (sd && sd.level) || 1 };

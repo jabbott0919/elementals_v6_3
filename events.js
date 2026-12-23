@@ -224,7 +224,7 @@ const EventSystem = (() => {
  return `${rollPrefix}Mined a rich Ruby vein for +${gain} Rubies!`;
  }
  case "BLESS_03":
- sd.tileIndex = Math.min(100, Number(sd.tileIndex || 1) + 5);
+ sd.tileIndex = Math.min(99, Number(sd.tileIndex || 1) + 5);
  if (typeof window.grantPartyXp === "function") window.grantPartyXp(30);
  return "Windfall Shrine advances the party +5 tiles and grants +30 XP!";
  case "BLESS_04":
@@ -302,7 +302,7 @@ const EventSystem = (() => {
  case "HAZ_01":
  if (high) return `${rollPrefix}Resisted the venomous spore cloud!`;
  applyPartyHpDeltaPct(sd, -0.15);
- sd.pendingModifiers.startStatuses = [{ id: "sts_burn", name: "Poison", turns: 2 }];
+ sd.pendingModifiers.startStatuses = [{ id: "sts_poison", name: "Poison", turns: 2 }];
  sd.pendingModifiers.startStatusEncounters = 1;
  return `${rollPrefix}Party inhales spores, taking 15% Max HP damage and [Poison] next fight!`;
  case "HAZ_02":
@@ -366,7 +366,9 @@ const EventSystem = (() => {
  const pickKey = keys[Math.floor(Math.random() * keys.length)];
  bag[pickKey] = Math.max(0, Number(bag[pickKey]) - 1);
  if (bag[pickKey] === 0) delete bag[pickKey];
- lostText = ` and dropped 1 ${pickKey}`;
+ const cRow = (getTables().consumables || []).find(c => (c.item_id || c.id) === pickKey);
+ const cName = (cRow && (cRow.item_name || cRow.name)) || pickKey;
+ lostText = ` and dropped 1 ${cName}`;
  }
  }
  return `${rollPrefix}Stumbled on shattered ground for 10% Max HP damage${lostText}!`;
@@ -404,7 +406,7 @@ const EventSystem = (() => {
  return `${rollPrefix}Snake eyes! Lost ${lose} Rubies.`;
  }
  case "WILD_02":
- if (high) { sd.tileIndex = Math.min(100, Number(sd.tileIndex || 1) + 8); return `${rollPrefix}Chaos Portal warps the party +8 tiles forward!`; }
+ if (high) { sd.tileIndex = Math.min(99, Number(sd.tileIndex || 1) + 8); return `${rollPrefix}Chaos Portal warps the party +8 tiles forward!`; }
  sd.tileIndex = Math.max(1, Number(sd.tileIndex || 1) - 4);
  return `${rollPrefix}Chaos Portal warps the party -4 tiles backward!`;
  case "WILD_03": {

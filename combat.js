@@ -2221,7 +2221,7 @@ const CombatEngine = (() => {
                   <span class="ssr-name">${unlocked ? getElementIcon(sp.element) : "🔒"} ${sp.ability_name}</span>
                   <span class="ssr-meta">${unlocked ? `${sp.mp_cost || 0} MP • ${sp.element}${roleTag}` : `Unlocks Lv.${reqLv}`}</span>
                 </div>
-                <div class="ssr-desc">${sp.effect_summary || `${sp.element} ${sp.target_type || "Single_Enemy"} (${sp.skill_mult || 1}x ${sp.scaling_stat || "INT"}).`}</div>
+                <div class="ssr-desc">${[sp.effect_summary || sp.description, sp.bonus_effect && sp.bonus_effect !== "None" ? sp.bonus_effect : ""].filter(Boolean).join(" — ") || `${sp.element} ${sp.target_type || "Single_Enemy"} (${sp.skill_mult || 1}x ${sp.scaling_stat || "INT"}).`}</div>
               </div>
             `;
           }).join("")
@@ -2250,11 +2250,11 @@ const CombatEngine = (() => {
           <div class="sheet-atk-pair">
             <div class="sheet-atk-box">
               <div class="sab-title">${(regRow && regRow.ability_name) || "Regular Attack"}</div>
-              <div class="sab-sub">${(regRow && regRow.effect_summary) || `100% ${hero.primary_element} ATK • +15 LB`}</div>
+              <div class="sab-sub">${(regRow && (regRow.effect_summary || regRow.bonus_effect || regRow.description)) || `100% ${hero.primary_element} ATK • +15 LB`}</div>
             </div>
             <div class="sheet-atk-box">
               <div class="sab-title">${(accRow && accRow.ability_name) || "Accuracy Attack"}</div>
-              <div class="sab-sub">${(accRow && accRow.effect_summary) || `50% ${hero.primary_element} ATK • +50 ACC`}</div>
+              <div class="sab-sub">${(accRow && (accRow.effect_summary || accRow.bonus_effect || accRow.description)) || `50% ${hero.primary_element} ATK • +50 ACC`}</div>
             </div>
           </div>
         </div>
@@ -2278,7 +2278,7 @@ const CombatEngine = (() => {
         ? synergies.map(s => `
             <div class="inspect-syn-row">
               <div class="inspect-syn-name">⚡ ${s.combo_name} (${getElementIcon(s.primer_element)} ${s.primer_element} + ${getElementIcon(s.detonator_element)} ${s.detonator_element})</div>
-              <div class="inspect-syn-sub">${s.bonus_damage_mult}x DMG • ${s.target_scope || "Target"}${s.bonus_status_id && s.bonus_status_id !== "none" ? ` • +${s.bonus_status_id.replace(/^sts_/, "")}` : ""}</div>
+              <div class="inspect-syn-sub">${s.bonus_damage_mult}x DMG${Number(s.aoe_splash_pct || 0) > 0 ? ` • ${s.aoe_splash_pct}% AoE Splash` : " • Single Target"}${s.bonus_status_id && s.bonus_status_id !== "none" ? ` • +${s.bonus_status_id.replace(/^sts_/, "")}` : ""}${s.description ? ` — ${s.description}` : ""}</div>
             </div>
           `).join("")
         : `<div class="inspect-muted">Primers &amp; Detonators trigger 1.30x–1.50x elemental combos.</div>`;
@@ -3053,6 +3053,10 @@ const CombatEngine = (() => {
     }
 
     if ((d20 === 1 || d20 === 20) && attackerIsHero) {
+      if (window.LootSystem && typeof window.LootSystem.getArmoryMilestoneBonuses === "function") {
+        const meta = window.LootSystem.getArmoryMilestoneBonuses();
+        if (meta && meta.tierReached >= 2) critMult += 0.10;
+      }
       if (mods.critDmgEncounters > 0) critMult += Number(mods.critDmgBonusPct || 0) / 100;
       if (attackerUnit.id === "lambchop" && mods.lambchopEncounters > 0) {
         critMult += Number(mods.lambchopCritDmgPct || 0);
@@ -3071,6 +3075,7 @@ const CombatEngine = (() => {
 
     let effDef = Number(defStat || 8);
     if (hasStatus(targetUnit, "sts_void_hex")) effDef *= 0.75;
+    if (isMagical && hasStatus(targetUnit, "sts_irradiate")) effDef *= 0.90;
     if (attackerIsHero && !isMagical) {
       const ignorePct = Math.min(0.5, getHeroRelicHookSum(attackerUnit, "phys_def_ignore_pct"));
       if (ignorePct > 0) effDef *= (1 - ignorePct);
@@ -3137,6 +3142,8 @@ const CombatEngine = (() => {
     let primerTriggered = null;
     let bonusStatusId = null;
     let bonusStatusDur = 2;
+    let primerSplashPct = 0;
+    let primerLbBonus = 5;
 
     if (targetUnit && atkElem && atkElem !== "Neutral" && atkElem !== "Physical") {
       if (targetUnit.primer && targetUnit.primer !== atkElem && (synergyRole === "Detonate" || synergyRole === "None")) {
@@ -3150,6 +3157,10 @@ const CombatEngine = (() => {
         }) || primers.find(p => String(p.synergy_id || "") === "SYN_10");
 
         primerBonus = match ? Number(match.bonus_damage_mult || 1.35) : 1.35;
+        if (attackerIsHero && window.LootSystem && typeof window.LootSystem.getArmoryMilestoneBonuses === "function") {
+          const meta = window.LootSystem.getArmoryMilestoneBonuses();
+          if (meta && meta.tierReached >= 3) primerBonus += 0.15;
+        }
         if (attackerIsHero && mods.synergyEncounters > 0) {
           primerBonus += Number(mods.synergyBonusPct || 0);
         }
@@ -3157,6 +3168,10 @@ const CombatEngine = (() => {
         if (match && match.bonus_status_id && match.bonus_status_id !== "none") {
           bonusStatusId = match.bonus_status_id;
           bonusStatusDur = Number(match.status_duration || 2);
+        }
+        if (match) {
+          primerSplashPct = Number(match.aoe_splash_pct || 0) / 100;
+          primerLbBonus = Number(match.limit_gauge_bonus || 5);
         }
         targetUnit.primer = null;
       } else if (synergyRole === "Primer" || !targetUnit.primer) {
@@ -3186,6 +3201,8 @@ const CombatEngine = (() => {
       defended: Boolean(targetUnit && targetUnit.defending && dmg > 0),
       label,
       primerTriggered,
+      primerSplashPct,
+      primerLbBonus,
       bonusStatusId,
       bonusStatusDur
     };
@@ -3218,6 +3235,18 @@ const CombatEngine = (() => {
 
     if (result.bonusStatusId) {
       applyStatus(enemy, result.bonusStatusId, result.bonusStatusDur, casterAtk);
+    }
+    if (result.primerTriggered && Number(result.primerSplashPct || 0) > 0 && result.dmg > 0) {
+      const splashDmg = Math.max(1, Math.round(result.dmg * Number(result.primerSplashPct)));
+      state.enemies.forEach(other => {
+        if (other !== enemy && other.hp > 0) {
+          const obHp = other.hp;
+          other.hp = Math.max(0, obHp - absorbWithShield(other, splashDmg, true));
+          const oLost = Math.max(0, obHp - other.hp);
+          const oCard = document.querySelector(`.enemy-slot[data-uid="${other.uid}"]`);
+          spawnPopup(oCard, `-${oLost || splashDmg} SPLASH!`, COMBAT_POPUP_COLORS.dot, 1);
+        }
+      });
     }
 
     const card = document.querySelector(`.enemy-slot[data-uid="${enemy.uid}"]`);
@@ -3263,7 +3292,7 @@ const CombatEngine = (() => {
           const shockBonus = elLow === "lightning" ? getHeroRelicHookSum(actHero, "shock_chance_bonus") : 0;
           if (shockBonus > 0 && Math.random() < shockBonus) applyStatus(enemy, "sts_paralyze", 2, actHero.atk, actHero);
           const bleedBonus = getHeroRelicHookSum(actHero, "bleed_poison_chance_bonus");
-          if (bleedBonus > 0 && Math.random() < bleedBonus) applyStatus(enemy, "sts_burn", 2, actHero.atk, actHero);
+          if (bleedBonus > 0 && Math.random() < bleedBonus) applyStatus(enemy, "sts_bleed", 2, actHero.atk, actHero);
           const voidBonus = elLow === "void" ? getHeroRelicHookSum(actHero, "voidmark_chance_bonus") : 0;
           if (voidBonus > 0 && Math.random() < voidBonus) applyStatus(enemy, "sts_void_hex", 2, actHero.atk, actHero);
         }
@@ -3383,7 +3412,12 @@ const CombatEngine = (() => {
     closeAllMenus();
     setHeroStance(hero, "attack", 620);
 
-    const elem = hero.primary_element || "Fire";
+    const eqWpnRow = hero.weaponId
+      ? ((getTables().weapons || []).find(w => String(w.item_id || w.weapon_id || "").toUpperCase() === String(hero.weaponId).toUpperCase())
+        || (typeof window.getStarterWeaponMeta === "function" ? window.getStarterWeaponMeta(hero.weaponId) : null))
+      : null;
+    const rawWpnElem = eqWpnRow ? String(eqWpnRow.element || (eqWpnRow.elements ? String(eqWpnRow.elements).split("/")[0] : "") || "").trim() : "";
+    const elem = (rawWpnElem && ELEMENT_MATRIX[rawWpnElem]) ? rawWpnElem : (hero.primary_element || "Fire");
     const res = calculateDamage({
       mult: isAccurate ? 0.5 : 1.0,
       atkStat: Number(hero.atk || 18),
@@ -3517,7 +3551,7 @@ const CombatEngine = (() => {
       statusChance: Number(s.status_chance ?? 0.8),
       statusDuration: Number(s.status_duration || 2),
       stanceAnim: String(s.stance_anim || "cast").trim().toLowerCase() === "attack" ? "attack" : "cast",
-      summary: s.effect_summary || ""
+      summary: [s.effect_summary || s.description || "", (s.bonus_effect && s.bonus_effect !== "None" && s.bonus_effect !== "nan") ? s.bonus_effect : ""].filter(Boolean).join(" — ")
     };
   }
 
@@ -3565,11 +3599,18 @@ const CombatEngine = (() => {
           }
         }
         if (sp.id === "spl_lmb_drk_03" && Array.isArray(ally.statuses)) {
-          ally.statuses = ally.statuses.filter(st => ["sts_stone_guard", "sts_null_ward", "sts_empower", "sts_radiant_regen"].includes(st.id));
+          ally.statuses = ally.statuses.filter(st => ["sts_stone_guard", "sts_null_ward", "sts_empower", "sts_radiant_regen", "sts_haste"].includes(st.id));
         }
         if (sp.statusId) {
           applyStatus(ally, sp.statusId, sp.statusDuration, hero.atk);
           buffedDetails.push(`${ally.name} [${sp.statusId.replace(/^sts_/, "")} ${sp.statusDuration}t]`);
+        }
+        if (sp.id === "spl_gen_wnd_02") {
+          applyStatus(ally, "sts_haste", 2, hero.atk);
+          buffedDetails.push(`${ally.name} [haste 2t]`);
+        }
+        if (sp.id === "spl_bef_ear_04") {
+          ally.shieldHp = Math.max(ally.shieldHp || 0, Math.round((ally.maxHp || 100) * 0.30));
         }
       }
     });
@@ -3676,7 +3717,7 @@ const CombatEngine = (() => {
           const mhBonus = getHeroRelicHookSum(hero, "multihit_bonus_pct");
           for (let h = 0; h < sp.hitCount; h++) {
             const res = calculateDamage({
-              mult: sp.mult * (h > 0 && mhBonus > 0 ? (1 + mhBonus) : 1),
+              mult: sp.mult * (h > 0 && mhBonus > 0 ? (1 + mhBonus) : 1) * (sp.id === "spl_mal_fire_03" && hasStatus(enm, "sts_burn") ? 1.20 : 1.0),
               atkStat: offStat,
               defStat: isMagical ? Number(enm.mres || 8) : Number(enm.def || 8),
               atkElem: sp.element,
@@ -3691,7 +3732,7 @@ const CombatEngine = (() => {
             });
             totalDmg += res.dmg;
             if (res.d20 === 20) totalLbGain += 20;
-            if (res.primerTriggered) { totalLbGain += 5; anyPrimer = true; }
+            if (res.primerTriggered) { totalLbGain += Number(res.primerLbBonus || 5); anyPrimer = true; }
             applyDamageToEnemy(enm, res, hero.atk, hero, sp.element);
           }
           if (totalDmg > 0 && sp.statusId && Math.random() < sp.statusChance) {
@@ -3749,7 +3790,7 @@ const CombatEngine = (() => {
           if (res.label) lastLabel = res.label;
           if (res.primerTriggered) lastPrimer = res.primerTriggered;
           if (res.d20 === 20) totalLbGain += 20;
-          if (res.primerTriggered) totalLbGain += 5;
+          if (res.primerTriggered) totalLbGain += Number(res.primerLbBonus || 5);
           applyDamageToEnemy(target, res, hero.atk, hero, sp.element);
         }
         if (totalDmg > 0 && sp.statusId && Math.random() < sp.statusChance) {
@@ -3817,7 +3858,7 @@ const CombatEngine = (() => {
       const reqGauge = tier * 100;
       const unlocked = curLb >= reqGauge;
       const name = (lbRow && lbRow.name) || (tier === 1 ? "Limit Break I" : (tier === 2 ? "Super Limit II" : "Hyper Limit III"));
-      const desc = (lbRow && lbRow.effect_details) || `Costs ${reqGauge} Limit Gauge (${tier === 1 ? "Single/Burst" : (tier === 2 ? "AoE/Guard" : "Hyper Overdrive")}).`;
+      const desc = (lbRow && (lbRow.effect_details || lbRow.mechanics_and_formula)) || `Costs ${reqGauge} Limit Gauge (${tier === 1 ? "Single/Burst" : (tier === 2 ? "AoE/Guard" : "Hyper Overdrive")}).`;
       return { tier, ruleId, code, reqGauge, unlocked, name, desc };
     });
   }
@@ -3895,13 +3936,36 @@ const CombatEngine = (() => {
         lbPopups.push({ uid: enm.uid, lost: lost || res.dmg });
         lbSummaries.push(`${enm.name}: -${lost || res.dmg} HP! (${enm.hp}/${enm.maxHp} HP${enm.hp <= 0 ? " 💀 KO" : ""})`);
         if (code === "MAL") applyStatus(enm, tier === 1 ? "sts_burn" : "sts_irradiate", 3, hero.atk);
-        if (code === "GEN") applyStatus(enm, "sts_freeze", 2, hero.atk);
-        if (code === "LMB" && tier === 1) applyStatus(enm, "sts_void_hex", 3, hero.atk);
+        if (code === "GEN") {
+          applyStatus(enm, "sts_freeze", 2, hero.atk);
+          if (tier === 2 && Math.random() < 0.50) applyStatus(enm, "sts_stun", 1, hero.atk);
+        }
+        if (code === "LMB") {
+          if (tier === 1 || tier === 3) applyStatus(enm, "sts_void_hex", 3, hero.atk);
+          if (tier === 2) {
+            applyStatus(enm, "sts_slow", 2, hero.atk);
+            applyStatus(enm, "sts_void_hex", 2, hero.atk);
+          }
+        }
       });
 
+      if (code === "GEN" && tier === 3) {
+        const sdNow = getSave();
+        if (sdNow && sdNow.pendingModifiers) sdNow.pendingModifiers.forcedNat20NextAttack = true;
+      }
+      if (code === "LMB" && tier === 2) {
+        hero.mp = Math.min(hero.maxMp, (hero.mp || 0) + Math.max(1, Math.round((hero.maxMp || 50) * 0.15)));
+      }
       if (code === "BEF") {
+        const shieldFrac = tier === 3 ? 0.50 : (tier === 1 ? 0.30 : 0.25);
         (getSave().party || []).forEach(ally => {
-          if (ally.hp > 0) applyStatus(ally, "sts_stone_guard", 3, hero.atk);
+          if (ally.hp > 0) {
+            if (tier === 3 && Array.isArray(ally.statuses)) {
+              ally.statuses = ally.statuses.filter(st => ["sts_stone_guard", "sts_null_ward", "sts_empower", "sts_radiant_regen", "sts_haste"].includes(st.id));
+            }
+            applyStatus(ally, "sts_stone_guard", 3, hero.atk);
+            ally.shieldHp = Math.max(ally.shieldHp || 0, Math.round((ally.maxHp || 100) * shieldFrac));
+          }
         });
       }
 
@@ -3993,9 +4057,12 @@ const CombatEngine = (() => {
       });
       if (hadKo && window.AchievementSystem && typeof window.AchievementSystem.recordCombatEvent === "function") window.AchievementSystem.recordCombatEvent("REVIVE");
     } else if (itemId === "itm_cure_01") {
-      targetAlly.statuses = [];
+      targetAlly.statuses = (targetAlly.statuses || []).filter(st => ["sts_stone_guard", "sts_null_ward", "sts_empower", "sts_radiant_regen", "sts_haste"].includes(st.id));
     } else if (itemId === "itm_cure_02") {
-      (sd.party || []).forEach(a => { a.statuses = []; });
+      (sd.party || []).forEach(a => {
+        a.statuses = (a.statuses || []).filter(st => ["sts_stone_guard", "sts_null_ward", "sts_empower", "sts_radiant_regen", "sts_haste"].includes(st.id));
+        if ((a.hp || 0) > 0) applyStatus(a, "sts_null_ward", 1, hero.atk);
+      });
     } else if (itemId === "itm_buff_01") {
       applyStatus(targetAlly, "sts_empower", 3, hero.atk);
     } else if (itemId === "itm_buff_02") {
@@ -4010,7 +4077,7 @@ const CombatEngine = (() => {
       }
     } else if (itemId === "itm_tact_04") {
       if (sd && sd.pendingModifiers) sd.pendingModifiers.forcedNat20NextAttack = true;
-    } else if (itemId === "itm_tact_03" && state.type !== "BOSS") {
+    } else if (itemId === "itm_tact_03" && state.type !== "BOSS" && state.type !== "SUPERBOSS") {
       state.active = false;
       decrementPendingEncounterModifiers();
       if (window.AchievementSystem && typeof window.AchievementSystem.recordCombatEvent === "function") window.AchievementSystem.recordCombatEvent("FLEE");
@@ -4493,7 +4560,7 @@ const CombatEngine = (() => {
     state.active = false;
     state.phase = "VICTORY";
     if (window.AudioEngine && typeof window.AudioEngine.play === "function") {
-      window.AudioEngine.play("victory");
+      window.AudioEngine.play("victory", { loop: false });
     }
     closeAllMenus();
     const sd = getSave();
@@ -4617,31 +4684,78 @@ const CombatEngine = (() => {
       if (typeof window.writeLocalSave === "function") window.writeLocalSave(sd);
     }
 
-    window.showToast("💀 Party wiped! Retreated to Tile 1 at 100% HP & MP (all Rubies & gear retained).");
-    (function showDefeatLambchopEasterEgg() {
-      let egg = document.getElementById("lambchop-defeat-egg");
-      if (!egg) {
-        egg = document.createElement("button");
-        egg.id = "lambchop-defeat-egg";
-        egg.type = "button";
-        egg.setAttribute("aria-label", "Wake Lambchop");
-        egg.style.cssText = "position:fixed;right:12%;bottom:24%;width:30%;height:26%;z-index:135;background:transparent;border:none;cursor:pointer;-webkit-tap-highlight-color:transparent;";
+    const exitToBoardAfterWipe = () => {
+      if (typeof window.setScreen === "function") window.setScreen("BOARD");
+      if (typeof state.onDefeat === "function") state.onDefeat();
+    };
+
+    let defModal = document.getElementById("modal-party-defeat");
+    if (!defModal) {
+      defModal = document.createElement("div");
+      defModal.id = "modal-party-defeat";
+      defModal.className = "modal-backdrop";
+      defModal.style.cssText = "position:fixed;inset:0;z-index:130;background:rgba(5,8,17,0.92);display:none;align-items:center;justify-content:center;padding:14px;";
+      defModal.innerHTML = `
+        <div class="modal-card" style="position:relative;max-width:420px;width:100%;overflow:hidden;border-color:#a855f7;">
+          <video id="defeat-recovery-video" autoplay loop muted playsinline webkit-playsinline preload="auto" style="width:100%;max-height:240px;object-fit:cover;display:none;background:#050811;">
+            <source src="assets/videos/orin_defeat_loop.mp4" type="video/mp4" />
+          </video>
+          <div class="modal-header" style="background:linear-gradient(90deg,#1e1b4b,#3b0764);">
+            <span>🌙 ORIN'S SANCTUARY — RECOVERED</span>
+          </div>
+          <div class="modal-body" style="text-align:center;gap:10px;">
+            <div style="display:flex;justify-content:center;gap:10px;align-items:center;">
+              <img id="defeat-lambchop-tap" src="assets/heroes/portraits/portrait_lambchop.png" alt="Lambchop" title="Tap Lambchop" style="width:62px;height:62px;border-radius:12px;border:2px solid #c084fc;cursor:pointer;object-fit:cover;box-shadow:0 0 14px rgba(192,132,252,0.45);touch-action:manipulation;" />
+              <div style="text-align:left;flex:1;">
+                <div style="font-size:0.74rem;font-weight:900;color:#fde047;">HP &amp; MP 100% RESTORED!</div>
+                <div id="defeat-orin-line" style="font-size:0.75rem;color:#e2e8f0;font-style:italic;line-height:1.35;margin-top:3px;"></div>
+              </div>
+            </div>
+            <p class="modal-desc" style="font-size:0.73rem;color:#94a3b8;">Retreated safely to Tile 1 of the current board with all Rubies, XP, and Armory gear intact.</p>
+            <button type="button" id="btn-defeat-return-board" class="title-btn gold">RETURN TO BOARD ▶</button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(defModal);
+      const lmbImg = defModal.querySelector("#defeat-lambchop-tap");
+      if (lmbImg) {
         let _cd = false;
-        egg.onclick = () => {
+        lmbImg.addEventListener("pointerdown", () => {
           if (_cd) return;
           _cd = true;
-          setTimeout(() => { _cd = false; }, 1600);
+          setTimeout(() => { _cd = false; }, 1400);
           if (typeof window.showToast === "function") {
             window.showToast('🌙 Lambchop: "I\'m not gonna kill you, but I don\'t have to save you, either."');
           }
-        };
-        document.body.appendChild(egg);
+        });
       }
-      egg.style.display = "block";
-      setTimeout(() => { if (egg) egg.style.display = "none"; }, 8000);
-    })();
-    if (typeof window.setScreen === "function") window.setScreen("BOARD");
-    if (typeof state.onDefeat === "function") state.onDefeat();
+    }
+
+    const defVid = defModal.querySelector("#defeat-recovery-video");
+    if (defVid) {
+      defVid.onloadeddata = () => { defVid.style.display = "block"; };
+      defVid.onerror = () => { defVid.style.display = "none"; };
+      defVid.play().catch(() => {});
+    }
+    const orinWipeFallbacks = [
+      "Easy now—breathe. My owl dragged the four of you back before the rift could close. Drink something warm and try that board again.",
+      "You're intact, your Ruby pouch is still tied shut, and Beefstew is already eyeing my rug. Call it a tactical rehearsal."
+    ];
+    const wipeId = Math.random() < 0.5 ? "ORIN_WIPE_01" : "ORIN_WIPE_02";
+    const wipeLine = typeof window.getDialogueLine === "function"
+      ? window.getDialogueLine(wipeId, orinWipeFallbacks[wipeId === "ORIN_WIPE_01" ? 0 : 1])
+      : orinWipeFallbacks[0];
+    const lineEl = defModal.querySelector("#defeat-orin-line");
+    if (lineEl) lineEl.textContent = `"${wipeLine}"`;
+    const retBtn = defModal.querySelector("#btn-defeat-return-board");
+    if (retBtn) {
+      retBtn.onclick = () => {
+        if (defVid) { try { defVid.pause(); } catch (_) {} }
+        defModal.style.display = "none";
+        exitToBoardAfterWipe();
+      };
+    }
+    defModal.style.display = "flex";
   }
 
   // ==================== STREAMLINED ACTION MENU TREE ====================
@@ -4809,8 +4923,8 @@ const CombatEngine = (() => {
 
     const regName = (regRow && regRow.ability_name) || "Regular Attack";
     const accName = (accRow && accRow.ability_name) || "Accuracy Attack";
-    const regDesc = (regRow && regRow.effect_summary) || `100% ${hero.primary_element} ATK • +15 Limit Gauge.`;
-    const accDesc = (accRow && accRow.effect_summary) || `50% ${hero.primary_element} ATK • +50 ACC & +10 Limit Gauge.`;
+    const regDesc = (regRow && (regRow.effect_summary || regRow.description || regRow.bonus_effect)) || `100% ${hero.primary_element} ATK • +15 Limit Gauge.`;
+    const accDesc = (accRow && (accRow.effect_summary || accRow.description || accRow.bonus_effect)) || `50% ${hero.primary_element} ATK • +50 ACC & +10 Limit Gauge.`;
 
     win.innerHTML = `
       <div class="menu-sub-header">
@@ -5177,29 +5291,29 @@ const CombatEngine = (() => {
         {
           "x": 0.754,
           "y": 0.702,
-          "scale": 1.3
+          "scale": 1.9
         },
         {
           "x": 0.791,
           "y": 0.862,
-          "scale": 1.3
+          "scale": 1.9
         }
       ],
       "3": [
         {
           "x": 0.65,
           "y": 0.747,
-          "scale": 1.2
+          "scale": 2.1
         },
         {
           "x": 0.81,
           "y": 0.66,
-          "scale": 1.2
+          "scale": 2.1
         },
         {
           "x": 0.83,
           "y": 0.84,
-          "scale": 1.2
+          "scale": 2.1
         }
       ]
     },
@@ -5244,29 +5358,29 @@ const CombatEngine = (() => {
         {
           "x": 0.749,
           "y": 0.759,
-          "scale": 1.3
+          "scale": 1.9
         },
         {
           "x": 0.8,
           "y": 0.907,
-          "scale": 1.3
+          "scale": 1.9
         }
       ],
       "3": [
         {
-          "x": 0.676,
-          "y": 0.808,
-          "scale": 1.2
+          "x": 0.637,
+          "y": 0.812,
+          "scale": 2.15
         },
         {
           "x": 0.779,
           "y": 0.714,
-          "scale": 1.2
+          "scale": 2.15
         },
         {
           "x": 0.857,
           "y": 0.895,
-          "scale": 1.2
+          "scale": 2.15
         }
       ]
     },
@@ -5311,29 +5425,29 @@ const CombatEngine = (() => {
         {
           "x": 0.791,
           "y": 0.657,
-          "scale": 1.3
+          "scale": 1.9
         },
         {
           "x": 0.801,
           "y": 0.785,
-          "scale": 1.3
+          "scale": 1.9
         }
       ],
       "3": [
         {
           "x": 0.667,
           "y": 0.704,
-          "scale": 1.2
+          "scale": 2.15
         },
         {
           "x": 0.829,
           "y": 0.614,
-          "scale": 1.2
+          "scale": 2.15
         },
         {
           "x": 0.841,
           "y": 0.794,
-          "scale": 1.2
+          "scale": 2.15
         }
       ]
     },
@@ -5445,29 +5559,29 @@ const CombatEngine = (() => {
         {
           "x": 0.708,
           "y": 0.77,
-          "scale": 1.3
+          "scale": 1.9
         },
         {
           "x": 0.791,
           "y": 0.907,
-          "scale": 1.3
+          "scale": 1.9
         }
       ],
       "3": [
         {
           "x": 0.61,
           "y": 0.831,
-          "scale": 1.2
+          "scale": 2.15
         },
         {
           "x": 0.81,
           "y": 0.784,
-          "scale": 1.2
+          "scale": 2.15
         },
         {
           "x": 0.845,
           "y": 0.922,
-          "scale": 1.2
+          "scale": 2.15
         }
       ]
     },
@@ -5512,29 +5626,29 @@ const CombatEngine = (() => {
         {
           "x": 0.677,
           "y": 0.779,
-          "scale": 1.4
+          "scale": 1.9
         },
         {
           "x": 0.734,
           "y": 0.906,
-          "scale": 1.4
+          "scale": 1.9
         }
       ],
       "3": [
         {
           "x": 0.61,
           "y": 0.831,
-          "scale": 1.3
+          "scale": 2.15
         },
         {
           "x": 0.742,
           "y": 0.755,
-          "scale": 1.3
+          "scale": 2.15
         },
         {
           "x": 0.777,
           "y": 0.911,
-          "scale": 1.3
+          "scale": 2.15
         }
       ]
     },
@@ -5579,29 +5693,29 @@ const CombatEngine = (() => {
         {
           "x": 0.683,
           "y": 0.655,
-          "scale": 1.4
+          "scale": 1.9
         },
         {
           "x": 0.829,
           "y": 0.759,
-          "scale": 1.4
+          "scale": 1.9
         }
       ],
       "3": [
         {
-          "x": 0.599,
-          "y": 0.697,
-          "scale": 1.3
+          "x": 0.847,
+          "y": 0.749,
+          "scale": 2.15
         },
         {
           "x": 0.715,
           "y": 0.616,
-          "scale": 1.3
+          "scale": 2.15
         },
         {
-          "x": 0.795,
-          "y": 0.735,
-          "scale": 1.3
+          "x": 0.679,
+          "y": 0.888,
+          "scale": 2.15
         }
       ]
     },
@@ -5713,29 +5827,29 @@ const CombatEngine = (() => {
         {
           "x": 0.683,
           "y": 0.655,
-          "scale": 1.4
+          "scale": 1.9
         },
         {
           "x": 0.747,
           "y": 0.799,
-          "scale": 1.4
+          "scale": 1.9
         }
       ],
       "3": [
         {
           "x": 0.633,
           "y": 0.713,
-          "scale": 1.3
+          "scale": 2.15
         },
         {
           "x": 0.775,
           "y": 0.593,
-          "scale": 1.3
+          "scale": 2.15
         },
         {
-          "x": 0.772,
-          "y": 0.806,
-          "scale": 1.3
+          "x": 0.741,
+          "y": 0.825,
+          "scale": 2.15
         }
       ]
     },
@@ -5780,29 +5894,29 @@ const CombatEngine = (() => {
         {
           "x": 0.705,
           "y": 0.745,
-          "scale": 1.4
+          "scale": 1.9
         },
         {
           "x": 0.762,
           "y": 0.904,
-          "scale": 1.4
+          "scale": 1.9
         }
       ],
       "3": [
         {
           "x": 0.605,
           "y": 0.794,
-          "scale": 1.3
+          "scale": 2.15
         },
         {
           "x": 0.788,
           "y": 0.735,
-          "scale": 1.3
+          "scale": 2.15
         },
         {
           "x": 0.783,
           "y": 0.907,
-          "scale": 1.3
+          "scale": 2.15
         }
       ]
     },
@@ -5847,29 +5961,29 @@ const CombatEngine = (() => {
         {
           "x": 0.624,
           "y": 0.707,
-          "scale": 1.4
+          "scale": 1.9
         },
         {
           "x": 0.776,
           "y": 0.871,
-          "scale": 1.4
+          "scale": 1.9
         }
       ],
       "3": [
         {
           "x": 0.605,
           "y": 0.794,
-          "scale": 1.3
+          "scale": 2.15
         },
         {
-          "x": 0.788,
-          "y": 0.735,
-          "scale": 1.3
+          "x": 0.793,
+          "y": 0.72,
+          "scale": 2.15
         },
         {
-          "x": 0.783,
-          "y": 0.907,
-          "scale": 1.3
+          "x": 0.815,
+          "y": 0.917,
+          "scale": 2.15
         }
       ]
     },
@@ -5949,13 +6063,13 @@ const CombatEngine = (() => {
   "arena_b4_01": {
     "heroes": {
       "lambchop": {
-        "x": 0.237,
-        "y": 0.844,
+        "x": 0.198,
+        "y": 0.843,
         "scale": 1.3
       },
       "mal": {
-        "x": 0.342,
-        "y": 0.946,
+        "x": 0.295,
+        "y": 0.947,
         "scale": 1.3
       },
       "gen": {
@@ -5964,8 +6078,8 @@ const CombatEngine = (() => {
         "scale": 1.2
       },
       "beefstew": {
-        "x": 0.433,
-        "y": 0.843,
+        "x": 0.398,
+        "y": 0.852,
         "scale": 2
       }
     },
@@ -5981,29 +6095,29 @@ const CombatEngine = (() => {
         {
           "x": 0.662,
           "y": 0.789,
-          "scale": 1.4
+          "scale": 1.9
         },
         {
           "x": 0.791,
           "y": 0.901,
-          "scale": 1.4
+          "scale": 1.9
         }
       ],
       "3": [
         {
           "x": 0.701,
           "y": 0.778,
-          "scale": 1.3
+          "scale": 2.15
         },
         {
           "x": 0.62,
           "y": 0.89,
-          "scale": 1.3
+          "scale": 2.15
         },
         {
           "x": 0.827,
           "y": 0.962,
-          "scale": 1.3
+          "scale": 2.15
         }
       ]
     },
@@ -6046,31 +6160,31 @@ const CombatEngine = (() => {
       ],
       "2": [
         {
-          "x": 0.761,
-          "y": 0.832,
-          "scale": 1.4
+          "x": 0.865,
+          "y": 0.822,
+          "scale": 1.9
         },
         {
-          "x": 0.784,
-          "y": 0.97,
-          "scale": 1.4
+          "x": 0.696,
+          "y": 0.919,
+          "scale": 1.9
         }
       ],
       "3": [
         {
-          "x": 0.802,
-          "y": 0.807,
-          "scale": 1.3
+          "x": 0.713,
+          "y": 0.884,
+          "scale": 2.15
         },
         {
-          "x": 0.62,
-          "y": 0.89,
-          "scale": 1.3
+          "x": 0.848,
+          "y": 0.98,
+          "scale": 2.15
         },
         {
-          "x": 0.827,
-          "y": 0.962,
-          "scale": 1.3
+          "x": 0.884,
+          "y": 0.808,
+          "scale": 2.15
         }
       ]
     },
@@ -6115,29 +6229,29 @@ const CombatEngine = (() => {
         {
           "x": 0.759,
           "y": 0.719,
-          "scale": 1.4
+          "scale": 1.9
         },
         {
           "x": 0.835,
           "y": 0.866,
-          "scale": 1.4
+          "scale": 1.9
         }
       ],
       "3": [
         {
           "x": 0.783,
           "y": 0.696,
-          "scale": 1.3
+          "scale": 2.15
         },
         {
           "x": 0.671,
           "y": 0.818,
-          "scale": 1.3
+          "scale": 2.15
         },
         {
-          "x": 0.866,
-          "y": 0.894,
-          "scale": 1.3
+          "x": 0.847,
+          "y": 0.934,
+          "scale": 2.15
         }
       ]
     },
@@ -6249,29 +6363,29 @@ const CombatEngine = (() => {
         {
           "x": 0.759,
           "y": 0.719,
-          "scale": 1.4
+          "scale": 1.9
         },
         {
           "x": 0.835,
           "y": 0.866,
-          "scale": 1.4
+          "scale": 1.9
         }
       ],
       "3": [
         {
-          "x": 0.783,
-          "y": 0.696,
-          "scale": 1.3
+          "x": 0.825,
+          "y": 0.698,
+          "scale": 2.15
         },
         {
           "x": 0.671,
           "y": 0.818,
-          "scale": 1.3
+          "scale": 2.15
         },
         {
-          "x": 0.866,
-          "y": 0.894,
-          "scale": 1.3
+          "x": 0.827,
+          "y": 0.926,
+          "scale": 2.15
         }
       ]
     },
@@ -6316,29 +6430,29 @@ const CombatEngine = (() => {
         {
           "x": 0.759,
           "y": 0.719,
-          "scale": 1.4
+          "scale": 1.9
         },
         {
           "x": 0.835,
           "y": 0.866,
-          "scale": 1.4
+          "scale": 1.9
         }
       ],
       "3": [
         {
           "x": 0.783,
           "y": 0.696,
-          "scale": 1.3
+          "scale": 2.15
         },
         {
           "x": 0.671,
           "y": 0.818,
-          "scale": 1.3
+          "scale": 2.15
         },
         {
-          "x": 0.866,
-          "y": 0.894,
-          "scale": 1.3
+          "x": 0.841,
+          "y": 0.927,
+          "scale": 2.15
         }
       ]
     },
@@ -6383,29 +6497,29 @@ const CombatEngine = (() => {
         {
           "x": 0.759,
           "y": 0.719,
-          "scale": 1.4
+          "scale": 1.9
         },
         {
           "x": 0.835,
           "y": 0.866,
-          "scale": 1.4
+          "scale": 1.9
         }
       ],
       "3": [
         {
           "x": 0.783,
           "y": 0.696,
-          "scale": 1.3
+          "scale": 2.15
         },
         {
-          "x": 0.671,
-          "y": 0.818,
-          "scale": 1.3
+          "x": 0.647,
+          "y": 0.816,
+          "scale": 2.15
         },
         {
-          "x": 0.866,
-          "y": 0.894,
-          "scale": 1.3
+          "x": 0.848,
+          "y": 0.936,
+          "scale": 2.15
         }
       ]
     },
@@ -6551,59 +6665,271 @@ const CombatEngine = (() => {
   },
   "arena_sb_01_ignis_prime": {
     "heroes": {
-      "lambchop": { "x": 0.081, "y": 0.749, "scale": 1.3 },
-      "mal": { "x": 0.328, "y": 0.875, "scale": 1.3 },
-      "gen": { "x": 0.116, "y": 0.823, "scale": 1.2 },
-      "beefstew": { "x": 0.315, "y": 0.76, "scale": 2 }
+      "lambchop": {
+        "x": 0.081,
+        "y": 0.749,
+        "scale": 1.3
+      },
+      "mal": {
+        "x": 0.328,
+        "y": 0.875,
+        "scale": 1.3
+      },
+      "gen": {
+        "x": 0.116,
+        "y": 0.823,
+        "scale": 1.2
+      },
+      "beefstew": {
+        "x": 0.315,
+        "y": 0.76,
+        "scale": 2
+      }
     },
     "enemies": {
-      "1": [{ "x": 0.768, "y": 0.87, "scale": 4.55 }],
-      "2": [{ "x": 0.759, "y": 0.719, "scale": 1.4 }, { "x": 0.835, "y": 0.866, "scale": 1.4 }],
-      "3": [{ "x": 0.783, "y": 0.696, "scale": 1.3 }, { "x": 0.671, "y": 0.818, "scale": 1.3 }, { "x": 0.866, "y": 0.894, "scale": 1.3 }]
+      "1": [
+        {
+          "x": 0.768,
+          "y": 0.87,
+          "scale": 4.55
+        }
+      ],
+      "2": [
+        {
+          "x": 0.759,
+          "y": 0.719,
+          "scale": 1.4
+        },
+        {
+          "x": 0.835,
+          "y": 0.866,
+          "scale": 1.4
+        }
+      ],
+      "3": [
+        {
+          "x": 0.783,
+          "y": 0.696,
+          "scale": 1.3
+        },
+        {
+          "x": 0.671,
+          "y": 0.818,
+          "scale": 1.3
+        },
+        {
+          "x": 0.866,
+          "y": 0.894,
+          "scale": 1.3
+        }
+      ]
     },
-    "elite": { "x": 0.78, "y": 0.8, "scale": 1.75 }
+    "elite": {
+      "x": 0.78,
+      "y": 0.8,
+      "scale": 1.75
+    }
   },
   "arena_sb_02_avaros": {
     "heroes": {
-      "lambchop": { "x": 0.088, "y": 0.754, "scale": 1.3 },
-      "mal": { "x": 0.312, "y": 0.846, "scale": 1.3 },
-      "gen": { "x": 0.132, "y": 0.825, "scale": 1.2 },
-      "beefstew": { "x": 0.297, "y": 0.726, "scale": 2 }
+      "lambchop": {
+        "x": 0.088,
+        "y": 0.754,
+        "scale": 1.3
+      },
+      "mal": {
+        "x": 0.312,
+        "y": 0.846,
+        "scale": 1.3
+      },
+      "gen": {
+        "x": 0.132,
+        "y": 0.825,
+        "scale": 1.2
+      },
+      "beefstew": {
+        "x": 0.297,
+        "y": 0.726,
+        "scale": 2
+      }
     },
     "enemies": {
-      "1": [{ "x": 0.802, "y": 0.892, "scale": 5.5 }],
-      "2": [{ "x": 0.759, "y": 0.719, "scale": 1.4 }, { "x": 0.835, "y": 0.866, "scale": 1.4 }],
-      "3": [{ "x": 0.783, "y": 0.696, "scale": 1.3 }, { "x": 0.671, "y": 0.818, "scale": 1.3 }, { "x": 0.866, "y": 0.894, "scale": 1.3 }]
+      "1": [
+        {
+          "x": 0.804,
+          "y": 0.97,
+          "scale": 5.5
+        }
+      ],
+      "2": [
+        {
+          "x": 0.759,
+          "y": 0.719,
+          "scale": 1.4
+        },
+        {
+          "x": 0.835,
+          "y": 0.866,
+          "scale": 1.4
+        }
+      ],
+      "3": [
+        {
+          "x": 0.783,
+          "y": 0.696,
+          "scale": 1.3
+        },
+        {
+          "x": 0.671,
+          "y": 0.818,
+          "scale": 1.3
+        },
+        {
+          "x": 0.866,
+          "y": 0.894,
+          "scale": 1.3
+        }
+      ]
     },
-    "elite": { "x": 0.78, "y": 0.8, "scale": 1.75 }
+    "elite": {
+      "x": 0.78,
+      "y": 0.8,
+      "scale": 1.75
+    }
   },
   "arena_sb_03_chronos_null": {
     "heroes": {
-      "lambchop": { "x": 0.246, "y": 0.658, "scale": 1.3 },
-      "mal": { "x": 0.302, "y": 0.9, "scale": 1.3 },
-      "gen": { "x": 0.089, "y": 0.883, "scale": 1.2 },
-      "beefstew": { "x": 0.133, "y": 0.803, "scale": 2 }
+      "lambchop": {
+        "x": 0.246,
+        "y": 0.658,
+        "scale": 1.3
+      },
+      "mal": {
+        "x": 0.302,
+        "y": 0.9,
+        "scale": 1.3
+      },
+      "gen": {
+        "x": 0.089,
+        "y": 0.883,
+        "scale": 1.2
+      },
+      "beefstew": {
+        "x": 0.133,
+        "y": 0.803,
+        "scale": 2
+      }
     },
     "enemies": {
-      "1": [{ "x": 0.772, "y": 0.835, "scale": 6.5 }],
-      "2": [{ "x": 0.759, "y": 0.719, "scale": 1.4 }, { "x": 0.835, "y": 0.866, "scale": 1.4 }],
-      "3": [{ "x": 0.783, "y": 0.696, "scale": 1.3 }, { "x": 0.671, "y": 0.818, "scale": 1.3 }, { "x": 0.866, "y": 0.894, "scale": 1.3 }]
+      "1": [
+        {
+          "x": 0.671,
+          "y": 0.877,
+          "scale": 5
+        }
+      ],
+      "2": [
+        {
+          "x": 0.759,
+          "y": 0.719,
+          "scale": 1.4
+        },
+        {
+          "x": 0.835,
+          "y": 0.866,
+          "scale": 1.4
+        }
+      ],
+      "3": [
+        {
+          "x": 0.783,
+          "y": 0.696,
+          "scale": 1.3
+        },
+        {
+          "x": 0.671,
+          "y": 0.818,
+          "scale": 1.3
+        },
+        {
+          "x": 0.866,
+          "y": 0.894,
+          "scale": 1.3
+        }
+      ]
     },
-    "elite": { "x": 0.78, "y": 0.8, "scale": 1.75 }
+    "elite": {
+      "x": 0.78,
+      "y": 0.8,
+      "scale": 1.75
+    }
   },
   "arena_sb_04_primordial_zero": {
     "heroes": {
-      "lambchop": { "x": 0.084, "y": 0.728, "scale": 1.3 },
-      "mal": { "x": 0.308, "y": 0.88, "scale": 1.3 },
-      "gen": { "x": 0.114, "y": 0.832, "scale": 1.2 },
-      "beefstew": { "x": 0.319, "y": 0.753, "scale": 2 }
+      "lambchop": {
+        "x": 0.084,
+        "y": 0.728,
+        "scale": 1.3
+      },
+      "mal": {
+        "x": 0.308,
+        "y": 0.88,
+        "scale": 1.3
+      },
+      "gen": {
+        "x": 0.114,
+        "y": 0.832,
+        "scale": 1.2
+      },
+      "beefstew": {
+        "x": 0.319,
+        "y": 0.753,
+        "scale": 2
+      }
     },
     "enemies": {
-      "1": [{ "x": 0.662, "y": 0.818, "scale": 6.5 }],
-      "2": [{ "x": 0.759, "y": 0.719, "scale": 1.4 }, { "x": 0.835, "y": 0.866, "scale": 1.4 }],
-      "3": [{ "x": 0.783, "y": 0.696, "scale": 1.3 }, { "x": 0.671, "y": 0.818, "scale": 1.3 }, { "x": 0.866, "y": 0.894, "scale": 1.3 }]
+      "1": [
+        {
+          "x": 0.691,
+          "y": 0.926,
+          "scale": 5.35
+        }
+      ],
+      "2": [
+        {
+          "x": 0.759,
+          "y": 0.719,
+          "scale": 1.4
+        },
+        {
+          "x": 0.835,
+          "y": 0.866,
+          "scale": 1.4
+        }
+      ],
+      "3": [
+        {
+          "x": 0.783,
+          "y": 0.696,
+          "scale": 1.3
+        },
+        {
+          "x": 0.671,
+          "y": 0.818,
+          "scale": 1.3
+        },
+        {
+          "x": 0.866,
+          "y": 0.894,
+          "scale": 1.3
+        }
+      ]
     },
-    "elite": { "x": 0.78, "y": 0.8, "scale": 1.75 }
+    "elite": {
+      "x": 0.78,
+      "y": 0.8,
+      "scale": 1.75
+    }
   }
 };
 
@@ -7127,10 +7453,24 @@ const CombatEngine = (() => {
     return true;
   }
 
+  function debugForcePartyWipe() {
+    if (!state.active) return false;
+    const sd = getSave();
+    if (sd && Array.isArray(sd.party)) {
+      sd.party.forEach(h => { h.hp = 0; h.stance = "ko"; });
+    }
+    renderCombatScene();
+    handleDefeat();
+    return true;
+  }
+
   return {
     start,
     debugTriggerPhase2Ultimate,
     debugSkipToDefeat,
+    debugForcePartyWipe,
+    resolveCanonicalKey: resolveCanonicalEnemyKey,
+    getCatalogMeta: (key) => CANONICAL_ENEMY_CATALOG[String(key || "").toUpperCase()] || null,
     renderCombatScene,
     openCharacterSheet: openHeroCharacterSheet,
     debugSetEnemiesOneHp,

@@ -1177,25 +1177,57 @@
     }
     const owlBtn = modal.querySelector("#btn-or-owl-hotspot");
     if (owlBtn) {
-      let _owlPokeCount = 0;
-      owlBtn.onclick = () => {
-        _owlPokeCount++;
-        if (_owlPokeCount === 10) {
+      let _owlHoldTimer = null;
+      let _owlHoldTriggered = false;
+      let _owlSecretClaimed = false;
+      owlBtn.style.touchAction = "none";
+      owlBtn.style.webkitUserSelect = "none";
+      owlBtn.style.userSelect = "none";
+      owlBtn.addEventListener("contextmenu", (ev) => ev.preventDefault());
+
+      const clearOwlHold = () => {
+        if (_owlHoldTimer) {
+          clearTimeout(_owlHoldTimer);
+          _owlHoldTimer = null;
+        }
+      };
+
+      owlBtn.addEventListener("pointerdown", (ev) => {
+        _owlHoldTriggered = false;
+        clearOwlHold();
+        try { owlBtn.setPointerCapture(ev.pointerId); } catch (_) {}
+        _owlHoldTimer = setTimeout(() => {
+          _owlHoldTimer = null;
+          _owlHoldTriggered = true;
           const sdNow = getSave();
-          if (sdNow) {
+          if (!_owlSecretClaimed && sdNow && !(sdNow.runFlags && sdNow.runFlags.owlHoldSecretClaimed)) {
+            _owlSecretClaimed = true;
+            if (!sdNow.runFlags) sdNow.runFlags = { bloodPactSigned: false, orinHintsShown: {} };
+            sdNow.runFlags.owlHoldSecretClaimed = true;
             sdNow.rubies = Number(sdNow.rubies || 0) + 100;
             if (window.LootSystem && typeof window.LootSystem.grantItemToSave === "function") {
               window.LootSystem.grantItemToSave("itm_hp_02", 1);
             }
             saveNow(sdNow);
             if (typeof window.updateBoardHud === "function") window.updateBoardHud();
+            setOrinStudyText("Stop staring him down—he's not a plushie, and he knows where I hide the spare keys. Here—take an Aetherial Elixir and 100 Rubies so he stops glaring at me.", "🦉 Impatient Owl");
+            if (typeof window.showToast === "function") window.showToast("🦉 Secret! +100 Rubies & 1 Aetherial Elixir!");
+          } else {
+            setOrinStudyText("He already gave up my stash once. Hold your finger there any longer and he's billing you rent.", "🦉 Unimpressed Owl");
+            if (typeof window.showToast === "function") window.showToast("🦉 The Owl narrows his eyes at you.");
           }
-          setOrinStudyText("Stop poking him. He knows where I hide the spare keys. Here—take a Hi-Potion and 100 Rubies so he stops glaring at me.", "🦉 Impatient Owl");
-          if (typeof window.showToast === "function") window.showToast("🦉 Secret! +100 Rubies & 1 Hi-Potion!");
-          return;
+        }, 10000);
+      });
+
+      owlBtn.addEventListener("pointerup", () => {
+        const wasLongHold = _owlHoldTriggered;
+        clearOwlHold();
+        if (!wasLongHold) {
+          openOwlWagerModal();
         }
-        openOwlWagerModal();
-      };
+      });
+      owlBtn.addEventListener("pointercancel", clearOwlHold);
+      owlBtn.addEventListener("pointerleave", clearOwlHold);
     }
     const upBtn = modal.querySelector("#btn-orin-scroll-up");
     const dnBtn = modal.querySelector("#btn-orin-scroll-down");
@@ -1594,7 +1626,7 @@
       `;
       document.body.appendChild(modal);
       modal.querySelector("#btn-close-riddles").onclick = () => { modal.style.display = "none"; };
-      modal.addEventListener("click", (ev) => { if (ev.target === modal) modal.style.display = "none"; });
+      modal.addEventListener("click", (ev) => { if (ev.target === modal) { modal.style.display = "none"; if (window.AudioEngine) window.AudioEngine.play("orin_study"); } });
     }
 
     const renderRiddle = () => {

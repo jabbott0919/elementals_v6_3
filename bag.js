@@ -282,7 +282,7 @@
         if (typeof window.showToast === "function") window.showToast(`✨ Used ${item.name} — revived ${koAllies.length} KO'd ${koAllies.length === 1 ? "ally" : "allies"}!`);
       } else {
         if (!consumeOne(id)) return;
-        (sd.party || []).forEach(h => { h.statuses = []; });
+        (sd.party || []).forEach(h => { h.statuses = (h.statuses || []).filter(st => ["sts_stone_guard", "sts_null_ward", "sts_empower", "sts_radiant_regen", "sts_haste"].includes(st.id)); });
         if (typeof window.showToast === "function") window.showToast(`✨ Used ${item.name} on the entire party!`);
       }
     } else {
@@ -315,7 +315,7 @@
         ally.stance = "idle";
         if (window.AchievementSystem && typeof window.AchievementSystem.recordCombatEvent === "function") window.AchievementSystem.recordCombatEvent("REVIVE");
       } else if (id === "itm_cure_01") {
-        ally.statuses = [];
+        ally.statuses = (ally.statuses || []).filter(st => ["sts_stone_guard", "sts_null_ward", "sts_empower", "sts_radiant_regen", "sts_haste"].includes(st.id));
       }
       subPickerMode = null;
       if (typeof window.showToast === "function") window.showToast(`💚 Used ${item.name} on ${ally.name}!`);

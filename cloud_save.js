@@ -26,17 +26,14 @@
     const loggedOutView = document.getElementById("cloud-auth-logged-out");
     const loggedInView = document.getElementById("cloud-auth-logged-in");
     const userEmailEl = document.getElementById("cloud-user-email");
-    const titleBtn = document.getElementById("btn-menu");
 
     if (currentUser) {
       if (loggedOutView) loggedOutView.style.display = "none";
       if (loggedInView) loggedInView.style.display = "flex";
       if (userEmailEl) userEmailEl.textContent = currentUser.email || "Player";
-      if (titleBtn) titleBtn.textContent = "☁️ ACCOUNT / SAVE";
     } else {
       if (loggedOutView) loggedOutView.style.display = "flex";
       if (loggedInView) loggedInView.style.display = "none";
-      if (titleBtn) titleBtn.textContent = "SAVE / LOAD";
     }
   }
 

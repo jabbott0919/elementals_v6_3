@@ -451,6 +451,9 @@ const ShopModal = (() => {
     }
 
     if (window.AchievementSystem && typeof window.AchievementSystem.recordShopVisited === "function") window.AchievementSystem.recordShopVisited();
+    if (window.AudioEngine && typeof window.AudioEngine.play === "function") {
+      window.AudioEngine.play("shop_barnaby");
+    }
     render();
     modal.classList.remove("hidden");
     modal.style.display = "flex";
@@ -469,6 +472,9 @@ const ShopModal = (() => {
     }
     if (typeof window.writeLocalSave === "function") window.writeLocalSave(getSave());
     if (typeof window.updateBoardHud === "function") window.updateBoardHud();
+    if (window.AudioEngine && typeof window.AudioEngine.playBoardBgm === "function" && (!window.CombatEngine || !window.CombatEngine.getState().active)) {
+      window.AudioEngine.playBoardBgm((sd && sd.boardIndex) || currentBoardIndex || 1);
+    }
     if (typeof onCloseCallback === "function") {
       const cb = onCloseCallback;
       onCloseCallback = null;

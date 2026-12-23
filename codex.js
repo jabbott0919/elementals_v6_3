@@ -498,7 +498,10 @@
 
     if (numEl) numEl.textContent = currentPage === 0 ? "Cover" : `Page ${currentPage + 1} / ${PAGES.length}`;
     if (prevBtn) prevBtn.disabled = currentPage <= 0;
-    if (nextBtn) nextBtn.disabled = currentPage >= PAGES.length - 1;
+    if (nextBtn) {
+      nextBtn.disabled = false;
+      nextBtn.style.opacity = currentPage >= PAGES.length - 1 ? "0.48" : "";
+    }
     document.querySelectorAll("#cx-tabs .cx-tab-btn").forEach(b => {
       b.classList.toggle("active", Number(b.dataset.cxTab) === currentPage);
     });
@@ -551,7 +554,7 @@
       ["assets/npcs/npc_18_gilded_mimic.png", "The Gilded Mimic", "Disguised Chest", "Lurks inside event chests waiting to ambush careless travelers. Known quote: \"FOOD!\""]
     ];
 
-    const enemies = ((window.GameData && window.GameData.tables && window.GameData.tables.enemies) || []).slice(0, 24);
+    const enemies = (window.GameData && window.GameData.tables && window.GameData.tables.enemies) || [];
     pageEl.className = "cx-page flip-in";
     pageEl.innerHTML = `
       <div class="cx-chapter-kicker">ORIN'S FIELD JOURNAL</div>
@@ -571,17 +574,26 @@
           const sd = window.saveData || window.GameState || {};
           const seen = (sd.enemiesEncountered && typeof sd.enemiesEncountered === "object") ? sd.enemiesEncountered : {};
           const loreMap = (window.ENEMY_BESTIARY_LORE && typeof window.ENEMY_BESTIARY_LORE === "object") ? window.ENEMY_BESTIARY_LORE : {};
-          return enemies.map(e => {
-            const rawId = String(e.entity_id || e.enemy_id || "enemy");
-            const eid = rawId.toLowerCase();
-            const upperKey = rawId.toUpperCase();
-            const isSeen = Boolean(seen[upperKey]);
-            const lore = isSeen ? (loreMap[upperKey] || "") : "Not yet encountered.";
+          return enemies.map((e, idx) => {
+            const bNum = Number(e.board_index || 1);
+            const isBoss = String(e.is_boss || "").toLowerCase() === "true";
+            const cKey = (window.CombatEngine && typeof window.CombatEngine.resolveCanonicalKey === "function")
+              ? window.CombatEngine.resolveCanonicalKey(e, bNum, isBoss, idx)
+              : String(e.entity_id || e.enemy_id || "ENEMY_B1_01").toUpperCase();
+            const catMeta = (window.CombatEngine && typeof window.CombatEngine.getCatalogMeta === "function")
+              ? window.CombatEngine.getCatalogMeta(cKey)
+              : null;
+            const dispName = (catMeta && catMeta.name) || e.enemy_name || cKey;
+            const dispElem = (catMeta && catMeta.element) || e.element_primary || "Neutral";
+            const isSeen = Boolean(seen[cKey] || seen[String(e.entity_id || "").toUpperCase()]);
+            const lore = isSeen ? (loreMap[cKey] || "") : "Not yet encountered.";
+            const sprLower = cKey.toLowerCase();
+            const rawLower = String(e.entity_id || e.enemy_id || "").toLowerCase();
             return `
               <div class="cx-mini-card" style="align-items:center;text-align:center;${isSeen ? "" : "opacity:0.72;"}">
-                <img src="assets/enemies/${eid}.png" alt="${isSeen ? (e.enemy_name || eid) : "???"}" style="width:44px;height:44px;object-fit:contain;${isSeen ? "" : "filter:brightness(0.18);"}" onerror="this.style.display='none'" />
-                <b>${isSeen ? (e.enemy_name || eid) : "???"}</b>
-                <span style="font-size:0.60rem;color:#5a2e08;">${isSeen ? `${e.element_primary || "Neutral"} • B${e.board_index || 1}` : `Board ${e.board_index || 1}`}</span>
+                <img src="assets/enemies/${sprLower}.png" data-alt="assets/enemies/${rawLower}.png" alt="${isSeen ? dispName : "???"}" style="width:44px;height:44px;object-fit:contain;${isSeen ? "" : "filter:brightness(0.18);"}" onerror="if(!this.dataset.tried&&this.dataset.alt){this.dataset.tried='1';this.src=this.dataset.alt;}else{this.style.display='none';}" />
+                <b>${isSeen ? dispName : "???"}</b>
+                <span style="font-size:0.60rem;color:#5a2e08;">${isSeen ? `${dispElem} • B${bNum}` : `Board ${bNum}`}</span>
                 <span style="font-size:0.57rem;line-height:1.25;color:#3f2610;font-style:italic;margin-top:3px;">${lore}</span>
               </div>
             `;
