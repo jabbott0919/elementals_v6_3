@@ -1429,6 +1429,38 @@
     "The Elemental": { label: "+5% All Elemental DMG & +5% All Ele Resist", stats: { allEleDmgPct: 5, allEleResPct: 5 } }
   };
 
+
+  const BADGE_ICON_FILES = {
+    "🏆": "assets/ui/trophies/trophy_default.png",
+    "🌌": "assets/ui/trophies/badge_voidbreaker.png",
+    "🐂": "assets/ui/trophies/badge_peaceful_grazer.png",
+    "🎲": "assets/ui/trophies/badge_dice_whisperer.png",
+    "👹": "assets/ui/trophies/badge_bite_back.png",
+    "⚔️": "assets/ui/trophies/badge_veteran_vanguard.png",
+    "🌑": "assets/ui/trophies/badge_void_unbroken.png",
+    "⚡": "assets/ui/trophies/badge_quad_supernova.png",
+    "🔨": "assets/ui/trophies/badge_master_blacksmith.png",
+    "🔮": "assets/ui/trophies/badge_cosmic_curator.png",
+    "🔥": "assets/ui/trophies/badge_crest_fallen_sun.png",
+    "🐉": "assets/ui/trophies/badge_scale_avaros.png",
+    "⏳": "assets/ui/trophies/badge_chronometer.png",
+    "🌀": "assets/ui/trophies/badge_eye_singularity.png",
+    "👑": "assets/ui/trophies/badge_astral_crown.png",
+    "🎯": "assets/ui/trophies/badge_golden_d6.png",
+    "⚜️": "assets/ui/trophies/badge_ascendant_crest.png",
+    "🌟": "assets/ui/trophies/badge_star_elementals.png",
+    "🛡️": "assets/ui/trophies/badge_unbroken_halo.png",
+    "🗡️": "assets/ui/trophies/badge_rusted_blade.png",
+    "💠": "assets/ui/trophies/badge_tenth_prism.png"
+  };
+
+  function renderBadgeIconHtml(emoji, sizePx = 30) {
+    const src = BADGE_ICON_FILES[emoji] || "";
+    const safeEmoji = escapeHtml(emoji || "🏆");
+    if (!src) return safeEmoji;
+    return `<img src="${src}" alt="${safeEmoji}" style="width:${sizePx}px;height:${sizePx}px;object-fit:contain;display:block;" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='inline';" /><span style="display:none;">${safeEmoji}</span>`;
+  }
+
   function getBadgePassive(icon) {
     return BADGE_PASSIVES[icon] || { label: "No Passive", stats: {} };
   }
@@ -1905,7 +1937,7 @@
     bodyEl.innerHTML = `
       <div class="ach-profile-card ${hasPlatSeal ? "plat-plate" : (hasGoldPlate ? "gold-plate" : "")}">
         <div class="ach-prof-top">
-          <div class="ach-prof-avatar">${escapeHtml(draftProfile.equippedBadge || "🏆")}</div>
+          <div class="ach-prof-avatar">${renderBadgeIconHtml(draftProfile.equippedBadge || "🏆", 36)}</div>
           <div class="ach-prof-meta">
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
               <span class="ach-callsign-text ${hasGoldPlate ? "gold-shimmer" : ""}">${escapeHtml(shownCallsign)}</span>
@@ -2115,7 +2147,7 @@
 
       <div class="ach-profile-card ${prof.has_platinum_seal ? "plat-plate" : (prof.has_gold_nameplate ? "gold-plate" : "")}">
         <div class="ach-prof-top">
-          <div class="ach-prof-avatar">${escapeHtml(prof.equipped_badge || "🏆")}</div>
+          <div class="ach-prof-avatar">${renderBadgeIconHtml(prof.equipped_badge || "🏆", 36)}</div>
           <div class="ach-prof-meta">
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
               <span class="ach-callsign-text ${prof.has_gold_nameplate ? "gold-shimmer" : ""}">${escapeHtml(prof.callsign || "Traveler")}</span>
@@ -2216,7 +2248,7 @@
         return `
           <div class="lb-row ${row.has_platinum_seal ? "plat-row" : ""}" data-lb-idx="${idx}" style="${isMe ? "border-color:#38bdf8;" : ""}">
             <div class="lb-rank">${medal}</div>
-            <div class="lb-badge">${escapeHtml(row.equipped_badge || "🏆")}</div>
+            <div class="lb-badge">${renderBadgeIconHtml(row.equipped_badge || "🏆", 26)}</div>
             <div class="lb-main">
               <div class="lb-name-line">
                 <span class="lb-name ${row.has_gold_nameplate ? "gold-shimmer" : ""}">${escapeHtml(row.callsign || "Traveler")}${isMe ? " (You)" : ""}</span>
@@ -2405,6 +2437,8 @@
     TITLE_PASSIVES,
     FRAME_CATALOG,
     getFramePassive,
-    getFrameMeta
+    getFrameMeta,
+    BADGE_ICON_FILES,
+    renderBadgeIconHtml
   };
 })();

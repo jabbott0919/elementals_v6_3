@@ -2450,6 +2450,21 @@ window.getHeroComputedStats = function (hero) {
  stats.spd = Math.round(stats.spd * 1.35);
  }
 
+ // Equipped Badge & Title Cosmetic Passives (from AchievementSystem)
+ if (window.AchievementSystem && typeof window.AchievementSystem.getEquippedCosmeticPassives === "function") {
+  const cp = window.AchievementSystem.getEquippedCosmeticPassives(saveData).stats || {};
+  const allPct = Number(cp.allStatsPct || 0);
+  if (allPct > 0 || cp.maxHpPct) stats.maxHp = Math.round(stats.maxHp * (1 + (allPct + Number(cp.maxHpPct || 0)) / 100));
+  if (allPct > 0) stats.maxMp = Math.round(stats.maxMp * (1 + allPct / 100));
+  if (allPct > 0 || cp.physAtkPct) stats.atk = Math.round(stats.atk * (1 + (allPct + Number(cp.physAtkPct || 0)) / 100));
+  if (allPct > 0 || cp.magAtkPct) stats.matk = Math.round(stats.matk * (1 + (allPct + Number(cp.magAtkPct || 0)) / 100));
+  if (allPct > 0) stats.wis = Math.round(stats.wis * (1 + allPct / 100));
+  if (allPct > 0 || cp.defPct) stats.def = Math.round(stats.def * (1 + (allPct + Number(cp.defPct || 0)) / 100));
+  if (allPct > 0 || cp.mdefPct) stats.mres = Math.round(stats.mres * (1 + (allPct + Number(cp.mdefPct || 0)) / 100));
+  if (allPct > 0 || cp.spdPct) stats.spd = Math.round(stats.spd * (1 + (allPct + Number(cp.spdPct || 0)) / 100));
+  if (cp.evaPct) stats.eva = Math.round(stats.eva + Number(cp.evaPct || 0));
+ }
+
  return stats;
 };
 
@@ -2474,7 +2489,12 @@ function getCumulativeXpThresholdForNextLevel(lvl) {
 }
 
 window.grantPartyXp = function (amount) {
- const gain = Math.max(0, Math.round(Number(amount || 0)));
+ let rawGain = Number(amount || 0);
+ if (window.AchievementSystem && typeof window.AchievementSystem.getEquippedCosmeticPassives === "function") {
+  const cp = window.AchievementSystem.getEquippedCosmeticPassives(saveData).stats || {};
+  if (cp.expGainPct) rawGain *= (1 + Number(cp.expGainPct) / 100);
+ }
+ const gain = Math.max(0, Math.round(rawGain));
  if (!gain || !saveData) return { xpGained: 0, leveledUp: false, newLevel: saveData.level || 1 };
  const prevLevel = Number(saveData.level || 1);
  saveData.xp = Math.min(MAX_CUMULATIVE_XP, (saveData.xp || 0) + gain);

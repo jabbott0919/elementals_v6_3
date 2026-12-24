@@ -187,6 +187,13 @@ const CombatEngine = (() => {
     malakorPhase2Triggered: false
   };
 
+  function getCosmeticPassives() {
+    if (window.AchievementSystem && typeof window.AchievementSystem.getEquippedCosmeticPassives === "function") {
+      return window.AchievementSystem.getEquippedCosmeticPassives(getSave()).stats || {};
+    }
+    return {};
+  }
+
   function getTables() {
     return (window.GameData && window.GameData.tables) || {};
   }
@@ -1082,6 +1089,10 @@ const CombatEngine = (() => {
       if (hasStatus(unit, "sts_taunt") || hasStatus(unit, "sts_stone_guard")) {
         res += getHeroRelicHookSum(unit, "taunt_dmg_reduction_pct");
       }
+      const cpRes = getCosmeticPassives();
+      if (cpRes.allEleResPct) res += Number(cpRes.allEleResPct) / 100;
+      if (el === "void" && cpRes.voidResPct) res += Number(cpRes.voidResPct) / 100;
+      if (el === "fire" && cpRes.fireResPct) res += Number(cpRes.fireResPct) / 100;
     }
 
     if (unit.side === "ENEMY") {
@@ -3301,6 +3312,12 @@ const CombatEngine = (() => {
     if (unit.side === "HERO") {
       unit._hitTakenStacksRound = 0;
       const setP = getHeroSetProfile(unit);
+      const cpRegen = getCosmeticPassives();
+      const totalRegenPct = Number(cpRegen.regenPct || 0) + (state.round === 1 && unit.hp >= unit.maxHp ? Number(cpRegen.regenFullStartPct || 0) : 0);
+      if (totalRegenPct > 0 && unit.hp < unit.maxHp) {
+        const rGain = Math.max(1, Math.round((unit.maxHp || 100) * (totalRegenPct / 100)));
+        unit.hp = Math.min(unit.maxHp, unit.hp + rGain);
+      }
       if (setP.mpRegenTurnPct > 0 && typeof unit.maxMp === "number") {
         const mpGain = Math.max(1, Math.round((unit.maxMp || 50) * setP.mpRegenTurnPct));
         unit.mp = Math.min(unit.maxMp, (unit.mp || 0) + mpGain);
@@ -3895,6 +3912,22 @@ const CombatEngine = (() => {
       }
     }
 
+    const cpDmg = getCosmeticPassives();
+    if (attackerIsHero) {
+      if (cpDmg.armorPenPct) effDef *= Math.max(0.25, 1 - Number(cpDmg.armorPenPct) / 100);
+      if (cpDmg.allDmgPct) eventElemMult += Number(cpDmg.allDmgPct) / 100;
+      if (cpDmg.allEleDmgPct && atkElem && atkElem !== "Physical" && atkElem !== "Neutral") eventElemMult += Number(cpDmg.allEleDmgPct) / 100;
+      if (cpDmg.fireDmgPct && String(atkElem).toLowerCase() === "fire") eventElemMult += Number(cpDmg.fireDmgPct) / 100;
+      if (cpDmg.holyDmgPct && String(atkElem).toLowerCase() === "holy") eventElemMult += Number(cpDmg.holyDmgPct) / 100;
+      if (cpDmg.voidDmgPct && String(atkElem).toLowerCase() === "void") eventElemMult += Number(cpDmg.voidDmgPct) / 100;
+      if (cpDmg.darkDmgPct && String(atkElem).toLowerCase() === "dark") eventElemMult += Number(cpDmg.darkDmgPct) / 100;
+      if (cpDmg.basicAtkDmgPct && !isSkill) eventElemMult += Number(cpDmg.basicAtkDmgPct) / 100;
+      if (cpDmg.firstTurnDmgPct && state.round === 1) eventElemMult += Number(cpDmg.firstTurnDmgPct) / 100;
+      if (cpDmg.bossDmgPct && targetUnit && (targetUnit.isBoss || targetUnit.isSuperboss)) eventElemMult += Number(cpDmg.bossDmgPct) / 100;
+      if (cpDmg.mimicDmgPct && state.type === "MIMIC") eventElemMult += Number(cpDmg.mimicDmgPct) / 100;
+      if (cpDmg.comboDmgPct && primerTriggered) primerBonus += Number(cpDmg.comboDmgPct) / 100;
+      if (heroIsCritting && cpDmg.critDmgPct) critMult += Number(cpDmg.critDmgPct) / 100;
+    }
     const defMitigationMult = (targetUnit && targetUnit.defending) ? 0.5 : 1.0;
     const raw = Math.max(1, (effAtk * mult) - (effDef * 0.5));
     const dmg = Math.max(1, Math.round(raw * elemMult * fieldMult * freezeMult * eventElemMult * defMitigationMult * (1 - resPct) * critMult * primerBonus));
@@ -4142,8 +4175,10 @@ const CombatEngine = (() => {
 
   function addLimitGauge(hero, amount) {
     if (!hero || !amount) return 0;
+    const cpLb = getCosmeticPassives();
+    const lbMult = cpLb.limitChargePct ? (1 + Number(cpLb.limitChargePct) / 100) : 1.0;
     const prev = Math.max(0, Math.min(300, Number(hero.lb || 0)));
-    const next = Math.max(0, Math.min(300, prev + Math.round(amount)));
+    const next = Math.max(0, Math.min(300, prev + Math.round(amount * lbMult)));
     const gained = next - prev;
     hero.lb = next;
 
@@ -4999,8 +5034,15 @@ const CombatEngine = (() => {
     closeAllMenus();
     setHeroStance(hero, "cast", 560);
 
-    bag[itemId] = Math.max(0, bag[itemId] - 1);
-    if (bag[itemId] === 0) delete bag[itemId];
+    const cpCons = getCosmeticPassives();
+    const saveChance = Number(cpCons.saveConsumablePct || 0);
+    if (saveChance > 0 && Math.random() * 100 < saveChance) {
+      logCombat(`🎲 Dice Whisperer saved your ${itemName}!`);
+      if (typeof window.showToast === "function") window.showToast(`🎲 Saved ${itemName}!`);
+    } else {
+      bag[itemId] = Math.max(0, bag[itemId] - 1);
+      if (bag[itemId] === 0) delete bag[itemId];
+    }
     if (window.AchievementSystem && typeof window.AchievementSystem.recordCombatEvent === "function") window.AchievementSystem.recordCombatEvent("BATTLE_ITEM");
     const hpBeforeMap = new Map((sd.party || []).map(a => [a.id, Math.max(0, Number(a.hp || 0))]));
 
@@ -5735,7 +5777,9 @@ const CombatEngine = (() => {
     const totalXp = state.enemies.reduce((sum, e) => sum + Number(e.xp_reward || 20), 0);
     const rawGold = state.enemies.reduce((sum, e) => sum + Number(e.gold_reward || 15), 0);
     const wyrmGoldMult = (window.OtherRealm && window.OtherRealm.partyHasMythicRelic("rel_34", sd)) ? 2 : 1;
-    const totalGold = rawGold * wyrmGoldMult;
+    const cpGold = getCosmeticPassives();
+    const rubyBonusMult = cpGold.rubyGainPct ? (1 + Number(cpGold.rubyGainPct) / 100) : 1.0;
+    const totalGold = Math.round(rawGold * wyrmGoldMult * rubyBonusMult);
     if (sd && (Number(sd.rubies || 0) + totalGold) === 777) {
       (sd.party || []).forEach(h => { h.lb = Math.min(300, Number(h.lb || 0) + 50); });
       if (typeof window.showToast === "function") window.showToast("🎰 Jackpot frequency detected! Exact 777 Rubies (+50 LB to party!)");
