@@ -1337,19 +1337,43 @@
   }
 
 
+  const FRAME_CATALOG = [
+    { id: "default",       label: "Standard Slate",            img: "",                                        ach: null,      passive: { label: "+1% Meal Buff Potency (Starter)", stats: { cookBuffPotencyPct: 1 } } },
+    { id: "wildwood",      label: "Wildwood",                  img: "assets/ui/frames/frame_wildwood.png",     ach: "ach_002", passive: { label: "+10% Cooking Target Zone Width", stats: { cookZoneBonusPct: 10 } } },
+    { id: "frost",         label: "Frostglass",                img: "assets/ui/frames/frame_frost.png",        ach: "ach_041", passive: { label: "-10% Cooking Bar Needle Speed", stats: { cookSlowBarPct: 10 } } },
+    { id: "caldera",       label: "Caldera Ember",             img: "assets/ui/frames/frame_caldera.png",      ach: "ach_042", passive: { label: "+10% Chance to Refund 1 Ingredient", stats: { cookRefundPct: 10 } } },
+    { id: "storm",         label: "Stormfeather",              img: "assets/ui/frames/frame_storm.png",        ach: "ach_043", passive: { label: "+10% Chance to Upgrade Dish by +1★", stats: { cookStarUpgradePct: 10 } } },
+    { id: "void",          label: "Voidbreaker",               img: "assets/ui/frames/frame_void.png",         ach: "ach_045", passive: { label: "10% Chance Meal Buff Persists After Fight", stats: { cookBuffPersistPct: 10 } } },
+    { id: "whimsy_cute",   label: "Whimsy Cute",               img: "assets/ui/frames/frame_whimsy_cute.png",  ach: "ach_056", passive: { label: "+15% Chance to Refund 1 Ingredient", stats: { cookRefundPct: 15 } } },
+    { id: "mimic",         label: "Mimic Maw",                 img: "assets/ui/frames/frame_mimic.png",        ach: "ach_060", passive: { label: "15% Chance for +1 Bonus Random Ingredient", stats: { cookBonusIngPct: 15 } } },
+    { id: "neon_protocol", label: "Neon Protocol",             img: "assets/ui/frames/frame_neon_protocol.png",ach: "ach_084", passive: { label: "15% Pantry & Recipe Discount at Barnaby's", stats: { pantryDiscountPct: 15 } } },
+    { id: "gilded",        label: "Gilded Hoard",              img: "assets/ui/frames/frame_gilded.png",       ach: "ach_088", passive: { label: "20% Chance to Refund All 3 on 3★ Cook", stats: { cookRefundAll3StarPct: 20 } } },
+    { id: "solar",         label: "Solar Seraph",              img: "assets/ui/frames/frame_solar.png",        ach: "ach_091", passive: { label: "+12% Meal Buff Potency on 3★ Dishes", stats: { cook3StarPotencyPct: 12 } } },
+    { id: "chrono",        label: "Singularity Chronometer",   img: "assets/ui/frames/frame_chrono.png",       ach: "ach_093", passive: { label: "-15% Needle Speed on Seasoning (3rd) Bar", stats: { cookSlowBar3Pct: 15 } } },
+    { id: "sovereign",     label: "Sovereign Crest",           img: "assets/ui/frames/frame_sovereign.png",    ach: "ach_095", passive: { label: "+1 Extra Fight Duration on 3★ Meals", stats: { cook3StarExtraFight: 1 } } },
+    { id: "gold",          label: "Gold Nameplate (#105)",     img: "assets/ui/frames/frame_gold.png",         ach: "ach_105", passive: { label: "+20% Cooking Target Zone Width", stats: { cookZoneBonusPct: 20 } } },
+    { id: "platinum",      label: "Prismatic Platinum (#106)", img: "assets/ui/frames/frame_platinum.png",     ach: "ach_106", passive: { label: "+20% Meal Buff Potency (All Star Ratings)", stats: { cookBuffPotencyPct: 20 } } }
+  ];
+
+  function getFramePassive(frameId) {
+    const f = FRAME_CATALOG.find(x => x.id === frameId) || FRAME_CATALOG[0];
+    return f.passive;
+  }
+
+  function getFrameMeta(frameId) {
+    return FRAME_CATALOG.find(x => x.id === frameId) || FRAME_CATALOG[0];
+  }
+
   function getUnlockedFrames(sd = getSave()) {
     const a = ensureAchievementState(sd);
-    const frames = [{ id: "default", label: "Standard Slate" }];
-    if (!a) return frames;
-    if (a.unlocked.ach_105) frames.push({ id: "gold", label: "✨ Gold Nameplate (#105)" });
-    if (a.unlocked.ach_106) frames.push({ id: "platinum", label: "💠 Prismatic Platinum (#106)" });
-    return frames;
+    if (!a) return [FRAME_CATALOG[0]];
+    return FRAME_CATALOG.filter(f => !f.ach || Boolean(a.unlocked[f.ach]));
   }
 
 
   // ==================== COSMETIC PASSIVES (22 BADGES & 28 TITLES) ====================
   const BADGE_PASSIVES = {
-    "🏆": { label: "No Passive (Default)", stats: {} },
+    "🏆": { label: "+1% Max HP (Starter)", stats: { maxHpPct: 1 } },
     "🌌": { label: "+5% Void/Dark DMG (or +8% Boss/SB DMG)", stats: { voidDmgPct: 5, darkDmgPct: 5 } },
     "🐂": { label: "+5% Max HP & +2% Regen at Full HP Start", stats: { maxHpPct: 5, regenFullStartPct: 2 } },
     "🎲": { label: "+5% Evasion", stats: { evaPct: 5 } },
@@ -1373,7 +1397,7 @@
   };
 
   const TITLE_PASSIVES = {
-    "Astral Traveler": { label: "No Passive (Default)", stats: {} },
+    "Astral Traveler": { label: "+1% EXP Earned (Starter)", stats: { expGainPct: 1 } },
     "Voidbreaker": { label: "+5% DMG vs Void/Dark Enemies", stats: { voidDmgPct: 5, darkDmgPct: 5 } },
     "Cursed Lucky": { label: "+3% Crit Chance & +5% Evasion", stats: { critChancePct: 3, evaPct: 5 } },
     "Peaceful Grazer": { label: "+3% HP Regen per Turn", stats: { regenPct: 3 } },
@@ -1418,10 +1442,12 @@
     const prof = (a && a.profile) || {};
     const bIcon = prof.equippedBadge || "🏆";
     const tName = prof.equippedTitle || "Astral Traveler";
+    const fId = prof.equippedFrame || "default";
     const bp = getBadgePassive(bIcon);
     const tp = getTitlePassive(tName);
+    const fp = getFramePassive(fId);
     const combined = {};
-    [bp.stats, tp.stats].forEach(obj => {
+    [bp.stats, tp.stats, fp.stats].forEach(obj => {
       Object.entries(obj || {}).forEach(([k, v]) => {
         combined[k] = (combined[k] || 0) + Number(v || 0);
       });
@@ -1431,6 +1457,8 @@
       badgeLabel: bp.label,
       title: tName,
       titleLabel: tp.label,
+      frame: fId,
+      frameLabel: fp.label,
       stats: combined
     };
   }
@@ -1908,7 +1936,7 @@
           <div style="grid-column:1 / -1;">
             <div style="font-size:0.58rem;color:#94a3b8;font-weight:800;margin-bottom:2px;">LEADERBOARD FRAME (${frames.length} UNLOCKED)</div>
             <select id="ach-frame-select" class="ach-select">
-              ${frames.map(f => `<option value="${escapeHtml(f.id)}" ${f.id === draftProfile.equippedFrame ? "selected" : ""}>${escapeHtml(f.label)}</option>`).join("")}
+              ${frames.map(f => `<option value="${escapeHtml(f.id)}" ${f.id === draftProfile.equippedFrame ? "selected" : ""}>${escapeHtml(f.label)} — ${escapeHtml(f.passive.label)}</option>`).join("")}
             </select>
           </div>
           <div style="grid-column:1 / -1;display:flex;gap:6px;margin-top:2px;">
@@ -2374,6 +2402,9 @@
     getBadgePassive,
     getTitlePassive,
     BADGE_PASSIVES,
-    TITLE_PASSIVES
+    TITLE_PASSIVES,
+    FRAME_CATALOG,
+    getFramePassive,
+    getFrameMeta
   };
 })();

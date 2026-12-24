@@ -156,6 +156,13 @@ const CookingSystem = (() => {
     return out;
   }
 
+  function getCookPassives() {
+    if (window.AchievementSystem && typeof window.AchievementSystem.getEquippedCosmeticPassives === "function") {
+      return window.AchievementSystem.getEquippedCosmeticPassives().stats || {};
+    }
+    return {};
+  }
+
   function stopLoop() {
     if (state.rafId) {
       cancelAnimationFrame(state.rafId);
@@ -172,11 +179,16 @@ const CookingSystem = (() => {
     const minC = Number(recipe.target_center_min || 30);
     const maxC = Number(recipe.target_center_max || 70);
     state.targetCenter = minC + Math.random() * (maxC - minC);
-    state.targetWidth = Number(recipe.target_zone_width || 28);
+    const cp = getCookPassives();
+    const zoneBonus = Number(cp.cookZoneBonusPct || 0);
+    state.targetWidth = Math.min(60, Number(recipe.target_zone_width || 28) * (1 + zoneBonus / 100));
     playCookSfx(STEP_SFX[state.stepIndex]);
 
     const speedKeys = ["speed_temp", "speed_flip", "speed_season"];
-    const speed = Number(recipe[speedKeys[state.stepIndex]] || 1.0);
+    let speed = Number(recipe[speedKeys[state.stepIndex]] || 1.0);
+    const slowAll = Number(cp.cookSlowBarPct || 0);
+    const slowBar3 = state.stepIndex === 2 ? Number(cp.cookSlowBar3Pct || 0) : 0;
+    speed = speed * Math.max(0.4, 1 - (slowAll + slowBar3) / 100);
     const unitsPerSec = 82 * speed;
 
     function tick(now) {
@@ -221,16 +233,59 @@ const CookingSystem = (() => {
   function finishCooking(recipe) {
     state.phase = "result";
     const sd = ensureCookingSave(getSave());
+    const cp = getCookPassives();
+    const notes = [];
     if (sd) {
-      getRecipeIngIds(recipe).forEach(id => {
-        sd.ingredients[id] = Math.max(0, Number(sd.ingredients[id] || 0) - 1);
-      });
+      // Stormfeather: % chance to upgrade 1★/2★ dish by +1★
+      if (state.stars >= 1 && state.stars < 3 && Number(cp.cookStarUpgradePct || 0) > 0) {
+        if (Math.random() * 100 < Number(cp.cookStarUpgradePct)) {
+          state.stars += 1;
+          notes.push("Upgraded +1★!");
+        }
+      }
+
+      const ingIds = getRecipeIngIds(recipe);
+      // Gilded Hoard: % chance to refund all 3 on 3★ cook
+      let refundedAll = false;
+      if (state.stars === 3 && Number(cp.cookRefundAll3StarPct || 0) > 0 && Math.random() * 100 < Number(cp.cookRefundAll3StarPct)) {
+        refundedAll = true;
+        notes.push("All 3 ingredients refunded!");
+      }
+      if (!refundedAll) {
+        ingIds.forEach(id => {
+          sd.ingredients[id] = Math.max(0, Number(sd.ingredients[id] || 0) - 1);
+        });
+        // Caldera Ember / Whimsy Cute: % chance to refund 1 ingredient
+        if (Number(cp.cookRefundPct || 0) > 0 && Math.random() * 100 < Number(cp.cookRefundPct)) {
+          const pick = ingIds[Math.floor(Math.random() * ingIds.length)];
+          if (pick) {
+            sd.ingredients[pick] = (Number(sd.ingredients[pick]) || 0) + 1;
+            notes.push(`Refunded ${getIngredientMeta(pick).name}!`);
+          }
+        }
+      }
+
+      // Mimic Maw: % chance for +1 bonus random ingredient on any cook
+      if (Number(cp.cookBonusIngPct || 0) > 0 && Math.random() * 100 < Number(cp.cookBonusIngPct)) {
+        const allIng = getIngredients();
+        if (allIng.length > 0) {
+          const bonus = allIng[Math.floor(Math.random() * allIng.length)];
+          sd.ingredients[bonus.ingredient_id] = (Number(sd.ingredients[bonus.ingredient_id]) || 0) + 1;
+          notes.push(`Bonus ${bonus.name}!`);
+        }
+      }
+
       if (state.stars === 0) {
         playCookSfx("burnt");
         sd.mimicFoodCount = (sd.mimicFoodCount || 0) + 1;
       } else {
         playCookSfx(state.stars === 3 ? "perfect" : "hit");
-        const mult = STAR_MULT[state.stars] || 1.0;
+        let mult = STAR_MULT[state.stars] || 1.0;
+        const potencyPct = Number(cp.cookBuffPotencyPct || 0) + (state.stars === 3 ? Number(cp.cook3StarPotencyPct || 0) : 0);
+        if (potencyPct > 0) mult = Math.round(mult * (1 + potencyPct / 100) * 1000) / 1000;
+        const extraFights = state.stars === 3 ? Number(cp.cook3StarExtraFight || 0) : 0;
+        const totalFights = 1 + extraFights;
+        if (extraFights > 0) notes.push(`Lasts ${totalFights} fights!`);
         sd.activeMealBuff = {
           recipeId: recipe.recipe_id,
           name: recipe.name,
@@ -239,8 +294,11 @@ const CookingSystem = (() => {
           buffCode: recipe.buff_2star_code,
           stats: parseBuffCode(recipe.buff_2star_code, mult),
           label: recipe.buff_2star_label,
-          fightsRemaining: 1
+          fightsRemaining: totalFights
         };
+      }
+      if (notes.length > 0 && typeof window.showToast === "function") {
+        window.showToast(`🍳 ${notes.join(" • ")}`);
       }
       if (typeof window.writeLocalSave === "function") window.writeLocalSave(sd);
       if (typeof window.updateBoardHud === "function") window.updateBoardHud();
@@ -428,6 +486,11 @@ const CookingSystem = (() => {
   function consumeFightBuff() {
     const sd = getSave();
     if (sd && sd.activeMealBuff) {
+      const cp = getCookPassives();
+      if (Number(cp.cookBuffPersistPct || 0) > 0 && Math.random() * 100 < Number(cp.cookBuffPersistPct)) {
+        if (typeof window.showToast === "function") window.showToast("🍽️ Your meal buff persisted!");
+        return;
+      }
       sd.activeMealBuff.fightsRemaining = Number(sd.activeMealBuff.fightsRemaining || 1) - 1;
       if (sd.activeMealBuff.fightsRemaining <= 0) {
         delete sd.activeMealBuff;

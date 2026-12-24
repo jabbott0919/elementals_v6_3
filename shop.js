@@ -70,7 +70,13 @@ const ShopModal = (() => {
     const mult = Math.max(0.25, 1 - (discountPct / 100) + (priceModPct / 100));
     const wyrmMult = (window.OtherRealm && window.OtherRealm.partyHasMythicRelic("rel_34", sd)) ? 0.75 : 1.0;
     const achShopMult = (window.AchievementSystem && typeof window.AchievementSystem.getBarnabyDiscountMult === "function") ? window.AchievementSystem.getBarnabyDiscountMult(sd) : 1.0;
-    return Math.max(1, Math.round(base * mult * wyrmMult * achShopMult));
+    let pantryMult = 1.0;
+    if ((tab === "pantry" || tab === "recipes") && window.AchievementSystem && typeof window.AchievementSystem.getEquippedCosmeticPassives === "function") {
+      const cp = window.AchievementSystem.getEquippedCosmeticPassives(sd).stats || {};
+      const pDisc = Number(cp.pantryDiscountPct || 0);
+      if (pDisc > 0) pantryMult = Math.max(0.25, 1 - pDisc / 100);
+    }
+    return Math.max(1, Math.round(base * mult * wyrmMult * achShopMult * pantryMult));
   }
 
   function pickRandomSample(arr, count) {
