@@ -4,7 +4,7 @@ const ShopModal = (() => {
   let activeTab = "weapons";
   let currentBoardIndex = 1;
   let onCloseCallback = null;
-  let visitStockCache = { key: "", weapons: [], armor: [], relics: [] };
+  let visitStockCache = { key: "", weapons: [], armor: [], relics: [], recipes: [] };
 
   function getTables() {
     return (window.GameData && window.GameData.tables) || {};
@@ -29,7 +29,7 @@ const ShopModal = (() => {
   }
 
   function getItemId(row) {
-    return row.item_id || row.weapon_id || row.armor_id || row.relic_id || row.consumable_id || "";
+    return row.item_id || row.weapon_id || row.armor_id || row.relic_id || row.consumable_id || row.recipe_id || row.ingredient_id || "";
   }
 
   function getItemName(row) {
@@ -37,7 +37,11 @@ const ShopModal = (() => {
   }
 
   function isOwned(itemId, tab) {
-    if (tab === "consumables") return false;
+    if (tab === "consumables" || tab === "pantry") return false;
+    if (tab === "recipes") {
+      const sd = getSave();
+      return Boolean(sd && Array.isArray(sd.unlockedRecipes) && sd.unlockedRecipes.includes(itemId));
+    }
     const sd = getSave();
     if (!sd) return false;
     if (sd.armoryUnlocked && typeof sd.armoryUnlocked === "object" && sd.armoryUnlocked[itemId]) {
@@ -54,7 +58,7 @@ const ShopModal = (() => {
       }
       return 2000;
     }
-    const raw = row.shop_cost_rubies ?? row.ruby_cost ?? row.shop_price_rubies ?? row.buy_price ?? row.price ?? 50;
+    const raw = row.shop_cost_rubies ?? row.shop_cost_gold ?? row.ruby_cost ?? row.shop_price_rubies ?? row.buy_price ?? row.price ?? 50;
     return Math.max(1, Math.round(Number(raw) || 50));
   }
 
@@ -199,6 +203,13 @@ const ShopModal = (() => {
     const relicPool = boardRelics.length > 0 ? boardRelics : (fallbackUnowned.length > 0 ? fallbackUnowned : allRelics);
     visitStockCache.relics = pickRandomSample(relicPool, 1);
 
+    // Curate up to 3 random unowned recipes gated to current board tier or lower
+    const allRecipes = (window.CookingSystem && typeof window.CookingSystem.getRecipes === "function")
+      ? window.CookingSystem.getRecipes()
+      : (t.recipes || []);
+    const unownedRecipes = allRecipes.filter(r => Number(r.board_tier || 1) <= currentBoardIndex && !isOwned(r.recipe_id, "recipes"));
+    visitStockCache.recipes = pickRandomSample(unownedRecipes, 3);
+
     visitStockCache.key = visitKey;
   }
 
@@ -210,6 +221,15 @@ const ShopModal = (() => {
     if (tab === "relics") return visitStockCache.relics;
     if (tab === "consumables") {
       return t.consumables || [];
+    }
+    if (tab === "pantry") {
+      const allIng = (window.CookingSystem && typeof window.CookingSystem.getIngredients === "function")
+        ? window.CookingSystem.getIngredients()
+        : (t.ingredients || []);
+      return allIng.filter(i => String(i.source_type || "") === "barnaby_shop" || String(i.category || "") === "barnaby_pantry");
+    }
+    if (tab === "recipes") {
+      return visitStockCache.recipes || [];
     }
     return [];
   }
@@ -233,6 +253,12 @@ const ShopModal = (() => {
     }
     if (tab === "relics") {
       return `🌟 FEATURED RELIC • ${row.element || "Astral"} (${row.rarity || "Relic"}) — ${row.effect_description || "Passive Relic"}`;
+    }
+    if (tab === "pantry") {
+      return `🧂 Pantry Staple (Board ${row.board_tier || 1}+) — ${row.description || "Cooking ingredient."}`;
+    }
+    if (tab === "recipes") {
+      return `📜 Board ${row.board_tier || 1} (${row.difficulty || "Easy"}) — ${row.buff_2star_label || ""}`;
     }
     const inBattle = String(row.usable_in_battle || "").toLowerCase() === "true";
     const onBoard = String(row.usable_on_board || "").toLowerCase() === "true";
@@ -273,7 +299,13 @@ const ShopModal = (() => {
 
     let autoEquipMsg = "";
 
-    if (tab === "consumables") {
+    if (tab === "pantry") {
+      if (!sd.ingredients || typeof sd.ingredients !== "object") sd.ingredients = {};
+      sd.ingredients[id] = (Number(sd.ingredients[id]) || 0) + 1;
+    } else if (tab === "recipes") {
+      if (!Array.isArray(sd.unlockedRecipes)) sd.unlockedRecipes = ["rec_hearthwood_stew"];
+      if (!sd.unlockedRecipes.includes(id)) sd.unlockedRecipes.push(id);
+    } else if (tab === "consumables") {
       if (!sd.inventory.consumables || Array.isArray(sd.inventory.consumables)) {
         sd.inventory.consumables = {};
       }
@@ -363,7 +395,7 @@ const ShopModal = (() => {
       const canAfford = sd && (sd.rubies || 0) >= price;
       const ownedQty = activeTab === "consumables" && sd && sd.inventory && sd.inventory.consumables
         ? (sd.inventory.consumables[id] || 0)
-        : 0;
+        : (activeTab === "pantry" && sd && sd.ingredients ? (sd.ingredients[id] || 0) : 0);
 
       const iconList = typeof window.getItemIconCandidates === "function"
         ? window.getItemIconCandidates(row, activeTab)

@@ -76,10 +76,11 @@
 
  <div class="board-bottom-hud">
  <div id="board-party-strip" class="board-party-strip"></div>
- <div class="board-action-bar" style="display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:8px;width:100%;max-width:360px;margin:0 auto;">
+ <div class="board-action-bar" style="display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:5px;width:100%;max-width:380px;margin:0 auto;">
  <button id="btn-open-bag" type="button" class="board-sub-btn" style="width:56px;height:56px;border-radius:12px;padding:4px;font-size:0.62rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;flex-shrink:0;"><span>🎒</span><span>BAG</span></button>
  <button id="btn-board-guide" type="button" class="board-sub-btn" style="width:56px;height:56px;border-radius:12px;padding:4px;font-size:0.62rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;flex-shrink:0;" title="Orin's Astral Cloud"><img src="assets/ui/icons/ui_cloud.png" alt="Cloud" style="width:22px;height:22px;object-fit:contain;" /><span>CLOUD</span></button>
- <button id="btn-roll-dice" type="button" class="dice-roll-btn" style="width:72px;height:72px;border-radius:50%;padding:0;font-size:0.72rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;flex-shrink:0;box-shadow:0 6px 18px rgba(245,158,11,0.45);"><span>🎲</span><span>ROLL</span></button>
+ <button id="btn-roll-dice" type="button" class="dice-roll-btn" style="width:68px;height:68px;border-radius:50%;padding:0;font-size:0.7rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;flex-shrink:0;box-shadow:0 6px 18px rgba(245,158,11,0.45);"><span>🎲</span><span>ROLL</span></button>
+ <button id="btn-open-cook" type="button" class="board-sub-btn cook-bottom-btn" style="width:56px;height:56px;border-radius:12px;padding:4px;font-size:0.62rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;flex-shrink:0;" title="Hearth Kitchen"><span>🍳</span><span>COOK</span></button>
  <button id="btn-other-realm" type="button" class="board-sub-btn other-realm-hud-btn" style="width:56px;height:56px;border-radius:12px;padding:4px;font-size:0.62rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;flex-shrink:0;" title="The Other Realm"><span>🌌</span><span>RIFT</span></button>
  <button id="btn-open-armory" type="button" class="board-sub-btn" style="width:56px;height:56px;border-radius:12px;padding:4px;font-size:0.62rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;flex-shrink:0;"><span>🛡️</span><span>PARTY</span></button>
  </div>
@@ -306,6 +307,8 @@
  <button type="button" class="shop-tab-btn" data-tab="armor">Armor</button>
  <button type="button" class="shop-tab-btn" data-tab="relics">Relics</button>
  <button type="button" class="shop-tab-btn" data-tab="consumables">Items</button>
+ <button type="button" class="shop-tab-btn" data-tab="pantry">Pantry</button>
+ <button type="button" class="shop-tab-btn" data-tab="recipes">Recipes</button>
  </div>
  <div id="shop-items-list" class="modal-body shop-items-list"></div>
  </div>
@@ -657,6 +660,7 @@
  <script src="loot.js?v=7.7.16"></script>
  <script src="other_realm.js?v=7.7.16"></script>
  <script src="shop.js?v=7.7.16"></script>
+ <script src="cooking.js?v=7.7.16"></script>
  <script src="bag.js?v=7.7.16"></script>
  <script src="events.js?v=7.7.16"></script>
  <script src="rest.js?v=7.7.16"></script>

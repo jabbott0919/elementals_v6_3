@@ -1722,7 +1722,7 @@ html, body {
 
 .shop-tabs {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   background: #090d16;
   border-bottom: 1px solid #334155;
 }
@@ -4078,3 +4078,137 @@ html, body {
   border: 1px solid #e879f9;
   background: rgba(59, 7, 100, 0.38);
 }
+
+
+/* ==========================================================================
+   3-BAR COOKING & RECIPE MINIGAME (v7.7.16)
+   ========================================================================== */
+.cook-fullscreen-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background: rgba(8, 10, 18, 0.96);
+  color: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  padding: calc(12px + env(safe-area-inset-top)) 14px calc(16px + env(safe-area-inset-bottom));
+  box-sizing: border-box;
+}
+.cook-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #475569;
+  font-size: 0.95rem;
+  font-weight: 900;
+  color: #fde047;
+}
+.cook-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 0;
+}
+.cook-active-banner {
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(20, 83, 45, 0.45);
+  border: 1px solid #4ade80;
+  color: #bbf7d0;
+  font-size: 0.76rem;
+  line-height: 1.3;
+}
+.cook-card {
+  background: rgba(15, 23, 42, 0.92);
+  border: 1px solid #334155;
+  border-radius: 12px;
+  padding: 12px;
+}
+.cook-section-title {
+  font-size: 0.82rem;
+  font-weight: 900;
+  color: #fde047;
+  margin-bottom: 6px;
+}
+.cook-recipe-list {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+.cook-recipe-btn {
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 1px solid #475569;
+  background: #1e293b;
+  color: #f8fafc;
+  cursor: pointer;
+}
+.cook-recipe-btn.active {
+  border-color: #fbbf24;
+  background: rgba(120, 53, 15, 0.35);
+}
+.cook-rec-name { font-size: 0.78rem; font-weight: 800; }
+.cook-rec-meta { font-size: 0.66rem; color: #94a3b8; margin-top: 2px; }
+.cook-rec-buff { font-size: 0.74rem; color: #7dd3fc; margin-bottom: 8px; }
+.cook-ing-hint { font-size: 0.68rem; color: #cbd5e1; margin-bottom: 6px; }
+.cook-ing-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.cook-ing-box {
+  padding: 10px 6px;
+  border-radius: 9px;
+  border: 1.5px solid #475569;
+  background: #0f172a;
+  color: #f8fafc;
+  text-align: center;
+  cursor: pointer;
+}
+.cook-ing-box.selected {
+  border-color: #4ade80;
+  background: rgba(20, 83, 45, 0.45);
+}
+.cook-ing-box.missing {
+  opacity: 0.5;
+  border-style: dashed;
+}
+.cook-ing-name { font-size: 0.72rem; font-weight: 800; }
+.cook-ing-qty { font-size: 0.64rem; color: #cbd5e1; margin-top: 3px; }
+.cook-stage-card { text-align: center; padding: 20px 14px; }
+.cook-stars { font-size: 2rem; letter-spacing: 8px; color: #fde047; margin-bottom: 8px; }
+.cook-step-label { font-size: 1rem; font-weight: 900; color: #e2e8f0; }
+.cook-bar-wrap {
+  position: relative;
+  height: 36px;
+  background: #020617;
+  border: 2px solid #94a3b8;
+  border-radius: 999px;
+  overflow: hidden;
+  margin: 18px 0;
+}
+.cook-target-zone {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: rgba(251, 191, 36, 0.4);
+  border-left: 2px solid #fde047;
+  border-right: 2px solid #fde047;
+}
+.cook-needle {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 6px;
+  background: #fff;
+  border-radius: 3px;
+  box-shadow: 0 0 10px #fff;
+  transform: translateX(-50%);
+}
+.cook-result-title { margin: 6px 0; font-size: 1.1rem; color: #fde047; }
+.cook-result-desc { font-size: 0.82rem; color: #e2e8f0; margin-bottom: 14px; }
+.cook-action-btn { width: 100%; }

@@ -285,7 +285,11 @@ function createDefaultSave() {
  },
  slotTemper: {},
  bossesDefeated: {},
- lootedChests: {}
+ lootedChests: {},
+ unlockedRecipes: ["rec_hearthwood_stew"],
+ ingredients: { ing_wild_herb: 2, ing_beast_meat: 2, ing_hearth_salt: 2 },
+ mimicFoodCount: 0,
+ activeMealBuff: null
  };
 }
 
@@ -1237,7 +1241,8 @@ async function loadAllGameData() {
  const [
  heroes, weapons, armor, relics, consumables,
  heroSpells, combatRules, statusEffects, primers, enemyScaling,
- arenas, enemies, enemyAbilities, lootDrops, economy, events, difficultyModifiers, dialogueRows
+ arenas, enemies, enemyAbilities, lootDrops, economy, events, difficultyModifiers, dialogueRows,
+ recipesRows, ingredientsRows
  ] = await Promise.all([
  fetchCSV(["assets/data/heroes.csv"]),
  fetchCSV(["assets/data/weapons.csv", "assets/data/elementals_weapons_v6.5.csv"]),
@@ -1256,7 +1261,9 @@ async function loadAllGameData() {
  fetchCSV(["assets/data/forge_and_economy.csv"]),
  fetchCSV(["assets/events/elementals_events_v6.2.csv", "assets/data/elementals_events_v6.2.csv", "assets/data/events.csv"]),
  fetchCSV(["assets/data/difficulty_modifiers.csv", "assets/data/elementals_difficulty_modifiers.csv"]),
- fetchCSV(["assets/data/elementals_master_dialogue_final.csv", "elementals_master_dialogue_final.csv", "assets/data/elementals_master_dialogue_v7.3.csv", "elementals_master_dialogue_v7.3.csv", "assets/data/dialogue.csv"])
+ fetchCSV(["assets/data/elementals_master_dialogue_final.csv", "elementals_master_dialogue_final.csv", "assets/data/elementals_master_dialogue_v7.3.csv", "elementals_master_dialogue_v7.3.csv", "assets/data/dialogue.csv"]),
+ fetchCSV(["assets/data/recipes_v7_3.csv", "recipes_v7_3.csv"]),
+ fetchCSV(["assets/data/ingredients_v7_3.csv", "ingredients_v7_3.csv"])
  ]);
 
  const existingWpnIds = new Set((weapons || []).map(w => String(w.item_id || w.weapon_id || "").toUpperCase()));
@@ -1277,7 +1284,9 @@ async function loadAllGameData() {
  forge_and_economy: economy,
  events,
  difficulty_modifiers: difficultyModifiers,
- dialogue: dialogueRows
+ dialogue: dialogueRows,
+ recipes: recipesRows,
+ ingredients: ingredientsRows
  };
 
  Object.assign(window.GameData, {
@@ -1560,6 +1569,9 @@ function normalizeSave(raw) {
  if (!merged.slotTemper || typeof merged.slotTemper !== "object") merged.slotTemper = {};
  if (!merged.bossesDefeated || typeof merged.bossesDefeated !== "object") merged.bossesDefeated = {};
  if (!merged.lootedChests || typeof merged.lootedChests !== "object") merged.lootedChests = {};
+ if (!Array.isArray(merged.unlockedRecipes) || merged.unlockedRecipes.length === 0) merged.unlockedRecipes = ["rec_hearthwood_stew"];
+ if (!merged.ingredients || typeof merged.ingredients !== "object") merged.ingredients = {};
+ merged.mimicFoodCount = Math.max(0, Number(merged.mimicFoodCount || 0));
  if (!merged.seenCutins || typeof merged.seenCutins !== "object") merged.seenCutins = {};
  if (!merged.otherRealmUnlocks || typeof merged.otherRealmUnlocks !== "object") merged.otherRealmUnlocks = {};
  if (!merged.otherRealmDefeated || typeof merged.otherRealmDefeated !== "object") merged.otherRealmDefeated = {};
@@ -2676,6 +2688,7 @@ function updateBoardHud() {
  if (pm.wardOfPassageActive) pills.push(`<span class="board-buff-pill">🛡️ Ward Armed</span>`);
  if (Number(pm.nextMoveBonus || 0) !== 0) pills.push(`<span class="board-buff-pill">🥾 ${pm.nextMoveBonus > 0 ? `+${pm.nextMoveBonus}` : pm.nextMoveBonus} Move</span>`);
  if (Number(pm.doubleRubyTilesRemaining || 0) > 0) pills.push(`<span class="board-buff-pill">🧲 2x Rubies (${pm.doubleRubyTilesRemaining})</span>`);
+ if (saveData.activeMealBuff && saveData.activeMealBuff.name) pills.push(`<span class="board-buff-pill">🍲 ${saveData.activeMealBuff.name} (${"★".repeat(saveData.activeMealBuff.stars || 1)})</span>`);
  buffStrip.innerHTML = pills.join("");
  }
  renderBoardPartyStrip();
@@ -3292,6 +3305,8 @@ document.addEventListener("DOMContentLoaded", async () => {
 
  const btnOpenBag = document.getElementById("btn-open-bag");
  if (btnOpenBag) btnOpenBag.addEventListener("click", () => { if (window.BagModal && typeof window.BagModal.open === "function") window.BagModal.open("all"); });
+ const btnOpenCook = document.getElementById("btn-open-cook");
+ if (btnOpenCook) btnOpenCook.addEventListener("click", () => { if (window.CookingSystem && typeof window.CookingSystem.open === "function") window.CookingSystem.open(); });
 
  // === DEBUG MENU ===
  const btnDebugMenu = document.getElementById("btn-debug-menu");

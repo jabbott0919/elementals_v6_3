@@ -4919,6 +4919,9 @@ const CombatEngine = (() => {
     state.active = false;
     state.phase = "IDLE";
     decrementPendingEncounterModifiers();
+    if (window.CookingSystem && typeof window.CookingSystem.consumeFightBuff === "function") {
+      window.CookingSystem.consumeFightBuff();
+    }
     if (window.AchievementSystem && typeof window.AchievementSystem.recordCombatEvent === "function") window.AchievementSystem.recordCombatEvent("FLEE");
     const msg = `💨 ${hero.name} leads the party in a swift retreat!`;
     logCombat(msg);
@@ -5053,6 +5056,9 @@ const CombatEngine = (() => {
     } else if (itemId === "itm_tact_03" && state.type !== "BOSS" && state.type !== "SUPERBOSS") {
       state.active = false;
       decrementPendingEncounterModifiers();
+    if (window.CookingSystem && typeof window.CookingSystem.consumeFightBuff === "function") {
+      window.CookingSystem.consumeFightBuff();
+    }
       if (window.AchievementSystem && typeof window.AchievementSystem.recordCombatEvent === "function") window.AchievementSystem.recordCombatEvent("FLEE");
       window.showToast("💨 Shadow Smoke Bomb! 100% Escape!");
       if (typeof window.setScreen === "function") window.setScreen("BOARD");
@@ -5697,6 +5703,9 @@ const CombatEngine = (() => {
     closeAllMenus();
     const sd = getSave();
     decrementPendingEncounterModifiers();
+    if (window.CookingSystem && typeof window.CookingSystem.consumeFightBuff === "function") {
+      window.CookingSystem.consumeFightBuff();
+    }
 
     const beefHero = sd && Array.isArray(sd.party) ? sd.party.find(h => String(h.id || "").toLowerCase() === "beefstew") : null;
     const beefstewFullWithShield = Boolean(beefHero && (beefHero.hp || 0) >= (beefHero.maxHp || 1) && (beefHero.shieldHp || 0) > 0);
@@ -5815,6 +5824,9 @@ const CombatEngine = (() => {
     }
 
     decrementPendingEncounterModifiers();
+    if (window.CookingSystem && typeof window.CookingSystem.consumeFightBuff === "function") {
+      window.CookingSystem.consumeFightBuff();
+    }
 
     if (sd) {
       sd.tileIndex = 1;
