@@ -129,6 +129,19 @@ const CookingSystem = (() => {
     return [r.ing_1, r.ing_2, r.ing_3].filter(Boolean);
   }
 
+  const RECIPE_SCROLL_ICON = "assets/ui/icons/icon_recipe_scroll.png";
+
+  function getRecipeIconPath(recipeId) {
+    if (!recipeId) return RECIPE_SCROLL_ICON;
+    const foodSlug = String(recipeId).replace(/^rec_/, "food_");
+    return `assets/consumables/${foodSlug}.png`;
+  }
+
+  function renderIconHtml(src, fallbackEmoji, className = "cook-icon-img") {
+    return `<img src="${src}" class="${className}" alt="" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='inline';" /><span class="cook-icon-fallback" style="display:none;">${fallbackEmoji}</span>`;
+  }
+
+
   function parseBuffCode(buffCode, mult = 1.0) {
     const out = {};
     if (!buffCode || mult <= 0) return out;
@@ -263,7 +276,7 @@ const CookingSystem = (() => {
       const allSelected = reqIds.every(id => state.selectedIngs.has(id));
       const canCook = hasAll && allSelected;
       const activeBuffHtml = sd && sd.activeMealBuff
-        ? `<div class="cook-active-banner">🍲 Active Buff: <strong>${sd.activeMealBuff.name}</strong> (${"★".repeat(sd.activeMealBuff.stars)}) — ${sd.activeMealBuff.label}</div>`
+        ? `<div class="cook-active-banner" style="display:flex;align-items:center;gap:8px;">${renderIconHtml(getRecipeIconPath(sd.activeMealBuff.recipeId), "🍲", "cook-banner-icon")}<span>Active Buff: <strong>${sd.activeMealBuff.name}</strong> (${"★".repeat(sd.activeMealBuff.stars)}) — ${sd.activeMealBuff.label}</span></div>`
         : "";
 
       bodyHtml = `
@@ -273,8 +286,13 @@ const CookingSystem = (() => {
           <div class="cook-recipe-list">
             ${unlocked.map(r => `
               <button type="button" class="cook-recipe-btn ${r.recipe_id === recipe.recipe_id ? "active" : ""}" data-rec="${r.recipe_id}">
-                <div class="cook-rec-name">${r.name}</div>
-                <div class="cook-rec-meta">Board ${r.board_tier} • ${r.difficulty}</div>
+                <div class="cook-rec-row">
+                  ${renderIconHtml(getRecipeIconPath(r.recipe_id), "🍲", "cook-rec-icon")}
+                  <div>
+                    <div class="cook-rec-name">${r.name}</div>
+                    <div class="cook-rec-meta">Board ${r.board_tier} • ${r.difficulty}</div>
+                  </div>
+                </div>
               </button>
             `).join("")}
           </div>
@@ -321,6 +339,9 @@ const CookingSystem = (() => {
         : `${state.stars}/3 Stars — Active for next fight: ${recipe.buff_2star_label} (×${STAR_MULT[state.stars]} strength)`;
       bodyHtml = `
         <div class="cook-card cook-stage-card">
+          <div class="cook-result-icon-wrap">
+            ${renderIconHtml(state.stars === 0 ? "assets/consumables/food_charred_mess.png" : getRecipeIconPath(recipe.recipe_id), state.stars === 0 ? "💀" : "🍲", "cook-result-icon")}
+          </div>
           <div class="cook-stars">${"★".repeat(state.stars)}${"☆".repeat(3 - state.stars)}</div>
           <h2 class="cook-result-title">${title} — ${recipe.name}</h2>
           <p class="cook-result-desc">${desc}</p>
@@ -331,7 +352,7 @@ const CookingSystem = (() => {
 
     modal.innerHTML = `
       <div class="cook-header">
-        <span>🍳 HEARTH KITCHEN</span>
+        <span style="display:inline-flex;align-items:center;gap:6px;">${renderIconHtml(RECIPE_SCROLL_ICON, "🍳", "cook-header-icon")} HEARTH KITCHEN</span>
         <button type="button" id="cook-close-btn" class="modal-close-btn">✕</button>
       </div>
       <div class="cook-body">${bodyHtml}</div>
@@ -423,6 +444,8 @@ const CookingSystem = (() => {
     getIngredients,
     getActiveBuff,
     consumeFightBuff,
+    getRecipeIconPath,
+    recipeScrollIcon: RECIPE_SCROLL_ICON,
     sfxMap: COOK_SFX
   };
 })();

@@ -397,9 +397,11 @@ const ShopModal = (() => {
         ? (sd.inventory.consumables[id] || 0)
         : (activeTab === "pantry" && sd && sd.ingredients ? (sd.ingredients[id] || 0) : 0);
 
-      const iconList = typeof window.getItemIconCandidates === "function"
-        ? window.getItemIconCandidates(row, activeTab)
-        : (activeTab === "weapons" ? [`assets/weapons/${String(id).toLowerCase()}.png`] : []);
+      const iconList = activeTab === "recipes"
+        ? ["assets/ui/icons/icon_recipe_scroll.png"]
+        : (typeof window.getItemIconCandidates === "function"
+          ? window.getItemIconCandidates(row, activeTab)
+          : (activeTab === "weapons" ? [`assets/weapons/${String(id).toLowerCase()}.png`] : []));
       const wpnThumb = iconList.length > 0
         ? `<img class="shop-wpn-thumb" data-widx="${idx}" src="${iconList[0]}" data-fallbacks="${iconList.slice(1).join("|")}" data-fidx="0" alt="${name}" onerror="if(window.stepImgFallback){const l=(this.dataset.fallbacks||'').split('|').filter(Boolean);const fi=Number(this.dataset.fidx||0);if(fi<l.length){this.dataset.fidx=String(fi+1);this.src=l[fi];}else{this.style.display='none';}}else{this.style.display='none';}" />`
         : "";

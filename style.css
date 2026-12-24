@@ -4212,3 +4212,10 @@ html, body {
 .cook-result-title { margin: 6px 0; font-size: 1.1rem; color: #fde047; }
 .cook-result-desc { font-size: 0.82rem; color: #e2e8f0; margin-bottom: 14px; }
 .cook-action-btn { width: 100%; }
+
+.cook-rec-row { display: flex; align-items: center; gap: 8px; }
+.cook-rec-icon { width: 32px; height: 32px; object-fit: contain; flex-shrink: 0; border-radius: 6px; }
+.cook-header-icon { width: 22px; height: 22px; object-fit: contain; }
+.cook-banner-icon { width: 28px; height: 28px; object-fit: contain; flex-shrink: 0; }
+.cook-result-icon-wrap { display: flex; justify-content: center; margin-bottom: 6px; }
+.cook-result-icon { width: 72px; height: 72px; object-fit: contain; }
