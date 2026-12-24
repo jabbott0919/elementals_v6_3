@@ -535,6 +535,7 @@
  <button id="dbg-all-weapons" type="button" class="debug-action-btn">⚔️ All Weapons</button>
  <button id="dbg-all-armor" type="button" class="debug-action-btn">🛡️ All 468 Gear</button>
  <button id="dbg-all-relics" type="button" class="debug-action-btn">🔮 All 36 Relics</button>
+ <button id="dbg-all-recipes" type="button" class="debug-action-btn">🍳 All 15 Recipes &amp; Ing.</button>
  <button id="dbg-reset-inventory" type="button" class="debug-action-btn danger" style="grid-column:1 / -1;">🧹 Reset Bag &amp; Gear to T00 Starters</button>
  </div>
  <div class="debug-section-label">Party &amp; Economy</div>
@@ -558,6 +559,7 @@
  </div>
  <div class="debug-section-label">Account / Superboss Testing</div>
  <div class="debug-btn-grid">
+ <button id="dbg-grant-cosmetics" type="button" class="debug-action-btn gold" style="grid-column:1 / -1;" onclick="if(window.AchievementSystem&&window.AchievementSystem.grantAllCosmetics){window.AchievementSystem.grantAllCosmetics();}else{alert('Achievements not loaded');}">🏆 Grant All Titles, Frames &amp; Trophies</button>
  <button id="dbg-reset-account" type="button" class="debug-action-btn danger" style="grid-column:1 / -1;">🗑️ Reset Account to 0 (Fresh Test)</button>
  </div>
  </div>
@@ -668,5 +670,6 @@
  <script src="combat.js?v=7.7.16"></script>
  <script src="achievements.js?v=7.7.16"></script>
  <script src="codex.js?v=7.7.16"></script>
+ <script src="recipes_codex.js?v=7.7.23"></script>
 </body>
 </html>

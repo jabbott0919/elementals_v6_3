@@ -106,6 +106,9 @@ const CookingSystem = (() => {
     if (typeof sd.mimicFoodCount !== "number") {
       sd.mimicFoodCount = 0;
     }
+    if (!sd.cookedDishes || typeof sd.cookedDishes !== "object") {
+      sd.cookedDishes = {};
+    }
     return sd;
   }
 
@@ -286,6 +289,16 @@ const CookingSystem = (() => {
         const extraFights = state.stars === 3 ? Number(cp.cook3StarExtraFight || 0) : 0;
         const totalFights = 1 + extraFights;
         if (extraFights > 0) notes.push(`Lasts ${totalFights} fights!`);
+        // Track Dish Card unlock on first 1★+ cook
+        const isFirstCook = !sd.cookedDishes[recipe.recipe_id];
+        const prev = sd.cookedDishes[recipe.recipe_id] || { bestStars: 0, timesCooked: 0 };
+        sd.cookedDishes[recipe.recipe_id] = {
+          bestStars: Math.max(Number(prev.bestStars || 0), state.stars),
+          timesCooked: Number(prev.timesCooked || 0) + 1
+        };
+        if (isFirstCook) {
+          notes.push(`New Dish Card: ${recipe.name}!`);
+        }
         sd.activeMealBuff = {
           recipeId: recipe.recipe_id,
           name: recipe.name,
