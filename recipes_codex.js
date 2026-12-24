@@ -42,7 +42,7 @@
   }
 
   function getIngImgPath(ingId) {
-    return `assets/ingredients/${String(ingId || "").toLowerCase()}.png`;
+    return `assets/ui/ingredients/${String(ingId || "").toLowerCase()}.png`;
   }
 
   function injectStyles() {
