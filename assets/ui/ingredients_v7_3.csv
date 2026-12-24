@@ -1,0 +1,31 @@
+ingredient_id,name,category,board_tier,source_type,shop_cost_gold,region,description
+ing_wild_herb,Wild Herb,loot,1,mobs_and_chests,0,Verdant Wilds,"A fragrant, slightly peppery leaf gathered along mossy trails."
+ing_beast_meat,Beast Meat,loot,1,mobs_and_chests,0,Verdant Wilds,Lean game cut dropped by wild creatures.
+ing_forest_berries,Forest Berries,loot,1,mobs_and_chests,0,Verdant Wilds,Tart wild berries bursting with natural energy.
+ing_acorn_nut,Acorn Nut,loot,1,mobs_and_chests,0,Verdant Wilds,Crunchy woodland nut prized by trail scouts.
+ing_glow_mushroom,Glow Mushroom,loot,1,mobs_and_chests,0,Verdant Wilds,"Bioluminescent cap with a savory, earthy flavor."
+ing_cave_fish,Cave Fish,loot,2,mobs_and_chests,0,Crystalline Caverns,Pale subterranean fish rich in arcane essence.
+ing_frost_salt,Frost Salt,loot,2,mobs_and_chests,0,Crystalline Caverns,Ice-crystal salt scraped from cavern walls.
+ing_prism_berry,Prism Berry,loot,2,mobs_and_chests,0,Crystalline Caverns,Refracting crystal-skinned berry that tingles on the tongue.
+ing_rime_root,Rime Root,loot,2,mobs_and_chests,0,Crystalline Caverns,"Dense, frost-hardened tuber found near frozen springs."
+ing_prime_cut,Prime Cut,loot,3,mobs_and_chests,0,Ashen Caldera,Thick marbled slab from high-tier apex beasts.
+ing_ember_pepper,Ember Pepper,loot,3,mobs_and_chests,0,Ashen Caldera,Scorching volcanic chili that practically glows.
+ing_ash_bean,Ash Bean,loot,3,mobs_and_chests,0,Ashen Caldera,Smoky legume roasted naturally in warm caldera soil.
+ing_iron_grain,Iron Grain,loot,3,mobs_and_chests,0,Ashen Caldera,Heavy mineral-rich wheat that makes hearty rations.
+ing_cloud_egg,Cloud Egg,loot,4,mobs_and_chests,0,Celestial Skylands,"Weightless, pearlescent egg harvested from sky nests."
+ing_storm_kelp,Storm Kelp,loot,4,mobs_and_chests,0,Celestial Skylands,Crackling wind-borne kelp rich in static tang.
+ing_sky_fowl,Sky Fowl,loot,4,mobs_and_chests,0,Celestial Skylands,Delicate golden-feathered poultry from high plateaus.
+ing_sun_honey,Sun Honey,loot,4,mobs_and_chests,0,Celestial Skylands,Radiant golden nectar buzzing with warmth.
+ing_void_truffle,Void Truffle,loot,5,mobs_and_chests,0,The Void Citadel,Ultra-rare dark fungus vibrating with astral energy.
+ing_rift_berry,Rift Berry,loot,5,mobs_and_chests,0,The Void Citadel,A shifting berry that tastes like every season at once.
+ing_hearth_salt,Hearth Salt,barnaby_pantry,1,barnaby_shop,15,All,Coarse cooking salt stocked at Barnaby's pantry.
+ing_wild_honey,Wild Honey,barnaby_pantry,1,barnaby_shop,20,All,Golden jar of reliable trail sweetness.
+ing_spring_water,Spring Water,barnaby_pantry,1,barnaby_shop,10,All,"Clear, crisp broth base from Aetherguard springs."
+ing_heavy_cream,Heavy Cream,barnaby_pantry,2,barnaby_shop,30,All,Rich dairy base for chowders and airy soufflés.
+ing_cave_sugar,Cave Sugar,barnaby_pantry,2,barnaby_shop,25,All,Fine crystalline sugar that sparkles in the pan.
+ing_slag_butter,Slag Butter,barnaby_pantry,3,barnaby_shop,45,All,Salted skillet butter with a high smoke point.
+ing_smoked_paprika,Smoked Paprika,barnaby_pantry,3,barnaby_shop,40,All,Bold red spice ground from dried caldera peppers.
+ing_slag_salt,Slag Salt,barnaby_pantry,3,barnaby_shop,35,All,Mineral-flecked finishing salt for dense crusts.
+ing_sky_flour,Sky Flour,barnaby_pantry,4,barnaby_shop,55,All,Feather-light milled flour for delicate pastries.
+ing_storm_soy,Storm Soy,barnaby_pantry,4,barnaby_shop,60,All,Umami-packed broth seasoning with a bright zing.
+ing_rift_spice,Rift Spice,barnaby_pantry,5,barnaby_shop,85,All,Rare cosmic seasoning blend from beyond the veil.
