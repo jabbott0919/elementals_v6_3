@@ -1,4 +1,4 @@
-// audio.js — Elementals v7.7.18 Dynamic BGM Manager (Web Audio GainNode + Instant HTML5 Fallback for iOS Safari)
+// audio.js — Elementals v7.7.19 Dynamic BGM Manager (Web Audio GainNode + MediaElementSource for iOS Safari Volume Control)
 
 const AudioEngine = (() => {
   const AUDIO_BASE = "assets/audio/";
@@ -58,6 +58,7 @@ const AudioEngine = (() => {
   let musicGainNode = null;
   let activeSource = null;
   let activeAudio = null;
+  let activeMediaNode = null;
   let activeKey = null;
   let activeLoop = true;
   let isDucked = false;
@@ -121,12 +122,13 @@ const AudioEngine = (() => {
   function applyGainSmooth(targetVol, durationSec = 0.08) {
     if (!audioCtx || !musicGainNode) return;
     const now = audioCtx.currentTime;
+    const clamped = Math.max(0, Math.min(1, targetVol));
     try {
       musicGainNode.gain.cancelScheduledValues(now);
       musicGainNode.gain.setValueAtTime(musicGainNode.gain.value, now);
-      musicGainNode.gain.linearRampToValueAtTime(Math.max(0, Math.min(1, targetVol)), now + durationSec);
+      musicGainNode.gain.linearRampToValueAtTime(clamped, now + durationSec);
     } catch (_) {
-      musicGainNode.gain.value = targetVol;
+      musicGainNode.gain.value = clamped;
     }
   }
 
@@ -138,6 +140,12 @@ const AudioEngine = (() => {
         activeSource.disconnect();
       } catch (_) {}
       activeSource = null;
+    }
+    if (activeMediaNode) {
+      try {
+        activeMediaNode.disconnect();
+      } catch (_) {}
+      activeMediaNode = null;
     }
     if (activeAudio) {
       try {
@@ -186,18 +194,44 @@ const AudioEngine = (() => {
     if (!candidates.length) return;
     stopCurrentSources();
 
+    const ctx = ensureAudioCtx();
     let cIdx = 0;
+
     const tryPlayEl = () => {
       if (mySeq !== playSeq || cIdx >= candidates.length) return;
       const url = candidates[cIdx++];
       const el = new Audio(url);
+      el.crossOrigin = "anonymous";
       el.preload = "auto";
       el.loop = loop;
       const vol = isDucked ? getTargetVolume() * 0.2 : getTargetVolume();
-      el.volume = Math.max(0, Math.min(1, vol));
-      el.muted = (vol <= 0);
+
+      // Route HTML5 <audio> through Web Audio GainNode so iOS Safari respects 1%–99% volume!
+      if (ctx && musicGainNode && typeof ctx.createMediaElementSource === "function") {
+        try {
+          const mediaNode = ctx.createMediaElementSource(el);
+          mediaNode.connect(musicGainNode);
+          activeMediaNode = mediaNode;
+          el.volume = 1; // Let GainNode handle all attenuation on iOS
+          el.muted = (vol <= 0);
+          applyGainSmooth(vol, 0.04);
+        } catch (_) {
+          el.volume = Math.max(0, Math.min(1, vol));
+          el.muted = (vol <= 0);
+        }
+      } else {
+        el.volume = Math.max(0, Math.min(1, vol));
+        el.muted = (vol <= 0);
+      }
+
       el.onerror = () => {
-        if (activeAudio === el) activeAudio = null;
+        if (activeAudio === el) {
+          if (activeMediaNode) {
+            try { activeMediaNode.disconnect(); } catch (_) {}
+            activeMediaNode = null;
+          }
+          activeAudio = null;
+        }
         tryPlayEl();
       };
       activeAudio = el;
@@ -266,13 +300,13 @@ const AudioEngine = (() => {
       return;
     }
 
-    // Immediate HTML5 Audio fallback so BGM starts with zero decode delay
+    // Immediate HTML5 Audio (routed through GainNode for iOS Safari volume control)
     startHtmlAudioFallback(key, loop, mySeq);
 
     if (ctx) {
       loadBuffer(key).then((buf) => {
         if (mySeq !== playSeq || !buf) return;
-        if (ctx.state === "running" && (!activeAudio || activeAudio.paused)) {
+        if (ctx.state === "running" && (!activeSource)) {
           startBufferPlayback(key, buf, loop, mySeq);
         }
       });
@@ -285,10 +319,10 @@ const AudioEngine = (() => {
     activeKey = null;
   }
 
-  function applyMediaVol(el, vol) {
+  function applyMediaVol(el, vol, isGainRouted = false) {
     if (!el) return;
     try {
-      el.volume = Math.max(0, Math.min(1, vol));
+      el.volume = isGainRouted ? 1 : Math.max(0, Math.min(1, vol));
       el.muted = (vol <= 0);
     } catch (_) {}
   }
@@ -301,7 +335,7 @@ const AudioEngine = (() => {
     if (audioCtx && musicGainNode) {
       applyGainSmooth(effective, 0.05);
     }
-    applyMediaVol(activeAudio, effective);
+    applyMediaVol(activeAudio, effective, Boolean(activeMediaNode));
     applyMediaVol(document.getElementById("title-bgm"), 0);
     applyMediaVol(document.getElementById("cutinVideo") || document.getElementById("cutin-video"), sfxVol);
     applyMediaVol(document.getElementById("defeat-recovery-video"), 0);
