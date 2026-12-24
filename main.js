@@ -1241,7 +1241,7 @@ async function loadAllGameData() {
  ] = await Promise.all([
  fetchCSV(["assets/data/heroes.csv"]),
  fetchCSV(["assets/data/weapons.csv", "assets/data/elementals_weapons_v6.5.csv"]),
- fetchCSV(["assets/data/armor.csv", "assets/data/elementals_equipment_v6.3.csv"]),
+ fetchCSV(["assets/data/armor_v7_3_with_9pc.csv", "assets/data/armor.csv", "assets/data/elementals_equipment_v6.3.csv"]),
  fetchCSV(["assets/data/relics.csv", "assets/data/elementals_mastery_relics_v6.5.csv"]),
  fetchCSV(["assets/data/consumables.csv", "assets/data/elementals_consumables_v6.2.csv"]),
  fetchCSV(["assets/data/hero_spells.csv"]),
@@ -1288,6 +1288,21 @@ async function loadAllGameData() {
  tables: tablesMap
  });
 
+ if (Array.isArray(relics) && !relics.some(r => String(r.relic_id || r.item_id || "").toUpperCase() === "REL_ORIN_KEYSTONE")) {
+  relics.push({
+   relic_id: "REL_ORIN_KEYSTONE",
+   item_id: "REL_ORIN_KEYSTONE",
+   relic_name: "Keystone of the First Sovereign",
+   item_name: "Keystone of the First Sovereign",
+   rarity: "Mythic Sovereign",
+   element: "All",
+   primary_stat_key: "all_ele_res_pct",
+   primary_stat_val: "0.15",
+   passive_hook_key: "orin_set_keystone",
+   passive_hook_val: "1",
+   effect_description: "Orin's Sovereign Trophy: Adds +1 to the equipped piece count of EVERY Armor Set worn by the party (minimum 1 piece equipped; unlocks 8+1 Capstone hybrids & 9x 2pc Rainbow builds!) + 15% All Elemental RES."
+  });
+ }
  if (window.OtherRealm) {
  window.OtherRealm.injectMythicRelicsIntoCatalog();
  window.OtherRealm.guardLootSystemFromMythics();
@@ -1601,6 +1616,656 @@ function updateContinueButton() {
  btn.disabled = !readLocalSave();
 }
 
+
+// ==================== V7.3 CROSS-TIER 2 / 4 / 6 / 9 ARMOR SET BONUS ENGINE & ORIN'S KEYSTONE ====================
+window.partyHasOrinKeystone = function (sdObj = null) {
+ const sd = sdObj || saveData;
+ if (!sd) return false;
+ const eqList = typeof window.getAllPartyEquippedRelicIds === "function"
+  ? window.getAllPartyEquippedRelicIds(sd)
+  : [];
+ const norm = eqList.map(r => String(r || "").trim().toUpperCase());
+ if (norm.includes("REL_ORIN_KEYSTONE") || norm.includes("REL_38") || norm.includes("REL_ORIN_01")) return true;
+ if (sd.equippedRelics && Array.isArray(sd.equippedRelics)) {
+  if (sd.equippedRelics.some(r => ["REL_ORIN_KEYSTONE", "REL_38", "REL_ORIN_01"].includes(String(r || "").trim().toUpperCase()))) return true;
+ }
+ return Boolean(sd.armoryUnlocked && sd.armoryUnlocked.REL_ORIN_KEYSTONE_ACTIVE);
+};
+
+window.getCanonicalSetBonusTexts = function (heroShortId, tierNum, rowFallback = null) {
+ const h = String(heroShortId || "").toLowerCase().replace(/^hero_/, "");
+ const t = Math.max(1, Math.min(13, Number(tierNum || 1)));
+ if (rowFallback && rowFallback.set_bonus_9pc) {
+  return {
+   b2: rowFallback.set_bonus_2pc || "",
+   b4: rowFallback.set_bonus_4pc || "",
+   b6: rowFallback.set_bonus_6pc || "",
+   b9: rowFallback.set_bonus_9pc || ""
+  };
+ }
+ const role = { 1: "Stat/Tempo", 2: "Trigger/Utility", 0: "Status/Synergy" }[t % 3];
+ if (h === "gen" || h === "gen") {
+  if (t <= 8) {
+   if (role === "Stat/Tempo") return {
+    b2: `+${5 + t}% INT & +${3 + Math.floor(t / 2)}% SPD`,
+    b4: `+${8 + t * 2}% Water/Wind DMG & +${6 + t}% Crit Chance`,
+    b6: `+${16 + t * 2}% Crit DMG; first skill each combat costs 0 MP`,
+    b9: t <= 4 ? "Windwalker Opener: Turn 1 grants +25% SPD & +15% EVA for 2 rounds; basic attacks strike twice at 50% DMG" : `Cyclone Tempo: Start battle with +25% SPD; gain +${3 + Math.floor(t / 2)}% INT & SPD per turn (max 5 stacks)`
+   };
+   if (role === "Trigger/Utility") return {
+    b2: `+${5 + t}% EVA & +${6 + t}% ACC`,
+    b4: `Skills refund +${8 + t}% Max MP on Crit & +${10 + t}% Water/Wind DMG`,
+    b6: `Crits apply [Freeze] (2 rounds) & grant +${10 + Math.floor(t / 2)} Limit Gauge`,
+    b9: t <= 4 ? "Rime Volley: Crits have a 35% chance to inflict [Blind] (2 rounds) and refund 15% Max MP" : "Glacial Reset: Exploiting a Water/Wind weakness refunds 15% MP & +15 Limit Gauge"
+   };
+   return {
+    b2: `+${10 + t * 2}% DMG vs Frozen/Blinded targets`,
+    b4: `Attacks & skills have a ${15 + t * 2}% chance to inflict [Freeze] (1 round)`,
+    b6: `Freezes last +1 round; Shatter hits deal +${18 + t * 2}% bonus Water/Wind DMG`,
+    b9: t <= 4 ? "Mistshroud Shatter: Hitting a Frozen target deals +25% bonus Water DMG and grants +10% EVA (2 rounds)" : `Runed Gale Shatter: Hitting a Frozen target triggers a bonus strike for ${22 + t * 2}% Water/Wind DMG`
+   };
+  }
+  if (t === 9) return {
+   b2: "+14% EVA & +12% ACC",
+   b4: "Crits inflict [Blind] (2 rounds) & +24% Water/Wind DMG",
+   b6: "Party gains +12% EVA; dodging an attack restores 10% MP & +8 Limit Gauge",
+   b9: "Sovereign Whiteout: Grant all allies +20% EVA; every enemy miss fires an automatic 35% Water/Wind ice-shard counter and builds +6 Limit Gauge"
+  };
+  if (t === 10) return {
+   b2: "+15% INT & +10% SPD",
+   b4: "+28% Water/Wind DMG; Water skills cleanse [Burn]/[Irradiate] on self and 1 ally",
+   b6: "+34% Crit DMG; cleansing or applying [Freeze] grants +12 Limit Gauge",
+   b9: "Astral Thermal-Zero: Water/Wind Crits extinguish enemy buffs, cleanse party [Burn] DoTs into Radiant Regen, and grant [Haste]"
+  };
+  if (t === 11) return {
+   b2: "Start battle with +15% EVA & a 15% Max HP Frost Veil Shield",
+   b4: "+28% Water/Wind DMG; [Freeze] or [Chill] reduces boss outgoing DMG by 12%",
+   b6: "Crits refresh a 16% Max HP Frost Veil on Gen and the lowest-HP ally",
+   b9: "Celestial Aurora Veil: While any ally is shielded, party takes -18% AoE/Ultimate DMG; once per battle, negate 50% of a lethal boss nuke and apply [Freeze]"
+  };
+  if (t === 12) return {
+   b2: "+32% DMG vs Frozen/Debuffed targets",
+   b4: "Water/Wind attacks ignore 20% M.DEF/P.DEF; Nat 18-20 rolls count as Super-Crits",
+   b6: "+40% Crit DMG; Super-Crits feed +12 Limit Gauge to the entire party",
+   b9: "Primordial Tempest Loop: Casting Gen's Limit Break grants an immediate free bonus turn, shreds enemy DEF/M.DEF, and refunds +25 Limit Gauge"
+  };
+  return {
+   b2: "+18% INT & +12% SPD",
+   b4: "+32% Water/Wind DMG & +25% potency to weapon's MASTERED ability",
+   b6: "+45% Crit DMG; Crits apply [Freeze] & [Blind] (2 rounds) and grant [Haste]",
+   b9: "Seraphic North-Wind Apex: Gain +6% INT/SPD/EVA/Crit DMG per turn (max 6 stacks); Frozen/Blinded foes take +35% DMG, shatter on Crit, and survive lethal once at 1 HP"
+  };
+ }
+ if (h === "mal") {
+  if (t <= 8) {
+   if (role === "Stat/Tempo") return {
+    b2: `+${5 + t}% STR & +${4 + Math.floor(t / 2)}% Crit Chance`,
+    b4: `+${8 + t * 2}% Fire/Holy DMG & +${6 + t}% P.DEF`,
+    b6: `+${16 + t * 2}% Crit DMG; ignore ${10 + t}% enemy P.DEF`,
+    b9: t <= 4 ? "Sunlit Vanguard: Turn 1 attack is a guaranteed Crit dealing +25% Fire/Holy DMG" : `Brimstone Ramp: Gain +${3 + Math.floor(t / 2)}% STR & Crit DMG per turn (max 5 stacks); ignore 15% P.DEF`
+   };
+   if (role === "Trigger/Utility") return {
+    b2: `Start battle with +${12 + t} Limit Gauge & +${5 + Math.floor(t / 2)}% P.DEF`,
+    b4: `Taking a hit grants +${4 + Math.floor(t / 3)} Limit Gauge; +${10 + t}% Fire/Holy DMG`,
+    b6: `Crits restore ${8 + t}% Max HP & apply [Irradiate] (3 rounds)`,
+    b9: t <= 4 ? "Iron-Forged Grit: Below 50% HP, gain +20% STR & +15% Lifesteal on Fire/Holy skills" : "Halo Undying: Once per battle, survive lethal damage at 1 HP and heal 25% Max HP"
+   };
+   return {
+    b2: `+${12 + t * 2}% Irradiate DoT Potency & +${8 + t}% DMG vs Irradiated`,
+    b4: "Crits (and Nat 1/20) apply [Irradiate] (3 rounds); +10% Fire/Holy DMG",
+    b6: `Solar Flare: Hitting an Irradiated target triggers an instant burn tick for ${15 + t * 2}% DMG`,
+    b9: t <= 4 ? "Cinderplate Detonation: Crits against Irradiated foes trigger an extra 50% Solar burst" : `Sanctum Pyre: Irradiated targets have -15% P.DEF and take +${20 + t * 2}% Crit DMG`
+   };
+  }
+  if (t === 9) return {
+   b2: "Start battle with +20 Limit Gauge & +10% P.DEF",
+   b4: "Each hit taken grants +5 Limit Gauge & +3% STR (stacks up to 8 times per round)",
+   b6: "+32% Fire/Holy DMG; Holy attacks never miss regardless of enemy EVA or [Blind]",
+   b9: "Sovereign Solar Retribution: Multi-hit barrages fuel Mal—each hit taken restores 4% Max HP, grants +7 Limit Gauge, and unleashes a 45% Holy Nova after 5+ hits"
+  };
+  if (t === 10) return {
+   b2: "+16% STR & +25% Fire/Burn Resistance",
+   b4: "+28% Holy/Fire DMG; incoming [Burn] ticks heal Mal for 20% instead of dealing DMG",
+   b6: "+36% Crit DMG; Holy skills deal +30% bonus DMG against Fire-aligned or Burning bosses",
+   b9: "Astral Corona Conversion: Reduce incoming Fire DMG to the party by 25%; absorb [Burn] on Mal into +8% STR stacks (max 5) and ignore Fire resistance"
+  };
+  if (t === 11) return {
+   b2: "+18% Max HP & +12% P.DEF",
+   b4: "+28% Fire/Holy DMG; gain a 20% Max HP Solar Ward whenever casting a Holy skill",
+   b6: "Crits heal the party for 10% of DMG dealt; overhealing converts into up to 15% Max HP Shield",
+   b9: "Celestial Phoenix Rebirth: Once per battle, when lethal damage hits, Mal revives at 50% Max HP, grants allies a 20% Max HP Phoenix Shield, and gains +50 Limit Gauge"
+  };
+  if (t === 12) return {
+   b2: "+35% Irradiate Potency & ignore 15% enemy P.DEF",
+   b4: "Attacks shred 10% enemy P.DEF (up to 30%) & strip 1 enemy buff on Crit",
+   b6: "+42% Crit DMG; Crits against debuffed/shredded bosses grant +15 Limit Gauge",
+   b9: "Primordial Core-Breaker: Ignore 35% enemy P.DEF; casting Mal's Limit Break detonates [Irradiate] for 250% ATK DMG and grants all other allies +25 Limit Gauge"
+  };
+  return {
+   b2: "+18% STR & +12% Crit Chance",
+   b4: "+32% Fire/Holy DMG & +25% potency to weapon's MASTERED ability",
+   b6: "+48% Crit DMG; Crits apply [Irradiate] (3 rounds), ignore 20% DEF, & grant +15 Limit Gauge",
+   b9: "Seraphic Eternal-Flame Apex: Gain +6% STR/P.DEF/Crit DMG per turn (max 6 stacks); survive lethal once at 1 HP with +100 Limit Gauge & guaranteed Super-Crit next turn"
+  };
+ }
+ if (h === "beefstew" || h === "bee") {
+  if (t <= 8) {
+   if (role === "Stat/Tempo") return {
+    b2: `+${7 + t}% Max HP & +${5 + Math.floor(t / 2)}% P.DEF`,
+    b4: `+${8 + t * 2}% Earth/Lightning DMG & +${8 + t}% Shield Mitigation`,
+    b6: `+${12 + t}% DMG Reduction while above 50% HP`,
+    b9: t <= 4 ? "Stormplate Bulwark: Gain +15% P.DEF/M.DEF and taunt single-target hits on Rounds 1–2" : `Bastion Monolith: Gain +${4 + Math.floor(t / 3)}% P.DEF & Max HP Shield per turn (max 5 stacks)`
+   };
+   if (role === "Trigger/Utility") return {
+    b2: `Start battle with a ${10 + t * 2}% Max HP Earth Shield`,
+    b4: `Crits grant a ${8 + t}% Max HP Earth Shield & cleanse 1 debuff`,
+    b6: `While shielded, take -${12 + t}% incoming DMG and gain +${6 + Math.floor(t / 2)} Limit Gauge when hit`,
+    b9: t <= 4 ? "Bull-Hide Stand: First time Shield breaks each battle, instantly reform a 20% Max HP Shield" : "Arcane Bastion Guard: Once per battle, survive lethal damage at 1 HP with a 25% Max HP Earth Shield"
+   };
+   return {
+    b2: `While shielded, deal +${10 + t}% Earth/Lightning DMG`,
+    b4: `25% chance when hit to reflect ${12 + t * 2}% of damage taken as Lightning DMG`,
+    b6: `Tectonic Thorns: Reflect ${18 + t * 2}% incoming DMG while shielded; +15% Shock chance`,
+    b9: t <= 4 ? "Granite Counter: Whenever your Earth Shield absorbs a hit, counterattack for 30% Earth DMG" : `Fulgarite Discharge: Breaking or refreshing an Earth Shield zaps all foes for ${25 + t * 2}% Lightning DMG`
+   };
+  }
+  if (t === 9) return {
+   b2: "+18% Max HP & flat -10% multi-hit projectile DMG taken",
+   b4: "Start battle with a 25% Max HP Earth Shield; each hit taken grants +4% P.DEF (max 8 stacks)",
+   b6: "Lightning Rod: Intercept 35% of stray multi-hit barrages aimed at allies while shielded",
+   b9: "Sovereign Titan Fortress: Reduce every hit of multi-hit attacks by 30%; every 3 hits absorbed triggers a party-wide 10% Max HP Earth Shield & +10 Limit Gauge"
+  };
+  if (t === 10) return {
+   b2: "Start battle with a 24% Max HP Earth Shield & +25% DoT Mitigation",
+   b4: "While shielded, Beefstew and allies resist new [Burn] & [Void Hex] stacks",
+   b6: "+25% DMG Reduction; gaining an Earth Shield cleanses 2 DoTs from the party",
+   b9: "Astral Obsidian Carapace: Convert 50% of prevented Fire/DoT damage into bonus Earth/Lightning ATK; party takes -25% DoT DMG and gains +20% M.DEF"
+  };
+  if (t === 11) return {
+   b2: "Start battle with a 30% Max HP Earth Shield",
+   b4: "+25% Shield Mitigation; Earth Shields created by Beefstew are 30% stronger",
+   b6: "Over-shielding Beefstew spills 50% of excess Shield over to all party members",
+   b9: "Celestial Colossus Aegis: Any single hit dealing >60% Max HP is reduced by 35% while shielded, and once per battle allies survive a lethal boss nuke at 1 HP"
+  };
+  if (t === 12) return {
+   b2: "While shielded, deal +24% Earth/Lightning DMG & +15% Shield Bash Potency",
+   b4: "Earth/Lightning attacks add 25% of Beefstew's P.DEF & Shield value as bonus DMG",
+   b6: "Crits apply [Void Hex] (-25% DEF/M.RES, 2 rounds) and grant +12 Limit Gauge",
+   b9: "Primordial Core-Stone Tremor: Casting Beefstew's Limit Break grants the party a 35% Max HP Earth Shield, stuns foes, and feeds +25 Limit Gauge to all allies"
+  };
+  return {
+   b2: "+22% Max HP & +15% P.DEF",
+   b4: "+30% Earth/Lightning DMG, +25% Shield Mitigation, & +25% MASTERED weapon potency",
+   b6: "+32% DMG Reduction; Crits grant a 25% Max HP Earth Shield to self & 15% to allies, plus cleanse 1 debuff",
+   b9: "Seraphic Earth-Fortress Apex: Gain +6% HP/P.DEF/M.DEF per turn (max 6 stacks); start battle with a 35% Party Earth Shield, reflect 35% DMG, and survive lethal once at 1 HP"
+  };
+ }
+ // Lambchop
+ if (t <= 8) {
+  if (role === "Stat/Tempo") return {
+   b2: `+${5 + t}% INT & +${5 + t}% WIS`,
+   b4: `+${8 + t * 2}% Dark/Void DMG & +${8 + t}% Debuff/DoT Potency`,
+   b6: `+${12 + t}% Magic Pen & +${6 + Math.floor(t / 2)}% Crit Chance`,
+   b9: t <= 4 ? "Voidweave Surge: First Dark/Void spell costs 0 MP and applies +1 round debuff duration" : `Eclipse Momentum: Gain +${3 + Math.floor(t / 2)}% INT/WIS & Magic Pen per turn (max 5 stacks)`
+  };
+  if (role === "Trigger/Utility") return {
+   b2: `Restore +${4 + Math.floor(t / 2)}% Max MP per turn & +${5 + t}% WIS`,
+   b4: `Crits restore ${10 + t}% Max MP & +${6 + Math.floor(t / 2)} Limit Gauge`,
+   b6: `Cleanse 1 party debuff every 2 turns & +${12 + t}% Debuff Resistance`,
+   b9: t <= 4 ? "Woolen Hex-Ward: Start battle with Null Ward; casting spells heals lowest ally for 8% Max HP" : `Abyssal Echo: ${16 + t}% chance for non-ultimate Dark/Void skills to double-cast at 50% power`
+  };
+  return {
+   b2: `+${12 + t * 2}% Debuff/DoT Potency; DoTs last +1 round`,
+   b4: `Heal party for ${6 + t}% of Dark/Void DoT & direct damage dealt`,
+   b6: `Abyssal Siphon: +16% Magic Pen; enemies with 2+ debuffs take +${14 + t}% DMG`,
+   b9: t <= 4 ? "Shadowsilk Drain: Enemies with 2+ DoTs deal -12% DMG and restore 8% MP to Lambchop per tick" : "Nether Harvest: Dark/Void Crits instantly tick active DoTs on the target for 40% DMG"
+  };
+ }
+ if (t === 9) return {
+  b2: "+14% INT/WIS & enemies hit by Dark/Void skills lose -10 ACC (2 rounds)",
+  b4: "+26% Dark/Void DMG; apply [Slow] & [Blind] on Crit",
+  b6: "Each enemy projectile miss against the party triggers a 20% Void backlash on the attacker",
+  b9: "Sovereign Umbral Horizon: Cursed enemies suffer -20% ACC/SPD; multi-hit attacks against the party heal all allies for 4% Max HP per debuff on the boss"
+ };
+ if (t === 10) return {
+  b2: "Restore +10% Max MP per turn & +25% Status/Burn Resistance",
+  b4: "Every skill cast cleanses 1 [Burn]/DoT from all allies and grants +26% Dark/Void DMG",
+  b6: "+28% Magic Pen; each cleansed debuff heals the party for 8% Max HP & grants +6 Limit Gauge",
+  b9: "Astral Starless Inversion: Invert cleansed party [Burn]/DoT effects onto the enemy as [Irradiate]/[Void Hex] (+35% potency) and grant Null Ward"
+ };
+ if (t === 11) return {
+  b2: "+16% WIS & enemies take +4% DMG / deal -4% DMG per active debuff (max 3)",
+  b4: "+28% Dark/Void DMG; heal the entire party for 12% of all Dark/Void damage dealt",
+  b6: "+30% Magic Pen; bosses with 3+ debuffs deal -20% Ultimate/Nuke damage",
+  b9: "Celestial Twilight Dampener: Cursed bosses with 3+ debuffs lose -25% outgoing Ultimate DMG; excess siphon healing converts into a 25% Max HP Void Barrier for the party"
+ };
+ if (t === 12) return {
+  b2: "+36% Debuff/DoT Potency; DoTs last +1 round",
+  b4: "+30% Dark/Void DMG; Void skills strip 1 boss buff and convert it into +10% INT",
+  b6: "+35% Magic Pen; double-cast triggers (25% chance) generate +15 Limit Gauge for all allies",
+  b9: "Primordial Void-Singularity: Ignore 45% M.DEF; casting Lambchop's Limit Break double-casts her next skill for 0 MP, extends boss debuffs by +2 rounds, and grants allies +25 Limit Gauge"
+ };
+ return {
+  b2: "+18% INT & +18% WIS",
+  b4: "+34% Dark/Void DMG, +25% Debuff/DoT Potency, & +25% MASTERED weapon potency",
+  b6: "+38% Magic Pen; Crits restore 20% Max MP, heal party 10% HP, & grant +15 Limit Gauge",
+  b9: "Seraphic Silent-Void Apex: Gain +6% INT/WIS/Dark DMG per turn (max 6 stacks); 30% skill double-cast, grant all allies +15% Magic Pen, and survive lethal once at 1 HP"
+ };
+};
+
+window.getHeroActiveArmorSets = function (hero, sdObj = null) {
+ const sd = sdObj || saveData;
+ if (!hero || !hero.armor || typeof hero.armor !== "object") return [];
+ const armorCatalog = (window.GameData && (window.GameData.armor || (window.GameData.tables && window.GameData.tables.armor))) || [];
+ const hasKeystone = window.partyHasOrinKeystone(sd);
+ const shortId = String(hero.id || "").toLowerCase().replace(/^hero_/, "");
+ const byPrefix = {};
+
+ Object.values(hero.armor).forEach(eqId => {
+  if (!eqId) return;
+  const cleanId = String(eqId).trim();
+  const eq = armorCatalog.find(a => String(a.item_id || a.armor_id || "").trim().toUpperCase() === cleanId.toUpperCase());
+  const idUp = (eq ? (eq.item_id || eq.armor_id) : cleanId).toUpperCase();
+  const parts = idUp.split("_");
+  const prefix = parts.length >= 3 ? `${parts[0]}_${parts[1]}_${parts[2]}` : (eq && eq.set_name ? eq.set_name : idUp);
+  if (!byPrefix[prefix]) {
+   const tierMatch = prefix.match(/T(\d{1,2})/i);
+   const tierNum = Number((eq && eq.tier_num) || (tierMatch ? tierMatch[1] : 1));
+   byPrefix[prefix] = {
+    prefix,
+    heroShortId: shortId,
+    tier: tierNum,
+    setName: (eq && eq.set_name) || `${hero.name || shortId} T${tierNum} Set`,
+    rawCount: 0,
+    sampleRow: eq || null
+   };
+  }
+  byPrefix[prefix].rawCount++;
+ });
+
+ const result = [];
+ Object.values(byPrefix).forEach(entry => {
+  const effCount = (entry.rawCount >= 1 && hasKeystone) ? Math.min(9, entry.rawCount + 1) : entry.rawCount;
+  const texts = window.getCanonicalSetBonusTexts(shortId, entry.tier, entry.sampleRow);
+  const thresholds = [];
+  if (effCount >= 2) thresholds.push({ pieces: 2, text: texts.b2 });
+  if (effCount >= 4) thresholds.push({ pieces: 4, text: texts.b4 });
+  if (effCount >= 6) thresholds.push({ pieces: 6, text: texts.b6 });
+  if (effCount >= 9) thresholds.push({ pieces: 9, text: texts.b9 });
+  result.push({
+   prefix: entry.prefix,
+   heroShortId: shortId,
+   tier: entry.tier,
+   setName: entry.setName,
+   rawPieces: entry.rawCount,
+   effectivePieces: effCount,
+   keystoneBoosted: Boolean(entry.rawCount >= 1 && hasKeystone && effCount > entry.rawCount),
+   allTexts: texts,
+   bonuses: thresholds
+  });
+ });
+
+ result.sort((a, b) => (b.effectivePieces - a.effectivePieces) || (b.tier - a.tier));
+ return result;
+};
+
+// Aggregates all active 2/4/6/9 cross-tier passive stats & combat triggers for a hero
+window.getHeroSetBonusProfile = function (hero, sdObj = null) {
+ const p = {
+  activeSets: [],
+  maxEffectivePieces: 0,
+  highestActiveTier: 0,
+  // Out-of-combat / sheet stat % & flat modifiers
+  hpPct: 0, mpPct: 0, atkPct: 0, matkPct: 0, wisPct: 0, defPct: 0, mresPct: 0, spdPct: 0,
+  evaFlat: 0, accFlat: 0,
+  // Combat offensive modifiers
+  bonusCritChance: 0,
+  critDmgBonus: 0,
+  waterWindDmgPct: 0,
+  fireHolyDmgPct: 0,
+  earthLightningDmgPct: 0,
+  darkVoidDmgPct: 0,
+  shieldedElemDmgPct: 0,
+  vsFrozenBlindDmgPct: 0,
+  vsIrradiatedDmgPct: 0,
+  vsDebuffedDmgPct: 0,
+  physDefIgnorePct: 0,
+  magicPenPct: 0,
+  allDefIgnorePct: 0,
+  dotPotencyPct: 0,
+  dotExtraRounds: 0,
+  masteredWeaponAmpPct: 0,
+  nat18SuperCrit: false,
+  holyNeverMiss: false,
+  holyVsFireBossBonusPct: 0,
+  addDefShieldToDmgPct: 0,
+  // Start-of-battle & per-turn hooks
+  startShieldPct: 0,
+  startPartyShieldPct: 0,
+  startLbFlat: 0,
+  startNullWardTurns: 0,
+  startTauntRounds: 0,
+  freeFirstSkill: false,
+  turn1GuaranteedCritBonusPct: 0,
+  turn1Windwalker: false,
+  mpRegenTurnPct: 0,
+  cleansePartyEvery2Turns: false,
+  rampPerTurn: null, // { stats: [...], pct, maxStacks }
+  // On-hit / On-crit / On-cast / On-LB hooks
+  onHitFreezeChance: 0,
+  freezeExtraRounds: 0,
+  shatterBonusDmgPct: 0,
+  shatterBonusStrikePct: 0,
+  onCritFreezeRounds: 0,
+  onCritBlindChance: 0,
+  onCritIrradiateRounds: 0,
+  onCritVoidHexRounds: 0,
+  onCritSlowBlind: false,
+  onCritMpRefundPct: 0,
+  onCritHealSelfPct: 0,
+  onCritPartyHealPct: 0,
+  onCritSelfShieldPct: 0,
+  onCritAllyShieldPct: 0,
+  onCritFrostVeilPct: 0,
+  onCritLbFlat: 0,
+  onSuperCritPartyLbFlat: 0,
+  onCritCleanseSelf: false,
+  onCritHaste: false,
+  onCritExtinguishBurnToRegen: false,
+  solarFlareTickPct: 0,
+  netherHarvestTickPct: 0,
+  doubleCastChance: 0,
+  doubleCastPartyLb: 0,
+  darkVoidPartyLeechPct: 0,
+  waterSkillCleanseBurn: false,
+  everySkillCleanseBurn: false,
+  cleanseInvertToEnemy: false,
+  cleansePartyHealPct: 0,
+  holySkillSolarWardPct: 0,
+  spellHealLowestAllyPct: 0,
+  stripBuffOnVoidOrCrit: false,
+  // Defensive / Multi-hit / Superboss survival hooks
+  dmgRedAbove50Pct: 0,
+  dmgRedWhileShieldedPct: 0,
+  flatDmgRedPct: 0,
+  shieldMitigationPct: 0,
+  shieldStrengthBonusPct: 0,
+  overShieldSpillParty: false,
+  dotMitigationPct: 0,
+  burnHealsMal: false,
+  partyFireDmgRedPct: 0,
+  thornsReflectPct: 0,
+  shieldBreakReformPct: 0,
+  shieldAbsorbCounterPct: 0,
+  fulgariteZapPct: 0,
+  hitTakenLbFlat: 0,
+  hitTakenStrStackPct: 0,
+  hitTakenDefStackPct: 0,
+  multiHitRedPct: 0,
+  soveSolarRetribution: false,
+  soveTitanFortress: false,
+  soveWhiteoutCounter: false,
+  soveUmbralHorizon: false,
+  partyEvaAuraFlat: 0,
+  partyMagicPenAuraPct: 0,
+  antiNukeColossusAegis: false,
+  antiNukeAuroraVeil: false,
+  antiNukeTwilightDampener: false,
+  cheatDeathSave: null, // { hpPct, shieldPct, partyShieldPct, lbGain, label }
+  lbBonusEffect: null // "GEN_T12" | "MAL_T12" | "BEE_T12" | "LAM_T12"
+ };
+ if (!hero) return p;
+ const sets = window.getHeroActiveArmorSets(hero, sdObj);
+ p.activeSets = sets.filter(s => s.effectivePieces >= 2);
+ sets.forEach(s => {
+  if (s.effectivePieces > p.maxEffectivePieces) p.maxEffectivePieces = s.effectivePieces;
+  if (s.effectivePieces >= 2 && s.tier > p.highestActiveTier) p.highestActiveTier = s.tier;
+ });
+
+ sets.forEach(s => {
+  const c = s.effectivePieces;
+  if (c < 2) return;
+  const h = s.heroShortId;
+  const t = s.tier;
+  const role = { 1: "Stat/Tempo", 2: "Trigger/Utility", 0: "Status/Synergy" }[t % 3];
+
+  if (h === "gen") {
+   if (t <= 8) {
+    if (role === "Stat/Tempo") {
+     if (c >= 2) { p.matkPct += (5 + t) / 100; p.spdPct += (3 + Math.floor(t / 2)) / 100; }
+     if (c >= 4) { p.waterWindDmgPct += (8 + t * 2) / 100; p.bonusCritChance += (6 + t) / 100; }
+     if (c >= 6) { p.critDmgBonus += (16 + t * 2) / 100; p.freeFirstSkill = true; }
+     if (c >= 9) {
+      if (t <= 4) p.turn1Windwalker = true;
+      else { p.spdPct += 0.15; p.rampPerTurn = { pct: (3 + Math.floor(t / 2)) / 100, max: 5, kind: "GEN_TEMPO" }; }
+     }
+    } else if (role === "Trigger/Utility") {
+     if (c >= 2) { p.evaFlat += (5 + t); p.accFlat += (6 + t); }
+     if (c >= 4) { p.onCritMpRefundPct += (8 + t) / 100; p.waterWindDmgPct += (10 + t) / 100; }
+     if (c >= 6) { p.onCritFreezeRounds = Math.max(p.onCritFreezeRounds, 2); p.onCritLbFlat += (10 + Math.floor(t / 2)); }
+     if (c >= 9) {
+      if (t <= 4) { p.onCritBlindChance = Math.max(p.onCritBlindChance, 0.35); p.onCritMpRefundPct += 0.15; }
+      else { p.onCritMpRefundPct += 0.15; p.onCritLbFlat += 15; }
+     }
+    } else {
+     if (c >= 2) { p.vsFrozenBlindDmgPct += (10 + t * 2) / 100; }
+     if (c >= 4) { p.onHitFreezeChance = Math.max(p.onHitFreezeChance, (15 + t * 2) / 100); }
+     if (c >= 6) { p.freezeExtraRounds += 1; p.shatterBonusDmgPct += (18 + t * 2) / 100; }
+     if (c >= 9) {
+      if (t <= 4) { p.shatterBonusDmgPct += 0.25; p.evaFlat += 10; }
+      else { p.shatterBonusStrikePct = Math.max(p.shatterBonusStrikePct, (22 + t * 2) / 100); }
+     }
+    }
+   } else if (t === 9) {
+    if (c >= 2) { p.evaFlat += 14; p.accFlat += 12; }
+    if (c >= 4) { p.onCritBlindChance = 1.0; p.waterWindDmgPct += 0.24; }
+    if (c >= 6) { p.partyEvaAuraFlat += 12; }
+    if (c >= 9) { p.partyEvaAuraFlat += 8; p.soveWhiteoutCounter = true; }
+   } else if (t === 10) {
+    if (c >= 2) { p.matkPct += 0.15; p.spdPct += 0.10; }
+    if (c >= 4) { p.waterWindDmgPct += 0.28; p.waterSkillCleanseBurn = true; }
+    if (c >= 6) { p.critDmgBonus += 0.34; p.onCritLbFlat += 12; }
+    if (c >= 9) { p.onCritExtinguishBurnToRegen = true; p.onCritHaste = true; }
+   } else if (t === 11) {
+    if (c >= 2) { p.evaFlat += 15; p.startShieldPct += 0.15; }
+    if (c >= 4) { p.waterWindDmgPct += 0.28; }
+    if (c >= 6) { p.onCritFrostVeilPct = Math.max(p.onCritFrostVeilPct, 0.16); }
+    if (c >= 9) { p.antiNukeAuroraVeil = true; }
+   } else if (t === 12) {
+    if (c >= 2) { p.vsFrozenBlindDmgPct += 0.32; p.vsDebuffedDmgPct += 0.20; }
+    if (c >= 4) { p.allDefIgnorePct += 0.20; p.nat18SuperCrit = true; }
+    if (c >= 6) { p.critDmgBonus += 0.40; p.onSuperCritPartyLbFlat += 12; }
+    if (c >= 9) { p.lbBonusEffect = "GEN_T12"; }
+   } else if (t === 13) {
+    if (c >= 2) { p.matkPct += 0.18; p.spdPct += 0.12; }
+    if (c >= 4) { p.waterWindDmgPct += 0.32; p.masteredWeaponAmpPct += 0.25; }
+    if (c >= 6) { p.critDmgBonus += 0.45; p.onCritFreezeRounds = Math.max(p.onCritFreezeRounds, 2); p.onCritBlindChance = 1.0; p.onCritHaste = true; }
+    if (c >= 9) {
+     p.vsFrozenBlindDmgPct += 0.35;
+     p.shatterBonusStrikePct = Math.max(p.shatterBonusStrikePct, 0.35);
+     p.rampPerTurn = { pct: 0.06, max: 6, kind: "SERAPHIC_GEN" };
+     p.cheatDeathSave = { hpPct: 0.01, shieldPct: 0.20, partyShieldPct: 0, lbGain: 25, label: "Seraphic North-Wind Apex" };
+    }
+   }
+  } else if (h === "mal") {
+   if (t <= 8) {
+    if (role === "Stat/Tempo") {
+     if (c >= 2) { p.atkPct += (5 + t) / 100; p.bonusCritChance += (4 + Math.floor(t / 2)) / 100; }
+     if (c >= 4) { p.fireHolyDmgPct += (8 + t * 2) / 100; p.defPct += (6 + t) / 100; }
+     if (c >= 6) { p.critDmgBonus += (16 + t * 2) / 100; p.physDefIgnorePct += (10 + t) / 100; }
+     if (c >= 9) {
+      if (t <= 4) p.turn1GuaranteedCritBonusPct = 0.25;
+      else { p.physDefIgnorePct += 0.15; p.rampPerTurn = { pct: (3 + Math.floor(t / 2)) / 100, max: 5, kind: "MAL_RAMP" }; }
+     }
+    } else if (role === "Trigger/Utility") {
+     if (c >= 2) { p.startLbFlat += (12 + t); p.defPct += (5 + Math.floor(t / 2)) / 100; }
+     if (c >= 4) { p.hitTakenLbFlat += (4 + Math.floor(t / 3)); p.fireHolyDmgPct += (10 + t) / 100; }
+     if (c >= 6) { p.onCritHealSelfPct += (8 + t) / 100; p.onCritIrradiateRounds = Math.max(p.onCritIrradiateRounds, 3); }
+     if (c >= 9) {
+      if (t <= 4) p.onCritHealSelfPct += 0.12;
+      else p.cheatDeathSave = { hpPct: 0.25, shieldPct: 0, partyShieldPct: 0, lbGain: 15, label: "Halo Undying" };
+     }
+    } else {
+     if (c >= 2) { p.dotPotencyPct += (12 + t * 2) / 100; p.vsIrradiatedDmgPct += (8 + t) / 100; }
+     if (c >= 4) { p.onCritIrradiateRounds = Math.max(p.onCritIrradiateRounds, 3); p.fireHolyDmgPct += 0.10; }
+     if (c >= 6) { p.solarFlareTickPct = Math.max(p.solarFlareTickPct, (15 + t * 2) / 100); }
+     if (c >= 9) {
+      if (t <= 4) p.solarFlareTickPct += 0.25;
+      else { p.physDefIgnorePct += 0.15; p.critDmgBonus += (20 + t * 2) / 100; }
+     }
+    }
+   } else if (t === 9) {
+    if (c >= 2) { p.startLbFlat += 20; p.defPct += 0.10; }
+    if (c >= 4) { p.hitTakenLbFlat += 5; p.hitTakenStrStackPct += 0.03; }
+    if (c >= 6) { p.fireHolyDmgPct += 0.32; p.holyNeverMiss = true; }
+    if (c >= 9) { p.soveSolarRetribution = true; }
+   } else if (t === 10) {
+    if (c >= 2) { p.atkPct += 0.16; p.dotMitigationPct += 0.25; }
+    if (c >= 4) { p.fireHolyDmgPct += 0.28; p.burnHealsMal = true; }
+    if (c >= 6) { p.critDmgBonus += 0.36; p.holyVsFireBossBonusPct += 0.30; }
+    if (c >= 9) { p.partyFireDmgRedPct += 0.25; p.burnHealsMal = true; p.allDefIgnorePct += 0.20; }
+   } else if (t === 11) {
+    if (c >= 2) { p.hpPct += 0.18; p.defPct += 0.12; }
+    if (c >= 4) { p.fireHolyDmgPct += 0.28; p.holySkillSolarWardPct += 0.20; }
+    if (c >= 6) { p.onCritPartyHealPct += 0.10; }
+    if (c >= 9) { p.cheatDeathSave = { hpPct: 0.50, shieldPct: 0.20, partyShieldPct: 0.20, lbGain: 50, label: "Celestial Phoenix Rebirth" }; }
+   } else if (t === 12) {
+    if (c >= 2) { p.dotPotencyPct += 0.35; p.physDefIgnorePct += 0.15; }
+    if (c >= 4) { p.physDefIgnorePct += 0.15; p.stripBuffOnVoidOrCrit = true; }
+    if (c >= 6) { p.critDmgBonus += 0.42; p.onCritLbFlat += 15; }
+    if (c >= 9) { p.physDefIgnorePct += 0.20; p.lbBonusEffect = "MAL_T12"; }
+   } else if (t === 13) {
+    if (c >= 2) { p.atkPct += 0.18; p.bonusCritChance += 0.12; }
+    if (c >= 4) { p.fireHolyDmgPct += 0.32; p.masteredWeaponAmpPct += 0.25; }
+    if (c >= 6) { p.critDmgBonus += 0.48; p.onCritIrradiateRounds = Math.max(p.onCritIrradiateRounds, 3); p.physDefIgnorePct += 0.20; p.onCritLbFlat += 15; }
+    if (c >= 9) {
+     p.rampPerTurn = { pct: 0.06, max: 6, kind: "SERAPHIC_MAL" };
+     p.cheatDeathSave = { hpPct: 0.01, shieldPct: 0.25, partyShieldPct: 0, lbGain: 100, forceNat20: true, label: "Seraphic Eternal-Flame Apex" };
+    }
+   }
+  } else if (h === "beefstew" || h === "bee") {
+   if (t <= 8) {
+    if (role === "Stat/Tempo") {
+     if (c >= 2) { p.hpPct += (7 + t) / 100; p.defPct += (5 + Math.floor(t / 2)) / 100; }
+     if (c >= 4) { p.earthLightningDmgPct += (8 + t * 2) / 100; p.shieldMitigationPct += (8 + t) / 100; }
+     if (c >= 6) { p.dmgRedAbove50Pct += (12 + t) / 100; }
+     if (c >= 9) {
+      if (t <= 4) { p.defPct += 0.15; p.mresPct += 0.15; p.startTauntRounds = 2; }
+      else { p.rampPerTurn = { pct: (4 + Math.floor(t / 3)) / 100, max: 5, kind: "BEE_BASTION" }; }
+     }
+    } else if (role === "Trigger/Utility") {
+     if (c >= 2) { p.startShieldPct += (10 + t * 2) / 100; }
+     if (c >= 4) { p.onCritSelfShieldPct += (8 + t) / 100; p.onCritCleanseSelf = true; }
+     if (c >= 6) { p.dmgRedWhileShieldedPct += (12 + t) / 100; p.hitTakenLbFlat += (6 + Math.floor(t / 2)); }
+     if (c >= 9) {
+      if (t <= 4) p.shieldBreakReformPct = Math.max(p.shieldBreakReformPct, 0.20);
+      else p.cheatDeathSave = { hpPct: 0.01, shieldPct: 0.25, partyShieldPct: 0, lbGain: 15, label: "Arcane Bastion Guard" };
+     }
+    } else {
+     if (c >= 2) { p.shieldedElemDmgPct += (10 + t) / 100; }
+     if (c >= 4) { p.thornsReflectPct += (6 + t) / 100; }
+     if (c >= 6) { p.thornsReflectPct += (12 + t) / 100; }
+     if (c >= 9) {
+      if (t <= 4) p.shieldAbsorbCounterPct = Math.max(p.shieldAbsorbCounterPct, 0.30);
+      else p.fulgariteZapPct = Math.max(p.fulgariteZapPct, (25 + t * 2) / 100);
+     }
+    }
+   } else if (t === 9) {
+    if (c >= 2) { p.hpPct += 0.18; p.multiHitRedPct += 0.10; }
+    if (c >= 4) { p.startShieldPct += 0.25; p.hitTakenDefStackPct += 0.04; }
+    if (c >= 6) { p.multiHitRedPct += 0.15; }
+    if (c >= 9) { p.multiHitRedPct += 0.15; p.soveTitanFortress = true; }
+   } else if (t === 10) {
+    if (c >= 2) { p.startShieldPct += 0.24; p.dotMitigationPct += 0.25; }
+    if (c >= 4) { p.startNullWardTurns = Math.max(p.startNullWardTurns, 2); }
+    if (c >= 6) { p.flatDmgRedPct += 0.25; p.onCritCleanseSelf = true; }
+    if (c >= 9) { p.mresPct += 0.20; p.dotMitigationPct += 0.25; p.shieldedElemDmgPct += 0.20; }
+   } else if (t === 11) {
+    if (c >= 2) { p.startShieldPct += 0.30; }
+    if (c >= 4) { p.shieldMitigationPct += 0.25; p.shieldStrengthBonusPct += 0.30; }
+    if (c >= 6) { p.overShieldSpillParty = true; }
+    if (c >= 9) { p.antiNukeColossusAegis = true; }
+   } else if (t === 12) {
+    if (c >= 2) { p.shieldedElemDmgPct += 0.24; }
+    if (c >= 4) { p.addDefShieldToDmgPct += 0.25; }
+    if (c >= 6) { p.onCritVoidHexRounds = Math.max(p.onCritVoidHexRounds, 2); p.onCritLbFlat += 12; }
+    if (c >= 9) { p.lbBonusEffect = "BEE_T12"; }
+   } else if (t === 13) {
+    if (c >= 2) { p.hpPct += 0.22; p.defPct += 0.15; }
+    if (c >= 4) { p.earthLightningDmgPct += 0.30; p.shieldMitigationPct += 0.25; p.masteredWeaponAmpPct += 0.25; }
+    if (c >= 6) { p.flatDmgRedPct += 0.32; p.onCritSelfShieldPct += 0.25; p.onCritAllyShieldPct += 0.15; p.onCritCleanseSelf = true; }
+    if (c >= 9) {
+     p.startPartyShieldPct += 0.35;
+     p.thornsReflectPct += 0.35;
+     p.rampPerTurn = { pct: 0.06, max: 6, kind: "SERAPHIC_BEE" };
+     p.cheatDeathSave = { hpPct: 0.01, shieldPct: 0.35, partyShieldPct: 0.15, lbGain: 25, label: "Seraphic Earth-Fortress Apex" };
+    }
+   }
+  } else {
+   // Lambchop
+   if (t <= 8) {
+    if (role === "Stat/Tempo") {
+     if (c >= 2) { p.matkPct += (5 + t) / 100; p.wisPct += (5 + t) / 100; }
+     if (c >= 4) { p.darkVoidDmgPct += (8 + t * 2) / 100; p.dotPotencyPct += (8 + t) / 100; }
+     if (c >= 6) { p.magicPenPct += (12 + t) / 100; p.bonusCritChance += (6 + Math.floor(t / 2)) / 100; }
+     if (c >= 9) {
+      if (t <= 4) { p.freeFirstSkill = true; p.dotExtraRounds += 1; }
+      else { p.rampPerTurn = { pct: (3 + Math.floor(t / 2)) / 100, max: 5, kind: "LAM_ECLIPSE" }; }
+     }
+    } else if (role === "Trigger/Utility") {
+     if (c >= 2) { p.mpRegenTurnPct += (4 + Math.floor(t / 2)) / 100; p.wisPct += (5 + t) / 100; }
+     if (c >= 4) { p.onCritMpRefundPct += (10 + t) / 100; p.onCritLbFlat += (6 + Math.floor(t / 2)); }
+     if (c >= 6) { p.cleansePartyEvery2Turns = true; }
+     if (c >= 9) {
+      if (t <= 4) { p.startNullWardTurns = Math.max(p.startNullWardTurns, 2); p.spellHealLowestAllyPct += 0.08; }
+      else { p.doubleCastChance = Math.max(p.doubleCastChance, (16 + t) / 100); }
+     }
+    } else {
+     if (c >= 2) { p.dotPotencyPct += (12 + t * 2) / 100; p.dotExtraRounds += 1; }
+     if (c >= 4) { p.darkVoidPartyLeechPct += (6 + t) / 100; }
+     if (c >= 6) { p.magicPenPct += 0.16; p.vsDebuffedDmgPct += (14 + t) / 100; }
+     if (c >= 9) {
+      if (t <= 4) { p.mpRegenTurnPct += 0.08; p.antiNukeTwilightDampener = true; }
+      else { p.netherHarvestTickPct = Math.max(p.netherHarvestTickPct, 0.40); }
+     }
+    }
+   } else if (t === 9) {
+    if (c >= 2) { p.matkPct += 0.14; p.wisPct += 0.14; }
+    if (c >= 4) { p.darkVoidDmgPct += 0.26; p.onCritSlowBlind = true; }
+    if (c >= 6) { p.soveUmbralHorizon = true; }
+    if (c >= 9) { p.soveUmbralHorizon = true; }
+   } else if (t === 10) {
+    if (c >= 2) { p.mpRegenTurnPct += 0.10; p.dotMitigationPct += 0.25; }
+    if (c >= 4) { p.everySkillCleanseBurn = true; p.darkVoidDmgPct += 0.26; }
+    if (c >= 6) { p.magicPenPct += 0.28; p.cleansePartyHealPct += 0.08; }
+    if (c >= 9) { p.cleanseInvertToEnemy = true; }
+   } else if (t === 11) {
+    if (c >= 2) { p.wisPct += 0.16; p.vsDebuffedDmgPct += 0.12; }
+    if (c >= 4) { p.darkVoidDmgPct += 0.28; p.darkVoidPartyLeechPct += 0.12; }
+    if (c >= 6) { p.magicPenPct += 0.30; p.antiNukeTwilightDampener = true; }
+    if (c >= 9) { p.antiNukeTwilightDampener = true; }
+   } else if (t === 12) {
+    if (c >= 2) { p.dotPotencyPct += 0.36; p.dotExtraRounds += 1; }
+    if (c >= 4) { p.darkVoidDmgPct += 0.30; p.stripBuffOnVoidOrCrit = true; }
+    if (c >= 6) { p.magicPenPct += 0.35; p.doubleCastChance = Math.max(p.doubleCastChance, 0.25); p.doubleCastPartyLb = 15; }
+    if (c >= 9) { p.magicPenPct += 0.10; p.lbBonusEffect = "LAM_T12"; }
+   } else if (t === 13) {
+    if (c >= 2) { p.matkPct += 0.18; p.wisPct += 0.18; }
+    if (c >= 4) { p.darkVoidDmgPct += 0.34; p.dotPotencyPct += 0.25; p.masteredWeaponAmpPct += 0.25; }
+    if (c >= 6) { p.magicPenPct += 0.38; p.onCritMpRefundPct += 0.20; p.onCritPartyHealPct += 0.10; p.onCritLbFlat += 15; }
+    if (c >= 9) {
+     p.doubleCastChance = Math.max(p.doubleCastChance, 0.30);
+     p.partyMagicPenAuraPct += 0.15;
+     p.rampPerTurn = { pct: 0.06, max: 6, kind: "SERAPHIC_LAM" };
+     p.cheatDeathSave = { hpPct: 0.01, shieldPct: 0.20, partyShieldPct: 0, lbGain: 25, label: "Seraphic Silent-Void Apex" };
+    }
+   }
+  }
+ });
+
+ return p;
+};
+
 // ==================== HERO STATS & PROGRESSION ====================
 window.getHeroComputedStats = function (hero) {
  const lvl = Math.min(25, Math.max(1, Number(saveData.level || 1)));
@@ -1712,47 +2377,32 @@ window.getHeroComputedStats = function (hero) {
  }
  });
 
- if (hero.armor && typeof hero.armor === "object") {
- const setCounts = {};
- Object.values(hero.armor).forEach(eqId => {
- if (!eqId) return;
- const eq = (window.GameData.armor || []).find(a => (a.item_id || a.armor_id) === eqId);
- if (eq && eq.set_name) setCounts[eq.set_name] = (setCounts[eq.set_name] || 0) + 1;
- });
- const maxSetPieces = Math.max(0, ...Object.values(setCounts));
- hero.activeSetPieces = maxSetPieces;
- // 2-Piece Set Bonus
- if (maxSetPieces >= 2) {
- if (shortId === "mal") { stats.atk = Math.round(stats.atk * 1.06); stats.def = Math.round(stats.def * 1.04); }
- else if (shortId === "gen") { stats.matk = Math.round(stats.matk * 1.06); stats.acc = Math.max(stats.acc + 1, Math.round(stats.acc * 1.04)); }
- else if (shortId === "beefstew") { stats.maxHp = Math.round(stats.maxHp * 1.08); stats.def = Math.round(stats.def * 1.06); }
- else if (shortId === "lambchop") { stats.matk = Math.round(stats.matk * 1.06); stats.wis = Math.round(stats.wis * 1.06); }
- }
- // 4-Piece Set Bonus
- if (maxSetPieces >= 4) {
- if (shortId === "mal") { stats.atk = Math.round(stats.atk * 1.10); stats.matk = Math.round(stats.matk * 1.08); }
- else if (shortId === "gen") { stats.spd = Math.round(stats.spd * 1.10); stats.eva = Math.round(stats.eva + 5); }
- else if (shortId === "beefstew") { stats.def = Math.round(stats.def * 1.12); stats.mres = Math.round(stats.mres * 1.10); }
- else if (shortId === "lambchop") { stats.maxMp = Math.round(stats.maxMp * 1.12); stats.wis = Math.round(stats.wis * 1.10); }
- }
- // 6-Piece Set Bonus
- if (maxSetPieces >= 6) {
- if (shortId === "mal") { stats.maxHp = Math.round(stats.maxHp * 1.12); stats.spd = Math.round(stats.spd * 1.08); }
- else if (shortId === "gen") { stats.atk = Math.round(stats.atk * 1.12); stats.matk = Math.round(stats.matk * 1.12); }
- else if (shortId === "beefstew") { stats.maxHp = Math.round(stats.maxHp * 1.15); stats.atk = Math.round(stats.atk * 1.10); }
- else if (shortId === "lambchop") { stats.matk = Math.round(stats.matk * 1.15); stats.mres = Math.round(stats.mres * 1.10); }
- }
- // 8-Piece Set Bonus (Full Regalia)
- if (maxSetPieces >= 8) {
- stats.maxHp = Math.round(stats.maxHp * 1.12);
- stats.maxMp = Math.round(stats.maxMp * 1.12);
- stats.atk = Math.round(stats.atk * 1.12);
- stats.matk = Math.round(stats.matk * 1.12);
- stats.wis = Math.round(stats.wis * 1.12);
- stats.def = Math.round(stats.def * 1.12);
- stats.mres = Math.round(stats.mres * 1.12);
- stats.spd = Math.round(stats.spd * 1.12);
- }
+ // Cross-Tier 2 / 4 / 6 / 9 Armor Set Stat Bonuses (+ Orin's Keystone +1 Set Piece Relic)
+ const setProf = window.getHeroSetBonusProfile(hero, saveData);
+ hero.activeSetPieces = setProf.maxEffectivePieces;
+ if (setProf.hpPct > 0) stats.maxHp = Math.round(stats.maxHp * (1 + setProf.hpPct));
+ if (setProf.mpPct > 0) stats.maxMp = Math.round(stats.maxMp * (1 + setProf.mpPct));
+ if (setProf.atkPct > 0) stats.atk = Math.round(stats.atk * (1 + setProf.atkPct));
+ if (setProf.matkPct > 0) stats.matk = Math.round(stats.matk * (1 + setProf.matkPct));
+ if (setProf.wisPct > 0) stats.wis = Math.round(stats.wis * (1 + setProf.wisPct));
+ if (setProf.defPct > 0) stats.def = Math.round(stats.def * (1 + setProf.defPct));
+ if (setProf.mresPct > 0) stats.mres = Math.round(stats.mres * (1 + setProf.mresPct));
+ if (setProf.spdPct > 0) stats.spd = Math.round(stats.spd * (1 + setProf.spdPct));
+ if (setProf.evaFlat > 0) stats.eva = Math.round(stats.eva + setProf.evaFlat);
+ if (setProf.accFlat > 0) stats.acc = Math.round(stats.acc + setProf.accFlat);
+ // Party-wide EVA aura from Gen's T9 Sovereign Blizzard Set (6pc / 9pc)
+ if (saveData && Array.isArray(saveData.party)) {
+  saveData.party.forEach(ally => {
+   if (ally && ally !== hero) {
+    const allySets = window.getHeroActiveArmorSets(ally, saveData);
+    allySets.forEach(as => {
+     if (as.heroShortId === "gen" && as.tier === 9) {
+      if (as.effectivePieces >= 9) stats.eva += 20;
+      else if (as.effectivePieces >= 6) stats.eva += 12;
+     }
+    });
+   }
+  });
  }
 
  if (window.LootSystem && typeof window.LootSystem.getArmoryMilestoneBonuses === "function") {

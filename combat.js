@@ -1112,31 +1112,44 @@ const CombatEngine = (() => {
     return getHeroWeaponUpper(hero) === String(expectedId || "").toUpperCase();
   }
 
-  function getHeroArmorSetCombatState(hero) {
-    const out = { pieces: 0, highestSetTier: 0, shortId: "" };
-    if (!hero) return out;
-    out.shortId = String(hero.id || "").toLowerCase().replace(/^hero_/, "");
-    if (!hero.armor || typeof hero.armor !== "object") return out;
-    const armorRows = getTables().armor || [];
-    const counts = {};
-    const maxTierBySet = {};
-    Object.values(hero.armor).forEach(eqId => {
-      if (!eqId) return;
-      const eq = armorRows.find(a => (a.item_id || a.armor_id) === eqId);
-      if (!eq || !eq.set_name) return;
-      counts[eq.set_name] = (counts[eq.set_name] || 0) + 1;
-      maxTierBySet[eq.set_name] = Math.max(maxTierBySet[eq.set_name] || 0, Number(eq.tier_num || 1));
-    });
-    let bestSet = "";
-    Object.entries(counts).forEach(([sName, cnt]) => {
-      if (cnt > out.pieces) {
-        out.pieces = cnt;
-        bestSet = sName;
+  function getHeroSetProfile(hero) {
+    if (!hero) return { activeSets: [], maxEffectivePieces: 0, highestActiveTier: 0 };
+    if (typeof window.getHeroSetBonusProfile === "function") {
+      return window.getHeroSetBonusProfile(hero, getSave());
+    }
+    return { activeSets: [], maxEffectivePieces: 0, highestActiveTier: 0 };
+  }
+
+  function getLivingPartySetMax(propKey) {
+    const sd = getSave();
+    if (!sd || !Array.isArray(sd.party)) return 0;
+    let best = 0;
+    sd.party.forEach(h => {
+      if ((h.hp || 0) > 0) {
+        const p = getHeroSetProfile(h);
+        const val = Number(p[propKey] || 0);
+        if (val > best) best = val;
       }
     });
-    out.highestSetTier = bestSet ? (maxTierBySet[bestSet] || 1) : 0;
-    hero.activeSetPieces = out.pieces;
-    return out;
+    return best;
+  }
+
+  function anyLivingAllyHasSetFlag(flagKey) {
+    const sd = getSave();
+    if (!sd || !Array.isArray(sd.party)) return null;
+    return sd.party.find(h => (h.hp || 0) > 0 && Boolean(getHeroSetProfile(h)[flagKey])) || null;
+  }
+
+  function getHeroArmorSetCombatState(hero) {
+    const prof = getHeroSetProfile(hero);
+    const shortId = hero ? String(hero.id || "").toLowerCase().replace(/^hero_/, "") : "";
+    if (hero) hero.activeSetPieces = prof.maxEffectivePieces || 0;
+    return {
+      pieces: prof.maxEffectivePieces || 0,
+      highestSetTier: prof.highestActiveTier || 0,
+      shortId,
+      prof
+    };
   }
 
   function getHeroWeaponCritMods(hero) {
@@ -1150,31 +1163,135 @@ const CombatEngine = (() => {
     return out;
   }
 
-  function triggerArmorSetOnCritHooks(hero, enemy, d20) {
-    if (!hero || (d20 !== 1 && d20 !== 20)) return;
-    const setInfo = getHeroArmorSetCombatState(hero);
-    if (setInfo.pieces < 6) return;
-    if (setInfo.shortId === "gen" && d20 === 20 && enemy && enemy.hp > 0) {
-      applyStatus(enemy, "sts_freeze", 2, hero.atk, hero);
-      logCombat(`❄️ ${hero.name}'s 6pc Set Bonus freezes ${enemy.name} (2t)!`);
-    } else if (setInfo.shortId === "mal" && enemy && enemy.hp > 0) {
-      applyStatus(enemy, "sts_irradiate", 3, hero.atk, hero);
-      logCombat(`☢️ ${hero.name}'s 6pc Set Bonus inflicts [Irradiate] on ${enemy.name} (3t)!`);
-    } else if (setInfo.shortId === "beefstew" && (hero.hp || 0) > 0) {
-      const shGain = Math.max(1, Math.round((hero.maxHp || 165) * 0.10));
-      hero.shieldHp = (hero.shieldHp || 0) + shGain;
-      logCombat(`🛡️ ${hero.name}'s 6pc Set Bonus grants +${shGain} Earth Shield!`);
-    } else if (setInfo.shortId === "lambchop" && (hero.hp || 0) > 0) {
-      const mpGain = Math.max(1, Math.round((hero.maxMp || 70) * 0.12));
-      hero.mp = Math.min(hero.maxMp, (hero.mp || 0) + mpGain);
-      addLimitGauge(hero, 15);
-      logCombat(`🌙 ${hero.name}'s 6pc Set Bonus restores +${mpGain} MP & +15 LB!`);
+  function triggerArmorSetOnCritHooks(hero, enemy, d20, dealtDmg = 0) {
+    if (!hero) return;
+    const p = getHeroSetProfile(hero);
+    const sd = getSave();
+    const party = (sd && sd.party) || [];
+    const isSuperCrit = d20 === 20 || (p.nat18SuperCrit && d20 >= 18);
+
+    if (enemy && enemy.hp > 0) {
+      if (p.onCritFreezeRounds > 0) {
+        const fDur = p.onCritFreezeRounds + (p.freezeExtraRounds || 0);
+        applyStatus(enemy, "sts_freeze", fDur, hero.atk, hero);
+        logCombat(`❄️ ${hero.name}'s Set Bonus freezes ${enemy.name} (${fDur}t)!`);
+      }
+      if (p.onCritBlindChance > 0 && Math.random() < p.onCritBlindChance) {
+        applyStatus(enemy, "sts_blind", 2, hero.atk, hero);
+      }
+      if (p.onCritIrradiateRounds > 0) {
+        const iDur = p.onCritIrradiateRounds + (p.dotExtraRounds || 0);
+        applyStatus(enemy, "sts_irradiate", iDur, hero.atk, hero);
+        logCombat(`☢️ ${hero.name}'s Set Bonus inflicts [Irradiate] on ${enemy.name} (${iDur}t)!`);
+      }
+      if (p.onCritVoidHexRounds > 0) {
+        applyStatus(enemy, "sts_void_hex", p.onCritVoidHexRounds + (p.dotExtraRounds || 0), hero.atk, hero);
+      }
+      if (p.onCritSlowBlind) {
+        applyStatus(enemy, "sts_slow", 2, hero.atk, hero);
+        applyStatus(enemy, "sts_blind", 2, hero.atk, hero);
+      }
+      if ((p.stripBuffOnVoidOrCrit || p.onCritExtinguishBurnToRegen) && Array.isArray(enemy.statuses)) {
+        const bIdx = enemy.statuses.findIndex(s => POSITIVE_STATUS_IDS.includes(s.id));
+        if (bIdx >= 0) {
+          const removed = enemy.statuses.splice(bIdx, 1)[0];
+          logCombat(`🔥 ${hero.name}'s Set Bonus strips [${removed.name}] from ${enemy.name}!`);
+        }
+      }
+      if (p.netherHarvestTickPct > 0 && Array.isArray(enemy.statuses)) {
+        const dotCount = enemy.statuses.filter(s => ["sts_burn", "sts_irradiate", "sts_poison", "sts_bleed", "sts_void_hex"].includes(s.id)).length;
+        if (dotCount > 0) {
+          const harvestDmg = Math.max(1, Math.round((hero.matk || 20) * p.netherHarvestTickPct * dotCount));
+          enemy.hp = Math.max(0, enemy.hp - absorbWithShield(enemy, harvestDmg, false));
+          spawnPopup(document.querySelector(`.enemy-slot[data-uid="${enemy.uid}"]`), `-${harvestDmg} HARVEST!`, COMBAT_POPUP_COLORS.dot, 1);
+          logCombat(`🌑 Nether Harvest detonates ${dotCount} DoT(s) on ${enemy.name} for -${harvestDmg} HP!`);
+        }
+      }
+    }
+
+    if ((hero.hp || 0) > 0) {
+      if (p.onCritMpRefundPct > 0) {
+        const mpGain = Math.max(1, Math.round((hero.maxMp || 60) * p.onCritMpRefundPct));
+        hero.mp = Math.min(hero.maxMp, (hero.mp || 0) + mpGain);
+      }
+      if (p.onCritHealSelfPct > 0) {
+        const hGain = Math.max(1, Math.round((hero.maxHp || 120) * p.onCritHealSelfPct));
+        hero.hp = Math.min(hero.maxHp, hero.hp + hGain);
+      }
+      if (p.onCritPartyHealPct > 0) {
+        const baseAmt = dealtDmg > 0 ? Math.round(dealtDmg * p.onCritPartyHealPct) : Math.round((hero.maxHp || 120) * p.onCritPartyHealPct);
+        party.forEach(ally => {
+          if ((ally.hp || 0) > 0) {
+            const excess = Math.max(0, (ally.hp + baseAmt) - ally.maxHp);
+            ally.hp = Math.min(ally.maxHp, ally.hp + Math.max(1, baseAmt));
+            if (excess > 0) {
+              const cap = Math.round(ally.maxHp * 0.15);
+              ally.shieldHp = Math.max(ally.shieldHp || 0, Math.min((ally.shieldHp || 0) + excess, cap));
+            }
+          }
+        });
+      }
+      if (p.onCritSelfShieldPct > 0) {
+        const shMult = 1 + (p.shieldStrengthBonusPct || 0);
+        const shGain = Math.max(1, Math.round((hero.maxHp || 150) * p.onCritSelfShieldPct * shMult));
+        hero.shieldHp = (hero.shieldHp || 0) + shGain;
+        logCombat(`🛡️ ${hero.name}'s Set Bonus grants +${shGain} Earth Shield!`);
+        if (p.overShieldSpillParty) {
+          const spill = Math.max(1, Math.round(shGain * 0.50));
+          party.forEach(a => { if (a !== hero && (a.hp || 0) > 0) a.shieldHp = (a.shieldHp || 0) + spill; });
+        }
+        if (p.fulgariteZapPct > 0) {
+          const zapDmg = Math.max(1, Math.round((hero.atk || 20) * p.fulgariteZapPct));
+          state.enemies.forEach(foe => {
+            if (foe.hp > 0) foe.hp = Math.max(0, foe.hp - absorbWithShield(foe, zapDmg, false));
+          });
+          logCombat(`⚡ Fulgarite Discharge zaps all foes for -${zapDmg} Lightning DMG!`);
+        }
+      }
+      if (p.onCritAllyShieldPct > 0) {
+        party.forEach(a => {
+          if (a !== hero && (a.hp || 0) > 0) {
+            a.shieldHp = (a.shieldHp || 0) + Math.max(1, Math.round((a.maxHp || 120) * p.onCritAllyShieldPct));
+          }
+        });
+      }
+      if (p.onCritFrostVeilPct > 0) {
+        hero.shieldHp = Math.max(hero.shieldHp || 0, Math.round((hero.maxHp || 110) * p.onCritFrostVeilPct));
+        const lowAlly = party[findLowestHpAliveAllyIndex()];
+        if (lowAlly && (lowAlly.hp || 0) > 0) {
+          lowAlly.shieldHp = Math.max(lowAlly.shieldHp || 0, Math.round((lowAlly.maxHp || 110) * p.onCritFrostVeilPct));
+        }
+      }
+      if (p.onCritCleanseSelf && Array.isArray(hero.statuses)) {
+        const negIdx = hero.statuses.findIndex(st => !POSITIVE_STATUS_IDS.includes(st.id));
+        if (negIdx >= 0) hero.statuses.splice(negIdx, 1);
+      }
+      if (p.onCritExtinguishBurnToRegen) {
+        party.forEach(ally => {
+          if ((ally.hp || 0) > 0 && Array.isArray(ally.statuses)) {
+            const hadBurn = ally.statuses.some(st => st.id === "sts_burn" || st.id === "sts_irradiate");
+            ally.statuses = ally.statuses.filter(st => st.id !== "sts_burn" && st.id !== "sts_irradiate");
+            if (hadBurn) applyStatus(ally, "sts_radiant_regen", 2, hero.atk, hero);
+          }
+        });
+      }
+      if (p.onCritHaste) {
+        applyStatus(hero, "sts_haste", 2, hero.atk, hero);
+      }
+      if (p.onCritLbFlat > 0) {
+        addLimitGauge(hero, p.onCritLbFlat);
+      }
+      if (isSuperCrit && p.onSuperCritPartyLbFlat > 0) {
+        party.forEach(a => { if ((a.hp || 0) > 0) addLimitGauge(a, p.onSuperCritPartyLbFlat); });
+      }
     }
   }
 
   function getHeroTenacity(hero) {
     if (!hero) return 10;
     if (hasNeonWeapon(hero, "WPN_BEEFSTEW_T13S")) return 999999;
+    const p = getHeroSetProfile(hero);
+    if (p.startTauntRounds > 0 && state.round <= p.startTauntRounds) return 999999;
     const shortId = String(hero.id || "").toLowerCase().replace(/^hero_/, "");
     return Math.max(1, Number(hero.tenacity || BASE_TENACITY_BY_HERO[shortId] || 15));
   }
@@ -2322,13 +2439,11 @@ const CombatEngine = (() => {
         : (Array.isArray(hero.relics) ? [hero.relics[0] || null, hero.relics[1] || null] : [null, null]);
       const unlockedMap = (sd && sd.armoryUnlocked && typeof sd.armoryUnlocked === "object") ? sd.armoryUnlocked : {};
 
-      const setCounts = {};
-      Object.values(equippedMap).forEach(eqId => {
-        if (!eqId) return;
-        const eq = armorCatalog.find(a => (a.item_id || a.armor_id) === eqId);
-        if (eq && eq.set_name) setCounts[eq.set_name] = (setCounts[eq.set_name] || 0) + 1;
-      });
-      const activeSets = Object.entries(setCounts).filter(([, cnt]) => cnt >= 2);
+      const heroSetEntries = typeof window.getHeroActiveArmorSets === "function"
+        ? window.getHeroActiveArmorSets(hero, sd)
+        : [];
+      const activeSets = heroSetEntries.filter(s => s.effectivePieces >= 2);
+      const hasOrinKeystone = typeof window.partyHasOrinKeystone === "function" && window.partyHasOrinKeystone(sd);
 
       // Featured equipped weapon (supports T00 starter weapons + T01..T13 catalog weapons)
       const wpnId = hero.weaponId || `WPN_${shortId.toUpperCase()}_T00`;
@@ -2434,11 +2549,19 @@ const CombatEngine = (() => {
           ? `
             <div class="sheet-slot-inspector">
               <div class="ssi-title">${selEq.item_name || selEq.armor_name || selId} ${selTemper > 0 ? `<span class="stat-bonus-pos">(Temper +${selTemper})</span>` : ""}</div>
-              <div class="ssi-meta">Slot: <strong>${sheetSelectedSlot}</strong> • Tier: <strong>T${selEq.tier || "—"}</strong> • Rarity: <strong>${selEq.rarity || "Standard"}</strong>${selEq.set_name ? ` • Set: <strong>${selEq.set_name}</strong>` : ""}</div>
+              <div class="ssi-meta">Slot: <strong>${sheetSelectedSlot}</strong> • Tier: <strong>T${selEq.tier_num || selEq.tier || "—"}</strong> • Rarity: <strong>${selEq.rarity || "Standard"}</strong>${selEq.set_name ? ` • Set: <strong>${selEq.set_name}</strong>` : ""}</div>
               <div class="ssi-stats">
                 ${selEq.primary_stat ? `<span>Primary: <strong>${selEq.primary_stat}</strong> <em class="stat-bonus-pos">+${selEq.primary_val}</em></span>` : ""}
                 ${selEq.secondary_stat ? `<span>Secondary: <strong>${selEq.secondary_stat}</strong> <em class="stat-bonus-pos">+${selEq.secondary_val}</em></span>` : ""}
               </div>
+              ${(() => {
+                const matchSet = heroSetEntries.find(s => s.setName === selEq.set_name || Number(s.tier) === Number(selEq.tier_num || selEq.tier || 1));
+                const texts = matchSet ? matchSet.allTexts : (typeof window.getCanonicalSetBonusTexts === "function" ? window.getCanonicalSetBonusTexts(shortId, selEq.tier_num || selEq.tier || 1, selEq) : null);
+                const eff = matchSet ? matchSet.effectivePieces : 0;
+                if (!texts) return "";
+                const rowFmt = (req, txt) => `<div style="font-size:0.66rem;line-height:1.3;color:${eff >= req ? "#4ade80" : "#94a3b8"};">${eff >= req ? "✅" : "▫️"} <strong>(${req}pc)</strong> ${txt}</div>`;
+                return `<div style="margin-top:6px;padding-top:5px;border-top:1px solid rgba(148,163,184,0.2);display:flex;flex-direction:column;gap:2px;">${rowFmt(2, texts.b2)}${rowFmt(4, texts.b4)}${rowFmt(6, texts.b6)}${rowFmt(9, texts.b9)}</div>`;
+              })()}
             </div>
           `
           : `
@@ -2568,11 +2691,13 @@ const CombatEngine = (() => {
 
           <div class="sheet-set-banner">
             ${activeSets.length > 0
-              ? `✨ Active Set Bonus: <strong>${activeSets.map(([n, c]) => {
-                  const tier = c >= 8 ? "8pc" : (c >= 6 ? "6pc" : (c >= 4 ? "4pc" : "2pc"));
-                  return `${n} (${c} pcs • ${tier})`;
-                }).join(", ")}</strong> <span class="stat-bonus-pos">(+Stats Active)</span>`
-              : `🛡️ Equip 2 / 4 / 6 / 8 pieces of a matching Armor Set to unlock tiered Set Bonuses.`}
+              ? `✨ Active Set Bonuses${hasOrinKeystone ? ` <span class="inspect-badge gold">🔑 Orin's Keystone (+1 Set Pc)</span>` : ""}:<div style="margin-top:4px;display:flex;flex-direction:column;gap:3px;">${activeSets.map(s => {
+                  const tierLabel = s.effectivePieces >= 9 ? "9pc CAPSTONE" : (s.effectivePieces >= 6 ? "6pc" : (s.effectivePieces >= 4 ? "4pc" : "2pc"));
+                  const pcNote = s.keystoneBoosted ? `${s.rawPieces}+1=${s.effectivePieces}/9` : `${s.effectivePieces}/9`;
+                  const descList = s.bonuses.map(b => `[${b.pieces}pc] ${b.text}`).join(" • ");
+                  return `<div style="font-size:0.68rem;line-height:1.3;"><strong>${s.setName} (${pcNote} • ${tierLabel})</strong>: <span style="color:#cbd5e1;">${descList}</span></div>`;
+                }).join("")}</div>`
+              : `🛡️ Equip <strong>2 / 4 / 6 / 9</strong> pieces across any Armor Sets to mix &amp; match Set Bonuses!`}
           </div>
 
           ${detailHtml}
@@ -2975,26 +3100,52 @@ const CombatEngine = (() => {
     const shieldPct = mods.shieldEncounters > 0 ? Number(mods.shieldPct || 0) : 0;
     const hasStartStatuses = mods.startStatusEncounters > 0 && Array.isArray(mods.startStatuses) && mods.startStatuses.length > 0;
 
+    state._colossusNukeSaveUsed = false;
+    state._auroraNukeHalfUsed = false;
+    const partyStartShieldBonusPct = (sd.party || []).reduce((acc, member) => {
+      if ((member.hp || 0) <= 0) return acc;
+      const mp = getHeroSetProfile(member);
+      return acc + Number(mp.startPartyShieldPct || 0);
+    }, 0);
+
     (sd.party || []).forEach(h => {
       h.side = "HERO";
       h.statuses = [];
       h.defending = false;
       h.stance = (h.hp || 0) <= 0 ? "ko" : "idle";
       h._cheatDeathUsed = false;
+      h._setCheatDeathUsed = false;
+      h._setShieldReformUsed = false;
+      h._freeFirstSkillUsed = false;
+      h._freeDoubleCastNext = false;
+      h._setRampStacks = 0;
+      h._hitTakenStacksRound = 0;
+      h._titanHitsAbsorbed = 0;
       h._neonAutoResUsed = false;
       h._umbralShieldUsed = false;
       h._chronoBonusTurnUsedThisRound = false;
+      const setP = getHeroSetProfile(h);
       const overclockLb = (window.AchievementSystem && typeof window.AchievementSystem.getStartingLbBonus === "function") ? Number(window.AchievementSystem.getStartingLbBonus(sd) || 0) : 0;
       if ((h.hp || 0) > 0 && overclockLb > 0) {
         h.lb = Math.min(300, Math.max(Number(h.lb || 0), overclockLb));
+      }
+      if ((h.hp || 0) > 0 && setP.startLbFlat > 0) {
+        h.lb = Math.min(300, Number(h.lb || 0) + Math.round(setP.startLbFlat));
       }
       if ((h.hp || 0) > 0 && getHeroRelicHookSum(h, "mythic_chronometer") > 0) {
         h.lb = Math.min(300, Math.max(Number(h.lb || 0), 200 + overclockLb));
       }
       const t14BeefShield = String(h.weaponId || "").toUpperCase() === "WPN_BEEFSTEW_T14" ? 0.50 : 0;
       const relicShieldPct = getHeroRelicHookSum(h, "start_shield_hp_pct") + t14BeefShield;
-      const totalStartShieldPct = shieldPct + relicShieldPct;
+      const setSelfShieldPct = Number(setP.startShieldPct || 0) * (1 + Number(setP.shieldStrengthBonusPct || 0));
+      const totalStartShieldPct = shieldPct + relicShieldPct + setSelfShieldPct + partyStartShieldBonusPct;
       h.shieldHp = (h.hp || 0) > 0 && totalStartShieldPct > 0 ? Math.round((h.maxHp || 100) * totalStartShieldPct) : 0;
+      if ((h.hp || 0) > 0 && setP.startNullWardTurns > 0) {
+        h.statuses.push({ id: "sts_null_ward", name: "Null Ward", turns: setP.startNullWardTurns, casterAtk: h.atk || 18 });
+      }
+      if ((h.hp || 0) > 0 && setP.turn1Windwalker) {
+        h.statuses.push({ id: "sts_haste", name: "Haste", turns: 2, casterAtk: h.atk || 18 });
+      }
       const relicRegenTurns = Math.round(getHeroRelicHookSum(h, "start_regen_rounds"));
       if ((h.hp || 0) > 0 && relicRegenTurns > 0) {
         h.statuses.push({ id: "sts_radiant_regen", name: "Radiant Regen", turns: relicRegenTurns, casterAtk: h.atk || 18 });
@@ -3147,6 +3298,31 @@ const CombatEngine = (() => {
   function processStartOfTurnEffects(unit) {
     if (!unit || unit.hp <= 0) return;
     unit.defending = false;
+    if (unit.side === "HERO") {
+      unit._hitTakenStacksRound = 0;
+      const setP = getHeroSetProfile(unit);
+      if (setP.mpRegenTurnPct > 0 && typeof unit.maxMp === "number") {
+        const mpGain = Math.max(1, Math.round((unit.maxMp || 50) * setP.mpRegenTurnPct));
+        unit.mp = Math.min(unit.maxMp, (unit.mp || 0) + mpGain);
+      }
+      if (setP.cleansePartyEvery2Turns && state.round % 2 === 0) {
+        const sd = getSave();
+        ((sd && sd.party) || []).forEach(ally => {
+          if ((ally.hp || 0) > 0 && Array.isArray(ally.statuses)) {
+            const idx = ally.statuses.findIndex(st => !POSITIVE_STATUS_IDS.includes(st.id));
+            if (idx >= 0) ally.statuses.splice(idx, 1);
+          }
+        });
+      }
+      if (setP.rampPerTurn && Number(unit._setRampStacks || 0) < Number(setP.rampPerTurn.max || 5)) {
+        unit._setRampStacks = Number(unit._setRampStacks || 0) + 1;
+        if (setP.rampPerTurn.kind === "BEE_BASTION" || setP.rampPerTurn.kind === "SERAPHIC_BEE") {
+          const shAdd = Math.max(1, Math.round((unit.maxHp || 150) * setP.rampPerTurn.pct));
+          unit.shieldHp = (unit.shieldHp || 0) + shAdd;
+        }
+        logCombat(`⚡ ${unit.name}'s Set Ramp builds to Stack ${unit._setRampStacks}/${setP.rampPerTurn.max}!`);
+      }
+    }
     if (!Array.isArray(unit.statuses)) return;
     if (hasStatus(unit, "sts_radiant_regen")) {
       const beforeHp = Number(unit.hp || 0);
@@ -3170,9 +3346,21 @@ const CombatEngine = (() => {
       if (st.id === "sts_burn" || st.id === "sts_irradiate" || st.id === "sts_poison" || st.id === "sts_bleed") {
         const irrBonus = st.id === "sts_irradiate" ? Number(st.extraAtkPct || 0) : 0;
         let dot = Math.max(1, Math.round((st.casterAtk || 18) * (0.08 + irrBonus)));
-        if (unit.side === "HERO" && st.id === "sts_burn") {
-          const burnRed = Math.min(0.85, getHeroRelicHookSum(unit, "burn_dot_reduction"));
-          if (burnRed > 0) dot = Math.max(1, Math.round(dot * (1 - burnRed)));
+        if (unit.side === "HERO") {
+          const uProf = getHeroSetProfile(unit);
+          if (st.id === "sts_burn" && uProf.burnHealsMal) {
+            const healAmt = Math.max(1, Math.round(dot * 0.50));
+            unit.hp = Math.min(unit.maxHp, (unit.hp || 0) + healAmt);
+            unit._setRampStacks = Math.min(5, Number(unit._setRampStacks || 0) + 1);
+            spawnPopup(getUnitArenaSlotEl(unit), `+${healAmt} CORONA!`, COMBAT_POPUP_COLORS.heal);
+            logCombat(`☀️ Astral Corona absorbs [Burn] on ${unit.name} for +${healAmt} HP & +STR stack!`);
+            st.turns--;
+            if (st.turns <= 0) unit.statuses.splice(i, 1);
+            continue;
+          }
+          const partyDotMit = getLivingPartySetMax("dotMitigationPct");
+          const selfDotMit = Math.min(0.85, (st.id === "sts_burn" ? getHeroRelicHookSum(unit, "burn_dot_reduction") : 0) + Math.max(uProf.dotMitigationPct || 0, partyDotMit));
+          if (selfDotMit > 0) dot = Math.max(1, Math.round(dot * (1 - selfDotMit)));
         }
         if (unit.isBoss) {
           dot = Math.min(dot, Math.max(1, Math.round(unit.maxHp * 0.05)));
@@ -3183,6 +3371,15 @@ const CombatEngine = (() => {
         if (unit.side === "HERO" && unit.hp <= 0) unit.stance = "ko";
         spawnPopup(getUnitArenaSlotEl(unit), `-${lost || dot} HP!`, COMBAT_POPUP_COLORS.dot);
         logCombat(`🔥 ${unit.name} suffers [${st.name}] DoT for -${lost || dot} HP! (${unit.hp}/${unit.maxHp} HP)`);
+        if (unit.side === "ENEMY" && lost > 0) {
+          const leechMax = getLivingPartySetMax("darkVoidPartyLeechPct");
+          if (leechMax > 0) {
+            const lHeal = Math.max(1, Math.round(lost * leechMax));
+            ((getSave() && getSave().party) || []).forEach(ally => {
+              if ((ally.hp || 0) > 0) ally.hp = Math.min(ally.maxHp, ally.hp + lHeal);
+            });
+          }
+        }
       } else if (st.id === "sts_void_hex" && typeof unit.maxMp === "number") {
         const drain = Math.max(1, Math.round(unit.maxMp * 0.05));
         unit.mp = Math.max(0, (unit.mp || 0) - drain);
@@ -3255,12 +3452,13 @@ const CombatEngine = (() => {
       ? (sourceHero ? getHeroRelicHookSum(sourceHero, "irradiate_atk_bonus") : getLivingPartyRelicHookMax("irradiate_atk_bonus"))
       : 0;
     if (sourceHero) {
-      const srcSet = getHeroArmorSetCombatState(sourceHero);
-      if (srcSet.pieces >= 4 && srcSet.shortId === "mal" && srcSet.highestSetTier >= 7 && statusId === "sts_irradiate") {
-        extraAtkPct += 0.01;
+      const srcProf = getHeroSetProfile(sourceHero);
+      if (statusId === "sts_freeze" && srcProf.freezeExtraRounds > 0) {
+        duration += srcProf.freezeExtraRounds;
       }
-      if (srcSet.pieces >= 4 && srcSet.shortId === "lambchop") {
-        casterAtk = Math.round(casterAtk * 1.10);
+      if (["sts_burn", "sts_irradiate", "sts_poison", "sts_bleed", "sts_void_hex"].includes(statusId)) {
+        if (srcProf.dotExtraRounds > 0) duration += srcProf.dotExtraRounds;
+        if (srcProf.dotPotencyPct > 0) casterAtk = Math.round(casterAtk * (1 + srcProf.dotPotencyPct));
       }
     }
 
@@ -3421,20 +3619,29 @@ const CombatEngine = (() => {
       d20 = 20;
       mods.forcedNat20NextAttack = false;
     }
-    const genNeverMiss = attackerIsHero && hasNeonWeapon(attackerUnit, "WPN_GEN_T13S");
-    const malMasterCrit = attackerIsHero && hasNeonWeapon(attackerUnit, "WPN_MAL_T13S");
+    const atkProf = attackerIsHero ? getHeroSetProfile(attackerUnit) : null;
+    const defProf = targetIsHero ? getHeroSetProfile(targetUnit) : null;
+    const holyNeverMiss = Boolean(atkProf && atkProf.holyNeverMiss && String(atkElem || "").toLowerCase() === "holy");
+    const genNeverMiss = (attackerIsHero && hasNeonWeapon(attackerUnit, "WPN_GEN_T13S")) || holyNeverMiss;
+    const turn1AutoCrit = Boolean(atkProf && atkProf.turn1GuaranteedCritBonusPct > 0 && state.round === 1);
+    const malMasterCrit = (attackerIsHero && hasNeonWeapon(attackerUnit, "WPN_MAL_T13S")) || turn1AutoCrit;
+    const isSuperCritRoll = d20 === 20 || Boolean(atkProf && atkProf.nat18SuperCrit && d20 >= 18);
 
     let critMult = 1.0;
+    let heroRolledSetCrit = false;
     let label = "";
 
-    if (d20 === 20) {
+    if (isSuperCritRoll && attackerIsHero) {
+      critMult = 2.0;
+      label = d20 === 20 ? "NAT 20 SUPER CRIT!" : `NAT ${d20} SUPER CRIT!`;
+      if (d20 === 20 && window.AchievementSystem && typeof window.AchievementSystem.recordCombatEvent === "function") window.AchievementSystem.recordCombatEvent("NAT20");
+    } else if (d20 === 20) {
       critMult = 2.0;
       label = "NAT 20 SUPER CRIT!";
-      if (attackerIsHero && window.AchievementSystem && typeof window.AchievementSystem.recordCombatEvent === "function") window.AchievementSystem.recordCombatEvent("NAT20");
     } else if (d20 === 1 || malMasterCrit) {
-      critMult = malMasterCrit ? Math.max(1.5, critMult) : 1.5;
-      label = malMasterCrit ? "CRIT: MASTERED!" : "NAT 1 CRIT!";
-      if (attackerIsHero && window.AchievementSystem && typeof window.AchievementSystem.recordCombatEvent === "function") window.AchievementSystem.recordCombatEvent("NAT1");
+      critMult = 1.5;
+      label = malMasterCrit ? (turn1AutoCrit ? "SUNLIT CRIT!" : "CRIT: MASTERED!") : "NAT 1 CRIT!";
+      if (attackerIsHero && d20 === 1 && window.AchievementSystem && typeof window.AchievementSystem.recordCombatEvent === "function") window.AchievementSystem.recordCombatEvent("NAT1");
     } else {
       let targetEva = hasStatus(targetUnit, "sts_stun") ? 0 : Number((targetUnit && targetUnit.eva) || 6);
       if (hasStatus(targetUnit, "sts_chill")) targetEva = Math.max(0, targetEva - 10);
@@ -3449,6 +3656,9 @@ const CombatEngine = (() => {
 
       let effAcc = attackerAcc + accBonus;
       if (hasStatus(attackerUnit, "sts_blind")) effAcc = Math.round(effAcc * 0.75) - 5;
+      if (!attackerIsHero && attackerUnit && hasNegativeAilment(attackerUnit) && anyLivingAllyHasSetFlag("soveUmbralHorizon")) {
+        effAcc -= 10;
+      }
       if (attackerIsHero && mods.accEvaEncounters > 0) {
         effAcc += Number(mods.accEvaModPct || 0);
       }
@@ -3456,13 +3666,18 @@ const CombatEngine = (() => {
       if (!genNeverMiss && (d20 + effAcc) < targetEva) {
         return { dmg: 0, d20, isCrit: false, label: `EVADED! (${d20})` };
       }
-      if (!attackerIsHero && attackerUnit && Number(attackerUnit.bonusCritChance || 0) > 0 && Math.random() < Number(attackerUnit.bonusCritChance)) {
+      if (attackerIsHero && atkProf && atkProf.bonusCritChance > 0 && Math.random() < atkProf.bonusCritChance) {
+        critMult = 1.5;
+        heroRolledSetCrit = true;
+        label = "SET CRIT!";
+      } else if (!attackerIsHero && attackerUnit && Number(attackerUnit.bonusCritChance || 0) > 0 && Math.random() < Number(attackerUnit.bonusCritChance)) {
         critMult = 1.5;
         label = "BOSS CRIT!";
       }
     }
 
-    if ((d20 === 1 || d20 === 20 || malMasterCrit) && attackerIsHero) {
+    const heroIsCritting = attackerIsHero && (isSuperCritRoll || d20 === 1 || malMasterCrit || heroRolledSetCrit);
+    if (heroIsCritting) {
       if (window.LootSystem && typeof window.LootSystem.getArmoryMilestoneBonuses === "function") {
         const meta = window.LootSystem.getArmoryMilestoneBonuses();
         if (meta && meta.tierReached >= 2) critMult += 0.10;
@@ -3473,10 +3688,15 @@ const CombatEngine = (() => {
       }
       const wpnCrit = getHeroWeaponCritMods(attackerUnit);
       critMult += wpnCrit.critDmgBonus;
-      if (d20 === 20) critMult += wpnCrit.superCritDmgBonus;
-      const atkSetCrit = getHeroArmorSetCombatState(attackerUnit);
-      if (atkSetCrit.pieces >= 6 && (atkSetCrit.shortId === "gen" || atkSetCrit.shortId === "mal")) {
-        critMult += 0.15;
+      if (isSuperCritRoll) critMult += wpnCrit.superCritDmgBonus;
+      if (atkProf) {
+        critMult += Number(atkProf.critDmgBonus || 0);
+        if (atkProf.masteredWeaponAmpPct > 0 && hasNeonWeapon(attackerUnit, "WPN_MAL_T13S")) {
+          critMult += 0.25;
+        }
+        if (atkProf.rampPerTurn && Number(attackerUnit._setRampStacks || 0) > 0 && ["MAL_RAMP", "SERAPHIC_GEN", "SERAPHIC_MAL"].includes(atkProf.rampPerTurn.kind)) {
+          critMult += Number(attackerUnit._setRampStacks || 0) * Number(atkProf.rampPerTurn.pct || 0);
+        }
       }
     }
 
@@ -3493,13 +3713,38 @@ const CombatEngine = (() => {
     let effDef = Number(defStat || 8);
     if (hasStatus(targetUnit, "sts_void_hex")) effDef *= 0.75;
     if (isMagical && hasStatus(targetUnit, "sts_irradiate")) effDef *= 0.90;
+    if (attackerIsHero && atkProf) {
+      const stacks = Number(attackerUnit._setRampStacks || 0);
+      if (atkProf.rampPerTurn && stacks > 0) {
+        effAtk *= (1 + stacks * Number(atkProf.rampPerTurn.pct || 0));
+      }
+      if (atkProf.hitTakenStrStackPct > 0 && Number(attackerUnit._hitTakenStacksRound || 0) > 0) {
+        effAtk *= (1 + Math.min(8, Number(attackerUnit._hitTakenStacksRound || 0)) * atkProf.hitTakenStrStackPct);
+      }
+      if (atkProf.addDefShieldToDmgPct > 0 && ["earth", "lightning"].includes(String(atkElem || "").toLowerCase())) {
+        effAtk += ((Number(attackerUnit.def || 0) + Number(attackerUnit.shieldHp || 0) * 0.25) * atkProf.addDefShieldToDmgPct);
+      }
+    }
     if (attackerIsHero && !isMagical) {
-      const ignorePct = Math.min(0.5, getHeroRelicHookSum(attackerUnit, "phys_def_ignore_pct"));
+      const setPhysPen = atkProf ? (Number(atkProf.physDefIgnorePct || 0) + Number(atkProf.allDefIgnorePct || 0)) : 0;
+      const ignorePct = Math.min(0.75, getHeroRelicHookSum(attackerUnit, "phys_def_ignore_pct") + setPhysPen);
       if (ignorePct > 0) effDef *= (1 - ignorePct);
     }
     if (attackerIsHero && isMagical) {
-      const atkSetPen = getHeroArmorSetCombatState(attackerUnit);
-      if (atkSetPen.pieces >= 6 && atkSetPen.shortId === "lambchop") effDef *= 0.85;
+      const partyMagPen = getLivingPartySetMax("partyMagicPenAuraPct");
+      const rampPen = (atkProf && atkProf.rampPerTurn && atkProf.rampPerTurn.kind === "LAM_ECLIPSE")
+        ? Number(attackerUnit._setRampStacks || 0) * Number(atkProf.rampPerTurn.pct || 0)
+        : 0;
+      const setMagPen = Math.min(0.75, (atkProf ? (Number(atkProf.magicPenPct || 0) + Number(atkProf.allDefIgnorePct || 0)) : 0) + partyMagPen + rampPen);
+      if (setMagPen > 0) effDef *= (1 - setMagPen);
+    }
+    if (targetIsHero && defProf) {
+      if (defProf.hitTakenDefStackPct > 0 && Number(targetUnit._hitTakenStacksRound || 0) > 0) {
+        effDef *= (1 + Math.min(8, Number(targetUnit._hitTakenStacksRound || 0)) * defProf.hitTakenDefStackPct);
+      }
+      if (defProf.rampPerTurn && Number(targetUnit._setRampStacks || 0) > 0 && ["BEE_BASTION", "SERAPHIC_BEE", "SERAPHIC_MAL"].includes(defProf.rampPerTurn.kind)) {
+        effDef *= (1 + Number(targetUnit._setRampStacks || 0) * Number(defProf.rampPerTurn.pct || 0));
+      }
     }
     if (!isMagical && hasStatus(targetUnit, "sts_stone_guard")) effDef *= 1.20;
     if (isMagical && hasStatus(targetUnit, "sts_null_ward")) effDef *= 1.25;
@@ -3558,29 +3803,45 @@ const CombatEngine = (() => {
     if (targetIsHero && mods.recklessEncounters > 0) {
       eventElemMult *= (1 + Number(mods.dmgTakenModPct || 0) / 100);
     }
-    if (attackerIsHero) {
-      const atkSet = getHeroArmorSetCombatState(attackerUnit);
+    if (attackerIsHero && atkProf) {
       const el = String(atkElem || "").toLowerCase();
-      if (atkSet.pieces >= 4) {
-        if (atkSet.shortId === "gen" && ["water", "wind", "ice"].includes(el)) {
-          eventElemMult += 0.08;
-          if (atkSet.highestSetTier >= 7 && targetUnit && hasStatus(targetUnit, "sts_freeze")) eventElemMult += 0.10;
-        } else if (atkSet.shortId === "mal" && ["fire", "holy", "radiation"].includes(el)) {
-          eventElemMult += 0.08;
-        } else if (atkSet.shortId === "beefstew" && ["earth", "lightning"].includes(el)) {
-          eventElemMult += 0.08;
-        } else if (atkSet.shortId === "lambchop" && ["dark", "void"].includes(el)) {
-          eventElemMult += 0.08;
-        }
+      if (["water", "wind", "ice"].includes(el)) eventElemMult += Number(atkProf.waterWindDmgPct || 0);
+      if (["fire", "holy", "radiation"].includes(el)) eventElemMult += Number(atkProf.fireHolyDmgPct || 0);
+      if (["earth", "lightning"].includes(el)) {
+        eventElemMult += Number(atkProf.earthLightningDmgPct || 0);
+        if ((attackerUnit.shieldHp || 0) > 0) eventElemMult += Number(atkProf.shieldedElemDmgPct || 0);
       }
-      if (atkSet.pieces >= 8) eventElemMult += 0.10;
+      if (["dark", "void"].includes(el)) eventElemMult += Number(atkProf.darkVoidDmgPct || 0);
+      if (turn1AutoCrit) eventElemMult += Number(atkProf.turn1GuaranteedCritBonusPct || 0);
+      if (targetUnit && (hasStatus(targetUnit, "sts_freeze") || hasStatus(targetUnit, "sts_blind") || hasStatus(targetUnit, "sts_chill"))) {
+        eventElemMult += Number(atkProf.vsFrozenBlindDmgPct || 0) + Number(atkProf.shatterBonusDmgPct || 0);
+      }
+      if (targetUnit && (hasStatus(targetUnit, "sts_irradiate") || hasStatus(targetUnit, "sts_burn"))) {
+        eventElemMult += Number(atkProf.vsIrradiatedDmgPct || 0);
+      }
+      if (targetUnit && Array.isArray(targetUnit.statuses)) {
+        const negCnt = targetUnit.statuses.filter(s => !POSITIVE_STATUS_IDS.includes(s.id)).length;
+        if (negCnt >= 1) eventElemMult += Number(atkProf.vsDebuffedDmgPct || 0) * (negCnt >= 2 ? 1 : 0.5);
+      }
+      if (el === "holy" && targetUnit && (String(targetUnit.element || "").toLowerCase() === "fire" || hasStatus(targetUnit, "sts_burn"))) {
+        eventElemMult += Number(atkProf.holyVsFireBossBonusPct || 0);
+      }
     }
-    if (targetIsHero) {
-      const defSet = getHeroArmorSetCombatState(targetUnit);
-      if (defSet.pieces >= 6 && defSet.shortId === "beefstew" && (targetUnit.hp || 0) > (targetUnit.maxHp || 1) * 0.5) {
-        eventElemMult *= 0.85;
+    if (targetIsHero && defProf) {
+      let redPct = Number(defProf.flatDmgRedPct || 0);
+      if ((targetUnit.hp || 0) > (targetUnit.maxHp || 1) * 0.5) redPct += Number(defProf.dmgRedAbove50Pct || 0);
+      if ((targetUnit.shieldHp || 0) > 0) redPct += Number(defProf.dmgRedWhileShieldedPct || 0);
+      if (["fire", "radiation"].includes(String(atkElem || "").toLowerCase())) {
+        redPct += getLivingPartySetMax("partyFireDmgRedPct");
       }
-      if (defSet.pieces >= 8) eventElemMult *= 0.90;
+      if (attackerUnit && (hasStatus(attackerUnit, "sts_freeze") || hasStatus(attackerUnit, "sts_chill"))) {
+        if (anyLivingAllyHasSetFlag("antiNukeAuroraVeil") || getLivingPartySetMax("onCritFrostVeilPct") > 0) redPct += 0.12;
+      }
+      if (attackerUnit && Array.isArray(attackerUnit.statuses)) {
+        const bossDebuffs = attackerUnit.statuses.filter(s => !POSITIVE_STATUS_IDS.includes(s.id)).length;
+        if (bossDebuffs >= 2 && anyLivingAllyHasSetFlag("antiNukeTwilightDampener")) redPct += Math.min(0.20, bossDebuffs * 0.05);
+      }
+      if (redPct > 0) eventElemMult *= Math.max(0.25, 1 - Math.min(0.70, redPct));
     }
 
     let primerBonus = 1.0;
@@ -3640,7 +3901,7 @@ const CombatEngine = (() => {
     return {
       dmg,
       d20,
-      isCrit: d20 === 1 || d20 === 20 || Boolean(malMasterCrit),
+      isCrit: Boolean(heroIsCritting) || (!attackerIsHero && critMult > 1.0),
       elemMult,
       fieldMult,
       defended: Boolean(targetUnit && targetUnit.defending && dmg > 0),
@@ -3656,16 +3917,27 @@ const CombatEngine = (() => {
   function absorbWithShield(unit, incomingDmg, isPrimerDetonation = false) {
     let rem = incomingDmg;
     if (unit && (unit.shieldHp || 0) > 0 && rem > 0) {
-      const beefSet = (unit.side === "HERO") ? getHeroArmorSetCombatState(unit) : null;
-      const heroShieldEff = (beefSet && beefSet.pieces >= 4 && beefSet.shortId === "beefstew") ? 0.90 : 1.0;
+      const uProf = (unit.side === "HERO") ? getHeroSetProfile(unit) : null;
+      if (unit.side === "HERO" && anyLivingAllyHasSetFlag("antiNukeColossusAegis") && rem > (unit.maxHp || 100) * 0.60) {
+        rem = Math.max(1, Math.round(rem * 0.65));
+      }
+      const mitPct = uProf ? Math.min(0.50, Number(uProf.shieldMitigationPct || 0)) : 0;
+      const heroShieldEff = Math.max(0.50, 1.0 - mitPct);
       const shieldMult = (unit.isSuperboss && isPrimerDetonation) ? 2.5 : heroShieldEff;
       const effectiveShieldBurn = Math.round(rem * shieldMult);
       const shieldBurned = Math.min(unit.shieldHp, effectiveShieldBurn);
       unit.shieldHp -= shieldBurned;
       const dmgConsumed = Math.min(rem, Math.ceil(shieldBurned / shieldMult));
       rem -= dmgConsumed;
-      if (unit.shieldHp <= 0 && Array.isArray(unit.statuses)) {
-        unit.statuses = unit.statuses.filter(s => s.id !== "sts_stone_guard");
+      if (unit.shieldHp <= 0) {
+        if (Array.isArray(unit.statuses)) {
+          unit.statuses = unit.statuses.filter(s => s.id !== "sts_stone_guard");
+        }
+        if (uProf && uProf.shieldBreakReformPct > 0 && !unit._setShieldReformUsed && (unit.hp || 0) > 0) {
+          unit._setShieldReformUsed = true;
+          unit.shieldHp = Math.max(1, Math.round((unit.maxHp || 150) * uProf.shieldBreakReformPct));
+          logCombat(`🛡️ Bull-Hide Stand! ${unit.name} instantly reforms a +${unit.shieldHp} Earth Shield!`);
+        }
       }
     }
     return rem;
@@ -3752,7 +4024,35 @@ const CombatEngine = (() => {
           if (hasteRounds > 0) {
             applyStatus(actHero, "sts_haste", hasteRounds, actHero.atk, actHero);
           }
-          triggerArmorSetOnCritHooks(actHero, enemy, result.d20 === 20 ? 20 : 1);
+          triggerArmorSetOnCritHooks(actHero, enemy, result.d20, result.dmg);
+        }
+        const actProf = getHeroSetProfile(actHero);
+        if (enemy.hp > 0 && actProf.onHitFreezeChance > 0 && Math.random() < actProf.onHitFreezeChance) {
+          applyStatus(enemy, "sts_freeze", 1 + (actProf.freezeExtraRounds || 0), actHero.atk, actHero);
+        }
+        if (enemy.hp > 0 && actProf.shatterBonusStrikePct > 0 && hasStatus(enemy, "sts_freeze")) {
+          const shStrike = Math.max(1, Math.round(result.dmg * actProf.shatterBonusStrikePct));
+          enemy.hp = Math.max(0, enemy.hp - absorbWithShield(enemy, shStrike, false));
+          spawnPopup(card, `-${shStrike} SHATTER! ❄️`, COMBAT_POPUP_COLORS.dot, 1);
+          logCombat(`❄️ ${actHero.name}'s Shatter Set triggers a -${shStrike} HP follow-up strike!`);
+        }
+        if (enemy.hp > 0 && actProf.solarFlareTickPct > 0 && (hasStatus(enemy, "sts_irradiate") || hasStatus(enemy, "sts_burn"))) {
+          const sfDmg = Math.max(1, Math.round(result.dmg * actProf.solarFlareTickPct));
+          enemy.hp = Math.max(0, enemy.hp - absorbWithShield(enemy, sfDmg, false));
+          spawnPopup(card, `-${sfDmg} FLARE! ☀️`, COMBAT_POPUP_COLORS.dot, 1);
+          logCombat(`☀️ ${actHero.name}'s Solar Flare triggers an instant -${sfDmg} HP burn burst!`);
+        }
+        if (actProf.darkVoidPartyLeechPct > 0 && (elLow === "dark" || elLow === "void")) {
+          const pHeal = Math.max(1, Math.round(result.dmg * actProf.darkVoidPartyLeechPct));
+          ((getSave() && getSave().party) || []).forEach(ally => {
+            if ((ally.hp || 0) > 0) {
+              const ex = Math.max(0, (ally.hp + pHeal) - ally.maxHp);
+              ally.hp = Math.min(ally.maxHp, ally.hp + pHeal);
+              if (ex > 0 && actProf.antiNukeTwilightDampener) {
+                ally.shieldHp = Math.min(Math.round(ally.maxHp * 0.25), (ally.shieldHp || 0) + ex);
+              }
+            }
+          });
         }
         if (result.d20 === 20 && !result._isChainProc) {
           const chainPct = getHeroRelicHookSum(actHero, "nat20_chain_lightning_pct");
@@ -3923,7 +4223,17 @@ const CombatEngine = (() => {
       triggerEnemyHitFlash(target);
       playHitConfirmSfx(res.isCrit, res.d20 === 20);
       if (res.isCrit) {
-        triggerArmorSetOnCritHooks(hero, target, res.d20 === 20 ? 20 : 1);
+        triggerArmorSetOnCritHooks(hero, target, res.d20, res.dmg);
+      }
+      const bAtkProf = getHeroSetProfile(hero);
+      if (target.hp > 0 && bAtkProf.onHitFreezeChance > 0 && Math.random() < bAtkProf.onHitFreezeChance) {
+        applyStatus(target, "sts_freeze", 1 + (bAtkProf.freezeExtraRounds || 0), hero.atk, hero);
+      }
+      if (target.hp > 0 && bAtkProf.turn1Windwalker && state.round <= 2) {
+        const wwDmg = Math.max(1, Math.round(res.dmg * 0.50));
+        target.hp = Math.max(0, target.hp - absorbWithShield(target, wwDmg, false));
+        spawnPopup(targetSlotEl, `-${wwDmg} GALE! 💨`, COMBAT_POPUP_COLORS.dot, 1);
+        logCombat(`💨 Windwalker Opener strikes a second time for -${wwDmg} HP!`);
       }
     } else {
       spawnPopup(targetSlotEl, "MISS!", COMBAT_POPUP_COLORS.miss);
@@ -3938,8 +4248,9 @@ const CombatEngine = (() => {
     showActionCallout(res.dmg > 0 ? `${hero.name} hits ${target.name} for -${hpLost || res.dmg} HP!` : `${target.name} evades ${hero.name}!`);
 
     // Neon Protocol (T13-S) Basic Attack Passives
+    const neonAmp = 1 + Number(getHeroSetProfile(hero).masteredWeaponAmpPct || 0);
     if (!isAccurate && hasNeonWeapon(hero, "WPN_GEN_T13S") && res.dmg > 0) {
-      const ricDmg = Math.max(1, Math.round(res.dmg * 0.60));
+      const ricDmg = Math.max(1, Math.round(res.dmg * 0.60 * neonAmp));
       state.enemies.forEach(other => {
         if (other !== target && other.hp > 0) {
           const obHp = other.hp;
@@ -3952,7 +4263,7 @@ const CombatEngine = (() => {
       logCombat(`🏹 Protocol: Ricochet bounces -${ricDmg} HP to all remaining foes!`);
     }
     if (!isAccurate && hasNeonWeapon(hero, "WPN_BEEFSTEW_T13S") && res.dmg > 0 && target.hp > 0) {
-      if (Math.random() < 0.50) {
+      if (Math.random() < Math.min(0.85, 0.50 * neonAmp)) {
         applyStatus(target, "sts_stun", 1, hero.atk, hero);
         applyStatus(target, "sts_void_hex", 2, hero.atk, hero);
         logCombat(`🔨 EMP Ground-Lock stuns ${target.name} & shreds DEF/M.RES (2t)!`);
@@ -3961,7 +4272,7 @@ const CombatEngine = (() => {
     if (!isAccurate && hasNeonWeapon(hero, "WPN_LAMBCHOP_T13S") && res.dmg > 0) {
       const livingAllies = (getSave().party || []).filter(a => (a.hp || 0) > 0);
       if (livingAllies.length > 0) {
-        const share = Math.max(1, Math.ceil((res.dmg * 0.10) / livingAllies.length));
+        const share = Math.max(1, Math.ceil((res.dmg * 0.10 * neonAmp) / livingAllies.length));
         livingAllies.forEach(a => {
           a.hp = Math.min(a.maxHp, a.hp + share);
           spawnPopup(document.querySelector(`.hero-slot[data-hero-id="${a.id}"]`), `+${share} HP!`, COMBAT_POPUP_COLORS.heal, 1);
@@ -3999,6 +4310,12 @@ const CombatEngine = (() => {
     }
     if (casterHero && hasNeonWeapon(casterHero, "WPN_LAMBCHOP_T13S")) {
       cost = 0;
+    }
+    if (casterHero) {
+      const cProf = getHeroSetProfile(casterHero);
+      if ((cProf.freeFirstSkill && !casterHero._freeFirstSkillUsed) || casterHero._freeDoubleCastNext) {
+        cost = 0;
+      }
     }
     return {
       id: s.ability_id || s.spell_id || "SPL_CUSTOM",
@@ -4103,6 +4420,32 @@ const CombatEngine = (() => {
       spawnPopup(hEl, `+${p.val} HP!`, COMBAT_POPUP_COLORS.heal);
     });
     addLimitGauge(hero, supLbGain);
+    if ((forceEchoDoubleCast || (castProf.doubleCastChance > 0 && Math.random() < castProf.doubleCastChance)) && !state.enemies.every(e => e.hp <= 0)) {
+      const echoTgt = ensureValidTarget();
+      if (echoTgt && echoTgt.hp > 0 && !tType.includes("ALLY") && tType !== "SELF") {
+        const echoRes = calculateDamage({
+          mult: sp.mult * 0.50,
+          atkStat: offStat,
+          defStat: isMagical ? Number(echoTgt.mres || 8) : Number(echoTgt.def || 8),
+          atkElem: sp.element,
+          defElem: echoTgt.element,
+          attackerUnit: hero,
+          targetUnit: echoTgt,
+          isMagical,
+          isSkill: true,
+          synergyRole: sp.synergyRole,
+          accBonus: sp.accBonus,
+          attackerAcc: Number(hero.acc || 2)
+        });
+        applyDamageToEnemy(echoTgt, echoRes, hero.atk, hero, sp.element);
+        logCombat(`🌀 Echo Double-Cast! ${hero.name} repeats ${sp.name} at 50% power for -${echoRes.dmg} HP!`);
+        if (castProf.doubleCastPartyLb > 0) {
+          (sd.party || []).forEach(a => { if ((a.hp || 0) > 0) addLimitGauge(a, castProf.doubleCastPartyLb); });
+        }
+        renderCombatScene();
+      }
+    }
+
     const finishSpellTurn = () => {
       if (state.active && (hero.hp || 0) > 0 && !hero._chronoBonusTurnUsedThisRound && getHeroRelicHookSum(hero, "mythic_chronometer") > 0 && !state.enemies.every(e => e.hp <= 0)) {
         hero._chronoBonusTurnUsedThisRound = true;
@@ -4154,6 +4497,54 @@ const CombatEngine = (() => {
     }
 
     hero.mp -= sp.mpCost;
+    const castProf = getHeroSetProfile(hero);
+    if (castProf.freeFirstSkill && !hero._freeFirstSkillUsed) {
+      hero._freeFirstSkillUsed = true;
+    }
+    const forceEchoDoubleCast = Boolean(hero._freeDoubleCastNext);
+    if (hero._freeDoubleCastNext) hero._freeDoubleCastNext = false;
+    if (castProf.holySkillSolarWardPct > 0 && String(sp.element || "").toLowerCase() === "holy") {
+      const wGain = Math.max(1, Math.round((hero.maxHp || 135) * castProf.holySkillSolarWardPct));
+      hero.shieldHp = Math.max(hero.shieldHp || 0, wGain);
+      logCombat(`☀️ Celestial Phoenix grants ${hero.name} a +${wGain} Solar Ward!`);
+    }
+    if (castProf.spellHealLowestAllyPct > 0) {
+      const lowA = ((getSave() && getSave().party) || [])[findLowestHpAliveAllyIndex()];
+      if (lowA && (lowA.hp || 0) > 0) {
+        lowA.hp = Math.min(lowA.maxHp, lowA.hp + Math.max(1, Math.round(lowA.maxHp * castProf.spellHealLowestAllyPct)));
+      }
+    }
+    if ((castProf.waterSkillCleanseBurn && ["water", "ice"].includes(String(sp.element || "").toLowerCase())) || castProf.everySkillCleanseBurn) {
+      let cleansedTotal = 0;
+      ((getSave() && getSave().party) || []).forEach(ally => {
+        if ((ally.hp || 0) > 0 && Array.isArray(ally.statuses)) {
+          const bIdx = ally.statuses.findIndex(st => ["sts_burn", "sts_irradiate", "sts_poison", "sts_bleed"].includes(st.id));
+          if (bIdx >= 0) {
+            ally.statuses.splice(bIdx, 1);
+            cleansedTotal++;
+            if (castProf.cleanseInvertToEnemy) applyStatus(ally, "sts_null_ward", 1, hero.atk, hero);
+          }
+        }
+      });
+      if (cleansedTotal > 0) {
+        if (castProf.cleansePartyHealPct > 0) {
+          ((getSave() && getSave().party) || []).forEach(ally => {
+            if ((ally.hp || 0) > 0) {
+              ally.hp = Math.min(ally.maxHp, ally.hp + Math.max(1, Math.round(ally.maxHp * castProf.cleansePartyHealPct)));
+              addLimitGauge(ally, 6);
+            }
+          });
+        }
+        if (castProf.cleanseInvertToEnemy) {
+          const invTgt = ensureValidTarget();
+          if (invTgt && invTgt.hp > 0) {
+            applyStatus(invTgt, "sts_irradiate", 3, Math.round((hero.matk || 25) * 1.35), hero);
+            applyStatus(invTgt, "sts_void_hex", 3, Math.round((hero.matk || 25) * 1.35), hero);
+            logCombat(`🌌 Astral Starless Inversion hurls cleansed DoTs onto ${invTgt.name}!`);
+          }
+        }
+      }
+    }
     closeAllMenus();
     hero.stance = sp.stanceAnim || "cast";
     renderCombatScene();
@@ -4450,6 +4841,42 @@ const CombatEngine = (() => {
         });
       }
 
+      const lbProf = getHeroSetProfile(hero);
+      let grantInstantBonusTurn = false;
+      if (lbProf.lbBonusEffect === "GEN_T12") {
+        grantInstantBonusTurn = true;
+        targets.forEach(enm => { if (enm && enm.hp > 0) applyStatus(enm, "sts_void_hex", 3, hero.atk, hero); });
+        addLimitGauge(hero, 25);
+        logCombat(`🌪️ Primordial Tempest Loop! ${hero.name} shreds enemy defenses, refunds +25 LB, and seizes an instant bonus turn!`);
+      } else if (lbProf.lbBonusEffect === "MAL_T12") {
+        targets.forEach(enm => {
+          if (enm && enm.hp > 0 && hasStatus(enm, "sts_irradiate")) {
+            const detDmg = Math.max(25, Math.round((hero.atk || 30) * 2.5));
+            enm.hp = Math.max(0, enm.hp - absorbWithShield(enm, detDmg, true));
+            logCombat(`☢️ Primordial Core-Breaker detonates [Irradiate] on ${enm.name} for -${detDmg} HP!`);
+          }
+        });
+        ((getSave() && getSave().party) || []).forEach(a => { if (a !== hero && (a.hp || 0) > 0) addLimitGauge(a, 25); });
+      } else if (lbProf.lbBonusEffect === "BEE_T12") {
+        ((getSave() && getSave().party) || []).forEach(a => {
+          if ((a.hp || 0) > 0) {
+            a.shieldHp = Math.max(a.shieldHp || 0, Math.round((a.maxHp || 150) * 0.35));
+            if (a !== hero) addLimitGauge(a, 25);
+          }
+        });
+        targets.forEach(enm => { if (enm && enm.hp > 0) applyStatus(enm, "sts_stun", 1, hero.atk, hero); });
+        logCombat(`🪨 Primordial Core-Stone Tremor shields the party (35% Max HP) and feeds +25 LB to all allies!`);
+      } else if (lbProf.lbBonusEffect === "LAM_T12") {
+        hero._freeDoubleCastNext = true;
+        targets.forEach(enm => {
+          if (enm && enm.hp > 0 && Array.isArray(enm.statuses)) {
+            enm.statuses.forEach(st => { if (!POSITIVE_STATUS_IDS.includes(st.id)) st.turns += 2; });
+          }
+        });
+        ((getSave() && getSave().party) || []).forEach(a => { if (a !== hero && (a.hp || 0) > 0) addLimitGauge(a, 25); });
+        logCombat(`🌌 Primordial Void-Singularity extends boss debuffs (+2t), primes a 0-MP Double-Cast, and grants allies +25 LB!`);
+      }
+
       const msg = `⚡ ${hero.name} unleashes ${lbName} (Tier ${tier}, -${gaugeCost} LB, ${mult}x ${elem}) -> ${lbSummaries.join(", ") || "No targets"}`;
       logCombat(msg);
       showActionCallout(`⚡ ${hero.name}: ${lbName}!`);
@@ -4459,7 +4886,13 @@ const CombatEngine = (() => {
         spawnTargetVfx(enmEl, "spell", elem);
         spawnPopup(enmEl, `-${p.lost} HP!`, COMBAT_POPUP_COLORS.dmg);
       });
-      setTimeout(() => nextActor(hero), delayMs(850));
+      setTimeout(() => {
+        if (grantInstantBonusTurn && state.active && (hero.hp || 0) > 0 && !state.enemies.every(e => e.hp <= 0)) {
+          advanceTurn();
+        } else {
+          nextActor(hero);
+        }
+      }, delayMs(850));
     });
   }
 
@@ -4825,15 +5258,78 @@ const CombatEngine = (() => {
           const slotEl = document.querySelector(`.hero-slot[data-hero-id="${target.id}"]`);
           if (res.dmg === 0) {
             spawnPopup(slotEl, `EVADED!`, COMBAT_POPUP_COLORS.miss);
+            const whiteoutHero = anyLivingAllyHasSetFlag("soveWhiteoutCounter");
+            if (whiteoutHero && enemy.hp > 0) {
+              const shardDmg = Math.max(1, Math.round((whiteoutHero.matk || 25) * 0.35));
+              enemy.hp = Math.max(0, enemy.hp - absorbWithShield(enemy, shardDmg, false));
+              addLimitGauge(whiteoutHero, 6);
+              spawnPopup(document.querySelector(`.enemy-slot[data-uid="${enemy.uid}"]`), `-${shardDmg} SHARD! ❄️`, COMBAT_POPUP_COLORS.dot, 1);
+            }
+            const umbralHero = anyLivingAllyHasSetFlag("soveUmbralHorizon");
+            if (umbralHero && enemy.hp > 0) {
+              const hexDmg = Math.max(1, Math.round((umbralHero.matk || 25) * 0.20));
+              enemy.hp = Math.max(0, enemy.hp - absorbWithShield(enemy, hexDmg, false));
+            }
           } else {
-            const prevHp = target.hp;
-            target.hp = Math.max(0, target.hp - absorbWithShield(target, res.dmg));
-            const lost = Math.max(0, prevHp - target.hp);
-            hitCounts[target.id] = (hitCounts[target.id] || 0) + 1;
-            if (Math.random() < 0.35) applyStatus(target, "sts_slow", 2, enemy.atk);
-            if (target.hp <= 0) { target.stance = "ko"; state.anyHeroKodThisBattle = true; }
-            else setHeroStance(target, "hurt", 260);
-            spawnPopup(slotEl, `-${lost || res.dmg} HP!`, COMBAT_POPUP_COLORS.dmg);
+            let boltDmg = res.dmg;
+            const tProf = getHeroSetProfile(target);
+            // Beefstew T9 Lightning Rod intercepts 35% of stray bolts aimed at allies while Beefstew is shielded
+            const titanHero = party.find(h => (h.hp || 0) > 0 && (h.shieldHp || 0) > 0 && getHeroSetProfile(h).multiHitRedPct >= 0.25);
+            const actualVictim = (titanHero && titanHero !== target && Math.random() < 0.35) ? titanHero : target;
+            const vProf = getHeroSetProfile(actualVictim);
+            if (vProf.multiHitRedPct > 0) {
+              boltDmg = Math.max(1, Math.round(boltDmg * (1 - Math.min(0.55, vProf.multiHitRedPct))));
+            }
+            const prevHp = actualVictim.hp;
+            actualVictim.hp = Math.max(0, actualVictim.hp - absorbWithShield(actualVictim, boltDmg));
+            const lost = Math.max(0, prevHp - actualVictim.hp);
+            hitCounts[actualVictim.id] = (hitCounts[actualVictim.id] || 0) + 1;
+            actualVictim._hitTakenStacksRound = Number(actualVictim._hitTakenStacksRound || 0) + 1;
+            if (vProf.hitTakenLbFlat > 0) addLimitGauge(actualVictim, vProf.hitTakenLbFlat);
+            if (vProf.soveSolarRetribution) {
+              actualVictim.hp = Math.min(actualVictim.maxHp, actualVictim.hp + Math.max(1, Math.round(actualVictim.maxHp * 0.04)));
+              addLimitGauge(actualVictim, 7);
+              if (hitCounts[actualVictim.id] === 5 && enemy.hp > 0) {
+                const novaDmg = Math.max(20, Math.round((actualVictim.atk || 35) * 1.45));
+                enemy.hp = Math.max(0, enemy.hp - absorbWithShield(enemy, novaDmg, false));
+                logCombat(`☀️ Sovereign Solar Retribution! ${actualVictim.name} erupts with a -${novaDmg} HP Holy Nova!`);
+              }
+            }
+            if (vProf.soveTitanFortress) {
+              actualVictim._titanHitsAbsorbed = Number(actualVictim._titanHitsAbsorbed || 0) + 1;
+              if (actualVictim._titanHitsAbsorbed % 3 === 0) {
+                party.forEach(a => {
+                  if ((a.hp || 0) > 0) {
+                    a.shieldHp = (a.shieldHp || 0) + Math.max(1, Math.round(a.maxHp * 0.10));
+                    addLimitGauge(a, 10);
+                  }
+                });
+                logCombat(`🛡️ Sovereign Titan Fortress pulses a 10% Party Earth Shield & +10 LB!`);
+              }
+            }
+            if (anyLivingAllyHasSetFlag("soveUmbralHorizon") && Array.isArray(enemy.statuses)) {
+              const debCnt = enemy.statuses.filter(s => !POSITIVE_STATUS_IDS.includes(s.id)).length;
+              if (debCnt > 0) {
+                party.forEach(a => { if ((a.hp || 0) > 0) a.hp = Math.min(a.maxHp, a.hp + Math.max(1, Math.round(a.maxHp * 0.02 * Math.min(3, debCnt)))); });
+              }
+            }
+            if (Math.random() < 0.35) applyStatus(actualVictim, "sts_slow", 2, enemy.atk);
+            if (actualVictim.hp <= 0) {
+              if (vProf.cheatDeathSave && !actualVictim._setCheatDeathUsed) {
+                actualVictim._setCheatDeathUsed = true;
+                actualVictim.hp = Math.max(1, Math.round(actualVictim.maxHp * (vProf.cheatDeathSave.hpPct || 0.01)));
+                if (vProf.cheatDeathSave.shieldPct > 0) actualVictim.shieldHp = (actualVictim.shieldHp || 0) + Math.round(actualVictim.maxHp * vProf.cheatDeathSave.shieldPct);
+                if (vProf.cheatDeathSave.lbGain > 0) addLimitGauge(actualVictim, vProf.cheatDeathSave.lbGain);
+                logCombat(`🌟 ${vProf.cheatDeathSave.label} saves ${actualVictim.name} from lethal barrage!`);
+              } else {
+                actualVictim.stance = "ko";
+                state.anyHeroKodThisBattle = true;
+              }
+            } else {
+              setHeroStance(actualVictim, "hurt", 260);
+            }
+            const vSlotEl = document.querySelector(`.hero-slot[data-hero-id="${actualVictim.id}"]`) || slotEl;
+            spawnPopup(vSlotEl, `-${lost || boltDmg} HP!`, COMBAT_POPUP_COLORS.dmg);
             playHitConfirmSfx(res.isCrit, false);
           }
           step++;
@@ -4843,20 +5339,59 @@ const CombatEngine = (() => {
         fireBolt();
       } else {
         // Primordial Zero — Event Horizon: 100% Max HP raw Void wipe, drops to 75% Max HP if Astral Barrier is broken
+        // Countered by T11 Celestial Sets (Colossus Aegis, Aurora Veil, Twilight Dampener, Phoenix Rebirth)
         const barrierBroken = (enemy.shieldHp || 0) <= 0;
-        const hpFrac = barrierBroken ? 0.75 : 1.00;
+        let hpFrac = barrierBroken ? 0.75 : 1.00;
+        const bossDebuffCnt = Array.isArray(enemy.statuses) ? enemy.statuses.filter(s => !POSITIVE_STATUS_IDS.includes(s.id)).length : 0;
+        if (bossDebuffCnt >= 3 && anyLivingAllyHasSetFlag("antiNukeTwilightDampener")) {
+          hpFrac *= 0.75;
+          logCombat(`🌙 Celestial Twilight Dampener saps Event Horizon (-25% Ultimate DMG)!`);
+        }
+        const anyShielded = aliveHeroes.some(a => (a.shieldHp || 0) > 0);
+        const auroraHero = anyLivingAllyHasSetFlag("antiNukeAuroraVeil");
+        if (auroraHero && anyShielded) {
+          hpFrac *= 0.82;
+          if (!state._auroraNukeHalfUsed) {
+            state._auroraNukeHalfUsed = true;
+            hpFrac *= 0.50;
+            applyStatus(enemy, "sts_freeze", 2, auroraHero.atk, auroraHero);
+            logCombat(`❄️ Celestial Aurora Veil shatters half of Event Horizon and freezes ${enemy.name}!`);
+          }
+        }
+        const colossusSaveReady = Boolean(anyLivingAllyHasSetFlag("antiNukeColossusAegis")) && !state._colossusNukeSaveUsed;
+        let colossusTriggered = false;
         const logs = [];
         aliveHeroes.forEach(h => {
           const rawDmg = Math.max(1, Math.round(Number(h.maxHp || 100) * hpFrac));
           const prevHp = h.hp;
           const net = absorbWithShield(h, rawDmg);
           h.hp = Math.max(0, h.hp - net);
+          if (h.hp <= 0) {
+            const hProf = getHeroSetProfile(h);
+            if (colossusSaveReady) {
+              h.hp = 1;
+              colossusTriggered = true;
+            } else if (hProf.cheatDeathSave && !h._setCheatDeathUsed) {
+              h._setCheatDeathUsed = true;
+              h.hp = Math.max(1, Math.round(h.maxHp * (hProf.cheatDeathSave.hpPct || 0.01)));
+              if (hProf.cheatDeathSave.shieldPct > 0) h.shieldHp = (h.shieldHp || 0) + Math.round(h.maxHp * hProf.cheatDeathSave.shieldPct);
+              if (hProf.cheatDeathSave.partyShieldPct > 0) {
+                aliveHeroes.forEach(ally => { if ((ally.hp || 0) > 0) ally.shieldHp = (ally.shieldHp || 0) + Math.round(ally.maxHp * hProf.cheatDeathSave.partyShieldPct); });
+              }
+              if (hProf.cheatDeathSave.lbGain > 0) addLimitGauge(h, hProf.cheatDeathSave.lbGain);
+              logCombat(`🔥 ${hProf.cheatDeathSave.label} revives ${h.name}!`);
+            }
+          }
           const lost = Math.max(0, prevHp - h.hp);
           if (h.hp <= 0) { h.stance = "ko"; state.anyHeroKodThisBattle = true; }
           else setHeroStance(h, "hurt", 650);
           spawnPopup(document.querySelector(`.hero-slot[data-hero-id="${h.id}"]`), lost > 0 ? `-${lost} HP!` : "SHIELDED!", COMBAT_POPUP_COLORS.dmg);
           logs.push(`${h.name}: -${lost} HP`);
         });
+        if (colossusTriggered) {
+          state._colossusNukeSaveUsed = true;
+          logCombat(`🛡️ Celestial Colossus Aegis holds the line — party survives Event Horizon at 1 HP!`);
+        }
         logCombat(`🌑 ${enemy.name} unleashes EVENT HORIZON (${barrierBroken ? "BARRIER BROKEN → 75% Max HP!" : "UNMITIGATED → 100% Max HP!"}) • ${logs.join(" • ")}`);
         showActionCallout(barrierBroken ? `🌑 EVENT HORIZON (75% Max HP!)` : `🌑 EVENT HORIZON (100% Max HP!)`);
         renderCombatScene();
@@ -4985,11 +5520,40 @@ const CombatEngine = (() => {
       const shieldAbsorbed = Math.max(0, prevShield - Number(target.shieldHp || 0));
       let revived = false;
 
+      const tSetProf = getHeroSetProfile(target);
+      if (totalDmg === 0) {
+        const whiteoutHero = anyLivingAllyHasSetFlag("soveWhiteoutCounter");
+        if (whiteoutHero && enemy.hp > 0) {
+          const shardDmg = Math.max(1, Math.round((whiteoutHero.matk || 25) * 0.35));
+          enemy.hp = Math.max(0, enemy.hp - absorbWithShield(enemy, shardDmg, false));
+          addLimitGauge(whiteoutHero, 6);
+          spawnPopup(document.querySelector(`.enemy-slot[data-uid="${enemy.uid}"]`), `-${shardDmg} SHARD! ❄️`, COMBAT_POPUP_COLORS.dot, 1);
+          logCombat(`❄️ Sovereign Whiteout counters ${enemy.name}'s miss for -${shardDmg} HP (+6 LB)!`);
+        }
+        if (tSetProf.partyEvaAuraFlat > 0) {
+          target.mp = Math.min(target.maxMp, (target.mp || 0) + Math.max(1, Math.round(target.maxMp * 0.10)));
+          addLimitGauge(target, 8);
+        }
+      }
       if (totalDmg > 0) {
         target._wasHitSinceLastTurn = true;
+        target._hitTakenStacksRound = Number(target._hitTakenStacksRound || 0) + hits;
+        if (tSetProf.hitTakenLbFlat > 0) addLimitGauge(target, tSetProf.hitTakenLbFlat * hits);
+        if (tSetProf.thornsReflectPct > 0 && enemy.hp > 0 && (prevShield > 0 || tSetProf.thornsReflectPct >= 0.30)) {
+          const refDmg = Math.max(1, Math.round(totalDmg * tSetProf.thornsReflectPct));
+          enemy.hp = Math.max(0, enemy.hp - absorbWithShield(enemy, refDmg, false));
+          spawnPopup(document.querySelector(`.enemy-slot[data-uid="${enemy.uid}"]`), `-${refDmg} THORNS! ⚡`, COMBAT_POPUP_COLORS.dot, 1);
+          logCombat(`⚡ Tectonic Thorns reflects -${refDmg} DMG back onto ${enemy.name}!`);
+        }
+        if (shieldAbsorbed > 0 && tSetProf.shieldAbsorbCounterPct > 0 && enemy.hp > 0) {
+          const gCounter = Math.max(1, Math.round((target.atk || 20) * tSetProf.shieldAbsorbCounterPct));
+          enemy.hp = Math.max(0, enemy.hp - absorbWithShield(enemy, gCounter, false));
+          logCombat(`🪨 Granite Counter slams ${enemy.name} for -${gCounter} Earth DMG!`);
+        }
+        const malRiposteAmp = 1 + Number(tSetProf.masteredWeaponAmpPct || 0);
         // Mal Neon Protocol (T13-S): 50% physical-only counterattack (max 1x per enemy attack)
-        if (!isMagical && hasNeonWeapon(target, "WPN_MAL_T13S") && enemy.hp > 0 && Math.random() < 0.50) {
-          const cDmg = Math.max(1, Math.round(Number(target.atk || 20) * 0.75 * 1.5));
+        if (!isMagical && hasNeonWeapon(target, "WPN_MAL_T13S") && enemy.hp > 0 && Math.random() < Math.min(0.80, 0.50 * malRiposteAmp)) {
+          const cDmg = Math.max(1, Math.round(Number(target.atk || 20) * 0.75 * 1.5 * malRiposteAmp));
           const ebHp = enemy.hp;
           enemy.hp = Math.max(0, ebHp - absorbWithShield(enemy, cDmg, false));
           applyStatus(enemy, "sts_burn", 2, target.atk, target);
@@ -5047,6 +5611,22 @@ const CombatEngine = (() => {
           });
           if (window.AchievementSystem && typeof window.AchievementSystem.recordCombatEvent === "function") window.AchievementSystem.recordCombatEvent("CHEAT_DEATH");
           logCombat(`🌀 Heart of the Tenth Eclipse erupts! Full party revived to 100% HP/MP and all foes blasted for -${voidBlast} Void DMG!`);
+        } else if (!target._setCheatDeathUsed && tSetProf.cheatDeathSave) {
+          target._setCheatDeathUsed = true;
+          const sv = tSetProf.cheatDeathSave;
+          target.hp = Math.max(1, Math.round(target.maxHp * (sv.hpPct || 0.01)));
+          if (sv.shieldPct > 0) target.shieldHp = (target.shieldHp || 0) + Math.round(target.maxHp * sv.shieldPct);
+          if (sv.partyShieldPct > 0) {
+            (sd.party || []).forEach(ally => {
+              if ((ally.hp || 0) > 0) ally.shieldHp = (ally.shieldHp || 0) + Math.round(ally.maxHp * sv.partyShieldPct);
+            });
+          }
+          if (sv.lbGain > 0) addLimitGauge(target, sv.lbGain);
+          if (sv.forceNat20 && sd && sd.pendingModifiers) sd.pendingModifiers.forcedNat20NextAttack = true;
+          target.stance = "idle";
+          revived = true;
+          if (window.AchievementSystem && typeof window.AchievementSystem.recordCombatEvent === "function") window.AchievementSystem.recordCombatEvent("CHEAT_DEATH");
+          logCombat(`🌟 ${sv.label}! ${target.name} defies death (${target.hp}/${target.maxHp} HP)!`);
         } else if (mods.autoReviveNextBattle) {
           mods.autoReviveNextBattle = false;
           target.hp = Math.max(1, Math.round(target.maxHp * 0.50));
