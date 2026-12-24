@@ -421,7 +421,8 @@
       a.profile = {
         callsign: "",
         equippedBadge: "🏆",
-        equippedTitle: "Astral Traveler"
+        equippedTitle: "Astral Traveler",
+        equippedFrame: "default"
       };
     }
     if (!a.ascendantSbDefeated || typeof a.ascendantSbDefeated !== "object") {
@@ -1335,6 +1336,105 @@
     return { badges, titles };
   }
 
+
+  function getUnlockedFrames(sd = getSave()) {
+    const a = ensureAchievementState(sd);
+    const frames = [{ id: "default", label: "Standard Slate" }];
+    if (!a) return frames;
+    if (a.unlocked.ach_105) frames.push({ id: "gold", label: "✨ Gold Nameplate (#105)" });
+    if (a.unlocked.ach_106) frames.push({ id: "platinum", label: "💠 Prismatic Platinum (#106)" });
+    return frames;
+  }
+
+
+  // ==================== COSMETIC PASSIVES (22 BADGES & 28 TITLES) ====================
+  const BADGE_PASSIVES = {
+    "🏆": { label: "No Passive (Default)", stats: {} },
+    "🌌": { label: "+5% Void/Dark DMG (or +8% Boss/SB DMG)", stats: { voidDmgPct: 5, darkDmgPct: 5 } },
+    "🐂": { label: "+5% Max HP & +2% Regen at Full HP Start", stats: { maxHpPct: 5, regenFullStartPct: 2 } },
+    "🎲": { label: "+5% Evasion", stats: { evaPct: 5 } },
+    "👹": { label: "+10% DMG vs Mimics", stats: { mimicDmgPct: 10 } },
+    "⚔️": { label: "+5% Physical ATK", stats: { physAtkPct: 5 } },
+    "🌑": { label: "+5% Void Resist & +5% Max HP", stats: { voidResPct: 5, maxHpPct: 5 } },
+    "⚡": { label: "+10% Limit Break Charge Rate", stats: { limitChargePct: 10 } },
+    "🔨": { label: "+5% DEF & +5% MDEF", stats: { defPct: 5, mdefPct: 5 } },
+    "🔮": { label: "+5% Magic ATK", stats: { magAtkPct: 5 } },
+    "🔥": { label: "+8% Fire & Holy DMG", stats: { fireDmgPct: 8, holyDmgPct: 8 } },
+    "🐉": { label: "+8% DEF & +5% Rubies Earned", stats: { defPct: 8, rubyGainPct: 5 } },
+    "⏳": { label: "+6% Speed / Turn Order", stats: { spdPct: 6 } },
+    "🌀": { label: "+6% All Elemental Resist", stats: { allEleResPct: 6 } },
+    "👑": { label: "+5% All Core Stats", stats: { allStatsPct: 5 } },
+    "🎯": { label: "+1 Flat Bonus to Event 1d20 Checks", stats: { eventD20Bonus: 1 } },
+    "⚜️": { label: "+6% All Damage", stats: { allDmgPct: 6 } },
+    "🌟": { label: "+5% All Stats & +5% Rubies Earned", stats: { allStatsPct: 5, rubyGainPct: 5 } },
+    "🛡️": { label: "+10% Shield / Barrier Strength", stats: { shieldPct: 10 } },
+    "🗡️": { label: "+10% Crit Damage", stats: { critDmgPct: 10 } },
+    "💠": { label: "+8% All Elemental Damage", stats: { allEleDmgPct: 8 } }
+  };
+
+  const TITLE_PASSIVES = {
+    "Astral Traveler": { label: "No Passive (Default)", stats: {} },
+    "Voidbreaker": { label: "+5% DMG vs Void/Dark Enemies", stats: { voidDmgPct: 5, darkDmgPct: 5 } },
+    "Cursed Lucky": { label: "+3% Crit Chance & +5% Evasion", stats: { critChancePct: 3, evaPct: 5 } },
+    "Peaceful Grazer": { label: "+3% HP Regen per Turn", stats: { regenPct: 3 } },
+    "Dice Whisperer": { label: "20% Chance to Save a Consumable on Use", stats: { saveConsumablePct: 20 } },
+    "Veteran Vanguard": { label: "+5% Max HP", stats: { maxHpPct: 5 } },
+    "Void Unbroken": { label: "+5% Status Resist", stats: { statusResPct: 5 } },
+    "Grand Alchemist": { label: "+10% Primer + Detonator Combo DMG", stats: { comboDmgPct: 10 } },
+    "Quad-Core Supernova": { label: "+5% Limit Break Charge Rate", stats: { limitChargePct: 5 } },
+    "Mimic Hunter": { label: "+15% DMG vs Mimics & +10% Chest Rubies", stats: { mimicDmgPct: 15, chestRubyPct: 10 } },
+    "Riddlemaster": { label: "+5% EXP Earned", stats: { expGainPct: 5 } },
+    "Sovereign Armorer": { label: "+5% Physical ATK", stats: { physAtkPct: 5 } },
+    "Cosmic Curator": { label: "+5% Magic ATK", stats: { magAtkPct: 5 } },
+    "Ruby Baron": { label: "+10% Rubies Earned from Battles", stats: { rubyGainPct: 10 } },
+    "Solar Extinguisher": { label: "+5% Fire Resist", stats: { fireResPct: 5 } },
+    "Hoardbreaker": { label: "+8% Rubies Earned & +3% Armor Pen", stats: { rubyGainPct: 8, armorPenPct: 3 } },
+    "Master of Time": { label: "+5% Speed / Turn Order", stats: { spdPct: 5 } },
+    "Eclipse Breaker": { label: "+5% All Elemental Resist", stats: { allEleResPct: 5 } },
+    "Astral Sovereign": { label: "+5% All Damage", stats: { allDmgPct: 5 } },
+    "Lord of Probability": { label: "+5% Crit Chance", stats: { critChancePct: 5 } },
+    "The Ascendant": { label: "+5% All Core Stats", stats: { allStatsPct: 5 } },
+    "Untouched by the Rift": { label: "+8% Shield / Barrier Strength", stats: { shieldPct: 8 } },
+    "Forge God": { label: "+5% DEF & +5% Physical ATK", stats: { defPct: 5, physAtkPct: 5 } },
+    "The Omniscient": { label: "+8% Magic ATK & +5% EXP Earned", stats: { magAtkPct: 8, expGainPct: 5 } },
+    "Godslayer of the Tenth": { label: "+8% DMG vs Bosses & Superbosses", stats: { bossDmgPct: 8 } },
+    "The Undying": { label: "+10% Max HP", stats: { maxHpPct: 10 } },
+    "Weaponless Wonder": { label: "+10% Starter & Basic Attack DMG", stats: { basicAtkDmgPct: 10 } },
+    "Faster Than Light": { label: "+8% Speed & +10% First-Turn DMG", stats: { spdPct: 8, firstTurnDmgPct: 10 } },
+    "Lord of the Unbroken Rift": { label: "+5% All Stats (Mobs) / +3% (Bosses)", stats: { allStatsMobPct: 5, allStatsBossPct: 3 } },
+    "The Elemental": { label: "+5% All Elemental DMG & +5% All Ele Resist", stats: { allEleDmgPct: 5, allEleResPct: 5 } }
+  };
+
+  function getBadgePassive(icon) {
+    return BADGE_PASSIVES[icon] || { label: "No Passive", stats: {} };
+  }
+
+  function getTitlePassive(title) {
+    return TITLE_PASSIVES[title] || { label: "No Passive", stats: {} };
+  }
+
+  function getEquippedCosmeticPassives(sd = getSave()) {
+    const a = ensureAchievementState(sd);
+    const prof = (a && a.profile) || {};
+    const bIcon = prof.equippedBadge || "🏆";
+    const tName = prof.equippedTitle || "Astral Traveler";
+    const bp = getBadgePassive(bIcon);
+    const tp = getTitlePassive(tName);
+    const combined = {};
+    [bp.stats, tp.stats].forEach(obj => {
+      Object.entries(obj || {}).forEach(([k, v]) => {
+        combined[k] = (combined[k] || 0) + Number(v || 0);
+      });
+    });
+    return {
+      badge: bIcon,
+      badgeLabel: bp.label,
+      title: tName,
+      titleLabel: tp.label,
+      stats: combined
+    };
+  }
+
   function buildPublicProfilePayload(sd = getSave()) {
     const user = getLoggedInUser();
     const a = ensureAchievementState(sd);
@@ -1354,8 +1454,9 @@
       callsign,
       equipped_badge: a.profile.equippedBadge || "🏆",
       equipped_title: a.profile.equippedTitle || "Astral Traveler",
-      has_gold_nameplate: Boolean(a.unlocked.ach_105),
-      has_platinum_seal: Boolean(a.unlocked.ach_106),
+      equipped_frame: a.profile.equippedFrame || (a.unlocked.ach_106 ? "platinum" : (a.unlocked.ach_105 ? "gold" : "default")),
+      has_gold_nameplate: Boolean(a.unlocked.ach_105 || a.profile.equippedFrame === "gold"),
+      has_platinum_seal: Boolean(a.unlocked.ach_106 || a.profile.equippedFrame === "platinum"),
       achievement_count: unlockedList.length,
       clear_count: Number(sd.clearCount || 0),
       party_level: Number(sd.level || 1),
@@ -1429,6 +1530,7 @@
 
   // ==================== TROPHY HALL & LEADERBOARD MODAL UI ====================
   let activeMainTab = "trophies"; // "trophies" | "leaderboard"
+  let draftProfile = null;
   let activeTierFilter = "all";   // "all" | "regular" | "intermediate" | "hard" | "impossible" | "myth" | "unclaimed"
   let leaderboardLoading = false;
   let leaderboardError = "";
@@ -1659,10 +1761,25 @@
     const unclaimedCnt = getUnclaimedCount(sd);
     const pct = Math.min(100, Math.round((unlockedTotal / ACHIEVEMENTS.length) * 100));
     const { badges, titles } = getUnlockedBadgesAndTitles(sd);
+    const frames = getUnlockedFrames(sd);
     const user = getLoggedInUser();
-    const shownCallsign = sanitizeCallsign(a.profile.callsign, (user && user.email) || "");
-    const hasGoldPlate = Boolean(a.unlocked.ach_105);
-    const hasPlatSeal = Boolean(a.unlocked.ach_106);
+    if (!draftProfile) {
+      draftProfile = {
+        callsign: a.profile.callsign || sanitizeCallsign("", (user && user.email) || ""),
+        equippedBadge: a.profile.equippedBadge || "🏆",
+        equippedTitle: a.profile.equippedTitle || "Astral Traveler",
+        equippedFrame: a.profile.equippedFrame || "default"
+      };
+    }
+    const isDirty = (
+      draftProfile.callsign !== (a.profile.callsign || sanitizeCallsign("", (user && user.email) || "")) ||
+      draftProfile.equippedBadge !== (a.profile.equippedBadge || "🏆") ||
+      draftProfile.equippedTitle !== (a.profile.equippedTitle || "Astral Traveler") ||
+      draftProfile.equippedFrame !== (a.profile.equippedFrame || "default")
+    );
+    const shownCallsign = sanitizeCallsign(draftProfile.callsign, (user && user.email) || "");
+    const hasGoldPlate = draftProfile.equippedFrame === "gold" || (draftProfile.equippedFrame === "default" && Boolean(a.unlocked.ach_105));
+    const hasPlatSeal = draftProfile.equippedFrame === "platinum" || (draftProfile.equippedFrame === "default" && Boolean(a.unlocked.ach_106));
 
     // Unlocked Mythic Perks Toggle Block
     const unlockedPerkRows = [
@@ -1760,13 +1877,13 @@
     bodyEl.innerHTML = `
       <div class="ach-profile-card ${hasPlatSeal ? "plat-plate" : (hasGoldPlate ? "gold-plate" : "")}">
         <div class="ach-prof-top">
-          <div class="ach-prof-avatar">${escapeHtml(a.profile.equippedBadge || "🏆")}</div>
+          <div class="ach-prof-avatar">${escapeHtml(draftProfile.equippedBadge || "🏆")}</div>
           <div class="ach-prof-meta">
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
               <span class="ach-callsign-text ${hasGoldPlate ? "gold-shimmer" : ""}">${escapeHtml(shownCallsign)}</span>
               ${hasPlatSeal ? `<span class="lb-plat-chip">💠 100% PLATINUM</span>` : ""}
             </div>
-            <span class="ach-title-pill">« ${escapeHtml(a.profile.equippedTitle || "Astral Traveler")} »</span>
+            <span class="ach-title-pill">« ${escapeHtml(draftProfile.equippedTitle || "Astral Traveler")} »</span>
           </div>
           ${unclaimedCnt > 0 ? `<button type="button" id="btn-ach-claim-all" class="ach-claim-btn">CLAIM ALL (${unclaimedCnt})</button>` : ""}
         </div>
@@ -1779,14 +1896,24 @@
           <div>
             <div style="font-size:0.58rem;color:#94a3b8;font-weight:800;margin-bottom:2px;">EQUIPPED BADGE</div>
             <select id="ach-badge-select" class="ach-select">
-              ${badges.map(b => `<option value="${escapeHtml(b.icon)}" ${b.icon === a.profile.equippedBadge ? "selected" : ""}>${escapeHtml(b.icon)} ${escapeHtml(b.label)}</option>`).join("")}
+              ${badges.map(b => `<option value="${escapeHtml(b.icon)}" ${b.icon === draftProfile.equippedBadge ? "selected" : ""}>${escapeHtml(b.icon)} ${escapeHtml(b.label)} — ${escapeHtml(getBadgePassive(b.icon).label)}</option>`).join("")}
             </select>
           </div>
           <div style="grid-column:1 / -1;">
             <div style="font-size:0.58rem;color:#94a3b8;font-weight:800;margin-bottom:2px;">EQUIPPED TITLE (${titles.length} UNLOCKED)</div>
             <select id="ach-title-select" class="ach-select">
-              ${titles.map(t => `<option value="${escapeHtml(t)}" ${t === a.profile.equippedTitle ? "selected" : ""}>« ${escapeHtml(t)} »</option>`).join("")}
+              ${titles.map(t => `<option value="${escapeHtml(t)}" ${t === draftProfile.equippedTitle ? "selected" : ""}>« ${escapeHtml(t)} » — ${escapeHtml(getTitlePassive(t).label)}</option>`).join("")}
             </select>
+          </div>
+          <div style="grid-column:1 / -1;">
+            <div style="font-size:0.58rem;color:#94a3b8;font-weight:800;margin-bottom:2px;">LEADERBOARD FRAME (${frames.length} UNLOCKED)</div>
+            <select id="ach-frame-select" class="ach-select">
+              ${frames.map(f => `<option value="${escapeHtml(f.id)}" ${f.id === draftProfile.equippedFrame ? "selected" : ""}>${escapeHtml(f.label)}</option>`).join("")}
+            </select>
+          </div>
+          <div style="grid-column:1 / -1;display:flex;gap:6px;margin-top:2px;">
+            <button type="button" id="btn-ach-save-profile" class="ach-claim-btn" style="flex:1;padding:7px;" ${isDirty ? "" : "disabled"}>${isDirty ? "💾 SAVE PROFILE" : "✓ SAVED"}</button>
+            ${isDirty ? `<button type="button" id="btn-ach-revert-profile" class="hud-chip-btn">REVERT</button>` : ""}
           </div>
         </div>
 
@@ -1809,28 +1936,55 @@
       </div>
     `;
 
-    // Bind profile inputs
+    // Bind profile inputs (staged in draftProfile until SAVE is clicked)
     const csInput = document.getElementById("ach-callsign-input");
     if (csInput) {
+      csInput.oninput = () => {
+        draftProfile.callsign = csInput.value;
+      };
       csInput.onchange = () => {
-        a.profile.callsign = sanitizeCallsign(csInput.value, (user && user.email) || "");
-        persistAchievementSaveQuietly();
+        draftProfile.callsign = sanitizeCallsign(csInput.value, (user && user.email) || "");
         renderModal();
       };
     }
     const badgeSel = document.getElementById("ach-badge-select");
     if (badgeSel) {
       badgeSel.onchange = () => {
-        a.profile.equippedBadge = badgeSel.value || "🏆";
-        persistAchievementSaveQuietly();
+        draftProfile.equippedBadge = badgeSel.value || "🏆";
         renderModal();
       };
     }
     const titleSel = document.getElementById("ach-title-select");
     if (titleSel) {
       titleSel.onchange = () => {
-        a.profile.equippedTitle = titleSel.value || "Astral Traveler";
+        draftProfile.equippedTitle = titleSel.value || "Astral Traveler";
+        renderModal();
+      };
+    }
+    const frameSel = document.getElementById("ach-frame-select");
+    if (frameSel) {
+      frameSel.onchange = () => {
+        draftProfile.equippedFrame = frameSel.value || "default";
+        renderModal();
+      };
+    }
+    const saveProfBtn = document.getElementById("btn-ach-save-profile");
+    if (saveProfBtn) {
+      saveProfBtn.onclick = () => {
+        a.profile.callsign = sanitizeCallsign(draftProfile.callsign, (user && user.email) || "");
+        a.profile.equippedBadge = draftProfile.equippedBadge || "🏆";
+        a.profile.equippedTitle = draftProfile.equippedTitle || "Astral Traveler";
+        a.profile.equippedFrame = draftProfile.equippedFrame || "default";
+        draftProfile = null;
         persistAchievementSaveQuietly();
+        if (typeof window.showToast === "function") window.showToast("💾 Profile saved!");
+        renderModal();
+      };
+    }
+    const revertProfBtn = document.getElementById("btn-ach-revert-profile");
+    if (revertProfBtn) {
+      revertProfBtn.onclick = () => {
+        draftProfile = null;
         renderModal();
       };
     }
@@ -2103,6 +2257,7 @@
   }
 
   function closeModal() {
+    draftProfile = null;
     const modal = document.getElementById("modal-achievements");
     if (modal) {
       modal.classList.add("hidden");
@@ -2165,6 +2320,28 @@
     bootstrap();
   }
 
+
+  function grantAllCosmetics() {
+    const sd = getSave();
+    const a = ensureAchievementState(sd);
+    if (!sd || !a) return 0;
+    const now = new Date().toISOString();
+    let count = 0;
+    ACHIEVEMENTS.forEach(ach => {
+      if (!a.unlocked[ach.id]) {
+        a.unlocked[ach.id] = now;
+        count++;
+      }
+    });
+    syncMythicRewardCatalog(sd);
+    persistAchievementSaveQuietly();
+    updateHudNotificationDots();
+    if (typeof window.showToast === "function") {
+      window.showToast(`🏆 Unlocked all ${ACHIEVEMENTS.length} Titles, Badges & Frames!`);
+    }
+    return count;
+  }
+
   window.AchievementSystem = {
     ACHIEVEMENTS,
     evaluateAll,
@@ -2191,6 +2368,12 @@
     syncPublicProfileNow,
     openModal,
     closeModal,
-    getUnclaimedCount
+    getUnclaimedCount,
+    grantAllCosmetics,
+    getEquippedCosmeticPassives,
+    getBadgePassive,
+    getTitlePassive,
+    BADGE_PASSIVES,
+    TITLE_PASSIVES
   };
 })();
