@@ -4219,3 +4219,166 @@ html, body {
 .cook-banner-icon { width: 28px; height: 28px; object-fit: contain; flex-shrink: 0; }
 .cook-result-icon-wrap { display: flex; justify-content: center; margin-bottom: 6px; }
 .cook-result-icon { width: 72px; height: 72px; object-fit: contain; }
+
+
+/* === TACTILE FANTASY UI THEME (Cinzel + Beveled Buttons + 3-Part Scroll) === */
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&display=swap');
+
+/* Crisp, legible fantasy serif for headers, titles, and speaker badges */
+h1, h2, h3,
+.modal-header,
+.cook-header,
+.cook-section-title,
+.cook-result-title,
+.bag-header-title,
+.or-boss-title,
+.inspect-hero-title,
+.inspect-section-title,
+.sheet-hero-name,
+.cutin-speaker-badge,
+.shop-barnaby-name {
+  font-family: 'Cinzel', Georgia, serif;
+  letter-spacing: 0.9px;
+  text-shadow: 0 1.5px 2px rgba(0, 0, 0, 0.85);
+}
+
+/* Solid beveled bronze/iron tactile buttons with press-down feedback */
+.hud-chip-btn,
+.board-sub-btn,
+.cam-btn,
+.modal-close-btn,
+.cook-action-btn,
+.cook-recipe-btn,
+.menu-mini-back,
+.combat-util-btn,
+.bag-primary-btn,
+.debug-action-btn {
+  font-family: 'Cinzel', Georgia, serif;
+  font-weight: 700;
+  color: #f4ecdd;
+  background: linear-gradient(180deg, #4a3b2f 0%, #2c2219 52%, #1b140e 100%);
+  border: 1px solid #8a6d48;
+  border-top: 1.5px solid #c9a875;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 236, 198, 0.25),
+    0 3px 0 #120d08,
+    0 5px 10px rgba(0, 0, 0, 0.55);
+  transform: translateY(0);
+  transition: transform 0.05s ease, box-shadow 0.05s ease, filter 0.1s ease;
+}
+
+.hud-chip-btn:active:not(:disabled),
+.board-sub-btn:active:not(:disabled),
+.cam-btn:active:not(:disabled),
+.modal-close-btn:active:not(:disabled),
+.cook-action-btn:active:not(:disabled),
+.cook-recipe-btn:active:not(:disabled),
+.menu-mini-back:active:not(:disabled),
+.combat-util-btn:active:not(:disabled),
+.bag-primary-btn:active:not(:disabled),
+.debug-action-btn:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.45),
+    0 1px 0 #120d08,
+    0 2px 4px rgba(0, 0, 0, 0.65);
+  filter: brightness(0.95);
+}
+
+/* Burnished gold medallion ROLL button */
+.dice-roll-btn {
+  font-family: 'Cinzel', Georgia, serif;
+  font-weight: 900;
+  letter-spacing: 0.8px;
+  color: #231604;
+  background: linear-gradient(180deg, #ffe07a 0%, #d49c25 52%, #9a660a 100%);
+  border: 1.5px solid #fff2bd;
+  border-top: 2px solid #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    0 4px 0 #543302,
+    0 8px 18px rgba(212, 156, 37, 0.4);
+  transform: translateY(0);
+  transition: transform 0.05s ease, box-shadow 0.05s ease;
+}
+
+.dice-roll-btn:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow:
+    inset 0 1px 3px rgba(0, 0, 0, 0.35),
+    0 1px 0 #543302,
+    0 3px 6px rgba(0, 0, 0, 0.65);
+}
+
+/* 3-Part Horizontal Rolled Parchment Scroll Dialogue Box */
+.cutin-dialogue-card {
+  position: fixed;
+  left: 50%;
+  top: calc(14px + env(safe-area-inset-top));
+  bottom: auto;
+  transform: translateX(-50%);
+  width: 94%;
+  max-width: 480px;
+  min-height: 118px;
+  padding: 12px 44px 12px 44px;
+  border: none;
+  border-radius: 0;
+  background: url("assets/ui/scroll_middle.png") repeat-x center / auto 100%;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.72);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  z-index: 115;
+  pointer-events: auto;
+}
+
+.cutin-dialogue-card::before,
+.cutin-dialogue-card::after {
+  content: "";
+  position: absolute;
+  top: -6px;
+  bottom: -6px;
+  width: 46px;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+  pointer-events: none;
+}
+
+.cutin-dialogue-card::before {
+  left: -4px;
+  background-image: url("assets/ui/scroll_left.png");
+}
+
+.cutin-dialogue-card::after {
+  right: -4px;
+  background-image: url("assets/ui/scroll_right.png");
+}
+
+.cutin-speaker-badge {
+  align-self: flex-start;
+  margin: -18px 0 2px 2px;
+  padding: 2px 10px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #3d2a1c 0%, #1e130a 100%);
+  border: 1.5px solid #d4af37;
+  color: #f7e6b8;
+  font-size: 0.66rem;
+  font-weight: 800;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.55);
+  z-index: 2;
+}
+
+.cutin-bark-text {
+  color: #2b1d12;
+  font-weight: 700;
+  font-style: italic;
+  text-shadow: 0 1px 0 rgba(255, 248, 224, 0.45);
+}
+
+.cutin-scroll-arrow {
+  border: 1px solid #7c5c32;
+  background: rgba(58, 39, 22, 0.85);
+  color: #f7e6b8;
+}
