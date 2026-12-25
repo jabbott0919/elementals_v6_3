@@ -2695,7 +2695,25 @@ window.showWaygateHaven = function (boardNum) {
  if (badgeEl) badgeEl.textContent = meta.name;
  if (subEl) subEl.textContent = `THE WAYGATE HAVEN • ${bNum}/5 RUNES LIT`;
  if (quoteEl) quoteEl.textContent = `"${meta.quote}"`;
- if (enterBtn) enterBtn.textContent = `▶ ENTER BOARD ${bNum}`;
+ // Hide legacy bottom button completely so the party artwork at the bottom is 100% unobstructed
+ if (enterBtn) {
+  enterBtn.style.display = "none";
+  if (enterBtn.parentElement && enterBtn.parentElement.children.length === 1) {
+   enterBtn.parentElement.style.display = "none";
+  }
+ }
+
+ // Inject interactive Waygate Portal Archway hotspot + blinking "ENTER BOARD" prompt centered inside the portal
+ let portalBtn = document.getElementById("btn-haven-portal-hotspot");
+ if (!portalBtn) {
+  portalBtn = document.createElement("button");
+  portalBtn.id = "btn-haven-portal-hotspot";
+  portalBtn.type = "button";
+  portalBtn.className = "haven-portal-hotspot";
+  haven.appendChild(portalBtn);
+ }
+ portalBtn.setAttribute("aria-label", `Enter Board ${bNum}`);
+ portalBtn.innerHTML = `<span class="haven-portal-blink-text">ENTER BOARD</span>`;
 
  const stillPath = `assets/ui/waygate_b${bNum}.png`;
  haven.style.backgroundImage = `url('${stillPath}')`;
@@ -2719,19 +2737,19 @@ window.showWaygateHaven = function (boardNum) {
   window.AudioEngine.play("waygate_haven");
  }
 
- if (enterBtn) {
-  enterBtn.onclick = () => {
-   if (vidEl) { try { vidEl.pause(); } catch (_) {} }
-   haven.style.display = "none";
-   setScreen(GAME_STATE.BOARD);
-   if (window.AudioEngine && typeof window.AudioEngine.playBoardBgm === "function") {
-    window.AudioEngine.playBoardBgm(bNum);
-   }
-   if (typeof BoardEngine !== "undefined" && typeof BoardEngine.startBuildAnimation === "function") {
-    requestAnimationFrame(() => BoardEngine.startBuildAnimation());
-   }
-  };
- }
+ const enterBoardThroughPortal = () => {
+  if (vidEl) { try { vidEl.pause(); } catch (_) {} }
+  haven.style.display = "none";
+  setScreen(GAME_STATE.BOARD);
+  if (window.AudioEngine && typeof window.AudioEngine.playBoardBgm === "function") {
+   window.AudioEngine.playBoardBgm(bNum);
+  }
+  if (typeof BoardEngine !== "undefined" && typeof BoardEngine.startBuildAnimation === "function") {
+   requestAnimationFrame(() => BoardEngine.startBuildAnimation());
+  }
+ };
+ portalBtn.onclick = enterBoardThroughPortal;
+ if (enterBtn) enterBtn.onclick = enterBoardThroughPortal;
  if (studyBtn) {
   studyBtn.onclick = () => {
    if (window.OtherRealm && typeof window.OtherRealm.openHubModal === "function") {

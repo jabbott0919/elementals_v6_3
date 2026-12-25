@@ -4499,29 +4499,26 @@ h1, h2, h3,
 
 
 /* ==========================================================================
-   CUSTOM COMBAT ACTION & WAYGATE HAVEN BUTTON BACKGROUNDS
-   Save PNGs to:
-     - assets/ui/btn_combat_action.png (Combat bottom dock "⚡ ACTION" button)
-     - assets/ui/btn_haven_enter.png   (Waygate Haven "▶ ENTER BOARD X" button)
-   Left padding offsets dynamic text cleanly to the right of each button's left emblem!
-   Falls back automatically to beveled gradients if PNGs aren't uploaded yet.
+   CUSTOM COMBAT ACTION BUTTON & WAYGATE INTERACTIVE PORTAL HOTSPOT
+   - Combat ACTION button uses `contain` + natural 3.36:1 aspect ratio so it never squishes or shows a fallback box behind it
+   - Waygate Haven removes the bottom button entirely (unblocking the 4 chibi heroes!) and makes the glowing portal archway itself tappable with a blinking "ENTER BOARD" overlay
    ========================================================================== */
 
 #btn-combat-action,
 .cmd-btn.action-main {
-  width: 100%;
-  max-width: 260px;
-  min-height: 58px;
-  padding: 10px 18px 10px 68px;
+  width: 244px;
+  max-width: 78vw;
+  height: auto;
+  aspect-ratio: 1043 / 310;
+  min-height: 64px;
+  padding: 6px 18px 6px 66px;
   border: none !important;
-  border-radius: 10px;
+  border-radius: 0;
   background-color: transparent !important;
-  background-image:
-    url("assets/ui/btn_combat_action.png"),
-    linear-gradient(180deg, #7f1d1d 0%, #450a0a 100%) !important;
-  background-repeat: no-repeat, no-repeat !important;
-  background-position: center, center !important;
-  background-size: 100% 100%, 100% 100% !important;
+  background-image: url("assets/ui/btn_combat_action.png") !important;
+  background-repeat: no-repeat !important;
+  background-position: center !important;
+  background-size: contain !important;
   box-shadow: none !important;
   filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.85)) drop-shadow(0 0 10px rgba(239, 68, 68, 0.32));
   font-family: 'Cinzel', Georgia, serif;
@@ -4531,42 +4528,78 @@ h1, h2, h3,
   color: #fde68a !important;
   text-align: center;
   text-shadow: 0 2px 4px rgba(0, 0, 0, 0.95), 0 0 8px rgba(0, 0, 0, 0.85);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   transition: transform 0.06s ease, filter 0.1s ease;
 }
 
 #btn-combat-action:active:not(:disabled),
 .cmd-btn.action-main:active:not(:disabled) {
-  transform: translateY(2px) scale(0.97);
+  transform: translateY(2px) scale(0.96);
   filter: brightness(1.08) drop-shadow(0 3px 7px rgba(0, 0, 0, 0.9));
 }
 
 #btn-haven-enter-board {
-  width: 100%;
-  max-width: 320px;
-  min-height: 68px !important;
-  padding: 10px 20px 10px 84px !important;
-  border: none !important;
-  border-radius: 10px;
-  background-color: transparent !important;
-  background-image:
-    url("assets/ui/btn_haven_enter.png"),
-    linear-gradient(180deg, #0c4a6e 0%, #1e3a8a 100%) !important;
-  background-repeat: no-repeat, no-repeat !important;
-  background-position: center, center !important;
-  background-size: 100% 100%, 100% 100% !important;
-  box-shadow: none !important;
-  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.88)) drop-shadow(0 0 12px rgba(56, 189, 248, 0.38));
-  font-family: 'Cinzel', Georgia, serif;
-  font-size: 0.96rem !important;
-  font-weight: 900;
-  letter-spacing: 1px;
-  color: #fef08a !important;
-  text-align: center;
-  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.95), 0 0 8px rgba(0, 0, 0, 0.85);
-  transition: transform 0.06s ease, filter 0.1s ease;
+  display: none !important;
 }
 
-#btn-haven-enter-board:active:not(:disabled) {
-  transform: translateY(2px) scale(0.97);
-  filter: brightness(1.1) drop-shadow(0 3px 8px rgba(0, 0, 0, 0.9));
+.haven-portal-hotspot {
+  position: absolute;
+  left: 50%;
+  top: 48%;
+  transform: translate(-50%, -50%);
+  width: 48%;
+  height: 40%;
+  z-index: 6;
+  background: transparent;
+  border: none;
+  border-radius: 50% 50% 14px 14px;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.haven-portal-blink-text {
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 1.16rem;
+  font-weight: 900;
+  letter-spacing: 2.2px;
+  text-transform: uppercase;
+  text-align: center;
+  line-height: 1.2;
+  color: #fffbeb;
+  padding: 7px 16px;
+  border-radius: 999px;
+  background: radial-gradient(ellipse at center, rgba(5, 8, 17, 0.62) 0%, rgba(5, 8, 17, 0.25) 68%, rgba(5, 8, 17, 0) 100%);
+  text-shadow:
+    0 2px 4px rgba(0, 0, 0, 0.98),
+    0 0 10px rgba(0, 0, 0, 0.92),
+    0 0 16px rgba(253, 224, 71, 0.88),
+    0 0 28px rgba(56, 189, 248, 0.65);
+  animation: havenPortalBlink 1.55s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.haven-portal-hotspot:active .haven-portal-blink-text {
+  animation: none;
+  opacity: 1;
+  transform: scale(0.93);
+  filter: brightness(1.25);
+}
+
+@keyframes havenPortalBlink {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1.03);
+  }
+  50% {
+    opacity: 0.22;
+    transform: scale(0.97);
+  }
 }
