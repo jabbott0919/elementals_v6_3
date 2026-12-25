@@ -194,6 +194,19 @@ const CombatEngine = (() => {
     return {};
   }
 
+  function getMealStats() {
+    const sd = getSave();
+    return (sd && sd.activeMealBuff && sd.activeMealBuff.stats && typeof sd.activeMealBuff.stats === "object")
+      ? sd.activeMealBuff.stats
+      : {};
+  }
+
+  function getPartyShieldBonusMult() {
+    const cp = getCosmeticPassives();
+    const meal = getMealStats();
+    return 1 + (Number(cp.shieldPct || 0) + Number(meal.shield_pct || 0)) / 100;
+  }
+
   function getTables() {
     return (window.GameData && window.GameData.tables) || {};
   }
@@ -1090,7 +1103,9 @@ const CombatEngine = (() => {
         res += getHeroRelicHookSum(unit, "taunt_dmg_reduction_pct");
       }
       const cpRes = getCosmeticPassives();
+      const mealRes = getMealStats();
       if (cpRes.allEleResPct) res += Number(cpRes.allEleResPct) / 100;
+      if (mealRes.all_resist_pct) res += Number(mealRes.all_resist_pct) / 100;
       if (el === "void" && cpRes.voidResPct) res += Number(cpRes.voidResPct) / 100;
       if (el === "fire" && cpRes.fireResPct) res += Number(cpRes.fireResPct) / 100;
     }
@@ -1991,14 +2006,18 @@ const CombatEngine = (() => {
       const dDefWis = Number(diff.def_wis_mult || 1);
       const dFlatBonus = Number(diff.spd_eva_acc_bonus || 0);
 
-      const maxHp = Math.max(20, Math.round(rawHp * hpMult * typeBoost * dHpMp));
+      const clears = Math.max(0, Number((getSave() && getSave().clearCount) || 0));
+      const ngStatMult = 1 + 0.15 * clears;
+      const ngRubyMult = 1 + 0.10 * clears;
+
+      const maxHp = Math.max(20, Math.round(rawHp * hpMult * typeBoost * dHpMp * ngStatMult));
       const maxMp = Math.max(10, Math.round((rawMp + lvDelta * 4) * dHpMp));
-      const atk = Math.max(5, Math.round(rawStr * atkMult * typeBoost * dStrInt));
-      const matk = Math.max(5, Math.round(rawInt * atkMult * typeBoost * dStrInt));
-      const def = Math.max(2, Math.round(rawPdef * defMult * dDefWis));
-      const mres = Math.max(2, Math.round(rawMdef * defMult * dDefWis));
+      const atk = Math.max(5, Math.round(rawStr * atkMult * typeBoost * dStrInt * ngStatMult));
+      const matk = Math.max(5, Math.round(rawInt * atkMult * typeBoost * dStrInt * ngStatMult));
+      const def = Math.max(2, Math.round(rawPdef * defMult * dDefWis * ngStatMult));
+      const mres = Math.max(2, Math.round(rawMdef * defMult * dDefWis * ngStatMult));
       const spd = Math.max(4, Math.round(rawSpd + lvDelta * 1.5 + dFlatBonus));
-      const eva = Math.min(45, Math.max(0, Number(raw.eva || 6) + dFlatBonus));
+      const eva = Math.min(35, Math.max(0, Number(raw.eva || 6) + dFlatBonus));
 
       const canonicalKey = resolveCanonicalEnemyKey(raw, boardNum, isBoss, idx, encType);
       const abilities = getAbilitiesForEnemy(raw, canonicalKey, encType);
@@ -2043,7 +2062,7 @@ const CombatEngine = (() => {
         shieldHp: 0,
         defending: false,
         xp_reward: Math.max(1, Math.round(Number(raw.xp_reward || raw.base_xp || 20) * Number(diff.xp_mult || 1))),
-        gold_reward: Math.max(1, Math.round(Number(raw.ruby_drop || raw.base_rubies || 15) * Number(diff.ruby_mult || 1))),
+        gold_reward: Math.max(1, Math.round(Number(raw.ruby_drop || raw.base_rubies || 15) * Number(diff.ruby_mult || 1) * ngRubyMult)),
         isElite: encType === "ELITE",
         loot_table_id: isBoss ? `DROP_B${boardNum}_BOSS` : (encType === "MIMIC" ? "DROP_MIMIC" : (isElite ? "DROP_ELITE" : `DROP_B${boardNum}_MOB`)),
         sprite: spriteCandidates[0],
@@ -3113,6 +3132,7 @@ const CombatEngine = (() => {
 
     state._colossusNukeSaveUsed = false;
     state._auroraNukeHalfUsed = false;
+    state._mealAutoReviveUsed = false;
     const partyStartShieldBonusPct = (sd.party || []).reduce((acc, member) => {
       if ((member.hp || 0) <= 0) return acc;
       const mp = getHeroSetProfile(member);
@@ -3150,7 +3170,7 @@ const CombatEngine = (() => {
       const relicShieldPct = getHeroRelicHookSum(h, "start_shield_hp_pct") + t14BeefShield;
       const setSelfShieldPct = Number(setP.startShieldPct || 0) * (1 + Number(setP.shieldStrengthBonusPct || 0));
       const totalStartShieldPct = shieldPct + relicShieldPct + setSelfShieldPct + partyStartShieldBonusPct;
-      h.shieldHp = (h.hp || 0) > 0 && totalStartShieldPct > 0 ? Math.round((h.maxHp || 100) * totalStartShieldPct) : 0;
+      h.shieldHp = (h.hp || 0) > 0 && totalStartShieldPct > 0 ? Math.round((h.maxHp || 100) * totalStartShieldPct * getPartyShieldBonusMult()) : 0;
       if ((h.hp || 0) > 0 && setP.startNullWardTurns > 0) {
         h.statuses.push({ id: "sts_null_ward", name: "Null Ward", turns: setP.startNullWardTurns, casterAtk: h.atk || 18 });
       }
@@ -3313,7 +3333,8 @@ const CombatEngine = (() => {
       unit._hitTakenStacksRound = 0;
       const setP = getHeroSetProfile(unit);
       const cpRegen = getCosmeticPassives();
-      const totalRegenPct = Number(cpRegen.regenPct || 0) + (state.round === 1 && unit.hp >= unit.maxHp ? Number(cpRegen.regenFullStartPct || 0) : 0);
+      const mealRegen = getMealStats();
+      const totalRegenPct = Number(cpRegen.regenPct || 0) + Number(mealRegen.regen_pct || 0) + (state.round === 1 && unit.hp >= unit.maxHp ? Number(cpRegen.regenFullStartPct || 0) : 0);
       if (totalRegenPct > 0 && unit.hp < unit.maxHp) {
         const rGain = Math.max(1, Math.round((unit.maxHp || 100) * (totalRegenPct / 100)));
         unit.hp = Math.min(unit.maxHp, unit.hp + rGain);
@@ -3427,6 +3448,16 @@ const CombatEngine = (() => {
           logCombat(`🔮 ${unit.name}'s Heart of the Tenth Eclipse nullified [${meta ? meta.status_name : statusId}]!`);
           return;
         }
+        const mealSt = getMealStats();
+        if (Number(mealSt.status_resist_poison_bleed || 0) > 0 && (statusId === "sts_poison" || statusId === "sts_bleed")) {
+          logCombat(`🍲 ${unit.name}'s Mossback Broth warded off [${meta ? meta.status_name : statusId}]!`);
+          return;
+        }
+        const cpSt = getCosmeticPassives();
+        if (Number(cpSt.statusResPct || 0) > 0 && Math.random() * 100 < Number(cpSt.statusResPct)) {
+          logCombat(`🛡️ ${unit.name} resisted [${meta ? meta.status_name : statusId}]!`);
+          return;
+        }
         if (["sts_poison", "sts_bleed", "sts_burn"].includes(statusId)) {
           const red = Math.round(getHeroRelicHookSum(unit, "bleed_poison_duration_red"));
           if (red > 0) duration = Math.max(0, duration - red);
@@ -3462,7 +3493,8 @@ const CombatEngine = (() => {
       duration += Number(sd.pendingModifiers.freezeExtendRounds || 0);
     }
     if (statusId === "sts_stone_guard") {
-      unit.shieldHp = Math.max(unit.shieldHp || 0, Math.round((unit.maxHp || 100) * 0.25));
+      const shMult = unit.side === "HERO" ? getPartyShieldBonusMult() : 1.0;
+      unit.shieldHp = Math.max(unit.shieldHp || 0, Math.round((unit.maxHp || 100) * 0.25 * shMult));
     }
 
     let extraAtkPct = (statusId === "sts_irradiate")
@@ -3683,10 +3715,15 @@ const CombatEngine = (() => {
       if (!genNeverMiss && (d20 + effAcc) < targetEva) {
         return { dmg: 0, d20, isCrit: false, label: `EVADED! (${d20})` };
       }
-      if (attackerIsHero && atkProf && atkProf.bonusCritChance > 0 && Math.random() < atkProf.bonusCritChance) {
+      const extraHeroCritChance = attackerIsHero
+        ? (Number((atkProf && atkProf.bonusCritChance) || 0)
+          + Number(getCosmeticPassives().critChancePct || 0) / 100
+          + Number(getMealStats().crit_chance_pct || 0) / 100)
+        : 0;
+      if (attackerIsHero && extraHeroCritChance > 0 && Math.random() < extraHeroCritChance) {
         critMult = 1.5;
         heroRolledSetCrit = true;
-        label = "SET CRIT!";
+        label = (atkProf && atkProf.bonusCritChance > 0) ? "SET CRIT!" : "CRIT!";
       } else if (!attackerIsHero && attackerUnit && Number(attackerUnit.bonusCritChance || 0) > 0 && Math.random() < Number(attackerUnit.bonusCritChance)) {
         critMult = 1.5;
         label = "BOSS CRIT!";
@@ -3913,9 +3950,21 @@ const CombatEngine = (() => {
     }
 
     const cpDmg = getCosmeticPassives();
+    const mealDmg = getMealStats();
+    const encounterIsBoss = Boolean(
+      (targetUnit && (targetUnit.isBoss || targetUnit.isSuperboss))
+      || (attackerUnit && (attackerUnit.isBoss || attackerUnit.isSuperboss))
+      || state.type === "BOSS" || state.type === "SUPERBOSS"
+    );
+    const riftStatBonusPct = Number(encounterIsBoss ? (cpDmg.allStatsBossPct || 0) : (cpDmg.allStatsMobPct || 0)) / 100;
+    if (attackerIsHero && riftStatBonusPct > 0) effAtk *= (1 + riftStatBonusPct);
+    if (targetIsHero && riftStatBonusPct > 0) effDef *= (1 + riftStatBonusPct);
+
     if (attackerIsHero) {
-      if (cpDmg.armorPenPct) effDef *= Math.max(0.25, 1 - Number(cpDmg.armorPenPct) / 100);
+      const totalArmorPenPct = Number(cpDmg.armorPenPct || 0) + Number(mealDmg.armor_pen_pct || 0);
+      if (totalArmorPenPct > 0) effDef *= Math.max(0.25, 1 - totalArmorPenPct / 100);
       if (cpDmg.allDmgPct) eventElemMult += Number(cpDmg.allDmgPct) / 100;
+      if (mealDmg.all_dmg_pct) eventElemMult += Number(mealDmg.all_dmg_pct) / 100;
       if (cpDmg.allEleDmgPct && atkElem && atkElem !== "Physical" && atkElem !== "Neutral") eventElemMult += Number(cpDmg.allEleDmgPct) / 100;
       if (cpDmg.fireDmgPct && String(atkElem).toLowerCase() === "fire") eventElemMult += Number(cpDmg.fireDmgPct) / 100;
       if (cpDmg.holyDmgPct && String(atkElem).toLowerCase() === "holy") eventElemMult += Number(cpDmg.holyDmgPct) / 100;
@@ -3926,7 +3975,9 @@ const CombatEngine = (() => {
       if (cpDmg.bossDmgPct && targetUnit && (targetUnit.isBoss || targetUnit.isSuperboss)) eventElemMult += Number(cpDmg.bossDmgPct) / 100;
       if (cpDmg.mimicDmgPct && state.type === "MIMIC") eventElemMult += Number(cpDmg.mimicDmgPct) / 100;
       if (cpDmg.comboDmgPct && primerTriggered) primerBonus += Number(cpDmg.comboDmgPct) / 100;
-      if (heroIsCritting && cpDmg.critDmgPct) critMult += Number(cpDmg.critDmgPct) / 100;
+      if (heroIsCritting && (cpDmg.critDmgPct || mealDmg.crit_dmg_pct)) {
+        critMult += (Number(cpDmg.critDmgPct || 0) + Number(mealDmg.crit_dmg_pct || 0)) / 100;
+      }
     }
     const defMitigationMult = (targetUnit && targetUnit.defending) ? 0.5 : 1.0;
     const raw = Math.max(1, (effAtk * mult) - (effDef * 0.5));
@@ -4027,15 +4078,16 @@ const CombatEngine = (() => {
         if (String(actHero.weaponId || "").toUpperCase() === "WPN_LAMBCHOP_T14" && (elLow === "dark" || elLow === "void")) {
           (getSave().party || []).forEach(ally => { if ((ally.hp || 0) > 0) ally.mp = Math.min(ally.maxMp, (ally.mp || 0) + 6); });
         }
-        const darkLeech = getHeroRelicHookSum(actHero, "dark_lifesteal_pct");
-        if (darkLeech > 0 && (elLow === "dark" || elLow === "void")) {
+        const mealLeechPct = Number(getMealStats().lifesteal_pct || 0) / 100;
+        const darkLeech = ((elLow === "dark" || elLow === "void") ? getHeroRelicHookSum(actHero, "dark_lifesteal_pct") : 0) + mealLeechPct;
+        if (darkLeech > 0) {
           const bHp = actHero.hp;
           const heal = Math.max(1, Math.round(result.dmg * darkLeech));
           actHero.hp = Math.min(actHero.maxHp, bHp + heal);
           const actualLeech = Math.max(0, actHero.hp - bHp);
           if (actualLeech > 0) {
             spawnPopup(document.querySelector(`.hero-slot[data-hero-id="${actHero.id}"]`), `+${actualLeech} HP!`, COMBAT_POPUP_COLORS.heal);
-            logCombat(`🌑 Eclipse Reaver Orb siphons +${actualLeech} HP! (${actHero.hp}/${actHero.maxHp} HP) to ${actHero.name}.`);
+            logCombat(`🌑 Siphoned +${actualLeech} HP! (${actHero.hp}/${actHero.maxHp} HP) to ${actHero.name}.`);
           }
         }
         if (enemy.hp > 0) {
@@ -4176,7 +4228,9 @@ const CombatEngine = (() => {
   function addLimitGauge(hero, amount) {
     if (!hero || !amount) return 0;
     const cpLb = getCosmeticPassives();
-    const lbMult = cpLb.limitChargePct ? (1 + Number(cpLb.limitChargePct) / 100) : 1.0;
+    const mealLb = getMealStats();
+    const totalLbBonusPct = Number(cpLb.limitChargePct || 0) + Number(mealLb.limit_charge_pct || 0);
+    const lbMult = totalLbBonusPct ? (1 + totalLbBonusPct / 100) : 1.0;
     const prev = Math.max(0, Math.min(300, Number(hero.lb || 0)));
     const next = Math.max(0, Math.min(300, prev + Math.round(amount * lbMult)));
     const gained = next - prev;
@@ -4455,31 +4509,6 @@ const CombatEngine = (() => {
       spawnPopup(hEl, `+${p.val} HP!`, COMBAT_POPUP_COLORS.heal);
     });
     addLimitGauge(hero, supLbGain);
-    if ((forceEchoDoubleCast || (castProf.doubleCastChance > 0 && Math.random() < castProf.doubleCastChance)) && !state.enemies.every(e => e.hp <= 0)) {
-      const echoTgt = ensureValidTarget();
-      if (echoTgt && echoTgt.hp > 0 && !tType.includes("ALLY") && tType !== "SELF") {
-        const echoRes = calculateDamage({
-          mult: sp.mult * 0.50,
-          atkStat: offStat,
-          defStat: isMagical ? Number(echoTgt.mres || 8) : Number(echoTgt.def || 8),
-          atkElem: sp.element,
-          defElem: echoTgt.element,
-          attackerUnit: hero,
-          targetUnit: echoTgt,
-          isMagical,
-          isSkill: true,
-          synergyRole: sp.synergyRole,
-          accBonus: sp.accBonus,
-          attackerAcc: Number(hero.acc || 2)
-        });
-        applyDamageToEnemy(echoTgt, echoRes, hero.atk, hero, sp.element);
-        logCombat(`🌀 Echo Double-Cast! ${hero.name} repeats ${sp.name} at 50% power for -${echoRes.dmg} HP!`);
-        if (castProf.doubleCastPartyLb > 0) {
-          (sd.party || []).forEach(a => { if ((a.hp || 0) > 0) addLimitGauge(a, castProf.doubleCastPartyLb); });
-        }
-        renderCombatScene();
-      }
-    }
 
     const finishSpellTurn = () => {
       if (state.active && (hero.hp || 0) > 0 && !hero._chronoBonusTurnUsedThisRound && getHeroRelicHookSum(hero, "mythic_chronometer") > 0 && !state.enemies.every(e => e.hp <= 0)) {
@@ -4728,6 +4757,32 @@ const CombatEngine = (() => {
       }
     }
 
+    if ((forceEchoDoubleCast || (castProf.doubleCastChance > 0 && Math.random() < castProf.doubleCastChance)) && !state.enemies.every(e => e.hp <= 0)) {
+      const echoTgt = ensureValidTarget();
+      if (echoTgt && echoTgt.hp > 0) {
+        const echoRes = calculateDamage({
+          mult: sp.mult * 0.50,
+          atkStat: offStat,
+          defStat: isMagical ? Number(echoTgt.mres || 8) : Number(echoTgt.def || 8),
+          atkElem: sp.element,
+          defElem: echoTgt.element,
+          attackerUnit: hero,
+          targetUnit: echoTgt,
+          isMagical,
+          isSkill: true,
+          synergyRole: sp.synergyRole,
+          accBonus: sp.accBonus,
+          attackerAcc: Number(hero.acc || 2)
+        });
+        applyDamageToEnemy(echoTgt, echoRes, hero.atk, hero, sp.element);
+        logCombat(`🌀 Echo Double-Cast! ${hero.name} repeats ${sp.name} at 50% power for -${echoRes.dmg} HP!`);
+        if (castProf.doubleCastPartyLb > 0) {
+          (sd.party || []).forEach(a => { if ((a.hp || 0) > 0) addLimitGauge(a, castProf.doubleCastPartyLb); });
+        }
+        renderCombatScene();
+      }
+    }
+
     if (hasNeonWeapon(hero, "WPN_LAMBCHOP_T13S")) {
       const livingParty = (sd.party || []).filter(a => (a.hp || 0) > 0);
       const spellTotalDealt = state.enemies.reduce((s, e) => s + Number((e._lastHitDelta && e._lastHitDelta.rawDmg) || 0), 0);
@@ -4824,6 +4879,7 @@ const CombatEngine = (() => {
       const lbPopups = [];
       targets.forEach(enm => {
         const hpBefore = enm.hp;
+        if (ruleId === "LB_LMB_03" && !enm.primer) enm.primer = "Dark";
         const res = calculateDamage({
           mult,
           atkStat: Math.max(Number(hero.atk || 20), Number(hero.matk || 20)),
@@ -4864,11 +4920,12 @@ const CombatEngine = (() => {
         hero.mp = Math.min(hero.maxMp, (hero.mp || 0) + Math.max(1, Math.round((hero.maxMp || 50) * 0.15)));
       }
       if (code === "BEF") {
-        const shieldFrac = tier === 3 ? 0.50 : (tier === 1 ? 0.30 : 0.25);
+        const shieldFrac = (tier === 3 ? 0.50 : (tier === 2 ? 0.35 : 0.30)) * getPartyShieldBonusMult();
+        if (tier >= 2) applyStatus(hero, "sts_taunt", 2, hero.atk);
         (getSave().party || []).forEach(ally => {
           if (ally.hp > 0) {
             if (tier === 3 && Array.isArray(ally.statuses)) {
-              ally.statuses = ally.statuses.filter(st => ["sts_stone_guard", "sts_null_ward", "sts_empower", "sts_radiant_regen", "sts_haste"].includes(st.id));
+              ally.statuses = ally.statuses.filter(st => ["sts_stone_guard", "sts_null_ward", "sts_empower", "sts_radiant_regen", "sts_haste", "sts_taunt"].includes(st.id));
             }
             applyStatus(ally, "sts_stone_guard", 3, hero.atk);
             ally.shieldHp = Math.max(ally.shieldHp || 0, Math.round((ally.maxHp || 100) * shieldFrac));
@@ -5675,6 +5732,14 @@ const CombatEngine = (() => {
           revived = true;
           if (window.AchievementSystem && typeof window.AchievementSystem.recordCombatEvent === "function") window.AchievementSystem.recordCombatEvent("CHEAT_DEATH");
           logCombat(`🌟 ${sv.label}! ${target.name} defies death (${target.hp}/${target.maxHp} HP)!`);
+        } else if (!state._mealAutoReviveUsed && Number(getMealStats().auto_revive_hp_pct || 0) > 0) {
+          state._mealAutoReviveUsed = true;
+          const revFrac = Math.min(1, Number(getMealStats().auto_revive_hp_pct || 50) / 100);
+          target.hp = Math.max(1, Math.round(target.maxHp * revFrac));
+          target.stance = "idle";
+          revived = true;
+          if (window.AchievementSystem && typeof window.AchievementSystem.recordCombatEvent === "function") window.AchievementSystem.recordCombatEvent("CHEAT_DEATH");
+          logCombat(`🍲 Sovereign's Feast revives ${target.name} at ${target.hp}/${target.maxHp} HP!`);
         } else if (mods.autoReviveNextBattle) {
           mods.autoReviveNextBattle = false;
           target.hp = Math.max(1, Math.round(target.maxHp * 0.50));
@@ -5780,10 +5845,7 @@ const CombatEngine = (() => {
     const cpGold = getCosmeticPassives();
     const rubyBonusMult = cpGold.rubyGainPct ? (1 + Number(cpGold.rubyGainPct) / 100) : 1.0;
     const totalGold = Math.round(rawGold * wyrmGoldMult * rubyBonusMult);
-    if (sd && (Number(sd.rubies || 0) + totalGold) === 777) {
-      (sd.party || []).forEach(h => { h.lb = Math.min(300, Number(h.lb || 0) + 50); });
-      if (typeof window.showToast === "function") window.showToast("🎰 Jackpot frequency detected! Exact 777 Rubies (+50 LB to party!)");
-    }
+
     const primaryLootTable = state.enemies[0] ? state.enemies[0].loot_table_id : `DROP_B${state.boardIndex}_MOB`;
 
     const finishAndExit = () => {

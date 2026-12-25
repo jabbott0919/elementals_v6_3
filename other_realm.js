@@ -270,7 +270,7 @@
     if (/^REL_3[3-6]$/i.test(String(id).trim())) return true;
     if (typeof rowOrId === "object") {
       if (String(rowOrId.is_mythic_superboss || "").toLowerCase() === "true") return true;
-      if (String(rowOrId.rarity || "").toLowerCase() === "mythic") return true;
+      if (String(rowOrId.rarity || "").toLowerCase().includes("mythic") || Boolean(rowOrId.hidden_myth_reward)) return true;
     }
     return false;
   }
@@ -507,6 +507,19 @@
     sd.rubies = Number(sd.rubies || 0) + rubyGain;
 
     let equipNote = "";
+    const sbNeonWeaponMap = {
+      sb_01_ignis_prime: "WPN_MAL_T13S",
+      sb_02_avaros: "WPN_BEEFSTEW_T13S",
+      sb_03_chronos_null: "WPN_GEN_T13S",
+      sb_04_primordial_zero: "WPN_LAMBCHOP_T13S"
+    };
+    const neonWpnId = sbNeonWeaponMap[boss.id];
+    if (neonWpnId && (firstClear || !sd.armoryUnlocked[neonWpnId])) {
+      sd.armoryUnlocked[neonWpnId] = true;
+      if (!Array.isArray(sd.inventory.weapons)) sd.inventory.weapons = [];
+      if (!sd.inventory.weapons.includes(neonWpnId)) sd.inventory.weapons.push(neonWpnId);
+    }
+
     if (firstClear || !sd.armoryUnlocked[boss.relicId]) {
       sd.armoryUnlocked[boss.relicId] = true;
       if (!sd.inventory.relics.some(r => String(r).toUpperCase() === boss.relicId.toUpperCase())) {
@@ -1719,6 +1732,9 @@
               } else if (r.rewardType === "gear" && typeof window.LootSystem.rollSmartArmorDrop === "function") {
                 const gr = window.LootSystem.rollSmartArmorDrop(Math.max(1, (bIdx - 1) * 3 + 1), Math.min(12, bIdx * 3), 50);
                 if (gr && gr.item) extraNote = ` + ${gr.item.name}!`;
+              } else if (r.id === "r17" && typeof window.LootSystem.grantItemToSave === "function") {
+                window.LootSystem.grantItemToSave("REL_ORIN_KEYSTONE", 1);
+                extraNote = " + 🌟 Keystone of the First Sovereign!";
               } else if (r.rewardType === "relic" && typeof window.LootSystem.rollSmartRelicDrop === "function") {
                 const rr = window.LootSystem.rollSmartRelicDrop(50);
                 if (rr && rr.item) extraNote = ` + Relic: ${rr.item.name}!`;

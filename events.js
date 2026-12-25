@@ -12,7 +12,12 @@ const EventSystem = (() => {
  }
 
  function roll1d20() {
- return Math.floor(Math.random() * 20) + 1;
+ const raw = Math.floor(Math.random() * 20) + 1;
+ const cp = (window.AchievementSystem && typeof window.AchievementSystem.getEquippedCosmeticPassives === "function")
+  ? (window.AchievementSystem.getEquippedCosmeticPassives(getSave()).stats || {})
+  : {};
+ const bonus = Number(cp.eventD20Bonus || 0);
+ return bonus ? Math.min(20, Math.max(1, raw + bonus)) : raw;
  }
 
  function clampSlotTemper(sd, key, delta = 1) {

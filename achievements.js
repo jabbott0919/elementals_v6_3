@@ -119,22 +119,22 @@
   };
 
   const CONSUMABLE_NAMES = {
-    itm_hp_01: "Vitality Vial",
-    itm_hp_02: "Greater Crimson Draught",
-    itm_hp_03: "Sovereign Nectar",
-    itm_mp_01: "Aether Dew",
-    itm_mp_02: "Astral Tonic",
-    itm_hybrid_01: "Twilight Elixir",
+    itm_hp_01: "Crimson Vial",
+    itm_hp_02: "Aetherial Elixir",
+    itm_hp_03: "Angelic Panacea",
+    itm_mp_01: "Starlight Draught",
+    itm_mp_02: "Astral Ether",
+    itm_hybrid_01: "Twilight Tonic",
     itm_revive_01: "Phoenix Feather",
     itm_revive_02: "Final Prayer",
     itm_cure_01: "Purifying Herb",
     itm_cure_02: "Seraphic Incense",
-    itm_buff_01: "Titan's Brew",
-    itm_buff_02: "Aegis Decoction",
-    itm_tact_01: "Limit Surge",
-    itm_tact_02: "Elemental Primer Oil",
+    itm_buff_01: "Titan's Draught",
+    itm_buff_02: "Aegis Tonic",
+    itm_tact_01: "Overdrive Core",
+    itm_tact_02: "Prismatic Shard",
     itm_tact_03: "Shadow Smoke Bomb",
-    itm_tact_04: "Deadeye Draught",
+    itm_tact_04: "Chronos Hourglass",
     itm_board_01: "Loaded 1d6",
     itm_board_02: "Ward of Passage",
     itm_board_03: "Zephyr Boots",
@@ -275,7 +275,7 @@
         rubies: 4000,
         special: "t14_weapons",
         specialLabel: "All 4 Hidden T14 Primordial Weapons",
-        badge: "🌌",
+        badge: "🪐",
         badgeName: "Pantheon Breaker",
         title: "Godslayer of the Tenth"
       }
@@ -520,7 +520,11 @@
     }
 
     // Weapons, Armor & Relics counts
-    const allStdWeapons = (tables.weapons || []).filter(w => !w.hidden_myth_reward);
+    const allStdWeapons = (tables.weapons || []).filter(w => {
+      if (w.hidden_myth_reward) return false;
+      const wid = String(w.item_id || w.weapon_id || "").toUpperCase();
+      return !wid.endsWith("_T13S") && String(w.tier || "").toUpperCase() !== "T13-S";
+    });
     const allStdArmor = (tables.armor || []).filter(ar => !ar.hidden_myth_reward);
     const allAllRelics = (tables.relics || []).filter(r => !r.hidden_myth_reward);
     const allStdRelics = allAllRelics.filter(r => {
@@ -1374,7 +1378,8 @@
   // ==================== COSMETIC PASSIVES (22 BADGES & 28 TITLES) ====================
   const BADGE_PASSIVES = {
     "🏆": { label: "+1% Max HP (Starter)", stats: { maxHpPct: 1 } },
-    "🌌": { label: "+5% Void/Dark DMG (or +8% Boss/SB DMG)", stats: { voidDmgPct: 5, darkDmgPct: 5 } },
+    "🌌": { label: "+5% Void & Dark DMG", stats: { voidDmgPct: 5, darkDmgPct: 5 } },
+    "🪐": { label: "+8% Boss & Superboss DMG", stats: { bossDmgPct: 8 } },
     "🐂": { label: "+5% Max HP & +2% Regen at Full HP Start", stats: { maxHpPct: 5, regenFullStartPct: 2 } },
     "🎲": { label: "+5% Evasion", stats: { evaPct: 5 } },
     "👹": { label: "+10% DMG vs Mimics", stats: { mimicDmgPct: 10 } },
@@ -1433,6 +1438,7 @@
   const BADGE_ICON_FILES = {
     "🏆": "assets/ui/trophies/trophy_default.png",
     "🌌": "assets/ui/trophies/badge_voidbreaker.png",
+    "🪐": "assets/ui/trophies/badge_voidbreaker.png",
     "🐂": "assets/ui/trophies/badge_peaceful_grazer.png",
     "🎲": "assets/ui/trophies/badge_dice_whisperer.png",
     "👹": "assets/ui/trophies/badge_bite_back.png",

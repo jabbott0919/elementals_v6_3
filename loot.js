@@ -180,6 +180,8 @@ const LootSystem = (() => {
   function rollSmartWeaponDrop(tierMin, tierMax, dupRefundPct = 50) {
     const t = getTables();
     const wpnPool = (t.weapons || []).filter(row => {
+      const idUp = String(row.item_id || row.weapon_id || "").trim().toUpperCase();
+      if (idUp.endsWith("_T13S") || String(row.tier || "").trim().toUpperCase() === "T13-S") return false;
       const tier = getItemTier(row);
       return tier >= tierMin && tier <= tierMax && tier > 0;
     });
@@ -336,6 +338,31 @@ const LootSystem = (() => {
       }
     }
 
+    // Region-locked Hearth Kitchen loot ingredients (19 loot ingredients across Boards 1-5)
+    const sdIng = getSave();
+    const allIngRows = (window.CookingSystem && typeof window.CookingSystem.getIngredients === "function")
+      ? window.CookingSystem.getIngredients()
+      : (getTables().ingredients || []);
+    const boardIngPool = allIngRows.filter(
+      i => String(i.category || "").toLowerCase() === "loot" && Number(i.board_tier || 1) === Number(boardIndex)
+    );
+    const ingChanceMap = { BATTLE: 45, CHEST: 65, ELITE: 85, MIMIC: 100, BOSS: 100 };
+    const ingChance = ingChanceMap[encType] || 0;
+    if (sdIng && boardIngPool.length > 0 && Math.random() * 100 < ingChance) {
+      if (!sdIng.ingredients || typeof sdIng.ingredients !== "object") sdIng.ingredients = {};
+      const ingQty = (encType === "BOSS" || encType === "MIMIC") ? 2 : 1;
+      const pickIng = boardIngPool[Math.floor(Math.random() * boardIngPool.length)];
+      const iid = pickIng.ingredient_id;
+      sdIng.ingredients[iid] = (Number(sdIng.ingredients[iid]) || 0) + ingQty;
+      results.push({
+        id: iid,
+        name: pickIng.name || iid,
+        category: "ingredient",
+        rarity: `Board ${boardIndex} Ingredient`,
+        qty: ingQty
+      });
+    }
+
     return { items: results, extraRubies, tableRow: row };
   }
 
@@ -384,7 +411,9 @@ const LootSystem = (() => {
     for (const it of items) {
       const canQuickEquip = (it.category === "weapon" || it.category === "armor" || it.category === "relic") && typeof window.equipUnlockedItem === "function";
       const recObj = findItemRecord(it.id);
-      const iconList = (recObj && typeof window.getItemIconCandidates === "function") ? window.getItemIconCandidates(recObj.raw, it.category) : [];
+      const iconList = it.category === "ingredient"
+        ? [`assets/ui/ingredients/${String(it.id).toLowerCase()}.png`]
+        : ((recObj && typeof window.getItemIconCandidates === "function") ? window.getItemIconCandidates(recObj.raw, it.category) : []);
       const thumbHtml = iconList.length > 0
         ? `<img class="shop-wpn-thumb" src="${iconList[0]}" data-fallbacks="${iconList.slice(1).join("|")}" data-fidx="0" alt="${it.name}" onerror="const l=(this.dataset.fallbacks||'').split('|').filter(Boolean);const fi=Number(this.dataset.fidx||0);if(fi<l.length){this.dataset.fidx=String(fi+1);this.src=l[fi];}else{this.style.display='none';}" />`
         : "";
@@ -532,7 +561,11 @@ const LootSystem = (() => {
       magnetMult = 2;
       sd.pendingModifiers.doubleRubyTilesRemaining--;
     }
-    const totalRubies = Math.round((rolledRubies + dropRoll.extraRubies) * (1 + milestone.rubyDropBonusPct) * magnetMult);
+    const cpChest = (window.AchievementSystem && typeof window.AchievementSystem.getEquippedCosmeticPassives === "function")
+      ? (window.AchievementSystem.getEquippedCosmeticPassives(sd).stats || {})
+      : {};
+    const chestRubyMult = 1 + Number(cpChest.chestRubyPct || 0) / 100;
+    const totalRubies = Math.round((rolledRubies + dropRoll.extraRubies) * (1 + milestone.rubyDropBonusPct) * magnetMult * chestRubyMult);
 
     if (sd && totalRubies > 0) sd.rubies = (sd.rubies || 0) + totalRubies;
 

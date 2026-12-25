@@ -1262,8 +1262,8 @@ async function loadAllGameData() {
  fetchCSV(["assets/events/elementals_events_v6.2.csv", "assets/data/elementals_events_v6.2.csv", "assets/data/events.csv"]),
  fetchCSV(["assets/data/difficulty_modifiers.csv", "assets/data/elementals_difficulty_modifiers.csv"]),
  fetchCSV(["assets/data/elementals_master_dialogue_final.csv", "elementals_master_dialogue_final.csv", "assets/data/elementals_master_dialogue_v7.3.csv", "elementals_master_dialogue_v7.3.csv", "assets/data/dialogue.csv"]),
- fetchCSV(["assets/data/recipes_v7_3.csv", "recipes_v7_3.csv"]),
- fetchCSV(["assets/data/ingredients_v7_3.csv", "ingredients_v7_3.csv"])
+ fetchCSV(["assets/data/recipes.csv", "recipes.csv", "assets/data/recipes_v7_3.csv", "recipes_v7_3.csv"]),
+ fetchCSV(["assets/data/ingredients.csv", "ingredients.csv", "assets/data/ingredients_v7_3.csv", "ingredients_v7_3.csv"])
  ]);
 
  const existingWpnIds = new Set((weapons || []).map(w => String(w.item_id || w.weapon_id || "").toUpperCase()));
@@ -1304,6 +1304,8 @@ async function loadAllGameData() {
    relic_name: "Keystone of the First Sovereign",
    item_name: "Keystone of the First Sovereign",
    rarity: "Mythic Sovereign",
+   is_mythic_superboss: "True",
+   hidden_myth_reward: true,
    element: "All",
    primary_stat_key: "all_ele_res_pct",
    primary_stat_val: "0.15",
@@ -2465,6 +2467,21 @@ window.getHeroComputedStats = function (hero) {
   if (cp.evaPct) stats.eva = Math.round(stats.eva + Number(cp.evaPct || 0));
  }
 
+ // Active Hearth Kitchen Cooked Meal Buffs (saveData.activeMealBuff)
+ const meal = (saveData && saveData.activeMealBuff && saveData.activeMealBuff.stats) || null;
+ if (meal) {
+  const mAll = Number(meal.all_stats_pct || 0);
+  if (mAll > 0 || meal.max_hp_pct) stats.maxHp = Math.round(stats.maxHp * (1 + (mAll + Number(meal.max_hp_pct || 0)) / 100));
+  if (mAll > 0 || meal.max_ap_pct) stats.maxMp = Math.round(stats.maxMp * (1 + (mAll + Number(meal.max_ap_pct || 0)) / 100));
+  if (mAll > 0 || meal.phys_atk_pct) stats.atk = Math.round(stats.atk * (1 + (mAll + Number(meal.phys_atk_pct || 0)) / 100));
+  if (mAll > 0 || meal.mag_atk_pct) stats.matk = Math.round(stats.matk * (1 + (mAll + Number(meal.mag_atk_pct || 0)) / 100));
+  if (mAll > 0) stats.wis = Math.round(stats.wis * (1 + mAll / 100));
+  if (mAll > 0 || meal.def_pct) stats.def = Math.round(stats.def * (1 + (mAll + Number(meal.def_pct || 0)) / 100));
+  if (mAll > 0 || meal.mag_def_pct) stats.mres = Math.round(stats.mres * (1 + (mAll + Number(meal.mag_def_pct || 0)) / 100));
+  if (mAll > 0 || meal.speed_pct) stats.spd = Math.round(stats.spd * (1 + (mAll + Number(meal.speed_pct || 0)) / 100));
+  if (meal.eva_pct) stats.eva = Math.round(stats.eva + Number(meal.eva_pct || 0));
+ }
+
  return stats;
 };
 
@@ -3497,6 +3514,19 @@ document.addEventListener("DOMContentLoaded", async () => {
  bindDbg("dbg-all-weapons", () => { const counts = debugGrantCategory({ weapons: true }); if (counts) window.showToast(`⚔️ Unlocked all ${counts.wCnt} Hero Weapons!`); });
  bindDbg("dbg-all-armor", () => { const counts = debugGrantCategory({ armor: true }); if (counts) window.showToast(`🛡️ Unlocked all ${counts.aCnt} Armor & Accessories!`); });
  bindDbg("dbg-all-relics", () => { const counts = debugGrantCategory({ relics: true }); if (counts) window.showToast(`🔮 Unlocked all ${counts.rCnt} Mastery Relics!`); });
+ bindDbg("dbg-all-recipes", () => {
+ const recs = (window.CookingSystem && typeof window.CookingSystem.getRecipes === "function") ? window.CookingSystem.getRecipes() : ((window.GameData.tables && window.GameData.tables.recipes) || []);
+ const ings = (window.CookingSystem && typeof window.CookingSystem.getIngredients === "function") ? window.CookingSystem.getIngredients() : ((window.GameData.tables && window.GameData.tables.ingredients) || []);
+ saveData.unlockedRecipes = Array.from(new Set(recs.map(r => r.recipe_id).filter(Boolean)));
+ if (!saveData.ingredients || typeof saveData.ingredients !== "object") saveData.ingredients = {};
+ ings.forEach(i => {
+  if (i.ingredient_id) saveData.ingredients[i.ingredient_id] = Math.max(10, Number(saveData.ingredients[i.ingredient_id] || 0));
+ });
+ window.syncPartyMaxStats(false);
+ writeLocalSave(saveData);
+ updateBoardHud();
+ window.showToast(`🍳 Unlocked all ${saveData.unlockedRecipes.length} Recipes & +10 of all ${ings.length} Ingredients!`);
+ });
  bindDbg("dbg-reset-inventory", () => {
  const def = createDefaultSave();
  saveData.inventory = JSON.parse(JSON.stringify(def.inventory));

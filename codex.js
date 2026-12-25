@@ -155,9 +155,9 @@
             <tr><td>🌍 Earth</td><td>Fire, Lightning</td><td>Water, Void</td></tr>
             <tr><td>💨 Wind</td><td>Water, Void</td><td>Fire, Lightning</td></tr>
             <tr><td>⚡ Lightning</td><td>Water, Wind</td><td>Earth, Dark</td></tr>
-            <tr><td>✨ Holy</td><td>Dark, Void</td><td>Dark, Void</td></tr>
-            <tr><td>🌑 Dark</td><td>Holy, Lightning</td><td>Fire, Holy</td></tr>
-            <tr><td>🌀 Void</td><td>Earth, Holy</td><td>Wind, Holy</td></tr>
+            <tr><td>✨ Holy</td><td>Dark, Void</td><td><em>None</em></td></tr>
+            <tr><td>🌑 Dark</td><td>Holy, Lightning</td><td>Fire</td></tr>
+            <tr><td>🌀 Void</td><td>Earth, Holy</td><td>Wind</td></tr>
             <tr><td><strong>❄️ Ice</strong> <em>(Asc.)</em></td><td>Fire, Earth, Wind</td><td><em>None</em></td></tr>
             <tr><td><strong>☢️ Rad.</strong> <em>(Asc.)</em></td><td>Holy, Dark, Void</td><td><em>None</em></td></tr>
           </tbody>
