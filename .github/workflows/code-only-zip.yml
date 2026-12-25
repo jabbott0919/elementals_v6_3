@@ -1,0 +1,25 @@
+name: Build Code-Only Zip
+
+on:
+  workflow_dispatch: # Lets you run it manually from the Actions tab
+
+jobs:
+  zip-code:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Zip root files and assets/data CSVs only
+        run: |
+          find . -maxdepth 1 -type f ! -name ".*" -print > files.txt
+          if [ -d "assets/data" ]; then
+            find assets/data -type f -name "*.csv" -print >> files.txt
+          fi
+          zip -@ elementals_code_only.zip < files.txt
+
+      - name: Upload zip artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: elementals_code_only
+          path: elementals_code_only.zip
