@@ -1,4 +1,4 @@
-// cloud_save.js — Elementals v7.7.25 Supabase Auth & Cloud Save Sync (Shared Client + Callsign Override Guard)
+// cloud_save.js — Elementals v7.7.26 Supabase Auth & Cloud Save Sync (Shared Client + Callsign Override Guard)
 (function () {
   const SUPABASE_URL = "https://cofnphoqqfbbrtjroewa.supabase.co";
   const SUPABASE_ANON_KEY = "sb_publishable_fy6BNxmB2kM7x9zSUbTmYw_3rt5RCrJ";

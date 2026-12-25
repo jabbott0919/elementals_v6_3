@@ -132,11 +132,11 @@ const CombatEngine = (() => {
     sb_04_primordial_zero: "SB04"
   };
   const REALM_BOSS_VOICE_IDS = {
-    1: { INTRO: ["dia_060", "BOSS_B1_INTRO", "boss_b1_intro"], P2: ["dia_061", "BOSS_B1_P2", "boss_b1_p2"], DEFEAT: ["dia_062", "BOSS_B1_DEFEAT", "boss_b1_defeat"] },
-    2: { INTRO: ["dia_066", "BOSS_B2_INTRO", "boss_b2_intro"], P2: ["dia_067", "BOSS_B2_P2", "boss_b2_p2"], DEFEAT: ["dia_068", "BOSS_B2_DEFEAT", "boss_b2_defeat"] },
-    3: { INTRO: ["dia_072", "BOSS_B3_INTRO", "boss_b3_intro"], P2: ["dia_073", "BOSS_B3_P2", "boss_b3_p2"], DEFEAT: ["dia_074", "BOSS_B3_DEFEAT", "boss_b3_defeat"] },
-    4: { INTRO: ["dia_078", "BOSS_B4_INTRO", "boss_b4_intro"], P2: ["dia_079", "BOSS_B4_P2", "boss_b4_p2"], DEFEAT: ["dia_080", "BOSS_B4_DEFEAT", "boss_b4_defeat"] },
-    5: { INTRO: ["dia_084", "BOSS_B5_INTRO", "boss_b5_intro"], P2: ["dia_085", "BOSS_B5_P2", "boss_b5_p2"], DEFEAT: ["dia_086", "BOSS_B5_DEFEAT", "boss_b5_defeat"] }
+    1: { INTRO: "dia_060", P2: "dia_061", DEFEAT: "dia_062", csvIntro: "DIA_060", csvP2: "DIA_061", csvDefeat: "DIA_062" },
+    2: { INTRO: "dia_066", P2: "dia_067", DEFEAT: "dia_068", csvIntro: "DIA_066", csvP2: "DIA_067", csvDefeat: "DIA_068" },
+    3: { INTRO: "dia_072", P2: "dia_073", DEFEAT: ["ia_074", "dia_074"], csvIntro: "DIA_072", csvP2: "DIA_073", csvDefeat: "DIA_074" },
+    4: { INTRO: "dia_078", P2: "dia_079", DEFEAT: "dia_080", csvIntro: "DIA_078", csvP2: "DIA_079", csvDefeat: "DIA_080" },
+    5: { INTRO: "dia_084", P2: "dia_085", DEFEAT: "dia_086", csvIntro: "DIA_084", csvP2: "DIA_085", csvDefeat: "DIA_086" }
   };
 
   function getSuperbossLine(sbId, phase) {
@@ -3232,10 +3232,20 @@ const CombatEngine = (() => {
       return;
     } else if (state.type === "BOSS") {
       const bossVoices = REALM_BOSS_VOICE_IDS[Number(state.boardIndex || 1)];
+      const bossUnit = state.enemies[0];
+      const introBark = (bossVoices && bossVoices.csvIntro && typeof window.getDialogueLine === "function")
+        ? window.getDialogueLine(bossVoices.csvIntro, "")
+        : "";
+      if (introBark && bossUnit) {
+        logCombat(`🗣️ ${bossUnit.name}: "${introBark}"`);
+        showActionCallout(`"${introBark}"`);
+      } else {
+        showActionCallout(startMsg);
+      }
       if (bossVoices && bossVoices.INTRO && typeof window.playVoiceLine === "function") {
+        if (window.AudioEngine && typeof window.AudioEngine.resumeAllContexts === "function") window.AudioEngine.resumeAllContexts();
         window.playVoiceLine(bossVoices.INTRO);
       }
-      showActionCallout(startMsg);
     } else if (state.type === "MIMIC") {
       logCombat(`🗣️ The Gilded Mimic: "FOOD!"`);
       showActionCallout(`🗣️ The Gilded Mimic: "FOOD!"`);
@@ -4181,7 +4191,7 @@ const CombatEngine = (() => {
       if (bVoices && bVoices.P2 && typeof window.playVoiceLine === "function") {
         window.playVoiceLine(bVoices.P2);
       }
-      const p2Bark = typeof window.getDialogueLine === "function" ? window.getDialogueLine(`BOSS_B${state.boardIndex}_P2`, "") : "";
+      const p2Bark = (bVoices && bVoices.csvP2 && typeof window.getDialogueLine === "function") ? window.getDialogueLine(bVoices.csvP2, "") : "";
       if (p2Bark) {
         logCombat(`🗣️ ${enemy.name}: "${p2Bark}"`);
         showActionCallout(`"${p2Bark}"`);
@@ -5902,6 +5912,14 @@ const CombatEngine = (() => {
 
     if (state.type === "BOSS") {
       const bossVoices = REALM_BOSS_VOICE_IDS[Number(state.boardIndex || 1)];
+      const bossUnit = state.enemies[0];
+      const defBark = (bossVoices && bossVoices.csvDefeat && typeof window.getDialogueLine === "function")
+        ? window.getDialogueLine(bossVoices.csvDefeat, "")
+        : "";
+      if (defBark && bossUnit) {
+        logCombat(`🗣️ ${bossUnit.name}: "${defBark}"`);
+        showActionCallout(`"${defBark}"`);
+      }
       if (bossVoices && bossVoices.DEFEAT && typeof window.playVoiceLine === "function") {
         window.playVoiceLine(bossVoices.DEFEAT);
       }

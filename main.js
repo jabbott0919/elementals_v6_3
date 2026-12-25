@@ -77,7 +77,7 @@ window.getHeroStanceFallbackPaths = function (hero, stance = "idle") {
 
 function createDefaultSave() {
  return {
- version: "7.7.25",
+ version: "7.7.26",
  achievements: null,
  otherRealmUnlocks: {},
  otherRealmDefeated: {},
@@ -1026,10 +1026,16 @@ window.openBlacksmithModal = function (opts = {}) {
  let selectedHeroIdx = 0;
 
  if (quoteEl) {
+ const csvOpen = typeof window.getDialogueLine === "function"
+  ? window.getDialogueLine("DIA_020", "The realm's warden falls, and the anvil wakes. Bring me your Rubies, and I will temper the very slots you bear—strength that endures even when old steel is cast aside.")
+  : "";
  const bark = opts.keepCutinBark && window.lastBlacksmithBark
- ? window.lastBlacksmithBark
- : (typeof window.getNextBlacksmithBarkEntry === "function" ? window.getNextBlacksmithBarkEntry(bIdx).text : '"Lay your worn arms upon the rune-anvil—let us temper them in true starlight."');
+  ? window.lastBlacksmithBark
+  : (typeof window.getNextBlacksmithBarkEntry === "function" ? window.getNextBlacksmithBarkEntry(bIdx).text : `"${csvOpen}"`);
  quoteEl.textContent = bark;
+ if (!opts.keepCutinBark && typeof window.playVoiceLine === "function") {
+  window.playVoiceLine("dia_020");
+ }
  }
  if (realmTagEl) {
  const forgeProgressNotes = {
@@ -1197,6 +1203,11 @@ window.openBlacksmithModal = function (opts = {}) {
  saveData.slotTemper[saveKey] = curRank + 1;
  if (slotDef.legacyKey && saveData.slotTemper[`${canonicalHero}_${slotDef.legacyKey}`]) delete saveData.slotTemper[`${canonicalHero}_${slotDef.legacyKey}`];
  window.playAnvilStrikeSfx();
+ const temperLine = typeof window.getDialogueLine === "function"
+  ? window.getDialogueLine("DIA_021", "The runes bite deep into the slot itself. Whatever weapon or plate you claim next shall carry this fire forward.")
+  : "The runes bite deep into the slot itself. Whatever weapon or plate you claim next shall carry this fire forward.";
+ if (quoteEl) quoteEl.textContent = `"${String(temperLine).replace(/^"|"$/g, "")}"`;
+ if (typeof window.playVoiceLine === "function") window.playVoiceLine("dia_021");
  window.syncPartyMaxStats(false);
  writeLocalSave(saveData);
  updateBoardHud();
@@ -1480,39 +1491,66 @@ window.stopVoiceLine = function () {
  _activeVoicePromise = null;
 };
 
+// Exact voice files present in assets/audio/voice/ (v7.7.26 — zero-404 fast path + ia_074.mp3 typo alias)
+const KNOWN_VOICE_FILES = new Set([
+ "barn_b1_1", "barn_b1_2", "barn_b1_3",
+ "barn_b2_1", "barn_b2_2", "barn_b2_3",
+ "barn_b3_1", "barn_b3_2", "barn_b3_3",
+ "barn_b4_1", "barn_b4_2", "barn_b4_3",
+ "barn_b5_1", "barn_b5_2", "barn_b5_3",
+ "dia_020", "dia_021", "dia_022",
+ "dia_060", "dia_061", "dia_062",
+ "dia_066", "dia_067", "dia_068",
+ "dia_072", "dia_073", "dia_074", "ia_074",
+ "dia_078", "dia_079", "dia_080",
+ "dia_084", "dia_085", "dia_086",
+ "orin_haven_b1", "orin_haven_b2", "orin_haven_b3", "orin_haven_b4", "orin_haven_b5",
+ "ped_b1", "ped_b2", "ped_b3", "ped_b4", "ped_b5",
+ "sb01_intro", "sb01_p2", "sb01_defeat",
+ "sb02_intro", "sb02_p2", "sb02_defeat",
+ "sb03_intro", "sb03_p2", "sb03_defeat",
+ "sb04_intro", "sb04_p2", "sb04_defeat"
+]);
+
+const VOICE_KEY_ALIASES = {
+ dia_074: ["ia_074", "dia_074"],
+ boss_b3_defeat: ["ia_074", "dia_074"],
+ ped_b2: ["ped_b2", "ped_b1"],
+ ped_b3: ["ped_b3", "ped_b1"],
+ ped_b4: ["ped_b4", "ped_b1"],
+ ped_b5: ["ped_b5", "ped_b1"]
+};
+
 window.resolveVoiceCandidatePaths = function (lineIdOrList, opts = {}) {
  const rawInputs = Array.isArray(lineIdOrList) ? lineIdOrList.slice() : [lineIdOrList];
  const keys = [];
  const pushKey = (v) => {
   if (!v) return;
-  const clean = String(v).trim().replace(/\.mp3$/i, "");
+  const clean = String(v).trim().replace(/\.mp3$/i, "").toLowerCase();
   if (!clean) return;
-  [clean, clean.toLowerCase(), clean.toUpperCase()].forEach(k => {
-   if (k && !keys.includes(k)) keys.push(k);
-  });
+  if (VOICE_KEY_ALIASES[clean]) {
+   VOICE_KEY_ALIASES[clean].forEach(ak => { if (!keys.includes(ak)) keys.push(ak); });
+  } else if (!keys.includes(clean)) {
+   keys.push(clean);
+  }
  };
 
  const rows = (window.GameData && (window.GameData.dialogue || (window.GameData.tables && window.GameData.tables.dialogue))) || [];
  rawInputs.forEach(inp => {
   if (!inp) return;
   const targetUp = String(inp).trim().replace(/\.mp3$/i, "").toUpperCase();
-  // 1. Match by line_id / cue_id / voice_id in CSV
   const byId = rows.find(r =>
    String(r.line_id || "").trim().toUpperCase() === targetUp ||
-   String(r.cue_id || "").trim().toUpperCase() === targetUp ||
-   String(r.voice_id || "").trim().toUpperCase() === targetUp ||
-   String(r.audio_id || "").trim().toUpperCase() === targetUp
+   String(r.cue_id || "").trim().toUpperCase() === targetUp
   );
   if (byId) {
-   pushKey(byId.audio_file || byId.voice_file || byId.mp3_file || byId.filename || byId.voice_id || byId.cue_id);
+   pushKey(byId.audio_file || byId.voice_file || byId.filename);
    pushKey(byId.line_id);
-   if (byId.cue_id) pushKey(byId.cue_id);
   }
   pushKey(inp);
  });
 
- // 2. Match by exact or normalized dialogue_text snippet from CSV (catches Orin, Barnaby, Peddler & Blacksmith lines!)
- if (opts && opts.matchText && rows.length > 0) {
+ if (opts && opts.matchText && rows.length > 0 && keys.length === 0) {
   const norm = (s) => String(s || "").replace(/^["'“”]+|["'“”]+$/g, "").replace(/[^a-z0-9]+/gi, " ").trim().toLowerCase();
   const needle = norm(opts.matchText);
   if (needle.length >= 12) {
@@ -1522,21 +1560,23 @@ window.resolveVoiceCandidatePaths = function (lineIdOrList, opts = {}) {
     return dt && (dt === needle || dt.startsWith(prefix) || needle.startsWith(dt.slice(0, 38)));
    });
    if (byText) {
-    pushKey(byText.audio_file || byText.voice_file || byText.mp3_file || byText.filename || byText.voice_id);
+    pushKey(byText.audio_file || byText.voice_file || byText.filename);
     pushKey(byText.line_id);
-    pushKey(byText.cue_id);
    }
   }
  }
 
+ // Only probe files that exist in KNOWN_VOICE_FILES (or explicit custom paths if opts.allowUnlisted is true)
+ const validKeys = opts && opts.allowUnlisted
+  ? keys
+  : keys.filter(k => k.includes("/") || KNOWN_VOICE_FILES.has(k));
+
  const paths = [];
- keys.forEach(k => {
+ validKeys.forEach(k => {
   if (k.includes("/")) {
    paths.push(k.endsWith(".mp3") ? k : `${k}.mp3`);
   } else {
-   paths.push(`assets/audio/voice/${k.toLowerCase()}.mp3`);
-   if (k !== k.toLowerCase()) paths.push(`assets/audio/voice/${k}.mp3`);
-   paths.push(`assets/audio/${k.toLowerCase()}.mp3`);
+   paths.push(`assets/audio/voice/${k}.mp3`);
   }
  });
  return Array.from(new Set(paths));
@@ -2841,7 +2881,11 @@ window.showWaygateHaven = function (boardNum) {
   if (typeof window.AudioEngine.play === "function") window.AudioEngine.play("waygate_haven");
  }
  if (typeof window.playVoiceLine === "function") {
-  window.playVoiceLine([`ORIN_HAVEN_B${bNum}`, `WAYGATE_B${bNum}`], { matchText: meta.quote, speakerHint: "orin", boardIndex: bNum });
+  setTimeout(() => {
+   if (currentState === "HAVEN") {
+    window.playVoiceLine(`orin_haven_b${bNum}`);
+   }
+  }, 140);
  }
 
  const enterBoardThroughPortal = () => {
@@ -3995,7 +4039,7 @@ document.addEventListener("DOMContentLoaded", async () => {
  }
 
  const elVer = document.getElementById("credits-version");
- if (elVer) elVer.textContent = "v7.7.25";
+ if (elVer) elVer.textContent = "v7.7.26";
  const elThanks = document.getElementById("credits-special-thanks");
  if (elThanks && !elThanks.textContent.trim()) {
  elThanks.textContent = "Mal, Gen, Beefstew, Lambchop & Every Astral Traveler";

@@ -1,4 +1,4 @@
-// codex.js — Elementals v7.7.25 "The Aetherguard Encyclopedia"
+// codex.js — Elementals v7.7.26 "The Aetherguard Encyclopedia"
 // Unified Rulebook Guide + Complete Collector's Tome (Bestiary w/ all 45 Mobs, Mimic, 5 Board Bosses & 5 Superbosses incl. Orin,
 // 60+ Event Cards, All Weapons, All 468 Armor/Equipment, All Relics & Effigies, All 15 Flip-Card Recipes + 30 Ingredients, & All Cosmetics/Riddles)
 (function () {

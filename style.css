@@ -184,23 +184,23 @@ html, body {
 }
 
 #btn-continue {
-  background-image: url("assets/ui/btn_continue.png?v=7.7.25");
+  background-image: url("assets/ui/btn_continue.png?v=7.7.26");
 }
 
 #btn-save-load {
-  background-image: url("assets/ui/btn_save_load.png?v=7.7.25");
+  background-image: url("assets/ui/btn_save_load.png?v=7.7.26");
 }
 
 #btn-new-game {
-  background-image: url("assets/ui/btn_new_game.png?v=7.7.25");
+  background-image: url("assets/ui/btn_new_game.png?v=7.7.26");
 }
 
 #btn-menu {
-  background-image: url("assets/ui/btn_menu.png?v=7.7.25");
+  background-image: url("assets/ui/btn_menu.png?v=7.7.26");
 }
 
 #btn-credits {
-  background-image: url("assets/ui/btn_credits.png?v=7.7.25");
+  background-image: url("assets/ui/btn_credits.png?v=7.7.26");
 }
 
 /* ==========================================================================
@@ -4606,7 +4606,7 @@ h1, h2, h3,
 
 
 /* ==========================================================================
-   v7.7.25 POST-AUDIT BUGFIX OVERRIDES
+   v7.7.26 POST-AUDIT BUGFIX OVERRIDES
    - #4 & #5: Uniform Equal-Size Hero Profile Boxes (Board & Combat) + Tap Cursor
    - #8: Symmetrical 7-Button Bottom Action Bar (3 Left + Center Roll + 3 Right)
    - #18: Top-Docked Active Buffs Strip + Tap-to-Open Detail Popover + Combat Offset
@@ -4812,7 +4812,7 @@ h1, h2, h3,
 
 /* #19 & #24: Single-Image Rolled Parchment Scroll + Lowered Blacksmith Cut-In Position */
 .cutin-dialogue-card {
-  background-image: url("assets/ui/dialogue_scroll_bg.png?v=7.7.25") !important;
+  background-image: url("assets/ui/dialogue_scroll_bg.png?v=7.7.26") !important;
   background-repeat: no-repeat !important;
   background-position: center !important;
   background-size: 100% 100% !important;

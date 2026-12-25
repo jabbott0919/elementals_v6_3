@@ -1,4 +1,4 @@
-// audio.js — Elementals v7.7.25 Unified iOS-Resilient Dynamic BGM Manager
+// audio.js — Elementals v7.7.26 Unified iOS-Resilient Dynamic BGM Manager
 // Uses ONE shared Web Audio API context (window.getSharedAudioCtx) across BGM + SFX so iOS Safari never hits its 4-context limit,
 // handles both "suspended" and iOS "interrupted" states after <video> cut-ins, and prevents dual-source mid-note cutouts.
 

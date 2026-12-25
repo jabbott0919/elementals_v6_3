@@ -919,13 +919,43 @@ const BoardEngine = (() => {
  let barnabyBarkCursor = -1;
  let peddlerBarkCursor = -1;
 
- function getNextBarnabyBark(boardNum = 1) {
- const realmLines = BARNABY_BARKS[boardNum] || [];
- const pool = realmLines.concat(BARNABY_BARKS.general);
- barnabyBarkCursor = (barnabyBarkCursor + 1) % pool.length;
- const line = pool[barnabyBarkCursor];
- window.lastBarnabyBark = line;
- return line;
+ const BARNABY_STAGE_FALLBACKS = {
+  "1_1": "Fresh boots on the forest trail! Grab a tonic before the briars start biting back.",
+  "1_2": "Halfway through the canopy and still smelling like pine! Got fresh blueprints straight off the caravan.",
+  "1_3": "Hear that creaking ahead? Elder Thornbark's close. Stock up on fire-friendly gear—I'll wait by the treeline!",
+  "2_1": "Brr! Watch your step on the crystal steps—slippery business down here, unlike my fair prices.",
+  "2_2": "Deep enough that even my ledger's frosting over. Warm your hands by a decent potion, eh?",
+  "2_3": "That echo isn't wind—the Frostscale Wyrm's nesting just ahead. Last chance for supplies before the big chill!",
+  "3_1": "Welcome to the Caldera—mind the vents! I've doubled the wax on my price tags just to survive the heat.",
+  "3_2": "Halfway across the ash fields and my velvet coat's ruined. Least my Purifying Herbs aren't scorched!",
+  "3_3": "Ground's shaking hard—the Magma Core Colossus is right around the bend. Spend those rubies before they melt!",
+  "4_1": "Haul a cart above the clouds, they said! Good thing the view—and the loot—is worth the climb.",
+  "4_2": "Static's making my hair stand straight up! Good time to grab something sturdy before the lightning finds you.",
+  "4_3": "Feather-shadows overhead—that's the Storm Sovereign Gryphon! Top off now, heroes, it's a long way down.",
+  "5_1": "Even my horse wouldn't step inside the Citadel, yet here I am! First-rate goods for the final push.",
+  "5_2": "Deep in Malakor's hallway now. Funny—no tax collector's ever followed me this far, so I'm feeling generous.",
+  "5_3": "Throne room's just past the next turn. Empty your pockets, grab what you need, and go knock that sovereign off his perch!"
+ };
+ const barnabyBoardCursors = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+
+ function getNextBarnabyBark(boardNum = 1, tileNumHint = null) {
+  const b = Math.min(5, Math.max(1, Number(boardNum || currentBoardId || 1)));
+  const t = Number(tileNumHint ?? currentTileId ?? 25);
+  let slot = 1;
+  if (t >= 65) slot = 3;
+  else if (t >= 40) slot = 2;
+  else if (t === 25) slot = 1;
+  else {
+   barnabyBoardCursors[b] = ((barnabyBoardCursors[b] || 0) % 3) + 1;
+   slot = barnabyBoardCursors[b];
+  }
+  const cueId = `BARN_B${b}_${slot}`;
+  const fb = BARNABY_STAGE_FALLBACKS[`${b}_${slot}`] || BARNABY_STAGE_FALLBACKS["1_1"];
+  const raw = typeof window.getDialogueLine === "function" ? window.getDialogueLine(cueId, fb) : fb;
+  const quoted = `"${String(raw).replace(/^"|"$/g, "")}"`;
+  window.lastBarnabyBark = quoted;
+  window.lastBarnabyVoiceId = `barn_b${b}_${slot}`;
+  return quoted;
  }
 
  const BLACKSMITH_BARKS = {
@@ -1045,35 +1075,25 @@ const BoardEngine = (() => {
  let barkLine = "";
  let barkVoiceAudio = null;
  if (cutinKey === "SHOP") {
- barkLine = getNextBarnabyBark(bNum);
- const barnSlot = (Math.max(0, barnabyBarkCursor) % 3) + 1;
+ barkLine = getNextBarnabyBark(bNum, currentTileId);
  if (typeof window.playVoiceLine === "function") {
-  window.playVoiceLine([`BARN_B${bNum}_0${barnSlot}`, `BARN_B${bNum}_${barnSlot}`, `barn_b${bNum}_${barnSlot}`], { matchText: barkLine, speakerHint: "barnaby", boardIndex: bNum });
+  window.playVoiceLine(window.lastBarnabyVoiceId || `barn_b${bNum}_1`);
  }
  }
  else if (cutinKey === "PEDDLER") {
  barkLine = getNextPeddlerBark(bNum);
  if (typeof window.playVoiceLine === "function") {
-  window.playVoiceLine([`PED_B${bNum}`, `ped_b${bNum}`], { matchText: barkLine, speakerHint: "peddler", boardIndex: bNum });
+  // Probes ped_b{bNum}.mp3 first if uploaded, falling back cleanly to ped_b1.mp3
+  window.playVoiceLine(`ped_b${bNum}`);
  }
  }
  else if (cutinKey === "BLACKSMITH") {
  const bsEntry = getNextBlacksmithBarkEntry(bNum);
  barkLine = bsEntry.text;
  if (typeof window.playVoiceLine === "function") {
-  const bsVoiceMap = {
-   b1_01: ["BLK_B1_01", "BLACKSMITH_B1_01", "blacksmith_b1_01", "dia_020"],
-   b1_02: ["BLK_B1_02", "BLACKSMITH_B1_02", "blacksmith_b1_02", "dia_021"],
-   b2_01: ["BLK_B2_01", "BLACKSMITH_B2_01", "blacksmith_b2_01", "dia_022"],
-   b2_02: ["BLK_B2_02", "BLACKSMITH_B2_02", "blacksmith_b2_02", "dia_023"],
-   b3_01: ["BLK_B3_01", "BLACKSMITH_B3_01", "blacksmith_b3_01", "dia_024"],
-   b3_02: ["BLK_B3_02", "BLACKSMITH_B3_02", "blacksmith_b3_02", "dia_025"],
-   b4_01: ["BLK_B4_01", "BLACKSMITH_B4_01", "blacksmith_b4_01", "dia_026"],
-   b4_02: ["BLK_B4_02", "BLACKSMITH_B4_02", "blacksmith_b4_02", "dia_027"],
-   b5_01: ["BLK_B5_01", "BLACKSMITH_B5_01", "blacksmith_b5_01", "dia_028"],
-   b5_02: ["BLK_B5_02", "BLACKSMITH_B5_02", "blacksmith_b5_02", "dia_029"]
-  };
-  window.playVoiceLine(bsVoiceMap[bsEntry.id] || `blacksmith_${bsEntry.id}`, { matchText: bsEntry.text, speakerHint: "blacksmith", boardIndex: bNum });
+  // Probes board-specific blacksmith_b{1..5}_0{1..2}.mp3 if uploaded later (allowUnlisted), else plays dia_020.mp3
+  const bsCustomKey = `blacksmith_${bsEntry.id}`;
+  window.playVoiceLine([bsCustomKey, "dia_020"], { allowUnlisted: true });
  }
  }
 
