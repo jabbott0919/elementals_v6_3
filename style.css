@@ -4310,21 +4310,26 @@ h1, h2, h3,
     0 3px 6px rgba(0, 0, 0, 0.65);
 }
 
-/* 3-Part Horizontal Rolled Parchment Scroll Dialogue Box */
+/* Single-Image Horizontal Rolled Parchment Scroll Dialogue Box (assets/ui/dialogue_scroll_bg.png) */
 .cutin-dialogue-card {
   position: fixed;
   left: 50%;
-  top: calc(14px + env(safe-area-inset-top));
+  top: calc(12px + env(safe-area-inset-top));
   bottom: auto;
   transform: translateX(-50%);
-  width: 94%;
-  max-width: 480px;
-  min-height: 118px;
-  padding: 12px 44px 12px 44px;
+  width: 96%;
+  max-width: 490px;
+  min-height: 138px;
+  padding: 22px 54px 20px 54px;
   border: none;
   border-radius: 0;
-  background: url("assets/ui/scroll_middle.png") repeat-x center / auto 100%;
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.72);
+  background-color: transparent;
+  background-image: url("assets/ui/dialogue_scroll_bg.png");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 100% 100%;
+  box-shadow: none;
+  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.82));
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -4335,30 +4340,13 @@ h1, h2, h3,
 
 .cutin-dialogue-card::before,
 .cutin-dialogue-card::after {
-  content: "";
-  position: absolute;
-  top: -6px;
-  bottom: -6px;
-  width: 46px;
-  background-repeat: no-repeat;
-  background-position: center;
-  background-size: contain;
-  pointer-events: none;
-}
-
-.cutin-dialogue-card::before {
-  left: -4px;
-  background-image: url("assets/ui/scroll_left.png");
-}
-
-.cutin-dialogue-card::after {
-  right: -4px;
-  background-image: url("assets/ui/scroll_right.png");
+  content: none;
+  display: none;
 }
 
 .cutin-speaker-badge {
   align-self: flex-start;
-  margin: -18px 0 2px 2px;
+  margin: -14px 0 3px 2px;
   padding: 2px 10px;
   border-radius: 4px;
   background: linear-gradient(180deg, #3d2a1c 0%, #1e130a 100%);
@@ -4381,4 +4369,204 @@ h1, h2, h3,
   border: 1px solid #7c5c32;
   background: rgba(58, 39, 22, 0.85);
   color: #f7e6b8;
+}
+
+
+/* ==========================================================================
+   CUSTOM BOARD BOTTOM DOCK BUTTON BACKGROUNDS (Side Square + Center Circle)
+   Save PNGs to:
+     - assets/ui/btn_dock_side.png   (56x56 square side buttons: BAG, CLOUD, COOK, RIFT, PARTY)
+     - assets/ui/btn_roll_circle.png (68x68 circular center ROLL button)
+   Falls back automatically to beveled bronze/gold gradients if PNGs aren't uploaded yet!
+   ========================================================================== */
+
+.board-action-bar .board-sub-btn {
+  background-color: transparent;
+  background-image:
+    url("assets/ui/btn_dock_side.png"),
+    linear-gradient(180deg, #4a3b2f 0%, #2c2219 52%, #1b140e 100%);
+  background-repeat: no-repeat, no-repeat;
+  background-position: center, center;
+  background-size: 100% 100%, 100% 100%;
+  border: none;
+  box-shadow: none;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.78));
+  color: #f8f1e1;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95), 0 0 6px rgba(0, 0, 0, 0.8);
+}
+
+.board-action-bar .board-sub-btn:active:not(:disabled) {
+  transform: translateY(2px) scale(0.96);
+  box-shadow: none;
+  filter: brightness(0.92) drop-shadow(0 1px 3px rgba(0, 0, 0, 0.85));
+}
+
+.board-action-bar .other-realm-hud-btn {
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.78)) drop-shadow(0 0 6px rgba(168, 85, 247, 0.45));
+}
+
+.board-action-bar .other-realm-hud-btn.rift-awakened {
+  box-shadow: none;
+  filter: drop-shadow(0 0 10px rgba(232, 121, 249, 0.95)) drop-shadow(0 0 6px rgba(56, 189, 248, 0.55));
+}
+
+.board-action-bar .dice-roll-btn {
+  background-color: transparent;
+  background-image:
+    url("assets/ui/btn_roll_circle.png"),
+    radial-gradient(circle at 50% 35%, #ffe07a 0%, #d49c25 55%, #9a660a 100%);
+  background-repeat: no-repeat, no-repeat;
+  background-position: center, center;
+  background-size: 100% 100%, 100% 100%;
+  border: none;
+  box-shadow: none !important;
+  filter: drop-shadow(0 5px 12px rgba(0, 0, 0, 0.82)) drop-shadow(0 0 12px rgba(245, 158, 11, 0.45));
+  color: #fffbeb;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95), 0 0 8px rgba(120, 53, 15, 0.9);
+}
+
+.board-action-bar .dice-roll-btn:active:not(:disabled) {
+  transform: translateY(3px) scale(0.95);
+  box-shadow: none !important;
+  filter: brightness(0.93) drop-shadow(0 2px 5px rgba(0, 0, 0, 0.85));
+}
+
+
+/* ==========================================================================
+   BOARD RIGHT-SIDE MAP CONTROLS — CONTINUOUS DARK OPAQUE STRIP
+   - Strips individual button boxes off map rail buttons so icons read cleanly
+   - Runs one continuous dark opaque strip behind all map controls
+   - Leaves #btn-debug-menu (🛠️) outside below the strip (and auto-adjusts when hidden)
+   ========================================================================== */
+
+#ui-board .board-side-controls {
+  gap: 4px;
+  align-items: center;
+}
+
+#ui-board .board-side-controls::before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  left: -4px;
+  right: -4px;
+  bottom: 43px;
+  background: rgba(9, 13, 24, 0.93);
+  border: 1px solid rgba(148, 163, 184, 0.34);
+  border-radius: 12px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  pointer-events: none;
+  z-index: 0;
+}
+
+#ui-board .board-side-controls.no-debug::before,
+#ui-board .board-side-controls:has(#btn-debug-menu[style*="none"])::before,
+#ui-board .board-side-controls:has(#btn-debug-menu.hidden)::before {
+  bottom: -5px;
+}
+
+#ui-board .board-side-controls .cam-btn:not(#btn-debug-menu) {
+  position: relative;
+  z-index: 1;
+  width: 36px;
+  height: 34px;
+  background: transparent !important;
+  border: none !important;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.14) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  color: #f8fafc;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.85));
+}
+
+#ui-board .board-side-controls #btn-board-settings {
+  border-bottom: none !important;
+}
+
+#ui-board .board-side-controls .cam-btn:not(#btn-debug-menu):active:not(:disabled) {
+  transform: scale(0.90);
+  background: rgba(255, 255, 255, 0.08) !important;
+  border-radius: 7px !important;
+  box-shadow: none !important;
+}
+
+#ui-board .board-side-controls #btn-debug-menu {
+  position: relative;
+  z-index: 1;
+  margin-top: 8px;
+  height: 36px;
+}
+
+
+/* ==========================================================================
+   CUSTOM COMBAT ACTION & WAYGATE HAVEN BUTTON BACKGROUNDS
+   Save PNGs to:
+     - assets/ui/btn_combat_action.png (Combat bottom dock "⚡ ACTION" button)
+     - assets/ui/btn_haven_enter.png   (Waygate Haven "▶ ENTER BOARD X" button)
+   Left padding offsets dynamic text cleanly to the right of each button's left emblem!
+   Falls back automatically to beveled gradients if PNGs aren't uploaded yet.
+   ========================================================================== */
+
+#btn-combat-action,
+.cmd-btn.action-main {
+  width: 100%;
+  max-width: 260px;
+  min-height: 58px;
+  padding: 10px 18px 10px 68px;
+  border: none !important;
+  border-radius: 10px;
+  background-color: transparent !important;
+  background-image:
+    url("assets/ui/btn_combat_action.png"),
+    linear-gradient(180deg, #7f1d1d 0%, #450a0a 100%) !important;
+  background-repeat: no-repeat, no-repeat !important;
+  background-position: center, center !important;
+  background-size: 100% 100%, 100% 100% !important;
+  box-shadow: none !important;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.85)) drop-shadow(0 0 10px rgba(239, 68, 68, 0.32));
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 0.96rem;
+  font-weight: 900;
+  letter-spacing: 1.2px;
+  color: #fde68a !important;
+  text-align: center;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.95), 0 0 8px rgba(0, 0, 0, 0.85);
+  transition: transform 0.06s ease, filter 0.1s ease;
+}
+
+#btn-combat-action:active:not(:disabled),
+.cmd-btn.action-main:active:not(:disabled) {
+  transform: translateY(2px) scale(0.97);
+  filter: brightness(1.08) drop-shadow(0 3px 7px rgba(0, 0, 0, 0.9));
+}
+
+#btn-haven-enter-board {
+  width: 100%;
+  max-width: 320px;
+  min-height: 68px !important;
+  padding: 10px 20px 10px 84px !important;
+  border: none !important;
+  border-radius: 10px;
+  background-color: transparent !important;
+  background-image:
+    url("assets/ui/btn_haven_enter.png"),
+    linear-gradient(180deg, #0c4a6e 0%, #1e3a8a 100%) !important;
+  background-repeat: no-repeat, no-repeat !important;
+  background-position: center, center !important;
+  background-size: 100% 100%, 100% 100% !important;
+  box-shadow: none !important;
+  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.88)) drop-shadow(0 0 12px rgba(56, 189, 248, 0.38));
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 0.96rem !important;
+  font-weight: 900;
+  letter-spacing: 1px;
+  color: #fef08a !important;
+  text-align: center;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.95), 0 0 8px rgba(0, 0, 0, 0.85);
+  transition: transform 0.06s ease, filter 0.1s ease;
+}
+
+#btn-haven-enter-board:active:not(:disabled) {
+  transform: translateY(2px) scale(0.97);
+  filter: brightness(1.1) drop-shadow(0 3px 8px rgba(0, 0, 0, 0.9));
 }

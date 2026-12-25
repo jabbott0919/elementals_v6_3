@@ -3471,8 +3471,10 @@ document.addEventListener("DOMContentLoaded", async () => {
  modalDebug.classList.remove("hidden"); modalDebug.style.display = "flex";
  };
  if (btnDebugMenu) {
- if (!window.ENABLE_DEBUG_MENU) btnDebugMenu.style.display = "none";
- else btnDebugMenu.addEventListener("click", window.openDebugMenu);
+ if (!window.ENABLE_DEBUG_MENU) {
+  btnDebugMenu.style.display = "none";
+  if (btnDebugMenu.parentElement) btnDebugMenu.parentElement.classList.add("no-debug");
+ } else btnDebugMenu.addEventListener("click", window.openDebugMenu);
  }
  if (!window.ENABLE_DEBUG_MENU && modalDebug) { modalDebug.classList.add("hidden"); modalDebug.style.display = "none"; }
  if (btnCloseDebug) btnCloseDebug.addEventListener("click", closeDebugMenu);
