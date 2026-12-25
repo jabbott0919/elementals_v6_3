@@ -1784,10 +1784,10 @@
       .ach-main-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px 12px;background:#090d16;border-bottom:1px solid #334155}
       .ach-main-tab-btn{padding:8px 10px;border-radius:8px;border:1px solid #334155;background:#111827;color:#cbd5e1;font-size:0.74rem;font-weight:900;letter-spacing:0.5px;cursor:pointer}
       .ach-main-tab-btn.active{border-color:#fbbf24;background:linear-gradient(180deg,#92400e 0%,#451a03 100%);color:#fef08a}
-      .ach-scroll-body{flex:1;overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:9px;-webkit-overflow-scrolling:touch}
+      .ach-scroll-body{flex:1 1 auto;min-height:0;overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:9px;-webkit-overflow-scrolling:touch}
 
       /* Profile Customization & Master Progress Card */
-      .ach-profile-card{position:relative;overflow:hidden;background:linear-gradient(135deg,rgba(15,23,42,0.95),rgba(30,41,59,0.85));border:1.5px solid #475569;border-radius:11px;padding:10px;display:flex;flex-direction:column;gap:8px}
+      .ach-profile-card{position:relative;overflow:hidden;flex-shrink:0;background:linear-gradient(135deg,rgba(15,23,42,0.95),rgba(30,41,59,0.85));border:1.5px solid #475569;border-radius:11px;padding:10px;display:flex;flex-direction:column;gap:8px}
       .ach-framed-avatar{position:relative;border-radius:11px;background:#020617;border:2px solid #fbbf24;display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden}
       .ach-avatar-frame-overlay{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none;z-index:2}
       .ach-card-frame-art{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none;z-index:1;opacity:0.42}
@@ -1816,12 +1816,12 @@
       .ach-bar-fill{height:100%;background:linear-gradient(90deg,#38bdf8,#fbbf24,#e879f9);transition:width 0.25s ease}
 
       /* Filter Pills */
-      .ach-filter-row{display:flex;gap:4px;flex-wrap:wrap}
+      .ach-filter-row{display:flex;gap:4px;flex-wrap:wrap;flex-shrink:0}
       .ach-filter-pill{padding:4px 8px;border-radius:999px;border:1px solid #334155;background:#0f172a;color:#cbd5e1;font-size:0.64rem;font-weight:800;cursor:pointer}
       .ach-filter-pill.active{border-color:#38bdf8;background:#0369a1;color:#f0f9ff}
 
       /* Achievement Rows */
-      .ach-card{display:flex;align-items:flex-start;gap:9px;padding:9px 10px;border-radius:10px;background:rgba(15,23,42,0.88);border:1px solid #334155}
+      .ach-card{display:flex;align-items:flex-start;gap:9px;padding:9px 10px;border-radius:10px;background:rgba(15,23,42,0.88);border:1px solid #334155;flex-shrink:0}
       .ach-card.unlocked{background:rgba(15,23,42,0.98);border-color:#475569}
       .ach-card.tier-hard.unlocked{border-color:rgba(251,191,36,0.65)}
       .ach-card.tier-impossible.unlocked{border-color:rgba(232,121,249,0.72)}
@@ -1844,7 +1844,7 @@
       .ach-claimed-pill{font-size:0.6rem;font-weight:900;color:#4ade80;padding:3px 7px;border-radius:6px;border:1px solid rgba(74,222,128,0.4);background:rgba(20,83,45,0.35);align-self:center;flex-shrink:0}
 
       /* Leaderboard Rows & Dossier */
-      .lb-row{position:relative;overflow:hidden;display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:10px;background:rgba(15,23,42,0.92);border:1.5px solid #334155;cursor:pointer;transition:border-color 0.15s ease,transform 0.12s ease}
+      .lb-row{position:relative;overflow:hidden;flex-shrink:0;display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:10px;background:rgba(15,23,42,0.92);border:1.5px solid #334155;cursor:pointer;transition:border-color 0.15s ease,transform 0.12s ease}
       .lb-row:hover{border-color:#fbbf24}
       .lb-row.plat-row{border-color:#a5f3fc;background:linear-gradient(135deg,rgba(8,47,73,0.92),rgba(30,27,75,0.94))}
       .lb-rank{width:28px;font-size:0.8rem;font-weight:900;color:#fde047;text-align:center;flex-shrink:0}
