@@ -507,17 +507,44 @@
     sd.rubies = Number(sd.rubies || 0) + rubyGain;
 
     let equipNote = "";
-    const sbNeonWeaponMap = {
-      sb_01_ignis_prime: "WPN_MAL_T13S",
-      sb_02_avaros: "WPN_BEEFSTEW_T13S",
-      sb_03_chronos_null: "WPN_GEN_T13S",
-      sb_04_primordial_zero: "WPN_LAMBCHOP_T13S"
+    const SB_EFFIGY_MAP = {
+      sb_01_ignis_prime: {
+        id: "mat_sb_extra_large_match",
+        name: "Extra-Large Match",
+        element: "Fire Effigy",
+        desc: "Prime Elemental Effigy (1/4) — Combine all 4 Effigies at the Astral Blacksmith to forge 1 Neon Protocol (T13-S) weapon of choice.",
+        icons: ["assets/materials/mat_sb_extra_large_match.png", "assets/consumables/mat_sb_extra_large_match.png", "assets/ui/icons/mat_sb_extra_large_match.png", "assets/ui/icons/elem_fire.png"]
+      },
+      sb_02_avaros: {
+        id: "mat_sb_shiny_rock",
+        name: "Shiny Rock",
+        element: "Earth Effigy",
+        desc: "Prime Elemental Effigy (2/4) — Combine all 4 Effigies at the Astral Blacksmith to forge 1 Neon Protocol (T13-S) weapon of choice.",
+        icons: ["assets/materials/mat_sb_shiny_rock.png", "assets/consumables/mat_sb_shiny_rock.png", "assets/ui/icons/mat_sb_shiny_rock.png", "assets/ui/icons/elem_earth.png"]
+      },
+      sb_03_chronos_null: {
+        id: "mat_sb_fake_ice_cubes",
+        name: "Fake Ice Cubes",
+        element: "Ice Effigy",
+        desc: "Prime Elemental Effigy (3/4) — Combine all 4 Effigies at the Astral Blacksmith to forge 1 Neon Protocol (T13-S) weapon of choice.",
+        icons: ["assets/materials/mat_sb_fake_ice_cubes.png", "assets/consumables/mat_sb_fake_ice_cubes.png", "assets/ui/icons/mat_sb_fake_ice_cubes.png", "assets/ui/icons/elem_ice.png"]
+      },
+      sb_04_primordial_zero: {
+        id: "mat_sb_sleeping_mask",
+        name: "Sleeping Mask",
+        element: "Dark Effigy",
+        desc: "Prime Elemental Effigy (4/4) — Combine all 4 Effigies at the Astral Blacksmith to forge 1 Neon Protocol (T13-S) weapon of choice.",
+        icons: ["assets/materials/mat_sb_sleeping_mask.png", "assets/consumables/mat_sb_sleeping_mask.png", "assets/ui/icons/mat_sb_sleeping_mask.png", "assets/ui/icons/elem_dark.png"]
+      }
     };
-    const neonWpnId = sbNeonWeaponMap[boss.id];
-    if (neonWpnId && (firstClear || !sd.armoryUnlocked[neonWpnId])) {
-      sd.armoryUnlocked[neonWpnId] = true;
-      if (!Array.isArray(sd.inventory.weapons)) sd.inventory.weapons = [];
-      if (!sd.inventory.weapons.includes(neonWpnId)) sd.inventory.weapons.push(neonWpnId);
+    if (!sd.superbossMaterials || typeof sd.superbossMaterials !== "object") sd.superbossMaterials = {};
+    const allNeonForged = ["WPN_MAL_T13S", "WPN_GEN_T13S", "WPN_BEEFSTEW_T13S", "WPN_LAMBCHOP_T13S"]
+      .every(wid => Boolean(sd.armoryUnlocked && (sd.armoryUnlocked[wid] || sd.armoryUnlocked[wid.toLowerCase()])));
+    const effigyMeta = SB_EFFIGY_MAP[boss.id] || null;
+    let droppedEffigyQty = 0;
+    if (effigyMeta && !allNeonForged) {
+      sd.superbossMaterials[effigyMeta.id] = Number(sd.superbossMaterials[effigyMeta.id] || 0) + 1;
+      droppedEffigyQty = sd.superbossMaterials[effigyMeta.id];
     }
 
     if (firstClear || !sd.armoryUnlocked[boss.relicId]) {
@@ -555,6 +582,15 @@
           <div>
             <div class="shop-item-title" style="color:#f5d0fe;">🌟 MYTHIC RELIC: ${boss.relicName}</div>
             <div class="shop-item-sub">${relRow ? relRow.effect_description : ""}${equipNote}</div>
+          </div>
+        </div>
+        ` : ""}
+        ${effigyMeta && droppedEffigyQty > 0 ? `
+        <div class="shop-item-row" style="border-color:#38bdf8;background:rgba(8,47,73,0.45);">
+          <img class="shop-wpn-thumb" src="${effigyMeta.icons[0]}" data-fallbacks="${effigyMeta.icons.slice(1).join("|")}" data-fidx="0" alt="${effigyMeta.name}" onerror="if(window.stepImgFallback)window.stepImgFallback(this);else this.style.display='none';" />
+          <div>
+            <div class="shop-item-title" style="color:#7dd3fc;">⚡ PRIME EFFIGY: +1 ${effigyMeta.name} (Owned: ${droppedEffigyQty})</div>
+            <div class="shop-item-sub">${effigyMeta.desc}</div>
           </div>
         </div>
         ` : ""}

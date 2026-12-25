@@ -275,7 +275,8 @@
         rubies: 4000,
         special: "t14_weapons",
         specialLabel: "All 4 Hidden T14 Primordial Weapons",
-        badge: "🪐",
+        badge: "badge_pantheon_breaker",
+        badgeEmoji: "🌌",
         badgeName: "Pantheon Breaker",
         title: "Godslayer of the Tenth"
       }
@@ -338,7 +339,8 @@
         rubies: 3000,
         perk: "astral_overclock",
         specialLabel: "Astral Overclock (+100 Starting LB Toggle & 4x Turbo Speed)",
-        badge: "⚡",
+        badge: "badge_chrono_fang",
+        badgeEmoji: "⚡",
         badgeName: "Chrono Fang",
         title: "Faster Than Light"
       }
@@ -360,7 +362,8 @@
         items: { itm_board_01: 10 },
         perk: "barnaby_50_off",
         specialLabel: "50% Off Barnaby Forever + Shimmering Gold Leaderboard Nameplate",
-        badge: "🌑",
+        badge: "badge_eclipse_crown",
+        badgeEmoji: "🌑",
         badgeName: "Eclipse Crown",
         title: "Lord of the Unbroken Rift"
       }
@@ -811,7 +814,7 @@
       });
     }
     if (reward.specialLabel) parts.push(`✦ ${reward.specialLabel}`);
-    if (reward.badge) parts.push(`Badge: ${reward.badge}${reward.badgeName ? ` ${reward.badgeName}` : ""}`);
+    if (reward.badge) parts.push(`Badge: ${reward.badgeName || getBadgeFallbackGlyph(reward.badge)}`);
     if (reward.title) parts.push(`Title: "${reward.title}"`);
     return parts.join(" • ");
   }
@@ -842,7 +845,7 @@
     card.className = `ach-steam-toast tier-${ach.tier}`;
     card.innerHTML = `
       <div class="ach-toast-icon-box tier-${ach.tier}">
-        <span>${ach.icon || "🏆"}</span>
+        ${renderAchCardIconHtml(ach, 32)}
       </div>
       <div class="ach-toast-copy">
         <div class="ach-toast-kicker">🏆 ACHIEVEMENT UNLOCKED • ${tMeta.label.toUpperCase()}</div>
@@ -1375,17 +1378,20 @@
   }
 
 
-  // ==================== COSMETIC PASSIVES (22 BADGES & 28 TITLES) ====================
+  // ==================== COSMETIC PASSIVES (ALL 24 BADGES & 28 TITLES) ====================
   const BADGE_PASSIVES = {
     "🏆": { label: "+1% Max HP (Starter)", stats: { maxHpPct: 1 } },
     "🌌": { label: "+5% Void & Dark DMG", stats: { voidDmgPct: 5, darkDmgPct: 5 } },
+    "badge_pantheon_breaker": { label: "+8% Boss & Superboss DMG", stats: { bossDmgPct: 8 } },
     "🪐": { label: "+8% Boss & Superboss DMG", stats: { bossDmgPct: 8 } },
     "🐂": { label: "+5% Max HP & +2% Regen at Full HP Start", stats: { maxHpPct: 5, regenFullStartPct: 2 } },
     "🎲": { label: "+5% Evasion", stats: { evaPct: 5 } },
     "👹": { label: "+10% DMG vs Mimics", stats: { mimicDmgPct: 10 } },
     "⚔️": { label: "+5% Physical ATK", stats: { physAtkPct: 5 } },
     "🌑": { label: "+5% Void Resist & +5% Max HP", stats: { voidResPct: 5, maxHpPct: 5 } },
+    "badge_eclipse_crown": { label: "+6% All Stats & +5% Void Resist", stats: { allStatsPct: 6, voidResPct: 5 } },
     "⚡": { label: "+10% Limit Break Charge Rate", stats: { limitChargePct: 10 } },
+    "badge_chrono_fang": { label: "+8% Speed & +10% Limit Charge Rate", stats: { spdPct: 8, limitChargePct: 10 } },
     "🔨": { label: "+5% DEF & +5% MDEF", stats: { defPct: 5, mdefPct: 5 } },
     "🔮": { label: "+5% Magic ATK", stats: { magAtkPct: 5 } },
     "🔥": { label: "+8% Fire & Holy DMG", stats: { fireDmgPct: 8, holyDmgPct: 8 } },
@@ -1438,13 +1444,16 @@
   const BADGE_ICON_FILES = {
     "🏆": "assets/ui/trophies/trophy_default.png",
     "🌌": "assets/ui/trophies/badge_voidbreaker.png",
-    "🪐": "assets/ui/trophies/badge_voidbreaker.png",
+    "badge_pantheon_breaker": "assets/ui/trophies/badge_pantheon_breaker.png",
+    "🪐": "assets/ui/trophies/badge_pantheon_breaker.png",
     "🐂": "assets/ui/trophies/badge_peaceful_grazer.png",
     "🎲": "assets/ui/trophies/badge_dice_whisperer.png",
     "👹": "assets/ui/trophies/badge_bite_back.png",
     "⚔️": "assets/ui/trophies/badge_veteran_vanguard.png",
     "🌑": "assets/ui/trophies/badge_void_unbroken.png",
+    "badge_eclipse_crown": "assets/ui/trophies/badge_eclipse_crown.png",
     "⚡": "assets/ui/trophies/badge_quad_supernova.png",
+    "badge_chrono_fang": "assets/ui/trophies/badge_chrono_fang.png",
     "🔨": "assets/ui/trophies/badge_master_blacksmith.png",
     "🔮": "assets/ui/trophies/badge_cosmic_curator.png",
     "🔥": "assets/ui/trophies/badge_crest_fallen_sun.png",
@@ -1460,11 +1469,34 @@
     "💠": "assets/ui/trophies/badge_tenth_prism.png"
   };
 
-  function renderBadgeIconHtml(emoji, sizePx = 30) {
-    const src = BADGE_ICON_FILES[emoji] || "";
-    const safeEmoji = escapeHtml(emoji || "🏆");
-    if (!src) return safeEmoji;
-    return `<img src="${src}" alt="${safeEmoji}" style="width:${sizePx}px;height:${sizePx}px;object-fit:contain;display:block;" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='inline';" /><span style="display:none;">${safeEmoji}</span>`;
+  const BADGE_FALLBACK_EMOJI = {
+    "badge_pantheon_breaker": "🌌",
+    "badge_chrono_fang": "⚡",
+    "badge_eclipse_crown": "🌑",
+    "🪐": "🌌"
+  };
+
+  function getBadgeFallbackGlyph(badgeKey) {
+    if (!badgeKey) return "🏆";
+    if (BADGE_FALLBACK_EMOJI[badgeKey]) return BADGE_FALLBACK_EMOJI[badgeKey];
+    return String(badgeKey).startsWith("badge_") ? "🏆" : badgeKey;
+  }
+
+  function renderBadgeIconHtml(badgeKey, sizePx = 30) {
+    const key = badgeKey || "🏆";
+    const src = BADGE_ICON_FILES[key] || (String(key).startsWith("badge_") ? `assets/ui/trophies/${key}.png` : "assets/ui/trophies/trophy_default.png");
+    const altSrc = String(key).startsWith("badge_") ? "assets/ui/trophies/trophy_default.png" : "";
+    const safeEmoji = escapeHtml(getBadgeFallbackGlyph(key));
+    return `<img src="${src}" data-alt-src="${altSrc}" alt="" style="width:${sizePx}px;height:${sizePx}px;object-fit:contain;display:block;" onerror="if(this.dataset.altSrc){const a=this.dataset.altSrc;this.dataset.altSrc='';this.src=a;}else{this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='inline';}" /><span style="display:none;">${safeEmoji}</span>`;
+  }
+
+  function renderAchCardIconHtml(ach, sizePx = 28) {
+    if (!ach) return renderBadgeIconHtml("🏆", sizePx);
+    const rw = ach.reward || {};
+    const key = rw.badge || "🏆";
+    const src = BADGE_ICON_FILES[key] || "assets/ui/trophies/trophy_default.png";
+    const safeEmoji = escapeHtml(ach.icon || getBadgeFallbackGlyph(key));
+    return `<img src="${src}" alt="" style="width:${sizePx}px;height:${sizePx}px;object-fit:contain;display:block;" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='inline';" /><span style="display:none;">${safeEmoji}</span>`;
   }
 
   function getBadgePassive(icon) {
@@ -1473,6 +1505,58 @@
 
   function getTitlePassive(title) {
     return TITLE_PASSIVES[title] || { label: "No Passive", stats: {} };
+  }
+
+  // Opaque beveled color backdrops for all 30 Titles (tiered & elementally themed, high-contrast for small pill spaces)
+  const TITLE_VISUAL_STYLES = {
+    // Starter
+    "Astral Traveler":           { bg: "linear-gradient(180deg, #334155 0%, #1e293b 100%)", border: "#94a3b8", text: "#f8fafc", glow: "none" },
+    // Tier II — Intermediate
+    "Voidbreaker":               { bg: "linear-gradient(180deg, #4c1d95 0%, #2e1065 100%)", border: "#c084fc", text: "#f3e8ff", glow: "0 0 8px rgba(168,85,247,0.35)" },
+    "Cursed Lucky":              { bg: "linear-gradient(180deg, #065f46 0%, #064e3b 100%)", border: "#34d399", text: "#ecfdf5", glow: "0 0 8px rgba(52,211,153,0.30)" },
+    "Peaceful Grazer":           { bg: "linear-gradient(180deg, #365314 0%, #1a2e05 100%)", border: "#a3e635", text: "#f7fee7", glow: "0 0 8px rgba(163,230,53,0.28)" },
+    "Dice Whisperer":            { bg: "linear-gradient(180deg, #0f766e 0%, #134e4a 100%)", border: "#2dd4bf", text: "#f0fdfa", glow: "0 0 8px rgba(45,212,191,0.30)" },
+    // Tier III — Hard
+    "Veteran Vanguard":          { bg: "linear-gradient(180deg, #991b1b 0%, #450a0a 100%)", border: "#f87171", text: "#fef2f2", glow: "0 0 9px rgba(248,113,113,0.35)" },
+    "Void Unbroken":             { bg: "linear-gradient(180deg, #312e81 0%, #1e1b4b 100%)", border: "#818cf8", text: "#eef2ff", glow: "0 0 9px rgba(129,140,248,0.35)" },
+    "Grand Alchemist":           { bg: "linear-gradient(180deg, #0369a1 0%, #0c4a6e 100%)", border: "#38bdf8", text: "#f0f9ff", glow: "0 0 9px rgba(56,189,248,0.35)" },
+    "Quad-Core Supernova":       { bg: "linear-gradient(180deg, #c2410c 0%, #7c2d12 100%)", border: "#fb923c", text: "#fff7ed", glow: "0 0 10px rgba(251,146,60,0.40)" },
+    "Mimic Hunter":              { bg: "linear-gradient(180deg, #92400e 0%, #451a03 100%)", border: "#fbbf24", text: "#fef3c7", glow: "0 0 9px rgba(251,191,36,0.35)" },
+    "Riddlemaster":              { bg: "linear-gradient(180deg, #6d28d9 0%, #3b0764 100%)", border: "#d8b4fe", text: "#faf5ff", glow: "0 0 9px rgba(192,132,252,0.35)" },
+    "Sovereign Armorer":         { bg: "linear-gradient(180deg, #b45309 0%, #78350f 100%)", border: "#fde047", text: "#fefce8", glow: "0 0 10px rgba(250,204,21,0.38)" },
+    "Cosmic Curator":            { bg: "linear-gradient(180deg, #1d4ed8 0%, #172554 100%)", border: "#60a5fa", text: "#eff6ff", glow: "0 0 10px rgba(96,165,250,0.38)" },
+    "Ruby Baron":                { bg: "linear-gradient(180deg, #be123c 0%, #4c0519 100%)", border: "#fda4af", text: "#fff1f2", glow: "0 0 10px rgba(244,63,94,0.42)" },
+    // Tier IV — Impossible
+    "Solar Extinguisher":        { bg: "linear-gradient(90deg, #b91c1c 0%, #d97706 100%)",  border: "#fde047", text: "#fffbeb", glow: "0 0 11px rgba(245,158,11,0.50)" },
+    "Hoardbreaker":              { bg: "linear-gradient(90deg, #854d0e 0%, #b45309 100%)",  border: "#fef08a", text: "#fefce8", glow: "0 0 11px rgba(250,204,21,0.48)" },
+    "Master of Time":            { bg: "linear-gradient(90deg, #0e7490 0%, #1d4ed8 100%)",  border: "#67e8f9", text: "#ecfeff", glow: "0 0 11px rgba(103,232,249,0.48)" },
+    "Eclipse Breaker":           { bg: "linear-gradient(90deg, #581c87 0%, #1e1b4b 100%)",  border: "#e879f9", text: "#fdf4ff", glow: "0 0 11px rgba(232,121,249,0.48)" },
+    "Astral Sovereign":          { bg: "linear-gradient(90deg, #7e22ce 0%, #b45309 100%)",  border: "#fde047", text: "#fffbeb", glow: "0 0 12px rgba(234,179,8,0.52)" },
+    "Lord of Probability":       { bg: "linear-gradient(90deg, #047857 0%, #0369a1 100%)",  border: "#6ee7b7", text: "#ecfdf5", glow: "0 0 11px rgba(52,211,153,0.48)" },
+    "The Ascendant":             { bg: "linear-gradient(90deg, #a21caf 0%, #6d28d9 100%)",  border: "#f5d0fe", text: "#fdf4ff", glow: "0 0 12px rgba(217,70,239,0.52)" },
+    "Untouched by the Rift":     { bg: "linear-gradient(90deg, #0f766e 0%, #4338ca 100%)",  border: "#99f6e4", text: "#f0fdfa", glow: "0 0 11px rgba(94,234,212,0.46)" },
+    "Forge God":                 { bg: "linear-gradient(90deg, #9a3412 0%, #b91c1c 100%)",  border: "#fdba74", text: "#fff7ed", glow: "0 0 11px rgba(249,115,22,0.50)" },
+    "The Omniscient":            { bg: "linear-gradient(90deg, #1e3a8a 0%, #701a75 100%)",  border: "#fde047", text: "#fefce8", glow: "0 0 12px rgba(250,204,21,0.50)" },
+    // Tier V — Hidden Astral Myths
+    "Godslayer of the Tenth":    { bg: "linear-gradient(90deg, #881337 0%, #581c87 55%, #78350f 100%)", border: "#fde047", text: "#fef08a", glow: "0 0 13px rgba(244,63,94,0.55)", myth: true },
+    "The Undying":               { bg: "linear-gradient(90deg, #064e3b 0%, #0f766e 55%, #78350f 100%)", border: "#fde047", text: "#ecfdf5", glow: "0 0 13px rgba(52,211,153,0.55)", myth: true },
+    "Weaponless Wonder":         { bg: "linear-gradient(90deg, #57534e 0%, #78350f 55%, #991b1b 100%)", border: "#fde047", text: "#fef3c7", glow: "0 0 13px rgba(251,191,36,0.52)", myth: true },
+    "Faster Than Light":         { bg: "linear-gradient(90deg, #0c4a6e 0%, #4338ca 55%, #a21caf 100%)", border: "#67e8f9", text: "#e0f2fe", glow: "0 0 13px rgba(56,189,248,0.55)", myth: true },
+    "Lord of the Unbroken Rift": { bg: "linear-gradient(90deg, #3b0764 0%, #831843 50%, #78350f 100%)", border: "#fde047", text: "#fef08a", glow: "0 0 14px rgba(250,204,21,0.58)", myth: true },
+    // Tier VI — Platinum Capstone
+    "The Elemental":             { bg: "linear-gradient(90deg, #0e7490 0%, #6d28d9 36%, #be123c 68%, #b45309 100%)", border: "#a5f3fc", text: "#ffffff", glow: "0 0 14px rgba(165,243,252,0.68)", plat: true }
+  };
+
+  function getTitleVisualStyle(title) {
+    return TITLE_VISUAL_STYLES[title] || TITLE_VISUAL_STYLES["Astral Traveler"];
+  }
+
+  function renderTitlePillHtml(title, compact = false) {
+    const cleanTitle = title || "Astral Traveler";
+    const st = getTitleVisualStyle(cleanTitle);
+    const cls = `ach-title-pill${compact ? " compact" : ""}${st.plat ? " is-plat" : (st.myth ? " is-myth" : "")}`;
+    const inline = `background:${st.bg};border-color:${st.border};color:${st.text};box-shadow:inset 0 1px 0 rgba(255,255,255,0.22), ${st.glow};`;
+    return `<span class="${cls}" style="${inline}">« ${escapeHtml(cleanTitle)} »</span>`;
   }
 
   function getEquippedCosmeticPassives(sd = getSave()) {
@@ -1647,7 +1731,10 @@
       .ach-prof-meta{flex:1;min-width:0}
       .ach-callsign-text{font-size:0.92rem;font-weight:900;color:#f8fafc}
       .ach-callsign-text.gold-shimmer,.lb-name.gold-shimmer{background:linear-gradient(90deg,#fde047,#f59e0b,#fffbeb,#fbbf24);-webkit-background-clip:text;-webkit-text-fill-color:transparent;font-weight:900}
-      .ach-title-pill{display:inline-block;margin-top:2px;padding:2px 8px;border-radius:999px;background:rgba(251,191,36,0.14);border:1px solid rgba(251,191,36,0.45);color:#fde047;font-size:0.64rem;font-weight:800}
+      .ach-title-pill{display:inline-block;margin-top:2px;padding:2px 9px;border-radius:999px;background:#1e293b;border:1.5px solid #94a3b8;color:#f8fafc;font-size:0.63rem;font-weight:900;letter-spacing:0.25px;text-shadow:0 1px 2px rgba(0,0,0,0.85);line-height:1.25;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+      .ach-title-pill.compact{margin-top:0;padding:1px 7px;font-size:0.58rem;border-width:1px}
+      .ach-title-pill.is-plat{background-size:200% 100% !important;animation:achPlatTitleShift 4.5s ease-in-out infinite}
+      @keyframes achPlatTitleShift{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
       .ach-prof-controls{display:grid;grid-template-columns:1fr 1fr;gap:6px}
       .ach-input,.ach-select{width:100%;padding:5px 7px;border-radius:7px;border:1px solid #475569;background:#020617;color:#f8fafc;font-size:0.7rem;font-weight:700}
       .ach-master-bar-wrap{display:flex;flex-direction:column;gap:4px}
@@ -1920,7 +2007,7 @@
 
       return `
         <div class="ach-card tier-${ach.tier} ${isUnlocked ? "unlocked" : ""}">
-          <div class="ach-icon-cell">${ach.icon || "🏆"}</div>
+          <div class="ach-icon-cell">${renderAchCardIconHtml(ach, 28)}</div>
           <div class="ach-info-cell">
             <div class="ach-title-line">
               <span class="ach-name">#${ach.num}. ${escapeHtml(ach.name)}</span>
@@ -1949,7 +2036,7 @@
               <span class="ach-callsign-text ${hasGoldPlate ? "gold-shimmer" : ""}">${escapeHtml(shownCallsign)}</span>
               ${hasPlatSeal ? `<span class="lb-plat-chip">💠 100% PLATINUM</span>` : ""}
             </div>
-            <span class="ach-title-pill">« ${escapeHtml(draftProfile.equippedTitle || "Astral Traveler")} »</span>
+            ${renderTitlePillHtml(draftProfile.equippedTitle || "Astral Traveler", false)}
           </div>
           ${unclaimedCnt > 0 ? `<button type="button" id="btn-ach-claim-all" class="ach-claim-btn">CLAIM ALL (${unclaimedCnt})</button>` : ""}
         </div>
@@ -1960,16 +2047,22 @@
             <input id="ach-callsign-input" class="ach-input" maxlength="18" value="${escapeHtml(shownCallsign)}" placeholder="Enter callsign..." />
           </div>
           <div>
-            <div style="font-size:0.58rem;color:#94a3b8;font-weight:800;margin-bottom:2px;">EQUIPPED BADGE</div>
+            <div style="font-size:0.58rem;color:#94a3b8;font-weight:800;margin-bottom:2px;">EQUIPPED BADGE (${badges.length})</div>
             <select id="ach-badge-select" class="ach-select">
-              ${badges.map(b => `<option value="${escapeHtml(b.icon)}" ${b.icon === draftProfile.equippedBadge ? "selected" : ""}>${escapeHtml(b.icon)} ${escapeHtml(b.label)} — ${escapeHtml(getBadgePassive(b.icon).label)}</option>`).join("")}
+              ${badges.map(b => `<option value="${escapeHtml(b.icon)}" ${b.icon === draftProfile.equippedBadge ? "selected" : ""}>${escapeHtml(b.label)} — ${escapeHtml(getBadgePassive(b.icon).label)}</option>`).join("")}
             </select>
+          </div>
+          <div style="grid-column:1 / -1;display:flex;gap:5px;flex-wrap:wrap;padding:4px 0 2px;">
+            ${badges.map(b => `<button type="button" class="ach-badge-png-pick" data-bpick="${escapeHtml(b.icon)}" title="${escapeHtml(b.label)}: ${escapeHtml(getBadgePassive(b.icon).label)}" style="width:34px;height:34px;border-radius:8px;padding:3px;background:#020617;border:1.5px solid ${b.icon === draftProfile.equippedBadge ? "#fde047" : "#334155"};box-shadow:${b.icon === draftProfile.equippedBadge ? "0 0 10px rgba(250,204,21,0.45)" : "none"};display:flex;align-items:center;justify-content:center;cursor:pointer;">${renderBadgeIconHtml(b.icon, 24)}</button>`).join("")}
           </div>
           <div style="grid-column:1 / -1;">
             <div style="font-size:0.58rem;color:#94a3b8;font-weight:800;margin-bottom:2px;">EQUIPPED TITLE (${titles.length} UNLOCKED)</div>
             <select id="ach-title-select" class="ach-select">
               ${titles.map(t => `<option value="${escapeHtml(t)}" ${t === draftProfile.equippedTitle ? "selected" : ""}>« ${escapeHtml(t)} » — ${escapeHtml(getTitlePassive(t).label)}</option>`).join("")}
             </select>
+            <div style="display:flex;gap:5px;overflow-x:auto;padding:5px 1px 2px;-webkit-overflow-scrolling:touch;">
+              ${titles.map(t => `<button type="button" class="ach-title-pill-pick" data-tpick="${escapeHtml(t)}" title="${escapeHtml(getTitlePassive(t).label)}" style="background:none;border:none;padding:0;cursor:pointer;flex-shrink:0;opacity:${t === draftProfile.equippedTitle ? "1" : "0.68"};transform:${t === draftProfile.equippedTitle ? "scale(1.03)" : "none"};">${renderTitlePillHtml(t, true)}</button>`).join("")}
+            </div>
           </div>
           <div style="grid-column:1 / -1;">
             <div style="font-size:0.58rem;color:#94a3b8;font-weight:800;margin-bottom:2px;">LEADERBOARD FRAME (${frames.length} UNLOCKED)</div>
@@ -2020,6 +2113,12 @@
         renderModal();
       };
     }
+    bodyEl.querySelectorAll(".ach-badge-png-pick").forEach(btn => {
+      btn.onclick = () => {
+        draftProfile.equippedBadge = btn.dataset.bpick || "🏆";
+        renderModal();
+      };
+    });
     const titleSel = document.getElementById("ach-title-select");
     if (titleSel) {
       titleSel.onchange = () => {
@@ -2027,6 +2126,12 @@
         renderModal();
       };
     }
+    bodyEl.querySelectorAll(".ach-title-pill-pick").forEach(btn => {
+      btn.onclick = () => {
+        draftProfile.equippedTitle = btn.dataset.tpick || "Astral Traveler";
+        renderModal();
+      };
+    });
     const frameSel = document.getElementById("ach-frame-select");
     if (frameSel) {
       frameSel.onchange = () => {
@@ -2133,7 +2238,7 @@
         }
         return `
           <div class="ach-card tier-${ach.tier} unlocked">
-            <div class="ach-icon-cell">${ach.icon || "🏆"}</div>
+            <div class="ach-icon-cell">${renderAchCardIconHtml(ach, 28)}</div>
             <div class="ach-info-cell">
               <div class="ach-title-line">
                 <span class="ach-name">#${ach.num}. ${escapeHtml(ach.name)}</span>
@@ -2159,7 +2264,7 @@
               <span class="ach-callsign-text ${prof.has_gold_nameplate ? "gold-shimmer" : ""}">${escapeHtml(prof.callsign || "Traveler")}</span>
               ${prof.has_platinum_seal ? `<span class="lb-plat-chip">💠 100% PLATINUM</span>` : ""}
             </div>
-            <span class="ach-title-pill">« ${escapeHtml(prof.equipped_title || "Astral Traveler")} »</span>
+            ${renderTitlePillHtml(prof.equipped_title || "Astral Traveler", false)}
           </div>
           <div class="lb-score">
             <div class="lb-score-top">🏆 ${Number(prof.achievement_count || theirIds.length)}/${ACHIEVEMENTS.length}</div>
@@ -2260,7 +2365,7 @@
                 <span class="lb-name ${row.has_gold_nameplate ? "gold-shimmer" : ""}">${escapeHtml(row.callsign || "Traveler")}${isMe ? " (You)" : ""}</span>
                 ${row.has_platinum_seal ? `<span class="lb-plat-chip">💠 100%</span>` : ""}
               </div>
-              <div class="lb-sub">« ${escapeHtml(row.equipped_title || "Astral Traveler")} » • Lv.${Number(row.party_level || 1)}</div>
+              <div class="lb-sub" style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:2px;">${renderTitlePillHtml(row.equipped_title || "Astral Traveler", true)}<span>• Lv.${Number(row.party_level || 1)}</span></div>
             </div>
             <div class="lb-score">
               <div class="lb-score-top">🏆 ${Number(row.achievement_count || 0)}/${ACHIEVEMENTS.length}</div>
@@ -2445,6 +2550,9 @@
     getFramePassive,
     getFrameMeta,
     BADGE_ICON_FILES,
-    renderBadgeIconHtml
+    renderBadgeIconHtml,
+    TITLE_VISUAL_STYLES,
+    getTitleVisualStyle,
+    renderTitlePillHtml
   };
 })();

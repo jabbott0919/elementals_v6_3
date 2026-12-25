@@ -196,6 +196,40 @@
       });
     });
 
+    // 6. Superboss Prime Elemental Effigies (forged into T13-S Neon Protocol weapons at the Astral Blacksmith)
+    const sbMats = (sd.superbossMaterials && typeof sd.superbossMaterials === "object") ? sd.superbossMaterials : {};
+    const EFFIGY_DEFS = [
+      { id: "mat_sb_extra_large_match", name: "Extra-Large Match", elem: "Fire", boss: "Ignis-Prime", icons: ["assets/materials/mat_sb_extra_large_match.png", "assets/consumables/mat_sb_extra_large_match.png", "assets/ui/icons/mat_sb_extra_large_match.png", "assets/ui/icons/elem_fire.png"] },
+      { id: "mat_sb_shiny_rock", name: "Shiny Rock", elem: "Earth", boss: "Avaros", icons: ["assets/materials/mat_sb_shiny_rock.png", "assets/consumables/mat_sb_shiny_rock.png", "assets/ui/icons/mat_sb_shiny_rock.png", "assets/ui/icons/elem_earth.png"] },
+      { id: "mat_sb_fake_ice_cubes", name: "Fake Ice Cubes", elem: "Ice", boss: "Chronos-Null", icons: ["assets/materials/mat_sb_fake_ice_cubes.png", "assets/consumables/mat_sb_fake_ice_cubes.png", "assets/ui/icons/mat_sb_fake_ice_cubes.png", "assets/ui/icons/elem_ice.png"] },
+      { id: "mat_sb_sleeping_mask", name: "Sleeping Mask", elem: "Dark", boss: "Primordial Zero", icons: ["assets/materials/mat_sb_sleeping_mask.png", "assets/consumables/mat_sb_sleeping_mask.png", "assets/ui/icons/mat_sb_sleeping_mask.png", "assets/ui/icons/elem_dark.png"] }
+    ];
+    EFFIGY_DEFS.forEach(ef => {
+      const q = Number(sbMats[ef.id] || 0);
+      if (q <= 0) return;
+      items.push({
+        key: `consumables:${ef.id}`,
+        id: ef.id,
+        tab: "consumables",
+        raw: ef,
+        name: ef.name,
+        rarity: "Mythic",
+        tier: 14,
+        hero: "party",
+        qty: q,
+        equipped: false,
+        usableOnBoard: false,
+        isForgeMaterial: true,
+        typeLabel: `PRIME ELEMENTAL EFFIGY (${ef.elem.toUpperCase()}) • OWNED: ${q}`,
+        desc: `Dropped by ${ef.boss}. Bring all 4 distinct Prime Elemental Effigies to the Astral Blacksmith to forge 1 Neon Protocol (T13-S) weapon of your choice!`,
+        stats: [
+          ["SOURCE", ef.boss],
+          ["FORGE USE", "Astral Blacksmith (4 Effigies → 1 T13-S)"]
+        ],
+        icons: ef.icons
+      });
+    });
+
     return items;
   }
 
@@ -469,7 +503,11 @@
 
     if (actBtn) {
       if (sel.tab === "consumables") {
-        if (!sel.usableOnBoard) {
+        if (sel.isForgeMaterial) {
+          actBtn.textContent = "FORGE AT ASTRAL BLACKSMITH";
+          actBtn.disabled = true;
+          actBtn.onclick = null;
+        } else if (!sel.usableOnBoard) {
           actBtn.textContent = "BATTLE ONLY";
           actBtn.disabled = true;
           actBtn.onclick = null;

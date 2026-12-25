@@ -288,6 +288,8 @@ function createDefaultSave() {
  lootedChests: {},
  unlockedRecipes: ["rec_hearthwood_stew"],
  ingredients: { ing_wild_herb: 2, ing_beast_meat: 2, ing_hearth_salt: 2 },
+ superbossMaterials: {},
+ neonProtocolForgedCount: 0,
  mimicFoodCount: 0,
  activeMealBuff: null
  };
@@ -1065,8 +1067,77 @@ window.openBlacksmithModal = function (opts = {}) {
  });
  }
 
+ const NEON_EFFIGIES = [
+  { id: "mat_sb_extra_large_match", name: "Extra-Large Match", boss: "Ignis-Prime", icon: "🔥", img: "assets/materials/mat_sb_extra_large_match.png" },
+  { id: "mat_sb_shiny_rock", name: "Shiny Rock", boss: "Avaros", icon: "🌍", img: "assets/materials/mat_sb_shiny_rock.png" },
+  { id: "mat_sb_fake_ice_cubes", name: "Fake Ice Cubes", boss: "Chronos-Null", icon: "❄️", img: "assets/materials/mat_sb_fake_ice_cubes.png" },
+  { id: "mat_sb_sleeping_mask", name: "Sleeping Mask", boss: "Primordial Zero", icon: "🌑", img: "assets/materials/mat_sb_sleeping_mask.png" }
+ ];
+ const NEON_WEAPONS = [
+  { id: "WPN_MAL_T13S", hero: "Mal", name: "Neon Protocol Greatsword", sub: "CRIT: MASTERED • 50% Phys Riposte (+10 LB, [Burn])" },
+  { id: "WPN_GEN_T13S", hero: "Gen", name: "Neon Protocol Compound Bow", sub: "ACC: MASTERED • 60% AoE Ricochet (Never Misses)" },
+  { id: "WPN_BEEFSTEW_T13S", hero: "Beefstew", name: "Neon Protocol Greathammer", sub: "TENACITY: MASTERED • 100% ST Hate & 50% Stun/Shred" },
+  { id: "WPN_LAMBCHOP_T13S", hero: "Lambchop", name: "Neon Protocol Scythe", sub: "MP COST: MASTERED (0 MP) • 1x 100% Auto-Revive & Party Siphon" }
+ ];
+ if (!saveData.superbossMaterials || typeof saveData.superbossMaterials !== "object") saveData.superbossMaterials = {};
+ const mats = saveData.superbossMaterials;
+ const hasFullEffigySet = NEON_EFFIGIES.every(e => Number(mats[e.id] || 0) >= 1);
+ const anyEffigyFound = NEON_EFFIGIES.some(e => Number(mats[e.id] || 0) >= 1);
+ const forgedNeonList = NEON_WEAPONS.filter(w => Boolean(saveData.armoryUnlocked && (saveData.armoryUnlocked[w.id] || saveData.armoryUnlocked[w.id.toLowerCase()])));
+ const unforgedNeonList = NEON_WEAPONS.filter(w => !Boolean(saveData.armoryUnlocked && (saveData.armoryUnlocked[w.id] || saveData.armoryUnlocked[w.id.toLowerCase()])));
+
+ if (quoteEl && hasFullEffigySet && unforgedNeonList.length > 0) {
+  const isFirstNeon = forgedNeonList.length === 0;
+  const lineKey = isFirstNeon ? "BLK_NEON_01" : "BLK_NEON_02";
+  const fbLine = isFirstNeon
+   ? "Hold still. Don't move a muscle... do you have any idea what you're carrying in that pack? The four Prime Elemental Effigies. In my forge, those aren't scraps—they're the four seals of the Neon Protocol. Pick your vessel. Step back while the sparks fly."
+   : "More Prime Elemental Effigies? Good. Step back—pick which Neon Protocol weapon you want me to light up.";
+  const rawTxt = typeof window.getDialogueLine === "function" ? window.getDialogueLine(lineKey, fbLine) : fbLine;
+  quoteEl.textContent = `"${String(rawTxt).replace(/^"|"$/g, "")}"`;
+ } else if (quoteEl && unforgedNeonList.length === 0 && forgedNeonList.length === 4 && Number(saveData.neonProtocolForgedCount || 0) >= 4) {
+  const fbDone = "Four vessels, four seals, one arsenal humming with impossible light. Not even Malakor's citadel has seen iron like this. Go end him.";
+  const rawDone = typeof window.getDialogueLine === "function" ? window.getDialogueLine("BLK_NEON_03", fbDone) : fbDone;
+  quoteEl.textContent = `"${String(rawDone).replace(/^"|"$/g, "")}"`;
+ }
+
+ let neonForgePanelHtml = "";
+ if (anyEffigyFound || forgedNeonList.length > 0) {
+  const effigyChips = NEON_EFFIGIES.map(e => {
+   const q = Number(mats[e.id] || 0);
+   return `<div style="padding:5px 6px;border-radius:8px;background:${q > 0 ? "rgba(8,47,73,0.75)" : "rgba(15,23,42,0.65)"};border:1px solid ${q > 0 ? "#38bdf8" : "#334155"};text-align:center;">
+    <div style="font-size:0.68rem;font-weight:900;color:${q > 0 ? "#7dd3fc" : "#64748b"};">${e.icon} ${e.name}</div>
+    <div style="font-size:0.6rem;color:${q > 0 ? "#fde047" : "#64748b"};font-weight:800;">Owned: ${q}</div>
+   </div>`;
+  }).join("");
+
+  const weaponButtons = NEON_WEAPONS.map(w => {
+   const isForged = Boolean(saveData.armoryUnlocked && (saveData.armoryUnlocked[w.id] || saveData.armoryUnlocked[w.id.toLowerCase()]));
+   return `<div class="shop-item-row" style="margin-top:5px;border-color:${isForged ? "#4ade80" : (hasFullEffigySet ? "#e879f9" : "#334155")};background:rgba(15,23,42,0.92);">
+    <img class="shop-wpn-thumb" src="assets/weapons/${w.id.toLowerCase()}.png" alt="${w.name}" onerror="this.style.display='none';" />
+    <div style="min-width:0;flex:1;">
+     <div class="shop-item-title" style="color:${isForged ? "#86efac" : "#f5d0fe"};">${w.name} (${w.hero})</div>
+     <div class="shop-item-sub">${w.sub}</div>
+    </div>
+    <button type="button" class="hud-chip-btn bs-forge-neon-btn" data-neon-wpn="${w.id}" style="border-color:${isForged ? "#4ade80" : "#e879f9"};color:${isForged ? "#bbf7d0" : "#fdf4ff"};white-space:nowrap;" ${isForged || !hasFullEffigySet ? "disabled" : ""}>
+     ${isForged ? "✓ FORGED" : (hasFullEffigySet ? "⚡ FORGE (4 EFFIGIES)" : "NEED 4 EFFIGIES")}
+    </button>
+   </div>`;
+  }).join("");
+
+  neonForgePanelHtml = `
+   <div style="margin-bottom:10px;padding:10px;border-radius:11px;border:1.5px solid ${hasFullEffigySet && unforgedNeonList.length > 0 ? "#e879f9" : "#38bdf8"};background:linear-gradient(135deg,rgba(46,16,101,0.52),rgba(8,47,73,0.48));box-shadow:0 0 18px rgba(217,70,239,0.18);">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+     <span style="font-size:0.76rem;font-weight:900;color:#f5d0fe;letter-spacing:0.6px;">⚡ NEON PROTOCOL ANVIL (${forgedNeonList.length}/4 FORGED)</span>
+     <span style="font-size:0.62rem;font-weight:800;color:#7dd3fc;">1 of Each Effigy → 1 Weapon</span>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:5px;margin-bottom:6px;">${effigyChips}</div>
+    ${weaponButtons}
+   </div>
+  `;
+ }
+
  const pipRange = Array.from({ length: maxCap }, (_, idx) => idx + 1);
- listEl.innerHTML = BLACKSMITH_SLOTS.map((slotDef, sIdx) => {
+ listEl.innerHTML = neonForgePanelHtml + BLACKSMITH_SLOTS.map((slotDef, sIdx) => {
  const curRank = window.getSlotTemperRank(hero, slotDef.key, saveData);
  const isMax = curRank >= maxCap;
  const nextMeta = !isMax ? window.getTemperStepMeta(curRank + 1) : window.getTemperStepMeta(maxCap);
@@ -1123,6 +1194,34 @@ window.openBlacksmithModal = function (opts = {}) {
  updateBoardHud();
  window.showToast(`🔨 ${hero.name}'s ${slotDef.label} tempered to +${curRank + 1}!`);
  renderForge();
+ };
+ });
+
+ listEl.querySelectorAll(".bs-forge-neon-btn").forEach(btn => {
+ btn.onclick = () => {
+  const wid = btn.dataset.neonWpn;
+  if (!wid) return;
+  const reqIds = ["mat_sb_extra_large_match", "mat_sb_shiny_rock", "mat_sb_fake_ice_cubes", "mat_sb_sleeping_mask"];
+  if (!reqIds.every(id => Number((saveData.superbossMaterials && saveData.superbossMaterials[id]) || 0) >= 1)) {
+   window.showToast("Requires 1 of each of the 4 Prime Elemental Effigies!");
+   return;
+  }
+  reqIds.forEach(id => {
+   saveData.superbossMaterials[id] = Math.max(0, Number(saveData.superbossMaterials[id] || 0) - 1);
+   if (saveData.superbossMaterials[id] <= 0) delete saveData.superbossMaterials[id];
+  });
+  if (!saveData.armoryUnlocked) saveData.armoryUnlocked = {};
+  saveData.armoryUnlocked[wid] = true;
+  if (!saveData.inventory) saveData.inventory = { consumables: {}, weapons: [], armor: [], relics: [] };
+  if (!Array.isArray(saveData.inventory.weapons)) saveData.inventory.weapons = [];
+  if (!saveData.inventory.weapons.includes(wid)) saveData.inventory.weapons.push(wid);
+  saveData.neonProtocolForgedCount = Number(saveData.neonProtocolForgedCount || 0) + 1;
+  window.playAnvilStrikeSfx();
+  const eqRes = typeof window.equipUnlockedItem === "function" ? window.equipUnlockedItem(wid) : null;
+  writeLocalSave(saveData);
+  updateBoardHud();
+  window.showToast(eqRes && eqRes.label ? `⚡ Forged & ${eqRes.label}` : `⚡ Forged ${wid}!`);
+  renderForge();
  };
  });
  };
@@ -1573,6 +1672,8 @@ function normalizeSave(raw) {
  if (!merged.lootedChests || typeof merged.lootedChests !== "object") merged.lootedChests = {};
  if (!Array.isArray(merged.unlockedRecipes) || merged.unlockedRecipes.length === 0) merged.unlockedRecipes = ["rec_hearthwood_stew"];
  if (!merged.ingredients || typeof merged.ingredients !== "object") merged.ingredients = {};
+ if (!merged.superbossMaterials || typeof merged.superbossMaterials !== "object") merged.superbossMaterials = {};
+ merged.neonProtocolForgedCount = Math.max(0, Number(merged.neonProtocolForgedCount || 0));
  merged.mimicFoodCount = Math.max(0, Number(merged.mimicFoodCount || 0));
  if (!merged.seenCutins || typeof merged.seenCutins !== "object") merged.seenCutins = {};
  if (!merged.otherRealmUnlocks || typeof merged.otherRealmUnlocks !== "object") merged.otherRealmUnlocks = {};
@@ -2976,6 +3077,10 @@ document.addEventListener("DOMContentLoaded", async () => {
  fresh.clearCount = Number(prior.clearCount || 0);
  fresh.otherRealmUnlocks = Object.assign({}, prior.otherRealmUnlocks || {});
  fresh.otherRealmDefeated = Object.assign({}, prior.otherRealmDefeated || {});
+ fresh.superbossMaterials = Object.assign({}, prior.superbossMaterials || {});
+ fresh.neonProtocolForgedCount = Number(prior.neonProtocolForgedCount || 0);
+ fresh.unlockedRecipes = Array.isArray(prior.unlockedRecipes) && prior.unlockedRecipes.length ? prior.unlockedRecipes.slice() : fresh.unlockedRecipes;
+ fresh.cookedDishes = Object.assign({}, prior.cookedDishes || {});
  fresh.eventsDiscovered = Object.assign({}, prior.eventsDiscovered || {});
  fresh.orinRiddlesSolved = Object.assign({}, prior.orinRiddlesSolved || {});
  fresh.owlWins = Number(prior.owlWins || 0);
@@ -3507,8 +3612,12 @@ document.addEventListener("DOMContentLoaded", async () => {
  });
  bindDbg("dbg-1hp", () => { if (window.CombatEngine && typeof window.CombatEngine.debugSetEnemiesOneHp === "function" && window.CombatEngine.debugSetEnemiesOneHp()) window.showToast("💀 All active enemies dropped to 1 HP!"); });
  bindDbg("dbg-unlock-everything", () => {
+ if (!saveData.superbossMaterials || typeof saveData.superbossMaterials !== "object") saveData.superbossMaterials = {};
+ ["mat_sb_extra_large_match", "mat_sb_shiny_rock", "mat_sb_fake_ice_cubes", "mat_sb_sleeping_mask"].forEach(mid => {
+  saveData.superbossMaterials[mid] = Math.max(4, Number(saveData.superbossMaterials[mid] || 0));
+ });
  const counts = debugGrantCategory({ consumables: true, weapons: true, armor: true, relics: true });
- if (counts) window.showToast(`🎒 Unlocked All: ${counts.cCnt} Items, ${counts.wCnt} Weapons, ${counts.aCnt} Gear & ${counts.rCnt} Relics!`);
+ if (counts) window.showToast(`🎒 Unlocked All + 4x Prime Effigies (${counts.wCnt} Weapons, ${counts.aCnt} Gear, ${counts.rCnt} Relics)!`);
  });
  bindDbg("dbg-all-consumables", () => { const counts = debugGrantCategory({ consumables: true }); if (counts) window.showToast(`🧪 Filled all ${counts.cCnt} Consumables to Max Stack!`); });
  bindDbg("dbg-all-weapons", () => { const counts = debugGrantCategory({ weapons: true }); if (counts) window.showToast(`⚔️ Unlocked all ${counts.wCnt} Hero Weapons!`); });
