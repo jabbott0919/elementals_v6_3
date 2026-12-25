@@ -281,7 +281,7 @@
   // Inject a quick-access "🍳 Recipes" pill right inside the Board side rail (near Achievements/Settings)
   function injectQuickButton() {
     const boardSide = document.querySelector("#ui-board .board-side-controls");
-    if (boardSide && !document.getElementById("btn-board-recipes-codex")) {
+    if (false && boardSide && !document.getElementById("btn-board-recipes-codex")) {
       const btn = document.createElement("button");
       btn.id = "btn-board-recipes-codex";
       btn.type = "button";

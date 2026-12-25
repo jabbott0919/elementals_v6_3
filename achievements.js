@@ -440,6 +440,9 @@
     }
     if (typeof a.lastDiceFace !== "number") a.lastDiceFace = 0;
     if (typeof a.currentDiceStreak !== "number") a.currentDiceStreak = 0;
+    if (window.CloudSave && typeof window.CloudSave.applyLocalProfileOverride === "function") {
+      window.CloudSave.applyLocalProfileOverride(sd);
+    }
     return a;
   }
 
@@ -710,7 +713,7 @@
 
   function playAchievementFanfare(tier = "regular") {
     const sd = getSave();
-    if (sd && sd.audioMuted) return;
+    if (sd && (sd.audioMuted || sd.sfxMuted)) return;
     const sfxMult = typeof window.getSfxVolumeGain === "function" ? window.getSfxVolumeGain() : 1;
     if (sfxMult <= 0) return;
 
@@ -726,8 +729,8 @@
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
-      if (!achAudioCtx) achAudioCtx = new Ctx();
-      if (achAudioCtx.state === "suspended") achAudioCtx.resume();
+      achAudioCtx = (typeof window.getSharedAudioCtx === "function" ? window.getSharedAudioCtx() : null) || achAudioCtx || new Ctx();
+      if (achAudioCtx.state === "suspended" || achAudioCtx.state === "interrupted") achAudioCtx.resume().catch(() => {});
       const now = achAudioCtx.currentTime;
 
       const playNote = (freq, startOffset, dur, type = "triangle", peak = 0.14) => {
@@ -1302,6 +1305,10 @@
   let inspectedProfile = null;
 
   function getSupabaseClient() {
+    if (window.CloudSave && typeof window.CloudSave.getClient === "function") {
+      const shared = window.CloudSave.getClient();
+      if (shared) return shared;
+    }
     if (publicSbClient) return publicSbClient;
     if (window.supabase && typeof window.supabase.createClient === "function") {
       publicSbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -1369,6 +1376,53 @@
 
   function getFrameMeta(frameId) {
     return FRAME_CATALOG.find(x => x.id === frameId) || FRAME_CATALOG[0];
+  }
+
+  const FRAME_VISUAL_THEMES = {
+    default:       { border: "#475569", bg: "linear-gradient(135deg,rgba(15,23,42,0.95),rgba(30,41,59,0.88))", glow: "none", avatarBorder: "#fbbf24" },
+    wildwood:      { border: "#4ade80", bg: "linear-gradient(135deg,rgba(6,78,59,0.62),rgba(15,23,42,0.94))", glow: "0 0 14px rgba(74,222,128,0.28)", avatarBorder: "#86efac" },
+    frost:         { border: "#38bdf8", bg: "linear-gradient(135deg,rgba(12,74,110,0.65),rgba(15,23,42,0.94))", glow: "0 0 14px rgba(56,189,248,0.32)", avatarBorder: "#7dd3fc" },
+    caldera:       { border: "#fb923c", bg: "linear-gradient(135deg,rgba(124,45,18,0.65),rgba(15,23,42,0.94))", glow: "0 0 15px rgba(251,146,60,0.34)", avatarBorder: "#fdba74" },
+    storm:         { border: "#a78bfa", bg: "linear-gradient(135deg,rgba(49,46,129,0.68),rgba(15,23,42,0.94))", glow: "0 0 15px rgba(167,139,250,0.35)", avatarBorder: "#c4b5fd" },
+    void:          { border: "#c084fc", bg: "linear-gradient(135deg,rgba(59,7,100,0.72),rgba(9,13,22,0.96))", glow: "0 0 16px rgba(192,132,252,0.38)", avatarBorder: "#e879f9" },
+    whimsy_cute:   { border: "#f472b6", bg: "linear-gradient(135deg,rgba(131,24,67,0.58),rgba(30,27,75,0.92))", glow: "0 0 15px rgba(244,114,182,0.35)", avatarBorder: "#fbcfe8" },
+    mimic:         { border: "#f59e0b", bg: "linear-gradient(135deg,rgba(120,53,15,0.68),rgba(69,10,10,0.90))", glow: "0 0 15px rgba(245,158,11,0.36)", avatarBorder: "#fde047" },
+    neon_protocol: { border: "#22d3ee", bg: "linear-gradient(135deg,rgba(8,51,68,0.76),rgba(74,4,78,0.82))", glow: "0 0 16px rgba(34,211,238,0.45)", avatarBorder: "#e879f9" },
+    gilded:        { border: "#fbbf24", bg: "linear-gradient(135deg,rgba(113,63,18,0.72),rgba(15,23,42,0.94))", glow: "0 0 16px rgba(251,191,36,0.42)", avatarBorder: "#fef08a" },
+    solar:         { border: "#fde047", bg: "linear-gradient(135deg,rgba(153,27,27,0.68),rgba(146,64,14,0.82))", glow: "0 0 18px rgba(250,204,21,0.45)", avatarBorder: "#fef08a" },
+    chrono:        { border: "#67e8f9", bg: "linear-gradient(135deg,rgba(23,37,84,0.78),rgba(8,47,73,0.92))", glow: "0 0 18px rgba(103,232,249,0.45)", avatarBorder: "#a5f3fc" },
+    sovereign:     { border: "#e879f9", bg: "linear-gradient(135deg,rgba(88,28,135,0.75),rgba(120,53,15,0.78))", glow: "0 0 18px rgba(232,121,249,0.45)", avatarBorder: "#fde047" },
+    gold:          { border: "#fde047", bg: "linear-gradient(135deg,rgba(120,53,15,0.82),rgba(30,24,10,0.95))", glow: "0 0 20px rgba(250,204,21,0.52)", avatarBorder: "#fffbeb" },
+    platinum:      { border: "#a5f3fc", bg: "linear-gradient(135deg,rgba(8,47,73,0.90),rgba(59,7,100,0.88),rgba(15,23,42,0.95))", glow: "0 0 22px rgba(165,243,252,0.58)", avatarBorder: "#f5d0fe" }
+  };
+
+  function resolveRowFrameId(row) {
+    if (!row) return "default";
+    const direct = row.equipped_frame || (row.metrics && row.metrics.equipped_frame) || "";
+    if (direct && FRAME_VISUAL_THEMES[direct]) return direct;
+    if (row.has_platinum_seal) return "platinum";
+    if (row.has_gold_nameplate) return "gold";
+    return "default";
+  }
+
+  function getFrameCardStyle(frameId) {
+    const t = FRAME_VISUAL_THEMES[frameId] || FRAME_VISUAL_THEMES.default;
+    return `border-color:${t.border};background:${t.bg};${t.glow !== "none" ? `box-shadow:${t.glow};` : ""}`;
+  }
+
+  function renderFramedAvatarHtml(badgeKey, frameId, boxPx = 46, iconPx = 32) {
+    const meta = getFrameMeta(frameId);
+    const t = FRAME_VISUAL_THEMES[frameId] || FRAME_VISUAL_THEMES.default;
+    const frameOverlay = meta && meta.img
+      ? `<img src="${meta.img}" alt="" class="ach-avatar-frame-overlay" onerror="this.style.display='none';" />`
+      : "";
+    return `<div class="ach-framed-avatar" style="width:${boxPx}px;height:${boxPx}px;border-color:${t.avatarBorder};">${renderBadgeIconHtml(badgeKey || "🏆", iconPx)}${frameOverlay}</div>`;
+  }
+
+  function renderFrameBannerOverlayHtml(frameId) {
+    const meta = getFrameMeta(frameId);
+    if (!meta || !meta.img) return "";
+    return `<img src="${meta.img}" alt="" class="ach-card-frame-art" onload="if(this.naturalWidth&&this.naturalHeight&&(this.naturalWidth/this.naturalHeight)<1.45){this.style.display='none';}" onerror="this.style.display='none';" />`;
   }
 
   function getUnlockedFrames(sd = getSave()) {
@@ -1627,7 +1681,8 @@
         bestDiceStreak: Number(a.stats.bestDiceStreak || 0),
         combatNat20s: Number(a.stats.combatNat20s || 0),
         primerCombos: Number(a.stats.primerCombos || 0),
-        mimicsSlain: Number(a.stats.mimicsSlain || 0)
+        mimicsSlain: Number(a.stats.mimicsSlain || 0),
+        equipped_frame: a.profile.equippedFrame || (a.unlocked.ach_106 ? "platinum" : (a.unlocked.ach_105 ? "gold" : "default"))
       },
       updated_at: new Date().toISOString()
     };
@@ -1638,9 +1693,18 @@
     const payload = buildPublicProfilePayload();
     if (!client || !payload) return { ok: false, reason: "Not signed in to Cloud Account" };
     try {
-      const { error } = await client
+      let { error } = await client
         .from("player_profiles")
         .upsert(payload, { onConflict: "user_id" });
+      if (error && String(error.message || "").toLowerCase().includes("equipped_frame")) {
+        // Fallback if supabase_leaderboard_v2_frames_and_privacy.sql hasn't been executed yet (frame still syncs via metrics.equipped_frame!)
+        const slimPayload = Object.assign({}, payload);
+        delete slimPayload.equipped_frame;
+        const retry = await client
+          .from("player_profiles")
+          .upsert(slimPayload, { onConflict: "user_id" });
+        error = retry.error;
+      }
       if (error) {
         console.warn("[Achievements] Leaderboard sync warning:", error.message);
         return { ok: false, reason: error.message };
@@ -1723,7 +1787,16 @@
       .ach-scroll-body{flex:1;overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:9px;-webkit-overflow-scrolling:touch}
 
       /* Profile Customization & Master Progress Card */
-      .ach-profile-card{background:linear-gradient(135deg,rgba(15,23,42,0.95),rgba(30,41,59,0.85));border:1px solid #475569;border-radius:11px;padding:10px;display:flex;flex-direction:column;gap:8px}
+      .ach-profile-card{position:relative;overflow:hidden;background:linear-gradient(135deg,rgba(15,23,42,0.95),rgba(30,41,59,0.85));border:1.5px solid #475569;border-radius:11px;padding:10px;display:flex;flex-direction:column;gap:8px}
+      .ach-framed-avatar{position:relative;border-radius:11px;background:#020617;border:2px solid #fbbf24;display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden}
+      .ach-avatar-frame-overlay{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none;z-index:2}
+      .ach-card-frame-art{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none;z-index:1;opacity:0.42}
+      .ach-profile-card > *:not(.ach-card-frame-art),.lb-row > *:not(.ach-card-frame-art){position:relative;z-index:2}
+      .ach-frame-strip{display:flex;gap:6px;overflow-x:auto;padding:5px 2px 3px;-webkit-overflow-scrolling:touch}
+      .ach-frame-swatch{position:relative;min-width:74px;height:44px;border-radius:9px;padding:3px 6px;border:1.5px solid #334155;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;overflow:hidden;text-align:center}
+      .ach-frame-swatch.active{outline:2px solid #fde047;outline-offset:1px}
+      .ach-frame-swatch img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0.55;pointer-events:none}
+      .ach-frame-swatch span{position:relative;z-index:2;font-size:0.55rem;font-weight:900;color:#f8fafc;text-shadow:0 1px 3px #000;line-height:1.1}
       .ach-profile-card.gold-plate{border-color:#fbbf24;box-shadow:0 0 18px rgba(251,191,36,0.22) inset}
       .ach-profile-card.plat-plate{border-color:#a5f3fc;box-shadow:0 0 22px rgba(165,243,252,0.28) inset}
       .ach-prof-top{display:flex;align-items:center;gap:10px}
@@ -1771,7 +1844,7 @@
       .ach-claimed-pill{font-size:0.6rem;font-weight:900;color:#4ade80;padding:3px 7px;border-radius:6px;border:1px solid rgba(74,222,128,0.4);background:rgba(20,83,45,0.35);align-self:center;flex-shrink:0}
 
       /* Leaderboard Rows & Dossier */
-      .lb-row{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:10px;background:rgba(15,23,42,0.92);border:1px solid #334155;cursor:pointer;transition:border-color 0.15s ease}
+      .lb-row{position:relative;overflow:hidden;display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:10px;background:rgba(15,23,42,0.92);border:1.5px solid #334155;cursor:pointer;transition:border-color 0.15s ease,transform 0.12s ease}
       .lb-row:hover{border-color:#fbbf24}
       .lb-row.plat-row{border-color:#a5f3fc;background:linear-gradient(135deg,rgba(8,47,73,0.92),rgba(30,27,75,0.94))}
       .lb-rank{width:28px;font-size:0.8rem;font-weight:900;color:#fde047;text-align:center;flex-shrink:0}
@@ -2027,10 +2100,13 @@
       `;
     }).join("");
 
+    const activeDraftFrame = draftProfile.equippedFrame || "default";
+    const activeFrameMeta = getFrameMeta(activeDraftFrame);
     bodyEl.innerHTML = `
-      <div class="ach-profile-card ${hasPlatSeal ? "plat-plate" : (hasGoldPlate ? "gold-plate" : "")}">
+      <div class="ach-profile-card ${hasPlatSeal ? "plat-plate" : (hasGoldPlate ? "gold-plate" : "")}" style="${getFrameCardStyle(activeDraftFrame)}">
+        ${renderFrameBannerOverlayHtml(activeDraftFrame)}
         <div class="ach-prof-top">
-          <div class="ach-prof-avatar">${renderBadgeIconHtml(draftProfile.equippedBadge || "🏆", 36)}</div>
+          ${renderFramedAvatarHtml(draftProfile.equippedBadge || "🏆", activeDraftFrame, 48, 34)}
           <div class="ach-prof-meta">
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
               <span class="ach-callsign-text ${hasGoldPlate ? "gold-shimmer" : ""}">${escapeHtml(shownCallsign)}</span>
@@ -2065,10 +2141,21 @@
             </div>
           </div>
           <div style="grid-column:1 / -1;">
-            <div style="font-size:0.58rem;color:#94a3b8;font-weight:800;margin-bottom:2px;">LEADERBOARD FRAME (${frames.length} UNLOCKED)</div>
+            <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.58rem;color:#94a3b8;font-weight:800;margin-bottom:2px;">
+              <span>LEADERBOARD FRAME (${frames.length}/${FRAME_CATALOG.length} UNLOCKED)</span>
+              <span style="color:#fde047;">Active: ${escapeHtml(activeFrameMeta.label)}</span>
+            </div>
             <select id="ach-frame-select" class="ach-select">
               ${frames.map(f => `<option value="${escapeHtml(f.id)}" ${f.id === draftProfile.equippedFrame ? "selected" : ""}>${escapeHtml(f.label)} — ${escapeHtml(f.passive.label)}</option>`).join("")}
             </select>
+            <div class="ach-frame-strip">
+              ${frames.map(f => `
+                <button type="button" class="ach-frame-swatch ${f.id === activeDraftFrame ? "active" : ""}" data-fpick="${escapeHtml(f.id)}" title="${escapeHtml(f.label)}: ${escapeHtml(f.passive.label)}" style="${getFrameCardStyle(f.id)}">
+                  ${f.img ? `<img src="${f.img}" alt="${escapeHtml(f.label)}" onerror="this.style.display='none';" />` : ""}
+                  <span>${escapeHtml(f.label)}</span>
+                </button>
+              `).join("")}
+            </div>
           </div>
           <div style="grid-column:1 / -1;display:flex;gap:6px;margin-top:2px;">
             <button type="button" id="btn-ach-save-profile" class="ach-claim-btn" style="flex:1;padding:7px;" ${isDirty ? "" : "disabled"}>${isDirty ? "💾 SAVE PROFILE" : "✓ SAVED"}</button>
@@ -2100,10 +2187,15 @@
     if (csInput) {
       csInput.oninput = () => {
         draftProfile.callsign = csInput.value;
-      };
-      csInput.onchange = () => {
-        draftProfile.callsign = sanitizeCallsign(csInput.value, (user && user.email) || "");
-        renderModal();
+        const previewNameEl = bodyEl.querySelector(".ach-callsign-text");
+        if (previewNameEl) {
+          previewNameEl.textContent = sanitizeCallsign(csInput.value, (user && user.email) || "");
+        }
+        const saveBtnEl = document.getElementById("btn-ach-save-profile");
+        if (saveBtnEl) {
+          saveBtnEl.disabled = false;
+          saveBtnEl.textContent = "💾 SAVE PROFILE";
+        }
       };
     }
     const badgeSel = document.getElementById("ach-badge-select");
@@ -2139,16 +2231,59 @@
         renderModal();
       };
     }
+    bodyEl.querySelectorAll(".ach-frame-swatch").forEach(btn => {
+      btn.onclick = () => {
+        draftProfile.equippedFrame = btn.dataset.fpick || "default";
+        renderModal();
+      };
+    });
     const saveProfBtn = document.getElementById("btn-ach-save-profile");
     if (saveProfBtn) {
-      saveProfBtn.onclick = () => {
-        a.profile.callsign = sanitizeCallsign(draftProfile.callsign, (user && user.email) || "");
+      saveProfBtn.onclick = async () => {
+        const liveInput = document.getElementById("ach-callsign-input");
+        const rawCallsign = liveInput ? liveInput.value : draftProfile.callsign;
+        const cleanCallsign = sanitizeCallsign(rawCallsign, (user && user.email) || "");
+        const nowTs = Date.now();
+        a.profile.callsign = cleanCallsign;
         a.profile.equippedBadge = draftProfile.equippedBadge || "🏆";
         a.profile.equippedTitle = draftProfile.equippedTitle || "Astral Traveler";
         a.profile.equippedFrame = draftProfile.equippedFrame || "default";
+        a.profile._profileUpdatedAt = nowTs;
+        try {
+          const ovKey = (window.CloudSave && window.CloudSave.PROFILE_OVERRIDE_KEY) || "elementals_profile_override_v1";
+          localStorage.setItem(ovKey, JSON.stringify({
+            userId: user ? user.id : null,
+            callsign: a.profile.callsign,
+            equippedBadge: a.profile.equippedBadge,
+            equippedTitle: a.profile.equippedTitle,
+            equippedFrame: a.profile.equippedFrame,
+            updatedAt: nowTs
+          }));
+        } catch (_) {}
         draftProfile = null;
-        persistAchievementSaveQuietly();
-        if (typeof window.showToast === "function") window.showToast("💾 Profile saved!");
+        saveProfBtn.disabled = true;
+        saveProfBtn.textContent = "SAVING...";
+        if (typeof window.syncPartyMaxStats === "function") window.syncPartyMaxStats(false);
+        if (typeof window.writeLocalSave === "function") window.writeLocalSave(sd);
+        else persistAchievementSaveQuietly();
+        if (window.CloudSave && typeof window.CloudSave.saveToCloud === "function" && user) {
+          await window.CloudSave.saveToCloud(sd);
+        }
+        let syncNote = "💾 Profile saved!";
+        if (user) {
+          const pubRes = await syncPublicProfileNow();
+          if (!pubRes.ok && pubRes.reason) {
+            const msgLow = String(pubRes.reason).toLowerCase();
+            if (msgLow.includes("unique") || msgLow.includes("duplicate")) {
+              syncNote = "⚠️ That Callsign is already taken by another player — pick a unique Callsign!";
+            } else {
+              syncNote = `💾 Saved locally (Cloud note: ${pubRes.reason})`;
+            }
+          } else {
+            syncNote = "💾 Callsign & Frame saved to Cloud Leaderboard!";
+          }
+        }
+        if (typeof window.showToast === "function") window.showToast(syncNote);
         renderModal();
       };
     }
@@ -2256,9 +2391,14 @@
         <span style="font-size:0.65rem;color:#94a3b8;">Updated ${prof.updated_at ? new Date(prof.updated_at).toLocaleDateString() : "Recently"}</span>
       </div>
 
-      <div class="ach-profile-card ${prof.has_platinum_seal ? "plat-plate" : (prof.has_gold_nameplate ? "gold-plate" : "")}">
+      ${(() => {
+        const pFrame = resolveRowFrameId(prof);
+        const fMeta = getFrameMeta(pFrame);
+        return `<div class="ach-profile-card ${prof.has_platinum_seal ? "plat-plate" : (prof.has_gold_nameplate ? "gold-plate" : "")}" style="${getFrameCardStyle(pFrame)}">
+        ${renderFrameBannerOverlayHtml(pFrame)}
         <div class="ach-prof-top">
-          <div class="ach-prof-avatar">${renderBadgeIconHtml(prof.equipped_badge || "🏆", 36)}</div>
+          ${renderFramedAvatarHtml(prof.equipped_badge || "🏆", pFrame, 48, 34)}`;
+      })()}
           <div class="ach-prof-meta">
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
               <span class="ach-callsign-text ${prof.has_gold_nameplate ? "gold-shimmer" : ""}">${escapeHtml(prof.callsign || "Traveler")}</span>
@@ -2356,14 +2496,20 @@
         const rank = idx + 1;
         const medal = rank === 1 ? "🥇" : (rank === 2 ? "🥈" : (rank === 3 ? "🥉" : `#${rank}`));
         const isMe = user && row.user_id === user.id;
+        const rowFrameId = isMe
+          ? ((ensureAchievementState(getSave()) && ensureAchievementState(getSave()).profile.equippedFrame) || resolveRowFrameId(row))
+          : resolveRowFrameId(row);
+        const rowFrameMeta = getFrameMeta(rowFrameId);
         return `
-          <div class="lb-row ${row.has_platinum_seal ? "plat-row" : ""}" data-lb-idx="${idx}" style="${isMe ? "border-color:#38bdf8;" : ""}">
+          <div class="lb-row ${row.has_platinum_seal ? "plat-row" : ""}" data-lb-idx="${idx}" style="${getFrameCardStyle(rowFrameId)}${isMe ? "outline:1.5px solid #38bdf8;" : ""}">
+            ${renderFrameBannerOverlayHtml(rowFrameId)}
             <div class="lb-rank">${medal}</div>
-            <div class="lb-badge">${renderBadgeIconHtml(row.equipped_badge || "🏆", 26)}</div>
+            ${renderFramedAvatarHtml(row.equipped_badge || "🏆", rowFrameId, 38, 26)}
             <div class="lb-main">
               <div class="lb-name-line">
-                <span class="lb-name ${row.has_gold_nameplate ? "gold-shimmer" : ""}">${escapeHtml(row.callsign || "Traveler")}${isMe ? " (You)" : ""}</span>
-                ${row.has_platinum_seal ? `<span class="lb-plat-chip">💠 100%</span>` : ""}
+                <span class="lb-name ${row.has_gold_nameplate || rowFrameId === "gold" ? "gold-shimmer" : ""}">${escapeHtml(row.callsign || "Traveler")}${isMe ? " (You)" : ""}</span>
+                ${row.has_platinum_seal || rowFrameId === "platinum" ? `<span class="lb-plat-chip">💠 100%</span>` : ""}
+                ${rowFrameId !== "default" ? `<span style="font-size:0.52rem;font-weight:800;padding:1px 5px;border-radius:999px;background:rgba(2,6,23,0.68);border:1px solid rgba(255,255,255,0.22);color:#fde68a;">🖼️ ${escapeHtml(rowFrameMeta.label)}</span>` : ""}
               </div>
               <div class="lb-sub" style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:2px;">${renderTitlePillHtml(row.equipped_title || "Astral Traveler", true)}<span>• Lv.${Number(row.party_level || 1)}</span></div>
             </div>

@@ -1,7 +1,8 @@
-// cloud_save.js — Elementals v7.0.84 Supabase Auth & Cloud Save Sync
+// cloud_save.js — Elementals v7.7.25 Supabase Auth & Cloud Save Sync (Shared Client + Callsign Override Guard)
 (function () {
   const SUPABASE_URL = "https://cofnphoqqfbbrtjroewa.supabase.co";
   const SUPABASE_ANON_KEY = "sb_publishable_fy6BNxmB2kM7x9zSUbTmYw_3rt5RCrJ";
+  const PROFILE_OVERRIDE_KEY = "elementals_profile_override_v1";
 
   let sbClient = null;
   let currentUser = null;
@@ -13,6 +14,29 @@
       sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
     }
     return sbClient;
+  }
+
+  function applyLocalProfileOverride(saveObj) {
+    if (!saveObj || typeof saveObj !== "object") return saveObj;
+    try {
+      const raw = localStorage.getItem(PROFILE_OVERRIDE_KEY);
+      if (!raw) return saveObj;
+      const ov = JSON.parse(raw);
+      if (!ov || !ov.updatedAt) return saveObj;
+      if (currentUser && ov.userId && ov.userId !== currentUser.id) return saveObj;
+      if (!saveObj.achievements || typeof saveObj.achievements !== "object") saveObj.achievements = {};
+      if (!saveObj.achievements.profile || typeof saveObj.achievements.profile !== "object") saveObj.achievements.profile = {};
+      const prof = saveObj.achievements.profile;
+      const cloudProfileTs = Number(prof._profileUpdatedAt || 0);
+      if (Number(ov.updatedAt) >= cloudProfileTs) {
+        if (ov.callsign) prof.callsign = ov.callsign;
+        if (ov.equippedBadge) prof.equippedBadge = ov.equippedBadge;
+        if (ov.equippedTitle) prof.equippedTitle = ov.equippedTitle;
+        if (ov.equippedFrame) prof.equippedFrame = ov.equippedFrame;
+        prof._profileUpdatedAt = Number(ov.updatedAt);
+      }
+    } catch (_) {}
+    return saveObj;
   }
 
   function setStatus(msg, isError = false) {
@@ -41,6 +65,7 @@
     const client = getClient();
     if (!client || !currentUser || !dataObj) return { ok: false };
     try {
+      applyLocalProfileOverride(dataObj);
       const payload = {
         user_id: currentUser.id,
         save_data: dataObj,
@@ -82,12 +107,13 @@
         return null;
       }
       if (data && data.save_data) {
+        const mergedCloud = applyLocalProfileOverride(data.save_data);
         if (applyToGame && typeof window.writeLocalSave === "function") {
-          window.writeLocalSave(data.save_data);
+          window.writeLocalSave(mergedCloud);
           if (typeof window.syncPartyMaxStats === "function") window.syncPartyMaxStats(false);
           if (typeof window.updateBoardHud === "function") window.updateBoardHud();
         }
-        return data.save_data;
+        return mergedCloud;
       }
       return null;
     } catch (err) {
@@ -215,9 +241,12 @@
 
   window.CloudSave = {
     init,
+    getClient,
     saveToCloud,
     scheduleSaveToCloud,
     loadFromCloud,
+    applyLocalProfileOverride,
+    PROFILE_OVERRIDE_KEY,
     signIn,
     signUp,
     signOut,

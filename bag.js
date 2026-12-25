@@ -230,6 +230,51 @@
       });
     });
 
+    // 7. Cooked Hearth Kitchen Meals (stored in Bag until manually eaten!)
+    const cookedMap = (sd.inventory && sd.inventory.cookedMeals && typeof sd.inventory.cookedMeals === "object")
+      ? sd.inventory.cookedMeals
+      : {};
+    Object.entries(cookedMap).forEach(([mKey, meal]) => {
+      const q = Number((meal && meal.qty) || 0);
+      if (q <= 0) return;
+      const stars = Number(meal.stars || 0);
+      const starStr = stars > 0 ? `${"★".repeat(stars)}${"☆".repeat(3 - stars)}` : "0★ Burnt";
+      const iconPath = stars === 0
+        ? "assets/consumables/food_charred_mess.png"
+        : (window.CookingSystem && typeof window.CookingSystem.getRecipeIconPath === "function"
+            ? window.CookingSystem.getRecipeIconPath(meal.recipeId)
+            : `assets/consumables/${String(meal.recipeId || "").replace(/^rec_/, "food_")}.png`);
+      const isCurrentlyActive = Boolean(
+        sd.activeMealBuff &&
+        sd.activeMealBuff.recipeId === meal.recipeId &&
+        Number(sd.activeMealBuff.stars) === stars
+      );
+      items.push({
+        key: `consumables:${mKey}`,
+        id: mKey,
+        tab: "consumables",
+        raw: meal,
+        isCookedMeal: true,
+        name: stars > 0 ? `${meal.name} (${"★".repeat(stars)})` : "Charred Mess",
+        rarity: stars === 3 ? "Legendary" : (stars === 2 ? "Epic" : (stars === 1 ? "Rare" : "Common")),
+        tier: 5 + stars * 2,
+        hero: "party",
+        qty: q,
+        equipped: isCurrentlyActive,
+        usableOnBoard: stars > 0,
+        typeLabel: `COOKED MEAL (${starStr}) • OWNED: ${q}`,
+        desc: stars > 0
+          ? `Eat from your Bag to grant the party: ${meal.label} (×${Number(meal.multiplier || 1).toFixed(2)} potency, lasts ${Number(meal.fightsRemaining || 1)} fight${Number(meal.fightsRemaining || 1) === 1 ? "" : "s"}).`
+          : "0★ Burnt attempt — saved for The Gilded Mimic ('FOOD!')!",
+        stats: [
+          ["QUALITY", starStr],
+          ["DURATION", stars > 0 ? `${Number(meal.fightsRemaining || 1)} Fight${Number(meal.fightsRemaining || 1) === 1 ? "" : "s"}` : "Mimic Bait"],
+          ["POTENCY", stars > 0 ? `${Math.round(Number(meal.multiplier || 1) * 100)}%` : "0%"]
+        ],
+        icons: [iconPath, "assets/ui/icons/icon_recipe_scroll.png"]
+      });
+    });
+
     return items;
   }
 
@@ -274,6 +319,31 @@
   function activateBoardConsumable(item, chosenArg = null) {
     const sd = getSave();
     if (!sd) return;
+    if (item && item.isCookedMeal) {
+      const cookedMap = sd.inventory && sd.inventory.cookedMeals;
+      const entry = cookedMap && cookedMap[item.id];
+      if (!entry || Number(entry.qty || 0) <= 0 || Number(entry.stars || 0) <= 0) return;
+      entry.qty = Number(entry.qty) - 1;
+      if (entry.qty <= 0) delete cookedMap[item.id];
+      sd.activeMealBuff = {
+        recipeId: entry.recipeId,
+        name: entry.name,
+        stars: entry.stars,
+        multiplier: entry.multiplier,
+        buffCode: entry.buffCode,
+        stats: Object.assign({}, entry.stats || {}),
+        label: entry.label,
+        fightsRemaining: Number(entry.fightsRemaining || 1)
+      };
+      if (typeof window.syncPartyMaxStats === "function") window.syncPartyMaxStats(false);
+      if (typeof window.writeLocalSave === "function") window.writeLocalSave(sd);
+      if (typeof window.updateBoardHud === "function") window.updateBoardHud();
+      if (typeof window.showToast === "function") {
+        window.showToast(`🍲 Ate ${entry.name} (${"★".repeat(entry.stars)})! ${entry.label}`);
+      }
+      render();
+      return;
+    }
     if (!sd.pendingModifiers) sd.pendingModifiers = {};
     const pm = sd.pendingModifiers;
     const id = item.id;

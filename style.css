@@ -184,23 +184,23 @@ html, body {
 }
 
 #btn-continue {
-  background-image: url("assets/ui/btn_continue.png?v=7.1.7");
+  background-image: url("assets/ui/btn_continue.png?v=7.7.25");
 }
 
 #btn-save-load {
-  background-image: url("assets/ui/btn_save_load.png?v=7.1.7");
+  background-image: url("assets/ui/btn_save_load.png?v=7.7.25");
 }
 
 #btn-new-game {
-  background-image: url("assets/ui/btn_new_game.png?v=7.1.7");
+  background-image: url("assets/ui/btn_new_game.png?v=7.7.25");
 }
 
 #btn-menu {
-  background-image: url("assets/ui/btn_menu.png?v=7.1.7");
+  background-image: url("assets/ui/btn_menu.png?v=7.7.25");
 }
 
 #btn-credits {
-  background-image: url("assets/ui/btn_credits.png?v=7.1.7");
+  background-image: url("assets/ui/btn_credits.png?v=7.7.25");
 }
 
 /* ==========================================================================
@@ -4602,4 +4602,223 @@ h1, h2, h3,
     opacity: 0.22;
     transform: scale(0.97);
   }
+}
+
+
+/* ==========================================================================
+   v7.7.25 POST-AUDIT BUGFIX OVERRIDES
+   - #4 & #5: Uniform Equal-Size Hero Profile Boxes (Board & Combat) + Tap Cursor
+   - #8: Symmetrical 7-Button Bottom Action Bar (3 Left + Center Roll + 3 Right)
+   - #18: Top-Docked Active Buffs Strip + Tap-to-Open Detail Popover + Combat Offset
+   - #19 & #24: Single-Image Rolled Parchment Scroll + Lowered Blacksmith Dock
+   ========================================================================== */
+
+.board-top-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: 100%;
+  pointer-events: none;
+}
+
+.board-top-stack > .board-top-hud {
+  pointer-events: auto;
+}
+
+/* #4 & #5: Equal Hero Profile Boxes & Clickable Party Access */
+.board-party-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 6px;
+  width: 100%;
+}
+
+.board-hero-chip {
+  width: 100%;
+  min-width: 0;
+  height: 46px;
+  cursor: pointer;
+  transition: transform 0.1s ease, border-color 0.14s ease;
+}
+
+.board-hero-chip:active {
+  transform: scale(0.96);
+  border-color: #fde047;
+}
+
+/* Uniform Hero Profile Boxes in Combat Side Column (#4) */
+.hero-side-row {
+  display: flex !important;
+  width: 118px !important;
+  min-width: 118px !important;
+  max-width: 118px !important;
+  height: 36px;
+}
+
+.hero-side-bars {
+  flex: 1 1 auto !important;
+  width: auto !important;
+  max-width: none !important;
+  min-width: 0 !important;
+}
+
+/* #8: Symmetrical 7-Button Bottom Bar (CLOUD, RIFT, TOME | ROLL | PARTY, BAG, COOK) */
+.board-action-bar.board-action-bar-7 {
+  display: flex !important;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  max-width: 396px;
+  margin: 0 auto;
+}
+
+.board-action-bar.board-action-bar-7 .board-sub-btn {
+  width: 46px;
+  height: 48px;
+  border-radius: 11px;
+  padding: 3px 2px;
+  font-size: 0.54rem;
+  letter-spacing: 0.3px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  flex: 0 0 46px;
+}
+
+.board-action-bar.board-action-bar-7 .board-sub-btn .ui-ic {
+  width: 19px;
+  height: 19px;
+  margin-right: 0;
+}
+
+.board-action-bar.board-action-bar-7 .dice-roll-btn {
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  padding: 0;
+  margin: 0 2px;
+  font-size: 0.66rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  flex: 0 0 62px;
+}
+
+@media (max-width: 365px) {
+  .board-action-bar.board-action-bar-7 { gap: 3px; }
+  .board-action-bar.board-action-bar-7 .board-sub-btn { width: 42px; height: 45px; flex-basis: 42px; font-size: 0.50rem; }
+  .board-action-bar.board-action-bar-7 .dice-roll-btn { width: 56px; height: 56px; flex-basis: 56px; font-size: 0.62rem; }
+}
+
+/* #18: Top-Docked Interactive Buff Line + Combat Party Roster Dropped Down One Line */
+.board-active-buffs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 0 2px;
+  pointer-events: auto !important;
+  z-index: 16;
+}
+
+.board-active-buffs.empty {
+  display: none !important;
+}
+
+.board-buff-pill {
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  background: rgba(12, 18, 30, 0.94);
+  border: 1px solid #d4af37;
+  color: #fde68a;
+  font-family: inherit;
+  font-size: 0.66rem;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: 999px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.68);
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: auto;
+}
+
+.board-buff-pill:active {
+  transform: scale(0.96);
+  border-color: #fef08a;
+}
+
+.combat-active-buffs {
+  width: 100%;
+  margin: 2px 0 2px;
+}
+
+#ui-combat .combat-side-status-strip {
+  margin-top: 6px;
+}
+
+.buff-detail-popover {
+  position: absolute;
+  top: calc(76px + env(safe-area-inset-top));
+  left: 12px;
+  right: 12px;
+  z-index: 140;
+  pointer-events: auto;
+}
+
+.bdp-card {
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.97), rgba(9, 13, 22, 0.98));
+  border: 1.5px solid #fbbf24;
+  border-radius: 12px;
+  padding: 9px 12px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.85);
+}
+
+.bdp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.76rem;
+  font-weight: 900;
+  color: #fde047;
+  margin-bottom: 4px;
+}
+
+.bdp-close {
+  background: rgba(30, 41, 59, 0.9);
+  border: 1px solid #64748b;
+  color: #f8fafc;
+  border-radius: 6px;
+  width: 22px;
+  height: 22px;
+  font-size: 0.68rem;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.bdp-body {
+  font-size: 0.72rem;
+  line-height: 1.35;
+  color: #e2e8f0;
+}
+
+/* #19 & #24: Single-Image Rolled Parchment Scroll + Lowered Blacksmith Cut-In Position */
+.cutin-dialogue-card {
+  background-image: url("assets/ui/dialogue_scroll_bg.png?v=7.7.25") !important;
+  background-repeat: no-repeat !important;
+  background-position: center !important;
+  background-size: 100% 100% !important;
+}
+
+.cutin-dialogue-card.dock-bottom {
+  top: auto !important;
+  bottom: calc(48px + env(safe-area-inset-bottom)) !important;
 }

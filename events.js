@@ -61,14 +61,14 @@ const EventSystem = (() => {
  let d20AudioCtx = null;
  function playD20Sound(kind = "tick") {
  const sd = getSave();
- if (sd && sd.audioMuted) return;
+ if (sd && (sd.audioMuted || sd.sfxMuted)) return;
  const sfxMult = typeof window.getSfxVolumeGain === "function" ? window.getSfxVolumeGain() : 1;
  if (sfxMult <= 0) return;
  try {
  const Ctx = window.AudioContext || window.webkitAudioContext;
  if (!Ctx) return;
- if (!d20AudioCtx) d20AudioCtx = new Ctx();
- if (d20AudioCtx.state === "suspended") d20AudioCtx.resume();
+ d20AudioCtx = (typeof window.getSharedAudioCtx === "function" ? window.getSharedAudioCtx() : null) || d20AudioCtx || new Ctx();
+ if (d20AudioCtx.state === "suspended" || d20AudioCtx.state === "interrupted") d20AudioCtx.resume().catch(() => {});
  const now = d20AudioCtx.currentTime;
  const osc = d20AudioCtx.createOscillator();
  const gain = d20AudioCtx.createGain();

@@ -77,7 +77,7 @@ window.getHeroStanceFallbackPaths = function (hero, stance = "idle") {
 
 function createDefaultSave() {
  return {
- version: "7.7.16",
+ version: "7.7.25",
  achievements: null,
  otherRealmUnlocks: {},
  otherRealmDefeated: {},
@@ -272,6 +272,7 @@ function createDefaultSave() {
  ],
  inventory: {
  consumables: { itm_hp_01: 3, itm_mp_01: 2 },
+ cookedMeals: {},
  weapons: ["WPN_MAL_T00", "WPN_GEN_T00", "WPN_BEEFSTEW_T00", "WPN_LAMBCHOP_T00"],
  armor: [],
  relics: []
@@ -617,10 +618,14 @@ window._sfxBufferCache = {};
 window._sfxAudioCtx = null;
 
 function getSharedSfxAudioCtx() {
+ if (typeof window.getSharedAudioCtx === "function") {
+  const shared = window.getSharedAudioCtx();
+  if (shared) return shared;
+ }
  const Ctx = window.AudioContext || window.webkitAudioContext;
  if (!Ctx) return null;
  if (!window._sfxAudioCtx) window._sfxAudioCtx = new Ctx();
- if (window._sfxAudioCtx.state === "suspended") {
+ if (window._sfxAudioCtx.state === "suspended" || window._sfxAudioCtx.state === "interrupted") {
   window._sfxAudioCtx.resume().catch(() => {});
  }
  return window._sfxAudioCtx;
@@ -710,7 +715,7 @@ window.tryPlayCustomSfxMp3 = function (soundKey, fallbackFn) {
 };
 
 window.playDiceRollSfx = function () {
- if (saveData && saveData.audioMuted) return;
+ if (saveData && (saveData.audioMuted || saveData.sfxMuted)) return;
  const sfxMult = typeof window.getSfxVolumeGain === "function" ? window.getSfxVolumeGain() : 1;
  if (sfxMult <= 0) return;
  window.tryPlayCustomSfxMp3("sfx_dice_roll");
@@ -802,6 +807,7 @@ window.equipUnlockedItem = function (itemId, targetHeroIdx = null, preferredSlot
      saveData.runFlags.neonBarksSeen[hKey] = true;
      writeLocalSave(saveData);
      const line = typeof window.getDialogueLine === "function" ? window.getDialogueLine(barkEntry[0], barkEntry[1]) : barkEntry[1];
+     if (typeof window.playVoiceLine === "function") window.playVoiceLine(barkEntry[0], { matchText: line, speakerHint: hero.id });
      if (typeof window.showToast === "function") setTimeout(() => window.showToast(`${hero.name}: "${line}"`), 350);
    }
  }
@@ -964,7 +970,7 @@ window.getSlotTemperRank = function (heroIdOrObj, rawSlotName, sdObj = null) {
 };
 
 window.playAnvilStrikeSfx = function () {
- if (saveData && saveData.audioMuted) return;
+ if (saveData && (saveData.audioMuted || saveData.sfxMuted)) return;
  const sfxMult = typeof window.getSfxVolumeGain === "function" ? window.getSfxVolumeGain() : 1;
  if (sfxMult <= 0) return;
  if (typeof window.tryPlayCustomSfxMp3 === "function" && !window.playAnvilStrikeSfx._inFallback) {
@@ -977,8 +983,8 @@ window.playAnvilStrikeSfx = function () {
  try {
  const Ctx = window.AudioContext || window.webkitAudioContext;
  if (!Ctx) return;
- if (!uiAudioCtx) uiAudioCtx = new Ctx();
- if (uiAudioCtx.state === "suspended") uiAudioCtx.resume();
+ uiAudioCtx = getSharedSfxAudioCtx() || uiAudioCtx || new Ctx();
+ if (uiAudioCtx.state === "suspended" || uiAudioCtx.state === "interrupted") uiAudioCtx.resume().catch(() => {});
  const now = uiAudioCtx.currentTime;
  [1320, 1980, 2640].forEach((freq, i) => {
  const osc = uiAudioCtx.createOscillator();
@@ -1094,10 +1100,12 @@ window.openBlacksmithModal = function (opts = {}) {
    : "More Prime Elemental Effigies? Good. Step back—pick which Neon Protocol weapon you want me to light up.";
   const rawTxt = typeof window.getDialogueLine === "function" ? window.getDialogueLine(lineKey, fbLine) : fbLine;
   quoteEl.textContent = `"${String(rawTxt).replace(/^"|"$/g, "")}"`;
+  if (typeof window.playVoiceLine === "function" && !modal._neonVoicePlayed) { modal._neonVoicePlayed = true; window.playVoiceLine(lineKey, { matchText: rawTxt, speakerHint: "blacksmith" }); }
  } else if (quoteEl && unforgedNeonList.length === 0 && forgedNeonList.length === 4 && Number(saveData.neonProtocolForgedCount || 0) >= 4) {
   const fbDone = "Four vessels, four seals, one arsenal humming with impossible light. Not even Malakor's citadel has seen iron like this. Go end him.";
   const rawDone = typeof window.getDialogueLine === "function" ? window.getDialogueLine("BLK_NEON_03", fbDone) : fbDone;
   quoteEl.textContent = `"${String(rawDone).replace(/^"|"$/g, "")}"`;
+  if (typeof window.playVoiceLine === "function" && !modal._neonDoneVoicePlayed) { modal._neonDoneVoicePlayed = true; window.playVoiceLine("BLK_NEON_03", { matchText: rawDone, speakerHint: "blacksmith" }); }
  }
 
  let neonForgePanelHtml = "";
@@ -1231,10 +1239,11 @@ window.openBlacksmithModal = function (opts = {}) {
  modal.style.display = "none";
  writeLocalSave(saveData);
  updateBoardHud();
- if (window.AudioEngine && typeof window.AudioEngine.playBoardBgm === "function" && currentState === GAME_STATE.BOARD) {
+ modal._neonVoicePlayed = false; modal._neonDoneVoicePlayed = false;
+ if (onClose) { onClose(); }
+ else if (window.AudioEngine && typeof window.AudioEngine.playBoardBgm === "function" && currentState === GAME_STATE.BOARD) {
   window.AudioEngine.playBoardBgm((saveData && saveData.boardIndex) || bIdx || 1);
  }
- if (onClose) onClose();
  };
 
  if (leaveBtn) {
@@ -1471,17 +1480,78 @@ window.stopVoiceLine = function () {
  _activeVoicePromise = null;
 };
 
+window.resolveVoiceCandidatePaths = function (lineIdOrList, opts = {}) {
+ const rawInputs = Array.isArray(lineIdOrList) ? lineIdOrList.slice() : [lineIdOrList];
+ const keys = [];
+ const pushKey = (v) => {
+  if (!v) return;
+  const clean = String(v).trim().replace(/\.mp3$/i, "");
+  if (!clean) return;
+  [clean, clean.toLowerCase(), clean.toUpperCase()].forEach(k => {
+   if (k && !keys.includes(k)) keys.push(k);
+  });
+ };
+
+ const rows = (window.GameData && (window.GameData.dialogue || (window.GameData.tables && window.GameData.tables.dialogue))) || [];
+ rawInputs.forEach(inp => {
+  if (!inp) return;
+  const targetUp = String(inp).trim().replace(/\.mp3$/i, "").toUpperCase();
+  // 1. Match by line_id / cue_id / voice_id in CSV
+  const byId = rows.find(r =>
+   String(r.line_id || "").trim().toUpperCase() === targetUp ||
+   String(r.cue_id || "").trim().toUpperCase() === targetUp ||
+   String(r.voice_id || "").trim().toUpperCase() === targetUp ||
+   String(r.audio_id || "").trim().toUpperCase() === targetUp
+  );
+  if (byId) {
+   pushKey(byId.audio_file || byId.voice_file || byId.mp3_file || byId.filename || byId.voice_id || byId.cue_id);
+   pushKey(byId.line_id);
+   if (byId.cue_id) pushKey(byId.cue_id);
+  }
+  pushKey(inp);
+ });
+
+ // 2. Match by exact or normalized dialogue_text snippet from CSV (catches Orin, Barnaby, Peddler & Blacksmith lines!)
+ if (opts && opts.matchText && rows.length > 0) {
+  const norm = (s) => String(s || "").replace(/^["'“”]+|["'“”]+$/g, "").replace(/[^a-z0-9]+/gi, " ").trim().toLowerCase();
+  const needle = norm(opts.matchText);
+  if (needle.length >= 12) {
+   const prefix = needle.slice(0, 38);
+   const byText = rows.find(r => {
+    const dt = norm(r.dialogue_text || r.text || "");
+    return dt && (dt === needle || dt.startsWith(prefix) || needle.startsWith(dt.slice(0, 38)));
+   });
+   if (byText) {
+    pushKey(byText.audio_file || byText.voice_file || byText.mp3_file || byText.filename || byText.voice_id);
+    pushKey(byText.line_id);
+    pushKey(byText.cue_id);
+   }
+  }
+ }
+
+ const paths = [];
+ keys.forEach(k => {
+  if (k.includes("/")) {
+   paths.push(k.endsWith(".mp3") ? k : `${k}.mp3`);
+  } else {
+   paths.push(`assets/audio/voice/${k.toLowerCase()}.mp3`);
+   if (k !== k.toLowerCase()) paths.push(`assets/audio/voice/${k}.mp3`);
+   paths.push(`assets/audio/${k.toLowerCase()}.mp3`);
+  }
+ });
+ return Array.from(new Set(paths));
+};
+
 window.playVoiceLine = function (lineId, opts = {}) {
- const key = String(lineId || "").trim().toLowerCase().replace(/\.mp3$/i, "");
- if (!key) return Promise.resolve(false);
+ const candidatePaths = window.resolveVoiceCandidatePaths(lineId, opts);
+ if (!candidatePaths.length) return Promise.resolve(false);
  const sfxGain = typeof window.getSfxVolumeGain === "function" ? window.getSfxVolumeGain() : 1;
- if (saveData && (saveData.audioMuted || saveData.sfxMuted) || sfxGain <= 0) {
+ if ((saveData && (saveData.audioMuted || saveData.sfxMuted)) || sfxGain <= 0) {
   return Promise.resolve(false);
  }
 
  window.stopVoiceLine();
-
- const path = `assets/audio/voice/${key}.mp3`;
+ const cacheKey = candidatePaths[0];
  const maxWaitMs = Math.max(1000, Number(opts.maxWaitMs || 15000));
 
  _activeVoicePromise = new Promise((resolve) => {
@@ -1510,10 +1580,10 @@ window.playVoiceLine = function (lineId, opts = {}) {
   _activeVoiceDone = () => finish(false);
   _activeVoiceTimer = setTimeout(() => finish(false), maxWaitMs);
 
-  const playHtmlFallback = () => {
-   if (settled) return;
+  const playHtmlFallback = (pIdx = 0) => {
+   if (settled || pIdx >= candidatePaths.length) { finish(false); return; }
    try {
-    const audio = new Audio(path);
+    const audio = new Audio(candidatePaths[pIdx]);
     audio.preload = "auto";
     audio.volume = Math.max(0, Math.min(1, sfxGain));
     _activeVoiceAudio = audio;
@@ -1521,13 +1591,13 @@ window.playVoiceLine = function (lineId, opts = {}) {
      window.AudioEngine.setDucked(true);
     }
     audio.onended = () => finish(true);
-    audio.onerror = () => finish(false);
+    audio.onerror = () => playHtmlFallback(pIdx + 1);
     const p = audio.play();
     if (p && typeof p.catch === "function") {
-     p.catch(() => finish(false));
+     p.catch(() => playHtmlFallback(pIdx + 1));
     }
    } catch (_) {
-    finish(false);
+    playHtmlFallback(pIdx + 1);
    }
   };
 
@@ -1535,44 +1605,53 @@ window.playVoiceLine = function (lineId, opts = {}) {
   if (ctx) {
    const startDecoded = (decoded) => {
     if (settled || !decoded) return;
-    if (ctx.state === "suspended") {
-     ctx.resume().catch(() => {});
-    }
-    try {
-     const src = ctx.createBufferSource();
-     const gain = ctx.createGain();
-     src.buffer = decoded;
-     gain.gain.value = Math.max(0, Math.min(1, sfxGain));
-     src.connect(gain);
-     gain.connect(ctx.destination);
-     _activeVoiceSource = src;
-     if (window.AudioEngine && typeof window.AudioEngine.setDucked === "function") {
-      window.AudioEngine.setDucked(true);
+    const runSrc = () => {
+     if (settled) return;
+     try {
+      const src = ctx.createBufferSource();
+      const gain = ctx.createGain();
+      src.buffer = decoded;
+      gain.gain.value = Math.max(0, Math.min(1, sfxGain));
+      src.connect(gain);
+      gain.connect(ctx.destination);
+      _activeVoiceSource = src;
+      if (window.AudioEngine && typeof window.AudioEngine.setDucked === "function") {
+       window.AudioEngine.setDucked(true);
+      }
+      src.onended = () => finish(true);
+      src.start(0);
+     } catch (_) {
+      playHtmlFallback(0);
      }
-     src.onended = () => finish(true);
-     src.start(0);
-    } catch (_) {
-     playHtmlFallback();
+    };
+    if (ctx.state === "suspended" || ctx.state === "interrupted") {
+     ctx.resume().then(runSrc).catch(() => playHtmlFallback(0));
+    } else {
+     runSrc();
     }
    };
 
-   if (_voiceBufferCache[key]) {
-    startDecoded(_voiceBufferCache[key]);
+   const tryFetchCandidate = (idx) => {
+    if (idx >= candidatePaths.length) return Promise.reject(new Error("No voice file matched"));
+    return fetch(candidatePaths[idx]).then(res => {
+     if (!res.ok) throw new Error("404");
+     return res.arrayBuffer();
+    }).catch(() => tryFetchCandidate(idx + 1));
+   };
+
+   if (_voiceBufferCache[cacheKey]) {
+    startDecoded(_voiceBufferCache[cacheKey]);
    } else {
-    fetch(path)
-     .then((res) => {
-      if (!res.ok) throw new Error("Missing voice");
-      return res.arrayBuffer();
-     })
+    tryFetchCandidate(0)
      .then((arr) => ctx.decodeAudioData(arr))
      .then((decoded) => {
-      _voiceBufferCache[key] = decoded;
+      _voiceBufferCache[cacheKey] = decoded;
       startDecoded(decoded);
      })
-     .catch(() => playHtmlFallback());
+     .catch(() => finish(false));
    }
   } else {
-   playHtmlFallback();
+   playHtmlFallback(0);
   }
  });
 
@@ -1658,6 +1737,7 @@ function normalizeSave(raw) {
  if (!Array.isArray(merged.inventory.weapons)) merged.inventory.weapons = base.inventory.weapons.slice();
  if (!Array.isArray(merged.inventory.armor)) merged.inventory.armor = [];
  if (!Array.isArray(merged.inventory.relics)) merged.inventory.relics = [];
+ if (!merged.inventory.cookedMeals || typeof merged.inventory.cookedMeals !== "object") merged.inventory.cookedMeals = {};
 
  if (Array.isArray(merged.armoryUnlocked)) {
  const map = Object.assign({}, base.armoryUnlocked);
@@ -2715,34 +2795,67 @@ window.showWaygateHaven = function (boardNum) {
  portalBtn.setAttribute("aria-label", `Enter Board ${bNum}`);
  portalBtn.innerHTML = `<span class="haven-portal-blink-text">ENTER BOARD</span>`;
 
+ const titleBgVid = document.getElementById("title-bg-video");
+ if (titleBgVid && !titleBgVid.paused) { try { titleBgVid.pause(); } catch (_) {} }
+
  const stillPath = `assets/ui/waygate_b${bNum}.png`;
  haven.style.backgroundImage = `url('${stillPath}')`;
  haven.style.backgroundSize = "cover";
  haven.style.backgroundPosition = "center";
  if (vidEl) {
+  vidEl.style.opacity = "0";
+  vidEl.style.transition = "opacity 0.28s ease";
   vidEl.poster = stillPath;
   vidEl.muted = true;
   vidEl.defaultMuted = true;
   vidEl.playsInline = true;
   vidEl.loop = true;
+  vidEl.setAttribute("muted", "");
+  vidEl.setAttribute("playsinline", "");
+  vidEl.setAttribute("webkit-playsinline", "");
+  // Prevent iOS Safari EOF black-frame bug after loop 1 (e.g. waygate_b3_loop.mp4)
+  vidEl.ontimeupdate = () => {
+   if (vidEl.duration && Number.isFinite(vidEl.duration) && vidEl.duration > 0.5) {
+    if (vidEl.duration - vidEl.currentTime <= 0.08) {
+     try { vidEl.currentTime = 0.01; vidEl.play().catch(() => {}); } catch (_) {}
+    }
+   }
+  };
+  vidEl.onplaying = () => { vidEl.style.opacity = "1"; };
+  vidEl.onended = () => {
+   try { vidEl.currentTime = 0.01; vidEl.play().catch(() => { vidEl.style.opacity = "0"; }); }
+   catch (_) { vidEl.style.opacity = "0"; }
+  };
+  vidEl.onerror = () => { vidEl.style.opacity = "0"; };
+  vidEl.onstalled = () => { if (vidEl.paused) vidEl.play().catch(() => { vidEl.style.opacity = "0"; }); };
   vidEl.src = `assets/videos/waygate_b${bNum}_loop.mp4`;
   vidEl.load();
-  vidEl.play().catch(() => {});
+  vidEl.play().catch(() => { vidEl.style.opacity = "0"; });
  }
 
  haven.style.display = "flex";
  currentState = "HAVEN";
  window.currentState = currentState;
- if (window.AudioEngine && typeof window.AudioEngine.play === "function") {
-  window.AudioEngine.play("waygate_haven");
+ if (window.AudioEngine) {
+  if (typeof window.AudioEngine.resumeAllContexts === "function") window.AudioEngine.resumeAllContexts();
+  if (typeof window.AudioEngine.play === "function") window.AudioEngine.play("waygate_haven");
+ }
+ if (typeof window.playVoiceLine === "function") {
+  window.playVoiceLine([`ORIN_HAVEN_B${bNum}`, `WAYGATE_B${bNum}`], { matchText: meta.quote, speakerHint: "orin", boardIndex: bNum });
  }
 
  const enterBoardThroughPortal = () => {
-  if (vidEl) { try { vidEl.pause(); } catch (_) {} }
+  if (vidEl) {
+   try {
+    vidEl.ontimeupdate = null; vidEl.onended = null; vidEl.onerror = null; vidEl.onstalled = null;
+    vidEl.pause(); vidEl.removeAttribute("src"); vidEl.load();
+   } catch (_) {}
+  }
   haven.style.display = "none";
   setScreen(GAME_STATE.BOARD);
-  if (window.AudioEngine && typeof window.AudioEngine.playBoardBgm === "function") {
-   window.AudioEngine.playBoardBgm(bNum);
+  if (window.AudioEngine) {
+   if (typeof window.AudioEngine.resumeAllContexts === "function") window.AudioEngine.resumeAllContexts();
+   if (typeof window.AudioEngine.playBoardBgm === "function") window.AudioEngine.playBoardBgm(bNum);
   }
   if (typeof BoardEngine !== "undefined" && typeof BoardEngine.startBuildAnimation === "function") {
    requestAnimationFrame(() => BoardEngine.startBuildAnimation());
@@ -2785,20 +2898,34 @@ function setScreen(nextScreen) {
  const uiTitle = document.getElementById("ui-title");
  const uiBoard = document.getElementById("ui-board");
  const uiCombat = document.getElementById("ui-combat");
+ const uiHaven = document.getElementById("ui-haven");
+ const titleVid = document.getElementById("title-bg-video");
+ const havenVid = document.getElementById("haven-bg-video");
+
  if (uiTitle) uiTitle.style.display = normalized === GAME_STATE.TITLE ? "flex" : "none";
  if (uiBoard) uiBoard.style.display = normalized === GAME_STATE.BOARD ? "flex" : "none";
  if (uiCombat) uiCombat.style.display = normalized === GAME_STATE.COMBAT ? "flex" : "none";
+ if (uiHaven && normalized !== "HAVEN") {
+  uiHaven.style.display = "none";
+  if (havenVid && !havenVid.paused) { try { havenVid.pause(); } catch (_) {} }
+ }
  if (normalized === GAME_STATE.TITLE) {
+  if (titleVid && titleVid.paused) { titleVid.play().catch(() => {}); }
   const titleTag = document.getElementById("title-bgm");
   if (titleTag && !titleTag.paused) { try { titleTag.pause(); } catch (_) {} }
-  if (window.AudioEngine && typeof window.AudioEngine.play === "function") {
-   window.AudioEngine.play("title");
+  if (window.AudioEngine) {
+   if (typeof window.AudioEngine.resumeAllContexts === "function") window.AudioEngine.resumeAllContexts();
+   if (typeof window.AudioEngine.play === "function") window.AudioEngine.play("title");
   }
- } else if (normalized === GAME_STATE.BOARD) {
-  updateBoardHud();
-  if (typeof BoardEngine !== "undefined" && typeof BoardEngine.syncFromSave === "function") BoardEngine.syncFromSave();
-  if (window.AudioEngine && typeof window.AudioEngine.playBoardBgm === "function") {
-   window.AudioEngine.playBoardBgm((saveData && saveData.boardIndex) || 1);
+ } else {
+  if (titleVid && !titleVid.paused) { try { titleVid.pause(); } catch (_) {} }
+  if (normalized === GAME_STATE.BOARD) {
+   updateBoardHud();
+   if (typeof BoardEngine !== "undefined" && typeof BoardEngine.syncFromSave === "function") BoardEngine.syncFromSave();
+   if (window.AudioEngine) {
+    if (typeof window.AudioEngine.resumeAllContexts === "function") window.AudioEngine.resumeAllContexts();
+    if (typeof window.AudioEngine.playBoardBgm === "function") window.AudioEngine.playBoardBgm((saveData && saveData.boardIndex) || 1);
+   }
   }
  }
 }
@@ -2807,12 +2934,12 @@ window.setScreen = setScreen;
 function renderBoardPartyStrip() {
  const strip = document.getElementById("board-party-strip");
  if (!strip || !saveData || !Array.isArray(saveData.party)) return;
- strip.innerHTML = saveData.party.map(h => {
+ strip.innerHTML = saveData.party.map((h, idx) => {
  const hpPct = Math.max(0, Math.min(100, Math.round(((h.hp || 0) / Math.max(1, h.maxHp || 1)) * 100)));
  const mpPct = Math.max(0, Math.min(100, Math.round(((h.mp || 0) / Math.max(1, h.maxMp || 1)) * 100)));
  const portraitSrc = window.getHeroPortraitPath(h.id);
  return `
- <div class="board-hero-chip ${h.hp <= 0 ? "ko" : ""}">
+ <div class="board-hero-chip ${h.hp <= 0 ? "ko" : ""}" data-hero-idx="${idx}" role="button" tabindex="0" title="Inspect ${h.name}">
  <img class="board-hero-avatar" src="${portraitSrc}" alt="${h.name}" />
  <div class="board-hero-info">
  <div class="board-hero-name">${h.name}</div>
@@ -2822,7 +2949,120 @@ function renderBoardPartyStrip() {
  </div>
  `;
  }).join("");
+ strip.querySelectorAll(".board-hero-chip").forEach(chip => {
+  chip.onclick = () => {
+   const idx = Number(chip.dataset.heroIdx || 0);
+   if (typeof window.playUiTap === "function") window.playUiTap();
+   if (window.CombatEngine && typeof window.CombatEngine.openCharacterSheet === "function") {
+    window.CombatEngine.openCharacterSheet(idx);
+   }
+  };
+ });
 }
+
+
+window.getActiveBuffDescriptors = function (sd = saveData) {
+ if (!sd) return [];
+ const list = [];
+ const pm = sd.pendingModifiers || {};
+ if (Number(pm.forcedNextDiceRoll || 0) >= 1) {
+  list.push({
+   id: "loaded_d6",
+   shortText: `🎲 Loaded Die: Next roll = ${pm.forcedNextDiceRoll}`,
+   title: "🎲 Loaded 1d6 Armed",
+   detail: `Your next board movement roll is locked to a ${pm.forcedNextDiceRoll} (consumes on roll).`
+  });
+ }
+ if (pm.wardOfPassageActive) {
+  list.push({
+   id: "ward_passage",
+   shortText: "🛡️ Ward of Passage: Negates next Hazard",
+   title: "🛡️ Ward of Passage Armed",
+   detail: "Automatically shatters to completely negate the next Hazard Event card you draw."
+  });
+ }
+ if (Number(pm.nextMoveBonus || 0) !== 0) {
+  const b = Number(pm.nextMoveBonus);
+  list.push({
+   id: "zephyr_move",
+   shortText: `🥾 Move Mod: ${b > 0 ? `+${b}` : b} Tiles next roll`,
+   title: "🥾 Movement Modifier",
+   detail: `Adds ${b > 0 ? `+${b}` : b} tiles to your very next 1d6 movement roll.`
+  });
+ }
+ if (Number(pm.doubleRubyTilesRemaining || 0) > 0) {
+  const r = Number(pm.doubleRubyTilesRemaining);
+  list.push({
+   id: "fortune_magnet",
+   shortText: `🧲 2× Rubies (${r} tile${r === 1 ? "" : "s"} left)`,
+   title: "🧲 Fortune's Magnet",
+   detail: `Doubles Ruby payouts from battles and treasure chests for the next ${r} reward tile${r === 1 ? "" : "s"}.`
+  });
+ }
+ if (sd.activeMealBuff && sd.activeMealBuff.name) {
+  const mb = sd.activeMealBuff;
+  const stars = "★".repeat(Math.max(1, Number(mb.stars || 1)));
+  const fights = Math.max(1, Number(mb.fightsRemaining || 1));
+  const cleanEffect = String(mb.label || "").replace(/\s*\(\d+\s*fights?\)/i, "").trim();
+  const multPct = Math.round(Number(mb.multiplier || 1) * 100);
+  list.push({
+   id: "meal_buff",
+   shortText: `🍲 ${mb.name} (${stars}): ${cleanEffect}`,
+   title: `🍲 ${mb.name} (${stars})`,
+   detail: `${cleanEffect} • Potency: ${multPct}% (${stars}) • Remaining: ${fights} fight${fights === 1 ? "" : "s"}.`
+  });
+ }
+ return list;
+};
+
+window.showBuffDetailPopup = function (buffObj) {
+ if (!buffObj) return;
+ let pop = document.getElementById("active-buff-detail-popover");
+ const host = document.getElementById("game-shell") || document.body;
+ if (!pop) {
+  pop = document.createElement("div");
+  pop.id = "active-buff-detail-popover";
+  pop.className = "buff-detail-popover hidden";
+  host.appendChild(pop);
+ }
+ pop.innerHTML = `
+  <div class="bdp-card">
+   <div class="bdp-head">
+    <span>${buffObj.title}</span>
+    <button type="button" class="bdp-close" aria-label="Close">✕</button>
+   </div>
+   <div class="bdp-body">${buffObj.detail}</div>
+  </div>
+ `;
+ pop.classList.remove("hidden");
+ const closeFn = () => pop.classList.add("hidden");
+ const closeBtn = pop.querySelector(".bdp-close");
+ if (closeBtn) closeBtn.onclick = closeFn;
+ pop.onclick = (ev) => { if (ev.target === pop) closeFn(); };
+ clearTimeout(pop._autoHide);
+ pop._autoHide = setTimeout(closeFn, 4800);
+};
+
+window.renderActiveBuffPillsInto = function (containerEl) {
+ if (!containerEl) return;
+ const list = window.getActiveBuffDescriptors(saveData);
+ if (!list.length) {
+  containerEl.innerHTML = "";
+  containerEl.classList.add("empty");
+  return;
+ }
+ containerEl.classList.remove("empty");
+ containerEl.innerHTML = list.map((b, i) =>
+  `<button type="button" class="board-buff-pill" data-buff-idx="${i}" title="Tap for details">${b.shortText}</button>`
+ ).join("");
+ containerEl.querySelectorAll(".board-buff-pill").forEach(btn => {
+  btn.onclick = (ev) => {
+   ev.stopPropagation();
+   const picked = list[Number(btn.dataset.buffIdx || 0)];
+   window.showBuffDetailPopup(picked);
+  };
+ });
+};
 
 function updateBoardHud() {
  if (!saveData) return;
@@ -2836,17 +3076,8 @@ function updateBoardHud() {
  if (elRubies) elRubies.textContent = String(saveData.rubies ?? 0);
  if (elLevel) elLevel.textContent = String(saveData.level || 1);
 
- const buffStrip = document.getElementById("board-active-buffs");
- if (buffStrip && saveData && saveData.pendingModifiers) {
- const pm = saveData.pendingModifiers;
- const pills = [];
- if (Number(pm.forcedNextDiceRoll || 0) >= 1) pills.push(`<span class="board-buff-pill">🎲 Loaded: ${pm.forcedNextDiceRoll}</span>`);
- if (pm.wardOfPassageActive) pills.push(`<span class="board-buff-pill">🛡️ Ward Armed</span>`);
- if (Number(pm.nextMoveBonus || 0) !== 0) pills.push(`<span class="board-buff-pill">🥾 ${pm.nextMoveBonus > 0 ? `+${pm.nextMoveBonus}` : pm.nextMoveBonus} Move</span>`);
- if (Number(pm.doubleRubyTilesRemaining || 0) > 0) pills.push(`<span class="board-buff-pill">🧲 2x Rubies (${pm.doubleRubyTilesRemaining})</span>`);
- if (saveData.activeMealBuff && saveData.activeMealBuff.name) pills.push(`<span class="board-buff-pill">🍲 ${saveData.activeMealBuff.name} (${"★".repeat(saveData.activeMealBuff.stars || 1)})</span>`);
- buffStrip.innerHTML = pills.join("");
- }
+ window.renderActiveBuffPillsInto(document.getElementById("board-active-buffs"));
+ window.renderActiveBuffPillsInto(document.getElementById("combat-active-buffs"));
  renderBoardPartyStrip();
  if (window.OtherRealm && typeof window.OtherRealm.evaluateBoardTriggers === "function") window.OtherRealm.evaluateBoardTriggers();
 }
@@ -2983,7 +3214,7 @@ window.playUiTap = function () {
    uiAudioCtx = new Ctx();
   }
   const activeCtx = (typeof getSharedSfxAudioCtx === "function" ? getSharedSfxAudioCtx() : null) || uiAudioCtx;
-  if (activeCtx.state === "suspended") activeCtx.resume().catch(() => {});
+  if (activeCtx.state === "suspended" || activeCtx.state === "interrupted") activeCtx.resume().catch(() => {});
   const now = activeCtx.currentTime;
   const osc = activeCtx.createOscillator();
   const gain = activeCtx.createGain();
@@ -3738,6 +3969,16 @@ document.addEventListener("DOMContentLoaded", async () => {
  };
  const btnTitleGuide = document.getElementById("btn-title-guide");
  if (btnTitleGuide) btnTitleGuide.addEventListener("click", () => openGuide(0));
+ const btnBoardCloud = document.getElementById("btn-board-cloud");
+ if (btnBoardCloud && modalMenu) {
+  btnBoardCloud.addEventListener("click", () => {
+   writeLocalSave(saveData);
+   modalMenu.classList.remove("hidden");
+   modalMenu.style.display = "flex";
+   if (saveBox) saveBox.value = btoa(unescape(encodeURIComponent(JSON.stringify(saveData))));
+   if (saveStatus) saveStatus.textContent = "";
+  });
+ }
  const btnBoardGuide = document.getElementById("btn-board-guide");
  if (btnBoardGuide) btnBoardGuide.addEventListener("click", () => openGuide(0));
  const btnHavenGuide = document.getElementById("btn-haven-guide");
@@ -3754,7 +3995,7 @@ document.addEventListener("DOMContentLoaded", async () => {
  }
 
  const elVer = document.getElementById("credits-version");
- if (elVer) elVer.textContent = "v7.7.16";
+ if (elVer) elVer.textContent = "v7.7.25";
  const elThanks = document.getElementById("credits-special-thanks");
  if (elThanks && !elThanks.textContent.trim()) {
  elThanks.textContent = "Mal, Gen, Beefstew, Lambchop & Every Astral Traveler";

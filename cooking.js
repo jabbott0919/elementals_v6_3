@@ -278,9 +278,28 @@ const CookingSystem = (() => {
         }
       }
 
+      if (!sd.inventory) sd.inventory = { consumables: {}, weapons: [], armor: [], relics: [], cookedMeals: {} };
+      if (!sd.inventory.cookedMeals || typeof sd.inventory.cookedMeals !== "object") sd.inventory.cookedMeals = {};
+
       if (state.stars === 0) {
         playCookSfx("burnt");
         sd.mimicFoodCount = (sd.mimicFoodCount || 0) + 1;
+        const messKey = "meal_charred_mess";
+        const curMess = sd.inventory.cookedMeals[messKey] || {
+          key: messKey,
+          recipeId: "food_charred_mess",
+          name: "Charred Mess",
+          stars: 0,
+          qty: 0,
+          multiplier: 0,
+          buffCode: "",
+          stats: {},
+          label: "0★ Burnt Dish — Toss to a Gilded Mimic or discard!",
+          fightsRemaining: 0
+        };
+        curMess.qty = Number(curMess.qty || 0) + 1;
+        sd.inventory.cookedMeals[messKey] = curMess;
+        notes.push("Stored Charred Mess in Bag!");
       } else {
         playCookSfx(state.stars === 3 ? "perfect" : "hit");
         let mult = STAR_MULT[state.stars] || 1.0;
@@ -288,7 +307,7 @@ const CookingSystem = (() => {
         if (potencyPct > 0) mult = Math.round(mult * (1 + potencyPct / 100) * 1000) / 1000;
         const extraFights = state.stars === 3 ? Number(cp.cook3StarExtraFight || 0) : 0;
         const totalFights = 1 + extraFights;
-        if (extraFights > 0) notes.push(`Lasts ${totalFights} fights!`);
+        if (extraFights > 0) notes.push(`Lasts ${totalFights} fights when eaten!`);
         // Track Dish Card unlock on first 1★+ cook
         const isFirstCook = !sd.cookedDishes[recipe.recipe_id];
         const prev = sd.cookedDishes[recipe.recipe_id] || { bestStars: 0, timesCooked: 0 };
@@ -299,16 +318,22 @@ const CookingSystem = (() => {
         if (isFirstCook) {
           notes.push(`New Dish Card: ${recipe.name}!`);
         }
-        sd.activeMealBuff = {
+        const mealKey = `meal_${recipe.recipe_id}_${state.stars}`;
+        const existingMeal = sd.inventory.cookedMeals[mealKey];
+        const scaledStats = parseBuffCode(recipe.buff_2star_code, mult);
+        sd.inventory.cookedMeals[mealKey] = {
+          key: mealKey,
           recipeId: recipe.recipe_id,
           name: recipe.name,
           stars: state.stars,
+          qty: Number((existingMeal && existingMeal.qty) || 0) + 1,
           multiplier: mult,
           buffCode: recipe.buff_2star_code,
-          stats: parseBuffCode(recipe.buff_2star_code, mult),
+          stats: scaledStats,
           label: recipe.buff_2star_label,
           fightsRemaining: totalFights
         };
+        notes.push(`Added ${recipe.name} (${"★".repeat(state.stars)}) to Bag!`);
       }
       if (notes.length > 0 && typeof window.showToast === "function") {
         window.showToast(`🍳 ${notes.join(" • ")}`);
@@ -406,8 +431,8 @@ const CookingSystem = (() => {
     } else {
       const title = state.stars === 0 ? "Charred Mess" : state.stars === 1 ? "Burnt" : state.stars === 2 ? "Well-Done" : "Perfect!";
       const desc = state.stars === 0
-        ? "0/3 Stars — Saved as Mimic food!"
-        : `${state.stars}/3 Stars — Active for next fight: ${recipe.buff_2star_label} (×${STAR_MULT[state.stars]} strength)`;
+        ? "0/3 Stars — Stored in your Bag as Mimic food!"
+        : `${state.stars}/3 Stars — Stored in your Bag! Use it from Bag → Consumables whenever you're ready: ${recipe.buff_2star_label} (×${STAR_MULT[state.stars]} strength)`;
       bodyHtml = `
         <div class="cook-card cook-stage-card">
           <div class="cook-result-icon-wrap">

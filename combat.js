@@ -55,8 +55,9 @@ const CombatEngine = (() => {
       video.load();
       overlay.onclick = null;
       if (skipBtn) skipBtn.onclick = null;
-      if (window.AudioEngine && typeof window.AudioEngine.setDucked === "function") {
-        window.AudioEngine.setDucked(false);
+      if (window.AudioEngine) {
+        if (typeof window.AudioEngine.resumeAllContexts === "function") window.AudioEngine.resumeAllContexts();
+        if (typeof window.AudioEngine.setDucked === "function") window.AudioEngine.setDucked(false);
       }
       overlay.style.opacity = "0";
       setTimeout(() => {
@@ -131,11 +132,11 @@ const CombatEngine = (() => {
     sb_04_primordial_zero: "SB04"
   };
   const REALM_BOSS_VOICE_IDS = {
-    1: { INTRO: "dia_060", DEFEAT: "dia_062" },
-    2: { INTRO: "dia_066", DEFEAT: "dia_068" },
-    3: { INTRO: "dia_072", DEFEAT: "dia_074" },
-    4: { INTRO: "dia_078", DEFEAT: "dia_080" },
-    5: { INTRO: "dia_084", P2: "dia_085", DEFEAT: "dia_086" }
+    1: { INTRO: ["dia_060", "BOSS_B1_INTRO", "boss_b1_intro"], P2: ["dia_061", "BOSS_B1_P2", "boss_b1_p2"], DEFEAT: ["dia_062", "BOSS_B1_DEFEAT", "boss_b1_defeat"] },
+    2: { INTRO: ["dia_066", "BOSS_B2_INTRO", "boss_b2_intro"], P2: ["dia_067", "BOSS_B2_P2", "boss_b2_p2"], DEFEAT: ["dia_068", "BOSS_B2_DEFEAT", "boss_b2_defeat"] },
+    3: { INTRO: ["dia_072", "BOSS_B3_INTRO", "boss_b3_intro"], P2: ["dia_073", "BOSS_B3_P2", "boss_b3_p2"], DEFEAT: ["dia_074", "BOSS_B3_DEFEAT", "boss_b3_defeat"] },
+    4: { INTRO: ["dia_078", "BOSS_B4_INTRO", "boss_b4_intro"], P2: ["dia_079", "BOSS_B4_P2", "boss_b4_p2"], DEFEAT: ["dia_080", "BOSS_B4_DEFEAT", "boss_b4_defeat"] },
+    5: { INTRO: ["dia_084", "BOSS_B5_INTRO", "boss_b5_intro"], P2: ["dia_085", "BOSS_B5_P2", "boss_b5_p2"], DEFEAT: ["dia_086", "BOSS_B5_DEFEAT", "boss_b5_defeat"] }
   };
 
   function getSuperbossLine(sbId, phase) {
@@ -287,12 +288,19 @@ const CombatEngine = (() => {
   let combatAudioCtx = null;
   function getCombatAudioCtx() {
     const sd = getSave();
-    if (sd && sd.audioMuted) return null;
+    if (sd && (sd.audioMuted || sd.sfxMuted)) return null;
     try {
+      if (typeof window.getSharedAudioCtx === "function") {
+        const shared = window.getSharedAudioCtx();
+        if (shared) {
+          combatAudioCtx = shared;
+          return combatAudioCtx;
+        }
+      }
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return null;
       if (!combatAudioCtx) combatAudioCtx = new Ctx();
-      if (combatAudioCtx.state === "suspended") combatAudioCtx.resume();
+      if (combatAudioCtx.state === "suspended" || combatAudioCtx.state === "interrupted") combatAudioCtx.resume().catch(() => {});
       return combatAudioCtx;
     } catch (_) {
       return null;
@@ -844,8 +852,9 @@ const CombatEngine = (() => {
       video.removeAttribute("src");
       video.load();
       overlay.onclick = null;
-      if (window.AudioEngine && typeof window.AudioEngine.setDucked === "function") {
-        window.AudioEngine.setDucked(false);
+      if (window.AudioEngine) {
+        if (typeof window.AudioEngine.resumeAllContexts === "function") window.AudioEngine.resumeAllContexts();
+        if (typeof window.AudioEngine.setDucked === "function") window.AudioEngine.setDucked(false);
       }
       overlay.style.opacity = "0";
       setTimeout(() => {
@@ -3215,7 +3224,7 @@ const CombatEngine = (() => {
       else showActionCallout(startMsg);
       if (typeof window.playVoiceLine === "function") {
         const introPrefix = SB_LINE_PREFIX[String(state.superbossId || "").toLowerCase()];
-        if (introPrefix) window.playVoiceLine(`${introPrefix}_INTRO`);
+        if (introPrefix) window.playVoiceLine(`${introPrefix}_INTRO`, { matchText: sbIntro });
       }
       playSuperbossCutin(state.superbossId, "intro", sbName, () => {
         if (state.active) waitForActiveVoice(() => { if (state.active) advanceTurn(); });
@@ -4162,6 +4171,24 @@ const CombatEngine = (() => {
     const p2Threshold = (activeDiffP2 && activeDiffP2.difficulty_id === "diff_ascendant") ? 0.65 : 0.50;
     if (
       state.type === "BOSS" &&
+      state.boardIndex < 5 &&
+      !enemy._realmBossP2VoicePlayed &&
+      enemy.hp > 0 &&
+      enemy.hp <= enemy.maxHp * p2Threshold
+    ) {
+      enemy._realmBossP2VoicePlayed = true;
+      const bVoices = REALM_BOSS_VOICE_IDS[Number(state.boardIndex || 1)];
+      if (bVoices && bVoices.P2 && typeof window.playVoiceLine === "function") {
+        window.playVoiceLine(bVoices.P2);
+      }
+      const p2Bark = typeof window.getDialogueLine === "function" ? window.getDialogueLine(`BOSS_B${state.boardIndex}_P2`, "") : "";
+      if (p2Bark) {
+        logCombat(`🗣️ ${enemy.name}: "${p2Bark}"`);
+        showActionCallout(`"${p2Bark}"`);
+      }
+    }
+    if (
+      state.type === "BOSS" &&
       state.boardIndex === 5 &&
       !state.malakorPhase2Triggered &&
       enemy.hp > 0 &&
@@ -4218,7 +4245,7 @@ const CombatEngine = (() => {
         showActionCallout(`"${sbP2Line}"`);
         if (typeof window.playVoiceLine === "function") {
           const p2Prefix = SB_LINE_PREFIX[String(enemy.superboss_id || state.superbossId || "").toLowerCase()];
-          if (p2Prefix) window.playVoiceLine(`${p2Prefix}_P2`);
+          if (p2Prefix) window.playVoiceLine(`${p2Prefix}_P2`, { matchText: sbP2Line });
         }
       }
       else showActionCallout(sbAwakenMsg);
@@ -5804,8 +5831,9 @@ const CombatEngine = (() => {
   function handleVictory() {
     state.active = false;
     state.phase = "VICTORY";
-    if (window.AudioEngine && typeof window.AudioEngine.play === "function") {
-      window.AudioEngine.play("victory", { loop: false });
+    if (window.AudioEngine) {
+      if (typeof window.AudioEngine.resumeAllContexts === "function") window.AudioEngine.resumeAllContexts();
+      if (typeof window.AudioEngine.play === "function") window.AudioEngine.play("victory", { loop: true });
     }
     closeAllMenus();
     const sd = getSave();
@@ -5853,7 +5881,13 @@ const CombatEngine = (() => {
         sd.party.forEach(h => { h.stance = "idle"; });
       }
       if (typeof window.writeLocalSave === "function") window.writeLocalSave(sd);
-      if (typeof window.setScreen === "function") window.setScreen("BOARD");
+      const isRealmBossClear = state.type === "BOSS" && typeof state.onVictory === "function";
+      if (!isRealmBossClear) {
+        if (typeof window.setScreen === "function") window.setScreen("BOARD");
+      } else {
+        const uiCombatEl = document.getElementById("ui-combat");
+        if (uiCombatEl) uiCombatEl.style.display = "none";
+      }
       if (window.OtherRealm && typeof window.OtherRealm.evaluatePostCombatTriggers === "function") {
         window.OtherRealm.evaluatePostCombatTriggers({
           encounterType: state.type,
@@ -5879,7 +5913,7 @@ const CombatEngine = (() => {
       if (sbDefLine) { logCombat(`🗣️ ${sbName}: "${sbDefLine}"`); showActionCallout(`"${sbDefLine}"`); }
       if (typeof window.playVoiceLine === "function") {
         const defPrefix = SB_LINE_PREFIX[String(state.superbossId || "").toLowerCase()];
-        if (defPrefix) window.playVoiceLine(`${defPrefix}_DEFEAT`);
+        if (defPrefix) window.playVoiceLine(`${defPrefix}_DEFEAT`, { matchText: sbDefLine });
       }
       playSuperbossCutin(state.superbossId, "defeat", `${sbName} — Conquered!`, () => {
         waitForActiveVoice(() => {
@@ -6010,6 +6044,7 @@ const CombatEngine = (() => {
       : orinWipeFallbacks[0];
     const lineEl = defModal.querySelector("#defeat-orin-line");
     if (lineEl) lineEl.textContent = `"${wipeLine}"`;
+    if (typeof window.playVoiceLine === "function") window.playVoiceLine(wipeId, { matchText: wipeLine, speakerHint: "orin" });
     const retBtn = defModal.querySelector("#btn-defeat-return-board");
     if (retBtn) {
       retBtn.onclick = () => {
@@ -6469,6 +6504,20 @@ const CombatEngine = (() => {
           if (typeof window.writeLocalSave === "function") window.writeLocalSave(sd);
         }
         renderTurnOrderBar(sd);
+    if (uiCombat) {
+      let cBuffs = document.getElementById("combat-active-buffs");
+      if (!cBuffs) {
+        cBuffs = document.createElement("div");
+        cBuffs.id = "combat-active-buffs";
+        cBuffs.className = "board-active-buffs combat-active-buffs";
+        const stripRef = document.getElementById("combat-side-status-strip");
+        if (stripRef && stripRef.parentNode) stripRef.parentNode.insertBefore(cBuffs, stripRef);
+        else uiCombat.appendChild(cBuffs);
+      }
+      if (typeof window.renderActiveBuffPillsInto === "function") {
+        window.renderActiveBuffPillsInto(cBuffs);
+      }
+    }
       };
     }
     const combatDebugBtn = document.getElementById("btn-combat-debug");
@@ -8260,6 +8309,20 @@ const CombatEngine = (() => {
     }
 
     renderTurnOrderBar(sd);
+    if (uiCombat) {
+      let cBuffs = document.getElementById("combat-active-buffs");
+      if (!cBuffs) {
+        cBuffs = document.createElement("div");
+        cBuffs.id = "combat-active-buffs";
+        cBuffs.className = "board-active-buffs combat-active-buffs";
+        const stripRef = document.getElementById("combat-side-status-strip");
+        if (stripRef && stripRef.parentNode) stripRef.parentNode.insertBefore(cBuffs, stripRef);
+        else uiCombat.appendChild(cBuffs);
+      }
+      if (typeof window.renderActiveBuffPillsInto === "function") {
+        window.renderActiveBuffPillsInto(cBuffs);
+      }
+    }
 
     const isEnemyTargetContext = state.active && state.phase === "HERO_INPUT" && (state.menuMode === "ATTACK" || state.menuMode === "SPELLS" || state.menuMode === "LIMIT");
     const isAllyTargetContext = state.active && state.phase === "HERO_INPUT" && (state.menuMode === "ITEMS" || state.menuMode === "ALLY_TARGET");

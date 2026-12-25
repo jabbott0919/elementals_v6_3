@@ -912,15 +912,27 @@
         grid-template-columns: repeat(2, 1fr);
         gap: 5px;
       }
-      .or-folder-tab.active {
+      /* Top-level folder buttons: Royal Astral Amethyst bevel */
+      .or-folder-row .or-folder-tab {
+        padding: 7px 8px;
+        border-radius: 8px;
+        border: 1px solid rgba(216, 180, 254, 0.78);
+        background: linear-gradient(180deg, rgba(88, 28, 135, 0.86) 0%, rgba(46, 16, 101, 0.90) 100%);
+        color: #faf5ff;
+        font-size: 0.64rem;
+        font-weight: 900;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 2px 6px rgba(0, 0, 0, 0.5);
+      }
+      .or-folder-row .or-folder-tab.active {
         border-color: #fde047 !important;
-        box-shadow: 0 0 10px rgba(253, 224, 71, 0.45);
-        filter: brightness(1.18);
+        background: linear-gradient(180deg, rgba(126, 34, 206, 0.95) 0%, rgba(67, 20, 130, 0.96) 100%);
+        color: #fef08a;
+        box-shadow: 0 0 12px rgba(253, 224, 71, 0.5);
       }
       .or-folder-panel {
-        margin-top: 2px;
-        padding-top: 5px;
-        border-top: 1px solid rgba(192, 132, 252, 0.35);
+        margin-top: 3px;
+        padding-top: 6px;
+        border-top: 1px solid rgba(148, 163, 184, 0.35);
       }
       .or-folder-panel.hidden,
       .or-panel-group.hidden {
@@ -931,12 +943,13 @@
         grid-template-columns: repeat(2, 1fr);
         gap: 5px;
       }
+      /* Sub-menu option buttons: Distinct Complementary Twilight Indigo-Slate */
       .or-study-chip {
         padding: 6px 7px;
         border-radius: 8px;
-        border: 1px solid rgba(192, 132, 252, 0.55);
-        background: rgba(30, 27, 75, 0.52);
-        color: #f3e8ff;
+        border: 1px solid rgba(125, 211, 252, 0.52);
+        background: linear-gradient(180deg, rgba(30, 41, 78, 0.84) 0%, rgba(15, 23, 48, 0.90) 100%);
+        color: #e0f2fe;
         font-size: 0.62rem;
         line-height: 1.22;
         font-weight: 800;
@@ -944,11 +957,10 @@
         text-align: center;
         text-shadow: 0 1px 3px rgba(0,0,0,0.9);
       }
-      .or-study-chip.lore,
-      .or-study-chip.gold {
-        border-color: rgba(192, 132, 252, 0.55);
-        background: rgba(30, 27, 75, 0.52);
-        color: #f3e8ff;
+      .or-folder-panel .or-study-chip.gold {
+        border-color: rgba(251, 191, 36, 0.62);
+        background: linear-gradient(180deg, rgba(66, 42, 78, 0.86) 0%, rgba(28, 25, 54, 0.92) 100%);
+        color: #fef3c7;
       }
       .or-study-chip.full {
         grid-column: 1 / -1;
@@ -977,9 +989,7 @@
 
         <div id="or-haven-pins-layer"></div>
 
-        <button id="btn-or-hut-hotspot" type="button" class="or-hut-hotspot" aria-label="Enter Orin's Study">
-          <span class="or-hut-label">🔮 Orin's Study</span>
-        </button>
+        <button id="btn-or-hut-hotspot" type="button" class="or-hut-hotspot" aria-label="Enter Orin's Study"></button>
 
         <div id="or-boss-drawer" class="or-boss-drawer hidden"></div>
 
@@ -995,7 +1005,7 @@
             <div class="or-title-pill">🔮 ORIN'S STUDY</div>
             <button id="btn-or-hut-close" type="button" class="modal-close-btn">✕</button>
           </div>
-          <button type="button" id="btn-or-bookshelf-hotspot" class="or-bookshelf-hotspot" aria-label="Open Orin's Astral Cloud"><span class="or-chart-sparkle sp1">✦</span><span class="or-chart-sparkle sp2">✧</span><span class="or-chart-sparkle sp3">✦</span></button>
+          <button type="button" id="btn-or-bookshelf-hotspot" class="or-bookshelf-hotspot" aria-label="Open The Aetherguard Encyclopedia"><span class="or-chart-sparkle sp1">✦</span><span class="or-chart-sparkle sp2">✧</span><span class="or-chart-sparkle sp3">✦</span></button>
           <button type="button" id="btn-or-owl-hotspot" class="or-owl-hotspot" aria-label="Play The Owl's Wager"></button>
           <div id="or-study-speech" class="or-study-speech-bubble">
             <div class="or-study-speaker">🔮 Archivist Orin</div>
@@ -1166,7 +1176,7 @@
     return fallbackText;
   }
 
-  function setOrinStudyText(text, speaker = "🔮 Archivist Orin") {
+  function setOrinStudyText(text, speaker = "🔮 Archivist Orin", cueHint = "") {
     const modal = document.getElementById("modal-other-realm");
     if (!modal) return;
     const spkEl = modal.querySelector(".or-study-speaker");
@@ -1175,6 +1185,9 @@
     if (txtEl) {
       txtEl.textContent = `"${text}"`;
       txtEl.scrollTop = 0;
+    }
+    if (text && typeof window.playVoiceLine === "function") {
+      window.playVoiceLine(cueHint || "orin_line", { matchText: text, speakerHint: "orin" });
     }
   }
 
@@ -1394,7 +1407,7 @@
     const hubVid = modal.querySelector("#or-hub-video");
     if (hutView) hutView.classList.remove("hidden");
     pauseLoopVideo(hubVid);
-    if (window.AudioEngine) window.AudioEngine.play("orin_study");
+    if (window.AudioEngine) { if (typeof window.AudioEngine.resumeAllContexts === "function") window.AudioEngine.resumeAllContexts(); window.AudioEngine.play("orin_study"); }
     startHutCrossfadeLoop();
   }
 
@@ -1405,7 +1418,7 @@
     const hubVid = modal.querySelector("#or-hub-video");
     if (hutView) hutView.classList.add("hidden");
     stopHutCrossfadeLoop();
-    if (window.AudioEngine) window.AudioEngine.play("other_realm");
+    if (window.AudioEngine) { if (typeof window.AudioEngine.resumeAllContexts === "function") window.AudioEngine.resumeAllContexts(); window.AudioEngine.play("other_realm"); }
     playLoopVideo(hubVid);
   }
 
@@ -1514,7 +1527,7 @@
 
     modal.classList.remove("hidden");
     modal.style.display = "flex";
-    if (window.AudioEngine) window.AudioEngine.play("other_realm");
+    if (window.AudioEngine) { if (typeof window.AudioEngine.resumeAllContexts === "function") window.AudioEngine.resumeAllContexts(); window.AudioEngine.play("other_realm"); }
     playLoopVideo(modal.querySelector("#or-hub-video"));
   }
 
@@ -1696,7 +1709,7 @@
       `;
       document.body.appendChild(modal);
       modal.querySelector("#btn-close-riddles").onclick = () => { modal.style.display = "none"; };
-      modal.addEventListener("click", (ev) => { if (ev.target === modal) { modal.style.display = "none"; if (window.AudioEngine) window.AudioEngine.play("orin_study"); } });
+      modal.addEventListener("click", (ev) => { if (ev.target === modal) { modal.style.display = "none"; if (window.AudioEngine) { if (typeof window.AudioEngine.resumeAllContexts === "function") window.AudioEngine.resumeAllContexts(); window.AudioEngine.play("orin_study"); } } });
     }
 
     const renderRiddle = () => {
@@ -1852,7 +1865,7 @@
         </div>
       `;
       document.body.appendChild(modal);
-      modal.querySelector("#btn-close-owl").onclick = () => { modal.style.display = "none"; if (window.AudioEngine) window.AudioEngine.play("orin_study"); };
+      modal.querySelector("#btn-close-owl").onclick = () => { modal.style.display = "none"; if (window.AudioEngine) { if (typeof window.AudioEngine.resumeAllContexts === "function") window.AudioEngine.resumeAllContexts(); window.AudioEngine.play("orin_study"); } };
       modal.addEventListener("click", (ev) => { if (ev.target === modal) modal.style.display = "none"; });
     }
 

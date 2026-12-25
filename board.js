@@ -354,15 +354,15 @@ const BoardEngine = (() => {
 
  let diceAudioCtx = null;
  function playTabletopDiceSfx(kind = "rattle", intensity = 1.0) {
- if (window.saveData && window.saveData.audioMuted) return;
+ if (window.saveData && (window.saveData.audioMuted || window.saveData.sfxMuted)) return;
  const sfxMult = typeof window.getSfxVolumeGain === "function" ? window.getSfxVolumeGain() : 1;
  if (sfxMult <= 0) return;
  intensity = intensity * sfxMult;
  try {
  const Ctx = window.AudioContext || window.webkitAudioContext;
  if (!Ctx) return;
- if (!diceAudioCtx) diceAudioCtx = new Ctx();
- if (diceAudioCtx.state === "suspended") diceAudioCtx.resume();
+ diceAudioCtx = (typeof window.getSharedAudioCtx === "function" ? window.getSharedAudioCtx() : null) || diceAudioCtx || new Ctx();
+ if (diceAudioCtx.state === "suspended" || diceAudioCtx.state === "interrupted") diceAudioCtx.resume().catch(() => {});
  const now = diceAudioCtx.currentTime;
 
  if (kind === "rattle") {
@@ -996,7 +996,7 @@ const BoardEngine = (() => {
  dlgCard = document.createElement("div");
  dlgCard.id = "cutin-dialogue-card";
  dlgCard.className = "cutin-dialogue-card hidden";
- dlgCard.style.cssText = "position:absolute;left:50%;top:calc(18px + env(safe-area-inset-top));bottom:auto;transform:translateX(-50%);width:92%;max-width:460px;z-index:8;pointer-events:none;";
+ dlgCard.style.cssText = "";
  dlgCard.innerHTML = `<div id="cutin-speaker-badge" class="cutin-speaker-badge"></div><p id="cutin-bark-text" class="cutin-bark-text"></p>`;
  overlay.appendChild(dlgCard);
  }
@@ -1048,29 +1048,42 @@ const BoardEngine = (() => {
  barkLine = getNextBarnabyBark(bNum);
  const barnSlot = (Math.max(0, barnabyBarkCursor) % 3) + 1;
  if (typeof window.playVoiceLine === "function") {
-  window.playVoiceLine(`barn_b${bNum}_${barnSlot}`);
+  window.playVoiceLine([`BARN_B${bNum}_0${barnSlot}`, `BARN_B${bNum}_${barnSlot}`, `barn_b${bNum}_${barnSlot}`], { matchText: barkLine, speakerHint: "barnaby", boardIndex: bNum });
  }
  }
  else if (cutinKey === "PEDDLER") {
  barkLine = getNextPeddlerBark(bNum);
  if (typeof window.playVoiceLine === "function") {
-  window.playVoiceLine(`ped_b${bNum}`);
+  window.playVoiceLine([`PED_B${bNum}`, `ped_b${bNum}`], { matchText: barkLine, speakerHint: "peddler", boardIndex: bNum });
  }
  }
  else if (cutinKey === "BLACKSMITH") {
  const bsEntry = getNextBlacksmithBarkEntry(bNum);
  barkLine = bsEntry.text;
  if (typeof window.playVoiceLine === "function") {
-  window.playVoiceLine("dia_020");
+  const bsVoiceMap = {
+   b1_01: ["BLK_B1_01", "BLACKSMITH_B1_01", "blacksmith_b1_01", "dia_020"],
+   b1_02: ["BLK_B1_02", "BLACKSMITH_B1_02", "blacksmith_b1_02", "dia_021"],
+   b2_01: ["BLK_B2_01", "BLACKSMITH_B2_01", "blacksmith_b2_01", "dia_022"],
+   b2_02: ["BLK_B2_02", "BLACKSMITH_B2_02", "blacksmith_b2_02", "dia_023"],
+   b3_01: ["BLK_B3_01", "BLACKSMITH_B3_01", "blacksmith_b3_01", "dia_024"],
+   b3_02: ["BLK_B3_02", "BLACKSMITH_B3_02", "blacksmith_b3_02", "dia_025"],
+   b4_01: ["BLK_B4_01", "BLACKSMITH_B4_01", "blacksmith_b4_01", "dia_026"],
+   b4_02: ["BLK_B4_02", "BLACKSMITH_B4_02", "blacksmith_b4_02", "dia_027"],
+   b5_01: ["BLK_B5_01", "BLACKSMITH_B5_01", "blacksmith_b5_01", "dia_028"],
+   b5_02: ["BLK_B5_02", "BLACKSMITH_B5_02", "blacksmith_b5_02", "dia_029"]
+  };
+  window.playVoiceLine(bsVoiceMap[bsEntry.id] || `blacksmith_${bsEntry.id}`, { matchText: bsEntry.text, speakerHint: "blacksmith", boardIndex: bNum });
  }
  }
 
  if (dlgCard) {
+ dlgCard.classList.toggle("dock-bottom", cutinKey === "BLACKSMITH");
  if (barkLine) {
  if (speakerEl) speakerEl.textContent = cfg.speaker || cfg.label || "MERCHANT";
  if (barkEl) barkEl.textContent = barkLine;
  dlgCard.classList.remove("hidden");
- dlgCard.style.display = "block";
+ dlgCard.style.display = "flex";
  } else {
  dlgCard.classList.add("hidden");
  dlgCard.style.display = "none";
@@ -1096,6 +1109,7 @@ const BoardEngine = (() => {
  video.pause();
  video.removeAttribute("src");
  video.load();
+ if (window.AudioEngine && typeof window.AudioEngine.resumeAllContexts === "function") setTimeout(() => window.AudioEngine.resumeAllContexts(), 40);
  if (npcStage) { npcStage.classList.add("hidden"); npcStage.style.display = "none"; }
  if (dlgCard) { dlgCard.classList.add("hidden"); dlgCard.style.display = "none"; }
  if (opts && opts.keepOverlayOpen) {
@@ -1133,9 +1147,9 @@ const BoardEngine = (() => {
  if (finished) return;
  if (srcIdx >= candidates.length) { showAnimatedNpcCutinFallback(); return; }
  const nextSrc = candidates[srcIdx++];
- const mGain = typeof window.getMusicVolumeGain === "function" ? window.getMusicVolumeGain() : 1;
- const shouldMute = Boolean((window.saveData && window.saveData.audioMuted) || mGain <= 0);
- video.volume = mGain;
+ const sGain = typeof window.getSfxVolumeGain === "function" ? window.getSfxVolumeGain() : 1;
+ const shouldMute = Boolean((window.saveData && (window.saveData.audioMuted || window.saveData.sfxMuted)) || sGain <= 0);
+ video.volume = sGain;
  video.muted = shouldMute;
  video.defaultMuted = shouldMute;
  video.playsInline = true;
@@ -1203,7 +1217,15 @@ const BoardEngine = (() => {
 
  function handleBossRealmVictory(boardNum, onComplete) {
  const bNum = Math.min(BOARD_COUNT, Math.max(1, Number(boardNum || currentBoardId || 1)));
- if (window.saveData && window.saveData.bossesDefeated) window.saveData.bossesDefeated[`B${bNum}`] = true;
+ if (window.saveData) {
+  if (!window.saveData.bossesDefeated) window.saveData.bossesDefeated = {};
+  window.saveData.bossesDefeated[`B${bNum}`] = true;
+  if (bNum < BOARD_COUNT) {
+   currentBoardId = bNum + 1;
+   currentTileId = 1;
+   savePosition();
+  }
+ }
  const victoryCutinKey = `BOSS_B${bNum}_VICTORY`;
  const advanceRealm = () => {
  if (window.saveData && Array.isArray(window.saveData.party)) window.saveData.party.forEach(h => { h.lb = 0; });
@@ -1293,7 +1315,7 @@ const BoardEngine = (() => {
  type: "BOSS",
  boardId: bNum,
  tileId: tNum,
- onVictory: () => { handleBossRealmVictory(bNum, finishTurn); },
+ onVictory: () => { handleBossRealmVictory(bNum); },
  onDefeat: finishTurn
  });
  } else finishTurn();
