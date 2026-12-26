@@ -3151,6 +3151,50 @@ window.autoTrimBannerImg = function (imgEl) {
  } catch (_) {}
 };
 
+window.autoTrimDockButtonBg = function () {
+ if (window._dockBgTrimmed) return;
+ const img = new Image();
+ img.onload = function () {
+  try {
+   const nw = img.naturalWidth || 0;
+   const nh = img.naturalHeight || 0;
+   if (nw < 16 || nh < 16) return;
+   const c = document.createElement("canvas");
+   c.width = nw;
+   c.height = nh;
+   const ctx = c.getContext("2d");
+   if (!ctx) return;
+   ctx.drawImage(img, 0, 0);
+   const data = ctx.getImageData(0, 0, nw, nh).data;
+   let minX = nw, minY = nh, maxX = -1, maxY = -1;
+   for (let y = 0; y < nh; y++) {
+    const rowOff = y * nw * 4;
+    for (let x = 0; x < nw; x++) {
+     if (data[rowOff + x * 4 + 3] > 20) {
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
+     }
+    }
+   }
+   if (maxX <= minX || maxY <= minY) return;
+   const tw = maxX - minX + 1;
+   const th = maxY - minY + 1;
+   const out = document.createElement("canvas");
+   out.width = tw;
+   out.height = th;
+   out.getContext("2d").drawImage(c, minX, minY, tw, th, 0, 0, tw, th);
+   const trimmedUrl = out.toDataURL("image/png");
+   document.documentElement.style.setProperty("--dock-side-bg", `url("${trimmedUrl}")`);
+   document.documentElement.style.setProperty("--dock-side-bg-size", "100% 100%");
+   window._dockBgTrimmed = true;
+  } catch (_) {}
+ };
+ img.src = "assets/ui/btn_dock_side.png?v=7.7.32";
+};
+window.autoTrimDockButtonBg();
+
 const MAX_RUBIES = 9999999;
 window.formatHudRubies = function (val) {
  const clamped = Math.min(MAX_RUBIES, Math.max(0, Math.floor(Number(val) || 0)));
@@ -3371,6 +3415,7 @@ function toggleAudio() {
   btn.textContent = saveData.audioMuted ? "🔇" : "🔊";
   btn.classList.toggle("muted", saveData.audioMuted);
  }
+ if (typeof window.syncSettingsUi === "function") window.syncSettingsUi();
  writeLocalSave(saveData);
 }
 
@@ -3608,6 +3653,7 @@ document.addEventListener("DOMContentLoaded", async () => {
  const btnCloseSettings = document.getElementById("btn-close-settings");
  const btnSettingsMute = document.getElementById("btn-settings-mute");
  const btnSettingsMuteMusic = document.getElementById("btn-settings-mute-music");
+ const btnBoardMusicMute = document.getElementById("btn-board-music-mute");
  const btnSettingsMuteSfx = document.getElementById("btn-settings-mute-sfx");
  const musicSlider = document.getElementById("settings-music-slider");
  const musicVal = document.getElementById("settings-music-val");
@@ -3631,6 +3677,15 @@ document.addEventListener("DOMContentLoaded", async () => {
   const mOff = Boolean(saveData.audioMuted || saveData.musicMuted);
   btnSettingsMuteMusic.textContent = mOff ? "🔇" : "🔊";
   btnSettingsMuteMusic.style.opacity = mOff ? "0.55" : "1";
+ }
+ if (btnBoardMusicMute) {
+  const mOff = Boolean(saveData.audioMuted || saveData.musicMuted);
+  const nextGlyph = mOff ? "🔇" : "🔊";
+  if (btnBoardMusicMute.dataset.glyph !== nextGlyph) {
+   btnBoardMusicMute.dataset.glyph = nextGlyph;
+   btnBoardMusicMute.textContent = nextGlyph;
+  }
+  btnBoardMusicMute.classList.toggle("muted", mOff);
  }
  if (btnSettingsMuteSfx) {
   const sOff = Boolean(saveData.audioMuted || saveData.sfxMuted);
@@ -3688,12 +3743,24 @@ document.addEventListener("DOMContentLoaded", async () => {
  if (btnCloseSettings && modalSettings) btnCloseSettings.addEventListener("click", () => { modalSettings.classList.add("hidden"); modalSettings.style.display = "none"; });
  if (modalSettings) modalSettings.addEventListener("click", (ev) => { if (ev.target === modalSettings) { modalSettings.classList.add("hidden"); modalSettings.style.display = "none"; } });
  if (btnSettingsMute) btnSettingsMute.addEventListener("click", () => { toggleAudio(); syncSettingsUi(); });
- if (btnSettingsMuteMusic) btnSettingsMuteMusic.addEventListener("click", () => {
-  saveData.musicMuted = !saveData.musicMuted;
+ const toggleMusicMuteOnly = () => {
+  if (saveData.audioMuted) {
+   saveData.audioMuted = false;
+   saveData.musicMuted = false;
+   const btnTitleAudio = document.getElementById("btn-title-audio");
+   if (btnTitleAudio) {
+    btnTitleAudio.textContent = "🔊";
+    btnTitleAudio.classList.remove("muted");
+   }
+  } else {
+   saveData.musicMuted = !saveData.musicMuted;
+  }
   if (window.AudioEngine) window.AudioEngine.syncVolume();
   syncSettingsUi();
   writeLocalSave(saveData);
- });
+ };
+ if (btnSettingsMuteMusic) btnSettingsMuteMusic.addEventListener("click", toggleMusicMuteOnly);
+ if (btnBoardMusicMute) btnBoardMusicMute.addEventListener("click", toggleMusicMuteOnly);
  if (btnSettingsMuteSfx) btnSettingsMuteSfx.addEventListener("click", () => {
   saveData.sfxMuted = !saveData.sfxMuted;
   if (window.AudioEngine) window.AudioEngine.syncVolume();

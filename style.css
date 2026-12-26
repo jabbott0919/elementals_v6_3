@@ -5332,3 +5332,161 @@ h1, h2, h3,
 #ui-board .board-action-bar.board-action-bar-7 #btn-other-realm > span > span:not(.ui-ic-wrap):not(.ui-ic-fb) {
   display: none !important;
 }
+
+
+/* ==========================================================================
+   BOARD SCREEN STEP 4:
+   - Locked-In 6-Icon Top Bar (+, -, Zoom Full, Recenter, Music Mute, Settings)
+   - Frameless Floating Trophy Cup + Debug Menu Stacked Directly Below It
+   - Thick outer border removed from square buttons; btn_dock_side.png stretched
+     edge-to-edge across the full square button footprint while keeping inner icons crisp
+   ========================================================================== */
+
+:root {
+  --dock-side-bg: url("assets/ui/btn_dock_side.png");
+  --dock-side-bg-size: 153% 153%;
+}
+
+/* 1. Top Strip: Fit 6 permanent utility icons cleanly beside 7-digit Ruby pill */
+#ui-board .board-side-controls {
+  gap: 0;
+}
+
+#ui-board .board-side-controls .cam-btn {
+  width: 34px;
+  height: 32px;
+  padding: 0;
+}
+
+#ui-board .board-side-controls .cam-btn.muted {
+  opacity: 0.5;
+  filter: grayscale(1) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.85));
+}
+
+#ui-board .cam-full-map-img {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+  display: block;
+}
+
+#ui-board .cam-full-map-svg {
+  width: 18px;
+  height: 18px;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.9));
+  pointer-events: none;
+}
+
+/* 2. Frameless Trophy Cup + Stacked Debug Button Directly Below */
+#ui-board .board-hud-side-slot.right {
+  position: relative;
+}
+
+#ui-board #btn-board-achievements.board-ach-slot-btn {
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  padding: 0 !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  background-image: none !important;
+  filter: none;
+}
+
+#ui-board #btn-board-achievements.board-ach-slot-btn:active:not(:disabled) {
+  transform: translateY(2px) scale(0.93);
+  background: transparent !important;
+  box-shadow: none !important;
+  filter: brightness(1.12);
+}
+
+#ui-board #btn-board-achievements.board-ach-slot-btn .ui-ic {
+  width: 40px !important;
+  height: 40px !important;
+  object-fit: contain;
+  margin: 0 !important;
+  filter: drop-shadow(0 3px 7px rgba(0, 0, 0, 0.88));
+}
+
+#ui-board #btn-board-achievements.board-ach-slot-btn .ach-notif-dot {
+  top: 0px;
+  right: -2px;
+  z-index: 6;
+}
+
+/* Debug wrench floats centered beneath Achievements cup without altering Row 2 height */
+#ui-board .board-hud-side-slot.right #btn-debug-menu.board-floating-debug-btn {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: 38px;
+  height: 36px;
+  margin: 0 !important;
+  border-radius: 9px !important;
+  background: rgba(15, 23, 42, 0.9) !important;
+  border: 1px solid rgba(148, 163, 184, 0.4) !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.75) !important;
+  z-index: 17;
+}
+
+#ui-board .board-hud-side-slot.right #btn-debug-menu.board-floating-debug-btn:active:not(:disabled) {
+  transform: translateX(-50%) translateY(2px) scale(0.94);
+}
+
+/* 3. Bottom Square Buttons: Remove dark fallback border & stretch btn_dock_side.png edge-to-edge */
+#ui-board .board-action-bar.board-action-bar-7 .board-sub-btn {
+  width: 46px;
+  height: 46px;
+  flex: 0 0 46px;
+  padding: 5px;
+  border: none !important;
+  border-radius: 10px;
+  box-shadow: none !important;
+  background-color: transparent !important;
+  background-image: var(--dock-side-bg) !important;
+  background-repeat: no-repeat !important;
+  background-position: center !important;
+  background-size: var(--dock-side-bg-size) !important;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.82));
+}
+
+#ui-board .board-action-bar.board-action-bar-7 .board-sub-btn .dock-btn-img,
+#ui-board .board-action-bar.board-action-bar-7 .board-sub-btn .ui-ic {
+  width: 28px !important;
+  height: 28px !important;
+  object-fit: contain !important;
+  margin: 0 !important;
+  display: block;
+}
+
+@media (max-width: 365px) {
+  #ui-board .board-side-controls .cam-btn {
+    width: 30px;
+  }
+  #ui-board #btn-board-achievements.board-ach-slot-btn {
+    width: 42px;
+    height: 42px;
+    flex-basis: 42px;
+  }
+  #ui-board #btn-board-achievements.board-ach-slot-btn .ui-ic {
+    width: 35px !important;
+    height: 35px !important;
+  }
+  #ui-board .board-hud-side-slot.right #btn-debug-menu.board-floating-debug-btn {
+    width: 34px;
+    height: 34px;
+  }
+  #ui-board .board-action-bar.board-action-bar-7 .board-sub-btn {
+    width: 42px;
+    height: 42px;
+    flex-basis: 42px;
+  }
+  #ui-board .board-action-bar.board-action-bar-7 .board-sub-btn .dock-btn-img,
+  #ui-board .board-action-bar.board-action-bar-7 .board-sub-btn .ui-ic {
+    width: 25px !important;
+    height: 25px !important;
+  }
+}

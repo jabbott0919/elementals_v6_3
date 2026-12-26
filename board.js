@@ -184,9 +184,31 @@ const BoardEngine = (() => {
  bindCanvasInteractions();
  }
 
+ function getFullMapZoomFactor() {
+ const canvas = document.getElementById("stage");
+ const rect = canvas ? canvas.getBoundingClientRect() : null;
+ const vw = Math.max(320, Math.round((rect && rect.width) || 540));
+ const vh = Math.max(480, Math.round((rect && rect.height) || 960));
+ const boardData = getCurrentBoardData();
+ const { bw, bh } = getBoardDimensions(boardData);
+ const widthFit = vw / Math.max(1, bw);
+ const fullFit = Math.min(vw / Math.max(1, bw), vh / Math.max(1, bh));
+ return Math.min(1.0, Math.max(0.15, +(fullFit / Math.max(0.0001, widthFit)).toFixed(4)));
+ }
+
+ function zoomToFullMap() {
+ const boardData = getCurrentBoardData();
+ const { bw, bh } = getBoardDimensions(boardData);
+ cam.targetZoom = getFullMapZoomFactor();
+ cam.manualPan = true;
+ cam.x = bw * 0.5;
+ cam.y = bh * 0.5;
+ }
+
  function bindCameraButtons() {
  const btnIn = document.getElementById("btn-zoom-in");
  const btnOut = document.getElementById("btn-zoom-out");
+ const btnFull = document.getElementById("btn-zoom-full");
  const btnRecenter = document.getElementById("btn-recenter");
  if (btnIn && !btnIn._bound) {
  btnIn._bound = true;
@@ -194,7 +216,11 @@ const BoardEngine = (() => {
  }
  if (btnOut && !btnOut._bound) {
  btnOut._bound = true;
- btnOut.addEventListener("click", () => { cam.targetZoom = Math.max(1.0, +(cam.targetZoom - 0.4).toFixed(2)); });
+ btnOut.addEventListener("click", () => { cam.targetZoom = Math.max(getFullMapZoomFactor(), +(cam.targetZoom - 0.4).toFixed(2)); });
+ }
+ if (btnFull && !btnFull._bound) {
+ btnFull._bound = true;
+ btnFull.addEventListener("click", zoomToFullMap);
  }
  if (btnRecenter && !btnRecenter._bound) {
  btnRecenter._bound = true;
@@ -259,7 +285,7 @@ const BoardEngine = (() => {
  const center = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
  if (lastPinchDist && lastPinchDist > 10) {
  const ratio = dist / lastPinchDist;
- cam.targetZoom = Math.min(4.5, Math.max(1.0, cam.targetZoom * ratio));
+ cam.targetZoom = Math.min(4.5, Math.max(getFullMapZoomFactor(), cam.targetZoom * ratio));
  }
  if (lastPanCenter) {
  cam.manualPan = true;
@@ -305,7 +331,7 @@ const BoardEngine = (() => {
  if (window.currentState && window.currentState !== "BOARD") return;
  e.preventDefault();
  const delta = e.deltaY < 0 ? 0.25 : -0.25;
- cam.targetZoom = Math.min(4.5, Math.max(1.0, +(cam.targetZoom + delta).toFixed(2)));
+ cam.targetZoom = Math.min(4.5, Math.max(getFullMapZoomFactor(), +(cam.targetZoom + delta).toFixed(2)));
  }, { passive: false });
  }
 
@@ -1487,7 +1513,8 @@ const BoardEngine = (() => {
  const { bw, bh } = getBoardDimensions(boardData);
  const target = getPartyWorldCoords(boardData, bw, bh);
  const minWidthFitZoom = w / bw;
- const clampedFactor = Math.min(4.5, Math.max(1.0, cam.targetZoom));
+ const minFullFactor = Math.min(1.0, Math.max(0.15, (h / Math.max(1, bh)) / Math.max(0.0001, minWidthFitZoom)));
+ const clampedFactor = Math.min(4.5, Math.max(minFullFactor, cam.targetZoom));
  const desiredZoom = minWidthFitZoom * clampedFactor;
 
  if (!cam.initialized) {
@@ -1634,6 +1661,7 @@ const BoardEngine = (() => {
  return {
  initAssets,
  syncFromSave,
+ zoomToFullMap,
  switchBoard,
  setBoard,
  rollDice,
