@@ -4925,3 +4925,198 @@ h1, h2, h3,
   color: #fde047;
   border-color: #fbbf24;
 }
+
+
+/* ==========================================================================
+   BOARD SCREEN STEP 2: SECOND HEADER ROW (#1, #2a, #5)
+   - #1: Title button uses the exact same btn_dock_side.png square button background
+         as the 6 bottom-bar square buttons + new ui_title.png crest icon
+   - #5: Board Title uses assets/ui/board_title_bg.png scroll banner backing
+   - #2a: Top-right Lvl badge removed; Ruby box widened for 999,999 max (000,250 format)
+   ========================================================================== */
+
+#ui-board .board-top-hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  pointer-events: auto;
+}
+
+/* #1: Title Button matching the 6 square bottom-bar buttons */
+#ui-board #btn-board-title.board-title-dock-btn {
+  width: 46px;
+  height: 48px;
+  flex: 0 0 46px;
+  padding: 4px;
+  border-radius: 11px;
+  border: none;
+  box-shadow: none;
+  background-color: transparent;
+  background-image:
+    url("assets/ui/btn_dock_side.png"),
+    linear-gradient(180deg, #4a3b2f 0%, #2c2219 52%, #1b140e 100%);
+  background-repeat: no-repeat, no-repeat;
+  background-position: center, center;
+  background-size: 100% 100%, 100% 100%;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.78));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+#ui-board #btn-board-title.board-title-dock-btn:active:not(:disabled) {
+  transform: translateY(2px) scale(0.96);
+  box-shadow: none;
+  filter: brightness(0.92) drop-shadow(0 1px 3px rgba(0, 0, 0, 0.85));
+}
+
+#ui-board .board-title-btn-icon {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.85));
+  pointer-events: none;
+}
+
+#ui-board .board-title-btn-fb {
+  align-items: center;
+  justify-content: center;
+  font-size: 1.05rem;
+  font-weight: 900;
+  color: #fde68a;
+  line-height: 1;
+}
+
+#ui-board .board-title-btn-fb .ui-ic {
+  width: 24px;
+  height: 24px;
+}
+
+/* #5: Board Title Parchment & Bronze Banner Backing (assets/ui/board_title_bg.png) */
+#ui-board .board-title-banner {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 48px;
+  padding: 6px 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+}
+
+#ui-board .board-title-bg-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+  z-index: 0;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.82));
+}
+
+/* Clean parchment-and-gold fallback ONLY if board_title_bg.png is not uploaded yet */
+#ui-board .board-title-banner.no-banner-img {
+  border-radius: 10px;
+  background: linear-gradient(180deg, #ead7b3 0%, #d5b786 100%);
+  border: 2px solid #8a6d48;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 248, 226, 0.7),
+    0 4px 12px rgba(0, 0, 0, 0.75);
+  padding: 5px 12px;
+}
+
+#ui-board .board-title-text-wrap {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  line-height: 1.15;
+  gap: 1px;
+}
+
+#ui-board .board-title-main {
+  width: 100%;
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 0.68rem;
+  font-weight: 900;
+  letter-spacing: 0.25px;
+  color: #26160a;
+  text-shadow: 0 1px 0 rgba(255, 248, 224, 0.65);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#ui-board .board-title-sub {
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 0.60rem;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  color: #4a2e16;
+  text-shadow: 0 1px 0 rgba(255, 248, 224, 0.55);
+  white-space: nowrap;
+}
+
+/* #2a: Widened Ruby Box sized cleanly for up to 999,999 Rubies (000,250 format) */
+#ui-board .board-ruby-pill {
+  flex: 0 0 auto;
+  min-width: 98px;
+  height: 38px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  background: rgba(11, 16, 30, 0.93);
+  border: 1.5px solid rgba(251, 191, 36, 0.72);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  font-size: 0.78rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.4px;
+  color: #fde047;
+  white-space: nowrap;
+}
+
+#ui-board #hud-rubies {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  flex: 1 1 auto;
+}
+
+@media (max-width: 365px) {
+  #ui-board #btn-board-title.board-title-dock-btn {
+    width: 42px;
+    height: 45px;
+    flex-basis: 42px;
+  }
+  #ui-board .board-title-btn-icon {
+    width: 28px;
+    height: 28px;
+  }
+  #ui-board .board-title-banner {
+    min-height: 45px;
+    padding: 5px 18px;
+  }
+  #ui-board .board-title-main {
+    font-size: 0.62rem;
+  }
+  #ui-board .board-ruby-pill {
+    min-width: 90px;
+    padding: 5px 8px;
+    font-size: 0.73rem;
+  }
+}

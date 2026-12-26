@@ -1815,7 +1815,7 @@ function normalizeSave(raw) {
  merged.tileIndex = Number(merged.tileIndex) || 1;
  merged.level = Math.min(25, Math.max(1, Number(merged.level) || 1));
  merged.xp = Math.min(4575, Math.max(0, Number(merged.xp) || 0));
- merged.rubies = Math.max(0, Number(merged.rubies ?? 150));
+ merged.rubies = Math.min(999999, Math.max(0, Math.floor(Number(merged.rubies ?? 150))));
  return merged;
 }
 
@@ -3108,8 +3108,16 @@ window.renderActiveBuffPillsInto = function (containerEl) {
  });
 };
 
+const MAX_RUBIES = 999999;
+window.formatHudRubies = function (val) {
+ const clamped = Math.min(MAX_RUBIES, Math.max(0, Math.floor(Number(val) || 0)));
+ const padded = String(clamped).padStart(6, "0");
+ return `${padded.slice(0, 3)},${padded.slice(3)}`;
+};
+
 function updateBoardHud() {
  if (!saveData) return;
+ saveData.rubies = Math.min(MAX_RUBIES, Math.max(0, Math.floor(Number(saveData.rubies ?? 0))));
  const bNum = Number(saveData.boardIndex || 1);
  const elBoard = document.getElementById("hud-board-name");
  const elTile = document.getElementById("hud-tile-num");
@@ -3117,7 +3125,7 @@ function updateBoardHud() {
  const elLevel = document.getElementById("hud-level");
  if (elBoard) elBoard.textContent = BOARD_NAMES[bNum] || `Board ${bNum}`;
  if (elTile) elTile.textContent = String(saveData.tileIndex || 1);
- if (elRubies) elRubies.textContent = String(saveData.rubies ?? 0);
+ if (elRubies) elRubies.textContent = window.formatHudRubies(saveData.rubies);
  if (elLevel) elLevel.textContent = String(saveData.level || 1);
 
  window.renderActiveBuffPillsInto(document.getElementById("board-active-buffs"));
@@ -3310,13 +3318,15 @@ function startRenderLoop() {
  BoardEngine.update(now);
  BoardEngine.render(ctx, canvas);
  }
- if (currentState === GAME_STATE.BOARD) {
+ if (currentState === GAME_STATE.BOARD && saveData) {
+ if (saveData.rubies > MAX_RUBIES) saveData.rubies = MAX_RUBIES;
  const elTile = document.getElementById("hud-tile-num");
  const elRubies = document.getElementById("hud-rubies");
  const elLevel = document.getElementById("hud-level");
- if (elTile && saveData && elTile.textContent !== String(saveData.tileIndex || 1)) elTile.textContent = String(saveData.tileIndex || 1);
- if (elRubies && saveData && elRubies.textContent !== String(saveData.rubies ?? 0)) elRubies.textContent = String(saveData.rubies ?? 0);
- if (elLevel && saveData && elLevel.textContent !== String(saveData.level || 1)) elLevel.textContent = String(saveData.level || 1);
+ const fmtRubies = window.formatHudRubies(saveData.rubies);
+ if (elTile && elTile.textContent !== String(saveData.tileIndex || 1)) elTile.textContent = String(saveData.tileIndex || 1);
+ if (elRubies && elRubies.textContent !== fmtRubies) elRubies.textContent = fmtRubies;
+ if (elLevel && elLevel.textContent !== String(saveData.level || 1)) elLevel.textContent = String(saveData.level || 1);
  }
  requestAnimationFrame(frame);
  }
@@ -3911,7 +3921,7 @@ document.addEventListener("DOMContentLoaded", async () => {
  if (window.CombatEngine && currentState === GAME_STATE.COMBAT) window.CombatEngine.renderCombatScene();
  window.showToast("💚 Party fully restored!");
  });
- bindDbg("dbg-rubies", () => { saveData.rubies = Number(saveData.rubies || 0) + 1000; writeLocalSave(saveData); updateBoardHud(); window.showToast("◆ +1,000 Rubies added!"); });
+ bindDbg("dbg-rubies", () => { saveData.rubies = Math.min(MAX_RUBIES, Number(saveData.rubies || 0) + 1000); writeLocalSave(saveData); updateBoardHud(); window.showToast("◆ +1,000 Rubies added!"); });
  bindDbg("dbg-lv-up", () => {
  const nextLv = Math.min(25, Number(saveData.level || 1) + 1);
  saveData.level = nextLv; window.syncPartyMaxStats(true); writeLocalSave(saveData); updateBoardHud();

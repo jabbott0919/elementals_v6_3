@@ -46,10 +46,18 @@
  <button id="btn-debug-menu" type="button" class="cam-btn" title="Debug Menu">🛠️</button>
  </div>
  <div class="board-top-hud">
- <button id="btn-board-title" type="button" class="hud-chip-btn">◀ TITLE</button>
- <div class="hud-pill"><span id="hud-board-name">Board 1: Verdant Realm</span> • Tile <span id="hud-tile-num">1</span>/100</div>
- <div class="hud-pill gold">◆ <span id="hud-rubies">150</span></div>
- <div class="hud-pill">Lv.<span id="hud-level">1</span></div>
+ <button id="btn-board-title" type="button" class="board-sub-btn board-title-dock-btn" title="Return to Title" aria-label="Return to Title">
+ <img class="board-title-btn-icon" src="assets/ui/icons/ui_title.png" alt="Title" onerror="if(!this.dataset.up){this.dataset.up='1';this.src='assets/ui/icons/ui_title.PNG';}else{this.style.display='none';this.nextElementSibling.style.display='inline-flex';}" />
+ <span class="board-title-btn-fb" style="display:none;">◀</span>
+ </button>
+ <div id="hud-board-banner" class="board-title-banner">
+ <img class="board-title-bg-img" src="assets/ui/board_title_bg.png" alt="" aria-hidden="true" onerror="if(!this.dataset.up){this.dataset.up='1';this.src='assets/ui/board_title_bg.PNG';}else{this.parentElement.classList.add('no-banner-img');this.style.display='none';}" />
+ <div class="board-title-text-wrap">
+ <span id="hud-board-name" class="board-title-main">Board 1: Verdant Wilds</span>
+ <span class="board-title-sub">Tile <span id="hud-tile-num">1</span>/100</span>
+ </div>
+ </div>
+ <div class="hud-pill gold board-ruby-pill" title="Rubies (Max 999,999)">◆ <span id="hud-rubies">000,250</span></div>
  </div>
  <div id="board-active-buffs" class="board-active-buffs"></div>
  </div>
