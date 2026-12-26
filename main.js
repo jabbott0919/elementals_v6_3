@@ -91,6 +91,7 @@ function createDefaultSave() {
  tileIndex: 1,
  level: 1,
  xp: 0,
+ xpCarry: 0,
  rubies: 150,
  audioMuted: false,
  musicMuted: false,
@@ -1824,7 +1825,8 @@ function normalizeSave(raw) {
  merged.boardIndex = Number(merged.boardIndex) || 1;
  merged.tileIndex = Number(merged.tileIndex) || 1;
  merged.level = Math.min(25, Math.max(1, Number(merged.level) || 1));
- merged.xp = Math.min(4575, Math.max(0, Number(merged.xp) || 0));
+ merged.xp = Math.min(4575, Math.max(0, Math.floor(Number(merged.xp) || 0)));
+ merged.xpCarry = Math.max(0, Math.min(0.9999, Math.round((Number(merged.xpCarry) || 0) * 10000) / 10000));
  merged.rubies = Math.min(9999999, Math.max(0, Math.floor(Number(merged.rubies ?? 150))));
  return merged;
 }
@@ -2737,26 +2739,35 @@ function getCumulativeXpThresholdForNextLevel(lvl) {
 }
 
 window.grantPartyXp = function (amount, opts = {}) {
- let rawGain = Number(amount || 0);
+ if (!saveData) return { xpGained: 0, leveledUp: false, newLevel: 1 };
+ let rawGain = Math.max(0, Number(amount || 0));
+ if (rawGain <= 0) return { xpGained: 0, leveledUp: false, newLevel: saveData.level || 1 };
  if (window.AchievementSystem && typeof window.AchievementSystem.getEquippedCosmeticPassives === "function") {
   const cp = window.AchievementSystem.getEquippedCosmeticPassives(saveData).stats || {};
   const isBattleXp = Boolean(opts && opts.source === "battle");
   const totalExpBonusPct = Number(cp.expGainPct || 0) + (isBattleXp ? Number(cp.battleExpPct || 0) : 0);
   if (totalExpBonusPct > 0) rawGain *= (1 + totalExpBonusPct / 100);
  }
- const gain = Math.max(0, Math.round(rawGain));
- if (!gain || !saveData) return { xpGained: 0, leveledUp: false, newLevel: saveData.level || 1 };
+ const prevCarry = Math.max(0, Number(saveData.xpCarry) || 0);
+ const pooled = rawGain + prevCarry + 1e-9;
+ const gain = Math.max(0, Math.floor(pooled));
+ saveData.xpCarry = Math.max(0, Math.round((pooled - gain) * 10000) / 10000);
+ if (!gain) {
+  updateBoardHud();
+  return { xpGained: 0, leveledUp: false, newLevel: saveData.level || 1 };
+ }
  const prevLevel = Number(saveData.level || 1);
- saveData.xp = Math.min(MAX_CUMULATIVE_XP, (saveData.xp || 0) + gain);
+ saveData.xp = Math.min(MAX_CUMULATIVE_XP, Math.floor(Number(saveData.xp) || 0) + gain);
+ if (saveData.xp >= MAX_CUMULATIVE_XP) saveData.xpCarry = 0;
  let leveled = false;
  while ((saveData.level || 1) < MAX_LEVEL) {
- const threshold = getCumulativeXpThresholdForNextLevel(saveData.level || 1);
- if (saveData.xp >= threshold) { saveData.level = (saveData.level || 1) + 1; leveled = true; }
- else break;
+  const threshold = getCumulativeXpThresholdForNextLevel(saveData.level || 1);
+  if (saveData.xp >= threshold) { saveData.level = (saveData.level || 1) + 1; leveled = true; }
+  else break;
  }
  if (leveled) {
- window.syncPartyMaxStats(true);
- window.showToast(`🎉 Party reached Level ${saveData.level}! HP & MP restored!`);
+  window.syncPartyMaxStats(true);
+  window.showToast(`🎉 Party reached Level ${saveData.level}! HP & MP restored!`);
  }
  updateBoardHud();
  return { xpGained: gain, leveledUp: leveled, newLevel: saveData.level || prevLevel };
@@ -3222,7 +3233,7 @@ window.getPartyExpBarState = function (sd = saveData) {
  const prevFloor = lvl <= 1 ? 0 : getCumulativeXpThresholdForNextLevel(lvl - 1);
  const nextCeil = getCumulativeXpThresholdForNextLevel(lvl);
  const span = Math.max(1, nextCeil - prevFloor);
- const curXp = Math.max(prevFloor, Number((sd && sd.xp) || 0));
+ const curXp = Math.max(prevFloor, (Number((sd && sd.xp) || 0)) + (Number((sd && sd.xpCarry) || 0)));
  const pct = Math.max(0, Math.min(100, Math.round(((curXp - prevFloor) / span) * 100)));
  return { level: lvl, pct, label: `Lvl. ${lvl}/${MAX_LEVEL}` };
 };
@@ -4085,7 +4096,7 @@ document.addEventListener("DOMContentLoaded", async () => {
  bindDbg("dbg-lv-up", () => {
  const nextLv = Math.min(25, Number(saveData.level || 1) + 1);
  saveData.level = nextLv;
- saveData.xp = nextLv <= 1 ? 0 : (nextLv >= 25 ? MAX_CUMULATIVE_XP : getCumulativeXpThresholdForNextLevel(nextLv - 1));
+ saveData.xp = nextLv <= 1 ? 0 : (nextLv >= 25 ? MAX_CUMULATIVE_XP : getCumulativeXpThresholdForNextLevel(nextLv - 1)); saveData.xpCarry = 0;
  window.syncPartyMaxStats(true); writeLocalSave(saveData); updateBoardHud();
  if (window.CombatEngine && currentState === GAME_STATE.COMBAT) window.CombatEngine.renderCombatScene();
  window.showToast(`⬆️ Party set to Level ${nextLv}!`);
@@ -4093,13 +4104,13 @@ document.addEventListener("DOMContentLoaded", async () => {
  bindDbg("dbg-lv-down", () => {
  const nextLv = Math.max(1, Number(saveData.level || 1) - 1);
  saveData.level = nextLv;
- saveData.xp = nextLv <= 1 ? 0 : getCumulativeXpThresholdForNextLevel(nextLv - 1);
+ saveData.xp = nextLv <= 1 ? 0 : getCumulativeXpThresholdForNextLevel(nextLv - 1); saveData.xpCarry = 0;
  window.syncPartyMaxStats(true); writeLocalSave(saveData); updateBoardHud();
  if (window.CombatEngine && currentState === GAME_STATE.COMBAT) window.CombatEngine.renderCombatScene();
  window.showToast(`⬇️ Party set to Level ${nextLv}!`);
  });
  bindDbg("dbg-lv-max", () => {
- saveData.level = 25; saveData.xp = 4575; window.syncPartyMaxStats(true); writeLocalSave(saveData); updateBoardHud();
+ saveData.level = 25; saveData.xp = 4575; saveData.xpCarry = 0; window.syncPartyMaxStats(true); writeLocalSave(saveData); updateBoardHud();
  if (window.CombatEngine && currentState === GAME_STATE.COMBAT) window.CombatEngine.renderCombatScene();
  window.showToast("🌟 Party set to Max Level 25!");
  });
