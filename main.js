@@ -4188,13 +4188,32 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 
  const openGuide = (p = 0) => {
-  if (window.GameGuideModal && typeof window.GameGuideModal.open === "function") window.GameGuideModal.open(p);
+  if (window.GameGuideModal && typeof window.GameGuideModal.openGuidebook === "function") {
+   window.GameGuideModal.openGuidebook(p);
+  } else if (window.GameGuideModal && typeof window.GameGuideModal.open === "function") {
+   window.GameGuideModal.open(p);
+  }
+ };
+ const openEncyclopedia = (shelf = "bestiary") => {
+  if (window.GameGuideModal && typeof window.GameGuideModal.openEncyclopedia === "function") {
+   window.GameGuideModal.openEncyclopedia(shelf);
+  } else if (window.GameGuideModal && typeof window.GameGuideModal.open === "function") {
+   window.GameGuideModal.open(shelf);
+  }
  };
  const btnTitleGuide = document.getElementById("btn-title-guide");
  if (btnTitleGuide) btnTitleGuide.addEventListener("click", () => openGuide(0));
  const btnBoardCloud = document.getElementById("btn-board-cloud");
- if (btnBoardCloud && modalMenu) {
-  btnBoardCloud.addEventListener("click", () => {
+ if (btnBoardCloud) {
+  btnBoardCloud.addEventListener("click", () => openGuide(0));
+ }
+ const btnSettingsOpenSave = document.getElementById("btn-settings-open-save");
+ if (btnSettingsOpenSave && modalMenu) {
+  btnSettingsOpenSave.addEventListener("click", () => {
+   if (modalSettings) {
+    modalSettings.classList.add("hidden");
+    modalSettings.style.display = "none";
+   }
    writeLocalSave(saveData);
    modalMenu.classList.remove("hidden");
    modalMenu.style.display = "flex";
@@ -4203,7 +4222,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   });
  }
  const btnBoardGuide = document.getElementById("btn-board-guide");
- if (btnBoardGuide) btnBoardGuide.addEventListener("click", () => openGuide(0));
+ if (btnBoardGuide) btnBoardGuide.addEventListener("click", () => openEncyclopedia("bestiary"));
  const btnHavenGuide = document.getElementById("btn-haven-guide");
  if (btnHavenGuide) btnHavenGuide.addEventListener("click", () => openGuide(0));
 

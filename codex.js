@@ -68,12 +68,12 @@
       tab: "Cover",
       html: () => `
         <div class="cx-cover">
-          <div class="cx-cover-crest">✦</div>
-          <div class="cx-cover-kicker">ARCHIVIST ORIN'S MASTER COMPENDIUM</div>
-          <h1 class="cx-cover-title">THE<br>AETHERGUARD<br>ENCYCLOPEDIA</h1>
+          <div class="cx-cover-crest">☁️</div>
+          <div class="cx-cover-kicker">ORIN'S STAR-CHART UPLINK</div>
+          <h1 class="cx-cover-title">THE<br>ASTRAL<br>CLOUD</h1>
           <div class="cx-cover-rule"></div>
-          <p class="cx-cover-sub">A Complete Chronicle of the Five Realms, Elemental Combat, Beasts, Relics, Armaments, Recipes &amp; Legends</p>
-          <button type="button" class="cx-open-btn" data-cx-go="1">OPEN ENCYCLOPEDIA ▶</button>
+          <p class="cx-cover-sub">Adventurer's Field Guidebook to the Five Realms, Elemental Matrix, Combat Synergies, Forge &amp; Icon Codex</p>
+          <button type="button" class="cx-open-btn" data-cx-go="1">OPEN GUIDEBOOK ▶</button>
         </div>
       `
     },
@@ -81,8 +81,8 @@
     {
       tab: "TOC",
       html: () => `
-        <div class="cx-chapter-kicker">GUIDEBOOK CONTENTS</div>
-        <h2 class="cx-h2">Table of Contents</h2>
+        <div class="cx-chapter-kicker">ASTRAL CLOUD ARCHIVE</div>
+        <h2 class="cx-h2">Guidebook Contents</h2>
         <div class="cx-toc-list">
           <button type="button" class="cx-toc-row" data-cx-go="2"><span>I. The Mission &amp; The Board</span><b>p. 3</b></button>
           <button type="button" class="cx-toc-row" data-cx-go="3"><span>II. Meet the Elementals</span><b>p. 4</b></button>
@@ -96,7 +96,7 @@
           <button type="button" class="cx-toc-row" data-cx-go="11"><span>X. The Other Realm</span><b>p. 12</b></button>
           <button type="button" class="cx-toc-row" data-cx-go="12"><span>XI. Icon &amp; Symbol Codex</span><b>p. 13</b></button>
         </div>
-        <p class="cx-tip">💡 Use the scrollable Collector Shelf tabs at the top to browse your Bestiary, Event Cards, Weapons, Armor, Relics, Recipes, and Cosmetics!</p>
+        <p class="cx-tip">💡 Swipe left/right or tap the chapter tabs along the right edge to flip pages. Visit <b>The Aetherguard Encyclopedia</b> bookshelf button on the board for your Bestiary, Cards, Gear &amp; Recipes!</p>
       `
     },
     // 2: The Mission & The Board
@@ -444,11 +444,10 @@
         <div class="cx-tome">
           <div class="cx-spine"></div>
           <div class="cx-topbar">
-            <span style="display:flex;align-items:center;gap:6px;"><img src="assets/ui/icons/ui_cloud.png" alt="Tome" style="width:18px;height:18px;object-fit:contain;vertical-align:middle;" onerror="this.style.display='none';" />THE AETHERGUARD ENCYCLOPEDIA</span>
+            <span style="display:flex;align-items:center;gap:6px;"><img id="cx-topbar-icon" src="assets/ui/icons/ui_cloud.png" alt="" style="width:18px;height:18px;object-fit:contain;vertical-align:middle;" onerror="this.style.display='none';" /><span id="cx-topbar-title">THE ASTRAL CLOUD • GUIDEBOOK</span></span>
             <button type="button" class="cx-close-btn" id="btn-close-codex">✕ CLOSE</button>
           </div>
-          <div class="cx-shelf-bar">
-            <button type="button" class="cx-shelf-btn active" data-cx-shelf="codex">📖 Guide</button>
+          <div class="cx-shelf-bar" id="cx-shelf-bar">
             <button type="button" class="cx-shelf-btn" data-cx-shelf="bestiary">👹 Bestiary</button>
             <button type="button" class="cx-shelf-btn" data-cx-shelf="binder">🃏 Events</button>
             <button type="button" class="cx-shelf-btn" data-cx-shelf="weapons">⚔️ Weapons</button>
@@ -1099,11 +1098,35 @@
     setFooterStatus(`Trophies: ${unlockedAchCnt}/${totalAchs} • Frames: ${frames.filter(f => !f.ach || unlockedAch[f.ach]).length}/${frames.length}`);
   }
 
+  function applyModalModeChrome(isGuideMode) {
+    const shelfBar = document.getElementById("cx-shelf-bar");
+    const tabsEl = document.getElementById("cx-tabs");
+    const footerEl = document.querySelector("#modal-codex .cx-footer");
+    const prevBtn = document.getElementById("cx-prev-btn");
+    const nextBtn = document.getElementById("cx-next-btn");
+    const iconEl = document.getElementById("cx-topbar-icon");
+    const titleEl = document.getElementById("cx-topbar-title");
+
+    if (shelfBar) shelfBar.style.display = isGuideMode ? "none" : "flex";
+    if (tabsEl) tabsEl.style.display = isGuideMode ? "flex" : "none";
+    if (prevBtn) prevBtn.style.visibility = isGuideMode ? "visible" : "hidden";
+    if (nextBtn) nextBtn.style.visibility = isGuideMode ? "visible" : "hidden";
+    if (footerEl) footerEl.style.justifyContent = isGuideMode ? "space-between" : "center";
+
+    if (iconEl) {
+      iconEl.style.display = "";
+      iconEl.src = isGuideMode ? "assets/ui/icons/ui_cloud.png" : "assets/ui/icons/ui_guidebook_icon.png";
+    }
+    if (titleEl) {
+      titleEl.textContent = isGuideMode ? "THE ASTRAL CLOUD • GUIDEBOOK" : "THE AETHERGUARD ENCYCLOPEDIA";
+    }
+  }
+
   function setShelf(shelf) {
     activeShelf = shelf || "codex";
-    const tabsEl = document.getElementById("cx-tabs");
+    const isGuideMode = (activeShelf === "codex");
+    applyModalModeChrome(isGuideMode);
     document.querySelectorAll(".cx-shelf-btn").forEach(b => b.classList.toggle("active", b.dataset.cxShelf === activeShelf));
-    if (tabsEl) tabsEl.style.display = activeShelf === "codex" ? "flex" : "none";
     if (activeShelf === "bestiary") renderBestiaryView();
     else if (activeShelf === "binder") renderBinderView();
     else if (activeShelf === "weapons") renderWeaponsView();
@@ -1114,18 +1137,30 @@
     else renderCurrentPage(null);
   }
 
-  function open(startPageOrShelf = 0) {
+  function openGuidebook(startPage = 0) {
+    const modal = ensureModal();
+    currentPage = Math.max(0, Math.min(PAGES.length - 1, Number(startPage || 0)));
+    setShelf("codex");
+    modal.style.display = "flex";
+  }
+
+  function openEncyclopedia(startShelf = "bestiary") {
     const modal = ensureModal();
     document.querySelectorAll(".cx-shelf-btn").forEach(btn => {
       btn.onclick = () => setShelf(btn.dataset.cxShelf);
     });
-    if (typeof startPageOrShelf === "string") {
-      setShelf(startPageOrShelf);
-    } else {
-      currentPage = Math.max(0, Math.min(PAGES.length - 1, Number(startPageOrShelf || 0)));
-      setShelf("codex");
-    }
+    const validShelves = ["bestiary", "binder", "weapons", "armor", "relics", "recipes", "cosmetics"];
+    const target = validShelves.includes(String(startShelf)) ? String(startShelf) : "bestiary";
+    setShelf(target);
     modal.style.display = "flex";
+  }
+
+  function open(startPageOrShelf = 0) {
+    if (typeof startPageOrShelf === "string" && startPageOrShelf !== "codex") {
+      openEncyclopedia(startPageOrShelf);
+    } else {
+      openGuidebook(typeof startPageOrShelf === "number" ? startPageOrShelf : 0);
+    }
   }
 
   function close() {
@@ -1133,5 +1168,5 @@
     if (modal) modal.style.display = "none";
   }
 
-  window.GameGuideModal = { open, close, goToPage, setShelf };
+  window.GameGuideModal = { open, openGuidebook, openEncyclopedia, close, goToPage, setShelf };
 })();
