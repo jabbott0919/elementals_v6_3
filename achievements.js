@@ -1421,10 +1421,57 @@
     return `<div class="ach-framed-avatar" style="width:${boxPx}px;height:${boxPx}px;border-color:${t.avatarBorder};">${renderBadgeIconHtml(badgeKey || "🏆", iconPx)}${frameOverlay}</div>`;
   }
 
+  const _trimmedFrameCache = {};
+  window._autoTrimFrameImg = function (imgEl) {
+    if (!imgEl || imgEl.dataset.trimmed === "1") return;
+    const srcKey = imgEl.currentSrc || imgEl.src;
+    if (!srcKey) return;
+    if (_trimmedFrameCache[srcKey]) {
+      imgEl.dataset.trimmed = "1";
+      if (imgEl.src !== _trimmedFrameCache[srcKey]) imgEl.src = _trimmedFrameCache[srcKey];
+      return;
+    }
+    try {
+      const w = imgEl.naturalWidth, h = imgEl.naturalHeight;
+      if (!w || !h) return;
+      const c = document.createElement("canvas");
+      c.width = w; c.height = h;
+      const ctx = c.getContext("2d");
+      ctx.drawImage(imgEl, 0, 0);
+      const d = ctx.getImageData(0, 0, w, h).data;
+      let minX = w, minY = h, maxX = 0, maxY = 0, found = false;
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const i = (y * w + x) * 4;
+          // Trim transparent dead-space & near-black outer padding around frame artwork
+          if (d[i + 3] > 24 && (d[i] > 18 || d[i + 1] > 18 || d[i + 2] > 26)) {
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+            found = true;
+          }
+        }
+      }
+      imgEl.dataset.trimmed = "1";
+      if (!found) return;
+      const tw = Math.max(1, maxX - minX + 1), th = Math.max(1, maxY - minY + 1);
+      if (tw >= w - 4 && th >= h - 4) return;
+      const out = document.createElement("canvas");
+      out.width = tw; out.height = th;
+      out.getContext("2d").drawImage(c, minX, minY, tw, th, 0, 0, tw, th);
+      const url = out.toDataURL("image/png");
+      _trimmedFrameCache[srcKey] = url;
+      imgEl.src = url;
+    } catch (_) {
+      imgEl.dataset.trimmed = "1";
+    }
+  };
+
   function renderFrameBannerOverlayHtml(frameId) {
     const meta = getFrameMeta(frameId);
     if (!meta || !meta.img) return "";
-    return `<img src="${meta.img}" alt="" class="ach-card-frame-art" data-fallbacks="${meta.img.replace(/\.png$/i, '.PNG')}" onerror="var l=(this.dataset.fallbacks||'').split('|').filter(Boolean);if(l.length){this.dataset.fallbacks=l.slice(1).join('|');this.src=l[0];}else{this.style.display='none';}" />`;
+    return `<img src="${meta.img}" alt="" class="ach-card-frame-art" onload="window._autoTrimFrameImg&&window._autoTrimFrameImg(this);" data-fallbacks="${meta.img.replace(/\.png$/i, '.PNG')}" onerror="var l=(this.dataset.fallbacks||'').split('|').filter(Boolean);if(l.length){this.dataset.fallbacks=l.slice(1).join('|');this.src=l[0];}else{this.style.display='none';if(this.parentElement)this.parentElement.classList.remove('has-custom-frame');}" />`;
   }
 
   function getUnlockedFrames(sd = getSave()) {
@@ -1474,14 +1521,22 @@
     return "default";
   }
 
-  function getBackgroundPanelStyle(bgId) {
+  function getBackgroundSwatchStyle(bgId) {
     const b = getBackgroundMeta(bgId);
     return `border-color:${b.border || "#475569"};background:${b.tint || "rgba(15,23,42,0.95)"};`;
   }
 
+  function getBackgroundPanelStyle(bgId) {
+    const b = getBackgroundMeta(bgId);
+    if (!b || b.id === "default") {
+      return `border-color:#475569;background:linear-gradient(155deg,rgba(15,23,42,0.96),rgba(30,41,59,0.92));`;
+    }
+    return `border-color:transparent;background:transparent;padding:18px 16px;`;
+  }
+
   function renderBackgroundPanelArtHtml(bgId) {
     const b = getBackgroundMeta(bgId);
-    if (!b || (!b.img && !b.fallbackImg)) return "";
+    if (!b || b.id === "default" || (!b.img && !b.fallbackImg)) return "";
     const primary = b.img || b.fallbackImg;
     const fallbacks = [
       b.img ? b.img.replace(/\.png$/i, ".PNG") : "",
@@ -1489,10 +1544,7 @@
       b.img ? b.img.replace(/\.png$/i, ".webp") : "",
       b.fallbackImg || ""
     ].filter(x => x && x !== primary).join("|");
-    return `
-      <img src="${primary}" alt="" class="ach-bg-panel-art" data-fallbacks="${fallbacks}" onerror="var l=(this.dataset.fallbacks||'').split('|').filter(Boolean);if(l.length){this.dataset.fallbacks=l.slice(1).join('|');this.src=l[0];}else{this.style.display='none';}" />
-      <div class="ach-bg-panel-scrim"></div>
-    `;
+    return `<img src="${primary}" alt="" class="ach-bg-panel-art" data-fallbacks="${fallbacks}" onerror="var l=(this.dataset.fallbacks||'').split('|').filter(Boolean);if(l.length){this.dataset.fallbacks=l.slice(1).join('|');this.src=l[0];}else{this.style.display='none';}" />`;
   }
 
 
@@ -1864,22 +1916,22 @@
 
       /* Separated Framed Player Banner + Custom Background Panel */
       .ach-profile-card{position:relative;overflow:hidden;flex-shrink:0;background:linear-gradient(135deg,rgba(15,23,42,0.95),rgba(30,41,59,0.85));border:1.5px solid #475569;border-radius:11px;padding:10px;display:flex;flex-direction:column;gap:8px}
-      .ach-player-banner-card{position:relative;overflow:hidden;flex-shrink:0;background:linear-gradient(135deg,rgba(15,23,42,0.95),rgba(30,41,59,0.88));border:2px solid #475569;border-radius:11px;padding:10px 12px;display:flex;align-items:center;gap:10px}
+      .ach-player-banner-card{position:relative;overflow:hidden;flex-shrink:0;min-height:104px;box-sizing:border-box;background:linear-gradient(135deg,rgba(15,23,42,0.92),rgba(30,41,59,0.86));border:2px solid #475569;border-radius:11px;padding:16px 18px;display:flex;align-items:center;gap:11px}
+      .ach-player-banner-card.has-custom-frame,.lb-row.has-custom-frame{border-color:transparent !important;background:rgba(8,13,26,0.52) !important;box-shadow:none !important}
       .ach-player-banner-card.gold-plate{border-color:#fbbf24;box-shadow:0 0 18px rgba(251,191,36,0.28) inset}
       .ach-player-banner-card.plat-plate{border-color:#a5f3fc;box-shadow:0 0 22px rgba(165,243,252,0.34) inset}
-      .ach-customize-bg-card{position:relative;overflow:hidden;flex-shrink:0;background:linear-gradient(155deg,rgba(15,23,42,0.96),rgba(30,41,59,0.92));border:1.5px solid #475569;border-radius:11px;padding:10px;display:flex;flex-direction:column;gap:8px}
-      .ach-bg-panel-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;pointer-events:none;z-index:0;opacity:0.52;filter:saturate(1.08)}
-      .ach-bg-panel-scrim{position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,10,20,0.46) 0%,rgba(6,10,20,0.68) 55%,rgba(6,10,20,0.84) 100%);pointer-events:none;z-index:1}
-      .ach-customize-bg-card > *:not(.ach-bg-panel-art):not(.ach-bg-panel-scrim){position:relative;z-index:2}
+      .ach-customize-bg-card{position:relative;overflow:hidden;flex-shrink:0;background:transparent;border:1.5px solid #475569;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px}
+      .ach-bg-panel-art{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none;z-index:0;opacity:1}
+      .ach-customize-bg-card > *:not(.ach-bg-panel-art){position:relative;z-index:2}
       .ach-framed-avatar{position:relative;border-radius:10px;background:#020617;border:2px solid #fbbf24;display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden}
       .ach-avatar-frame-overlay{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none;z-index:2}
-      .ach-card-frame-art{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none;z-index:3;opacity:0.88}
+      .ach-card-frame-art{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none;z-index:3;opacity:1}
       .ach-player-banner-card > *:not(.ach-card-frame-art),.ach-profile-card > *:not(.ach-card-frame-art),.lb-row > *:not(.ach-card-frame-art){position:relative;z-index:2}
-      .ach-frame-strip{display:flex;gap:6px;overflow-x:auto;padding:5px 2px 3px;-webkit-overflow-scrolling:touch}
-      .ach-frame-swatch{position:relative;min-width:74px;height:44px;border-radius:9px;padding:3px 6px;border:1.5px solid #334155;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;overflow:hidden;text-align:center}
-      .ach-frame-swatch.active{outline:2px solid #fde047;outline-offset:1px}
-      .ach-frame-swatch img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0.55;pointer-events:none}
-      .ach-frame-swatch span{position:relative;z-index:2;font-size:0.55rem;font-weight:900;color:#f8fafc;text-shadow:0 1px 3px #000;line-height:1.1}
+      .ach-frame-strip{display:flex;align-items:center;gap:7px;overflow-x:auto;padding:6px 3px;-webkit-overflow-scrolling:touch}
+      .ach-frame-swatch{position:relative;min-width:98px;height:58px;box-sizing:border-box;border-radius:9px;padding:4px 7px;border:1.5px solid #334155;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;overflow:hidden;text-align:center}
+      .ach-frame-swatch.active{border-color:#fde047 !important;box-shadow:0 0 0 1.5px #fde047 inset,0 0 10px rgba(250,204,21,0.45)}
+      .ach-frame-swatch img{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;opacity:0.94;pointer-events:none}
+      .ach-frame-swatch span{position:relative;z-index:2;font-size:0.58rem;font-weight:900;color:#f8fafc;text-shadow:0 1px 4px #000,0 0 6px #000;line-height:1.15}
       .ach-profile-card.gold-plate{border-color:#fbbf24;box-shadow:0 0 18px rgba(251,191,36,0.22) inset}
       .ach-profile-card.plat-plate{border-color:#a5f3fc;box-shadow:0 0 22px rgba(165,243,252,0.28) inset}
       .ach-prof-top{display:flex;align-items:center;gap:10px}
@@ -1892,7 +1944,7 @@
       .ach-title-pill.is-plat{background-size:200% 100% !important;animation:achPlatTitleShift 4.5s ease-in-out infinite}
       @keyframes achPlatTitleShift{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
       .ach-prof-controls{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-      .ach-input,.ach-select{width:100%;padding:5px 7px;border-radius:7px;border:1px solid #475569;background:#020617;color:#f8fafc;font-size:0.7rem;font-weight:700}
+      .ach-input,.ach-select{width:100%;padding:5px 7px;border-radius:7px;border:1px solid rgba(148,163,184,0.45);background:rgba(2,6,23,0.78);color:#f8fafc;font-size:0.7rem;font-weight:700}
       .ach-master-bar-wrap{display:flex;flex-direction:column;gap:4px}
       .ach-master-bar-labels{display:flex;justify-content:space-between;font-size:0.68rem;font-weight:800;color:#cbd5e1}
       .ach-bar-track{width:100%;height:8px;border-radius:999px;background:#020617;border:1px solid #334155;overflow:hidden}
@@ -1927,7 +1979,7 @@
       .ach-claimed-pill{font-size:0.6rem;font-weight:900;color:#4ade80;padding:3px 7px;border-radius:6px;border:1px solid rgba(74,222,128,0.4);background:rgba(20,83,45,0.35);align-self:center;flex-shrink:0}
 
       /* Leaderboard Rows & Dossier */
-      .lb-row{position:relative;overflow:hidden;flex-shrink:0;display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:10px;background:rgba(15,23,42,0.92);border:1.5px solid #334155;cursor:pointer;transition:border-color 0.15s ease,transform 0.12s ease}
+      .lb-row{position:relative;overflow:hidden;flex-shrink:0;min-height:96px;box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:15px 17px;border-radius:11px;background:rgba(15,23,42,0.92);border:2px solid #334155;cursor:pointer;transition:border-color 0.15s ease,transform 0.12s ease}
       .lb-row:hover{border-color:#fbbf24}
       .lb-row.plat-row{border-color:#a5f3fc;background:linear-gradient(135deg,rgba(8,47,73,0.92),rgba(30,27,75,0.94))}
       .lb-rank{width:28px;font-size:0.8rem;font-weight:900;color:#fde047;text-align:center;flex-shrink:0}
@@ -1941,7 +1993,7 @@
       .lb-score-top{font-size:0.78rem;font-weight:900;color:#fde047}
       .lb-score-sub{font-size:0.62rem;color:#38bdf8;font-weight:700}
       .dossier-metrics-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
-      .dossier-stat-box{background:#020617;border:1px solid #334155;border-radius:8px;padding:7px 8px}
+      .dossier-stat-box{background:rgba(2,6,23,0.76);border:1px solid rgba(148,163,184,0.35);border-radius:8px;padding:7px 8px}
       .dossier-stat-box span{display:block;font-size:0.6rem;color:#94a3b8;font-weight:700}
       .dossier-stat-box strong{display:block;font-size:0.8rem;color:#f8fafc;margin-top:2px}
     `;
@@ -2192,7 +2244,7 @@
     const activeBgMeta = getBackgroundMeta(activeDraftBg);
     bodyEl.innerHTML = `
       <!-- 1. Standalone Framed Player Banner (Matches Leaderboard Card) -->
-      <div class="ach-player-banner-card ${hasPlatSeal ? "plat-plate" : (hasGoldPlate ? "gold-plate" : "")}" style="${getFrameCardStyle(activeDraftFrame)}">
+      <div class="ach-player-banner-card ${activeDraftFrame !== "default" ? "has-custom-frame " : ""}${hasPlatSeal ? "plat-plate" : (hasGoldPlate ? "gold-plate" : "")}" style="${getFrameCardStyle(activeDraftFrame)}">
         ${renderFrameBannerOverlayHtml(activeDraftFrame)}
         ${renderFramedAvatarHtml(draftProfile.equippedBadge || "🏆", "default", 46, 32)}
         <div class="ach-prof-meta">
@@ -2246,8 +2298,8 @@
             </select>
             <div class="ach-frame-strip">
               ${frames.map(f => `
-                <button type="button" class="ach-frame-swatch ${f.id === activeDraftFrame ? "active" : ""}" data-fpick="${escapeHtml(f.id)}" title="${escapeHtml(f.label)}: ${escapeHtml(f.passive.label)}" style="${getFrameCardStyle(f.id)}">
-                  ${f.img ? `<img src="${f.img}" alt="${escapeHtml(f.label)}" onerror="this.style.display='none';" />` : ""}
+                <button type="button" class="ach-frame-swatch ${f.id !== "default" ? "has-custom-frame " : ""}${f.id === activeDraftFrame ? "active" : ""}" data-fpick="${escapeHtml(f.id)}" title="${escapeHtml(f.label)}: ${escapeHtml(f.passive.label)}" style="${f.id === "default" ? getFrameCardStyle(f.id) : "border-color:transparent;background:rgba(8,13,26,0.55);"}">
+                  ${f.img ? `<img src="${f.img}" alt="${escapeHtml(f.label)}" onload="window._autoTrimFrameImg&&window._autoTrimFrameImg(this);" onerror="this.style.display='none';" />` : ""}
                   <span>${escapeHtml(f.label)}</span>
                 </button>
               `).join("")}
@@ -2266,7 +2318,7 @@
                 const thumbPrimary = bg.img || bg.fallbackImg || "";
                 const thumbFb = (bg.img && bg.fallbackImg) ? bg.fallbackImg : "";
                 return `
-                  <button type="button" class="ach-frame-swatch ach-bg-swatch ${bg.id === activeDraftBg ? "active" : ""}" data-bgpick="${escapeHtml(bg.id)}" title="${escapeHtml(bg.label)}: ${escapeHtml(bg.passive.label)}" style="${getBackgroundPanelStyle(bg.id)}">
+                  <button type="button" class="ach-frame-swatch ach-bg-swatch ${bg.id === activeDraftBg ? "active" : ""}" data-bgpick="${escapeHtml(bg.id)}" title="${escapeHtml(bg.label)}: ${escapeHtml(bg.passive.label)}" style="${getBackgroundSwatchStyle(bg.id)}">
                     ${thumbPrimary ? `<img src="${thumbPrimary}" data-fb="${thumbFb}" alt="${escapeHtml(bg.label)}" onerror="if(this.dataset.fb){var f=this.dataset.fb;this.dataset.fb='';this.src=f;}else{this.style.display='none';}" />` : ""}
                     <span>${escapeHtml(bg.label)}</span>
                   </button>
@@ -2527,7 +2579,7 @@
         const pFrame = resolveRowFrameId(prof);
         const pBg = resolveRowBackgroundId(prof);
         return `
-      <div class="ach-player-banner-card ${prof.has_platinum_seal ? "plat-plate" : (prof.has_gold_nameplate ? "gold-plate" : "")}" style="${getFrameCardStyle(pFrame)}">
+      <div class="ach-player-banner-card ${pFrame !== "default" ? "has-custom-frame " : ""}${prof.has_platinum_seal ? "plat-plate" : (prof.has_gold_nameplate ? "gold-plate" : "")}" style="${getFrameCardStyle(pFrame)}">
         ${renderFrameBannerOverlayHtml(pFrame)}
         ${renderFramedAvatarHtml(prof.equipped_badge || "🏆", "default", 46, 32)}
         <div class="ach-prof-meta">
@@ -2635,7 +2687,7 @@
           : resolveRowFrameId(row);
         const rowFrameMeta = getFrameMeta(rowFrameId);
         return `
-          <div class="lb-row ${row.has_platinum_seal ? "plat-row" : ""}" data-lb-idx="${idx}" style="${getFrameCardStyle(rowFrameId)}${isMe ? "outline:1.5px solid #38bdf8;" : ""}">
+          <div class="lb-row ${rowFrameId !== "default" ? "has-custom-frame " : ""}${row.has_platinum_seal ? "plat-row" : ""}" data-lb-idx="${idx}" style="${getFrameCardStyle(rowFrameId)}${isMe ? "outline:1.5px solid #38bdf8;" : ""}">
             ${renderFrameBannerOverlayHtml(rowFrameId)}
             <div class="lb-rank">${medal}</div>
             ${renderFramedAvatarHtml(row.equipped_badge || "🏆", "default", 38, 26)}
