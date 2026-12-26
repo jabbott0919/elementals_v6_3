@@ -67,7 +67,34 @@
     {
       tab: "Cover",
       html: () => `
-        <div class="cx-cover">
+        <div class="cx-cover-art-stage" id="cx-cover-art-stage">
+          <div class="cx-cover-art-box">
+            <img
+              class="cx-cover-art-img"
+              src="assets/ui/guidebook_cover.png?v=7.7.39"
+              alt="The Astral Cloud — Adventurer's Field Guidebook"
+              data-fallbacks="assets/ui/guidebook_cover.jpg?v=7.7.39|assets/ui/guidebook_cover.jpeg?v=7.7.39|assets/ui/guidebook_cover.PNG?v=7.7.39|assets/ui/guidebook_cover.JPG?v=7.7.39|assets/ui/guidebook_cover.JPEG?v=7.7.39|assets/ui/guidebook_cover.webp?v=7.7.39|assets/ui/icons/guidebook_cover.png?v=7.7.39|assets/ui/icons/guidebook_cover.jpg?v=7.7.39|assets/ui/icons/guidebook_cover.jpeg?v=7.7.39"
+              onload="var w=document.querySelector('#modal-codex .cx-book-wrap');if(w)w.classList.add('has-cover-art');"
+              onerror="var l=(this.dataset.fallbacks||'').split('|').filter(Boolean);if(l.length){this.dataset.fallbacks=l.slice(1).join('|');this.src=l[0];}else{var st=document.getElementById('cx-cover-art-stage');if(st)st.style.display='none';var fb=document.getElementById('cx-cover-fallback');if(fb)fb.style.display='flex';var w=document.querySelector('#modal-codex .cx-book-wrap');if(w)w.classList.remove('has-cover-art');}"
+            />
+            <button type="button" class="cx-cover-body-hit" data-cx-go="1" title="Tap Cover to Open Guidebook" aria-label="Open Guidebook">
+              <span class="cx-cover-tap-pill">TAP TO OPEN ▶</span>
+            </button>
+            <button type="button" class="cx-cover-tab-hit" data-cx-go="1" title="TOC" aria-label="Open TOC" style="top:2.78%;height:8.68%;"></button>
+            <button type="button" class="cx-cover-tab-hit" data-cx-go="2" title="Board" aria-label="Open Board" style="top:11.46%;height:7.72%;"></button>
+            <button type="button" class="cx-cover-tab-hit" data-cx-go="3" title="Party" aria-label="Open Party" style="top:19.18%;height:7.73%;"></button>
+            <button type="button" class="cx-cover-tab-hit" data-cx-go="4" title="Combat" aria-label="Open Combat" style="top:26.91%;height:7.73%;"></button>
+            <button type="button" class="cx-cover-tab-hit" data-cx-go="5" title="Elem" aria-label="Open Elem" style="top:34.64%;height:7.81%;"></button>
+            <button type="button" class="cx-cover-tab-hit" data-cx-go="6" title="Combos" aria-label="Open Combos" style="top:42.45%;height:7.72%;"></button>
+            <button type="button" class="cx-cover-tab-hit" data-cx-go="7" title="Limit" aria-label="Open Limit" style="top:50.17%;height:7.64%;"></button>
+            <button type="button" class="cx-cover-tab-hit" data-cx-go="8" title="Status" aria-label="Open Status" style="top:57.81%;height:7.81%;"></button>
+            <button type="button" class="cx-cover-tab-hit" data-cx-go="9" title="World" aria-label="Open World" style="top:65.62%;height:7.64%;"></button>
+            <button type="button" class="cx-cover-tab-hit" data-cx-go="10" title="Forge" aria-label="Open Forge" style="top:73.26%;height:7.64%;"></button>
+            <button type="button" class="cx-cover-tab-hit" data-cx-go="11" title="Rift" aria-label="Open Rift" style="top:80.9%;height:7.73%;"></button>
+            <button type="button" class="cx-cover-tab-hit" data-cx-go="12" title="Icons" aria-label="Open Icons" style="top:88.63%;height:8.42%;"></button>
+          </div>
+        </div>
+        <div class="cx-cover" id="cx-cover-fallback" style="display:none;">
           <div class="cx-cover-crest">☁️</div>
           <div class="cx-cover-kicker">ORIN'S STAR-CHART UPLINK</div>
           <h1 class="cx-cover-title">THE<br>ASTRAL<br>CLOUD</h1>
@@ -388,6 +415,19 @@
       .cx-page.flip-in { animation:cxPageIn 0.34s ease; }
       @keyframes cxPageIn { from { opacity:0.2; transform:scale(0.985); } to { opacity:1; transform:scale(1); } }
       .cx-cover { height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; background:linear-gradient(160deg,#2e1a12 0%,#1a0f0a 65%,#120a07 100%); color:#f7e2a8; border-radius:6px; border:2px solid #d4a64a; padding:18px; }
+      .cx-cover-art-stage { width:100%; height:100%; display:flex; align-items:center; justify-content:center; }
+      .cx-cover-art-box { position:relative; aspect-ratio:3 / 4; height:100%; max-width:100%; max-height:100%; display:flex; align-items:center; justify-content:center; border-radius:10px; overflow:hidden; box-shadow:0 22px 55px rgba(0,0,0,0.9); }
+      .cx-cover-art-img { width:100%; height:100%; object-fit:fill; display:block; user-select:none; -webkit-user-drag:none; }
+      .cx-cover-body-hit { position:absolute; left:0; top:0; bottom:0; width:90.8%; background:transparent; border:none; padding:0; cursor:pointer; display:flex; align-items:flex-end; justify-content:center; padding-bottom:3.5%; }
+      .cx-cover-tap-pill { background:rgba(15,10,6,0.78); border:1px solid rgba(254,240,138,0.72); color:#fef08a; font-family:system-ui,sans-serif; font-size:0.62rem; font-weight:900; letter-spacing:1.1px; padding:5px 14px; border-radius:999px; box-shadow:0 4px 14px rgba(0,0,0,0.75); transition:transform 0.14s ease, background 0.14s ease; }
+      .cx-cover-body-hit:active .cx-cover-tap-pill { transform:scale(0.95); background:rgba(180,83,9,0.9); }
+      .cx-cover-tab-hit { position:absolute; right:0; width:9.2%; background:transparent; border:none; padding:0; cursor:pointer; border-radius:0 5px 5px 0; }
+      .cx-cover-tab-hit:active { background:rgba(254,240,138,0.24); }
+      .cx-book-wrap.is-cover-page.has-cover-art .cx-tome { background:transparent; border-color:transparent; box-shadow:none; padding:4px 0; }
+      .cx-book-wrap.is-cover-page.has-cover-art .cx-spine { display:none; }
+      .cx-book-wrap.is-cover-page.has-cover-art .cx-page-stage { border-radius:10px; overflow:visible; }
+      .cx-book-wrap.is-cover-page.has-cover-art .cx-page { background:transparent; border:none; box-shadow:none; padding:0; overflow:hidden; display:flex; align-items:center; justify-content:center; }
+      .cx-book-wrap.is-cover-page.has-cover-art #cx-tabs { display:none !important; }
       .cx-cover-crest { font-size:2.3rem; color:#fbbf24; text-shadow:0 0 18px rgba(251,191,36,0.7); margin-bottom:6px; }
       .cx-cover-kicker { font-size:0.62rem; letter-spacing:1.8px; color:#d4a64a; font-family:system-ui,sans-serif; font-weight:800; margin-bottom:8px; }
       .cx-cover-title { font-size:1.58rem; line-height:1.14; letter-spacing:1.2px; margin:0; text-shadow:0 3px 12px rgba(0,0,0,0.9); }
@@ -528,6 +568,12 @@
     const nextBtn = document.getElementById("cx-next-btn");
     if (!pageEl) return;
 
+    const wrapEl = document.querySelector("#modal-codex .cx-book-wrap");
+    if (wrapEl) {
+      const onCover = (activeShelf === "codex" && currentPage === 0);
+      wrapEl.classList.toggle("is-cover-page", onCover);
+      if (onCover) wrapEl.classList.add("has-cover-art");
+    }
     const p = PAGES[currentPage] || PAGES[0];
     pageEl.className = "cx-page" + (animDir ? " flip-in" : "");
     pageEl.innerHTML = p.html();
@@ -1124,6 +1170,8 @@
     const iconEl = document.getElementById("cx-topbar-icon");
     const titleEl = document.getElementById("cx-topbar-title");
 
+    const wrapEl = document.querySelector("#modal-codex .cx-book-wrap");
+    if (wrapEl && !isGuideMode) wrapEl.classList.remove("is-cover-page");
     if (shelfBar) shelfBar.style.display = isGuideMode ? "none" : "flex";
     if (tabsEl) tabsEl.style.display = isGuideMode ? "flex" : "none";
     if (prevBtn) prevBtn.style.visibility = isGuideMode ? "visible" : "hidden";
