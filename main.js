@@ -3115,6 +3115,29 @@ window.formatHudRubies = function (val) {
  return `${padded.slice(0, 3)},${padded.slice(3)}`;
 };
 
+window.getPartyExpBarState = function (sd = saveData) {
+ const lvl = Math.min(MAX_LEVEL, Math.max(1, Number((sd && sd.level) || 1)));
+ if (lvl >= MAX_LEVEL) {
+  return { level: MAX_LEVEL, pct: 100, label: `Lvl. ${MAX_LEVEL}/${MAX_LEVEL}` };
+ }
+ const prevFloor = lvl <= 1 ? 0 : getCumulativeXpThresholdForNextLevel(lvl - 1);
+ const nextCeil = getCumulativeXpThresholdForNextLevel(lvl);
+ const span = Math.max(1, nextCeil - prevFloor);
+ const curXp = Math.max(prevFloor, Number((sd && sd.xp) || 0));
+ const pct = Math.max(0, Math.min(100, Math.round(((curXp - prevFloor) / span) * 100)));
+ return { level: lvl, pct, label: `Lvl. ${lvl}/${MAX_LEVEL}` };
+};
+
+function syncHudExpBar() {
+ if (!saveData) return;
+ const st = window.getPartyExpBarState(saveData);
+ const fillEl = document.getElementById("hud-exp-fill");
+ const lblEl = document.getElementById("hud-exp-level");
+ const wStr = `${st.pct}%`;
+ if (fillEl && fillEl.style.width !== wStr) fillEl.style.width = wStr;
+ if (lblEl && lblEl.textContent !== st.label) lblEl.textContent = st.label;
+}
+
 function updateBoardHud() {
  if (!saveData) return;
  saveData.rubies = Math.min(MAX_RUBIES, Math.max(0, Math.floor(Number(saveData.rubies ?? 0))));
@@ -3127,6 +3150,7 @@ function updateBoardHud() {
  if (elTile) elTile.textContent = String(saveData.tileIndex || 1);
  if (elRubies) elRubies.textContent = window.formatHudRubies(saveData.rubies);
  if (elLevel) elLevel.textContent = String(saveData.level || 1);
+ syncHudExpBar();
 
  window.renderActiveBuffPillsInto(document.getElementById("board-active-buffs"));
  window.renderActiveBuffPillsInto(document.getElementById("combat-active-buffs"));
@@ -3327,6 +3351,7 @@ function startRenderLoop() {
  if (elTile && elTile.textContent !== String(saveData.tileIndex || 1)) elTile.textContent = String(saveData.tileIndex || 1);
  if (elRubies && elRubies.textContent !== fmtRubies) elRubies.textContent = fmtRubies;
  if (elLevel && elLevel.textContent !== String(saveData.level || 1)) elLevel.textContent = String(saveData.level || 1);
+ syncHudExpBar();
  }
  requestAnimationFrame(frame);
  }
@@ -3713,8 +3738,8 @@ document.addEventListener("DOMContentLoaded", async () => {
  if (btnCredits && modalCredits) btnCredits.addEventListener("click", () => { modalCredits.classList.remove("hidden"); modalCredits.style.display = "flex"; });
  if (btnCloseCredits && modalCredits) btnCloseCredits.addEventListener("click", () => { modalCredits.classList.add("hidden"); modalCredits.style.display = "none"; });
 
- const btnBoardTitle = document.getElementById("btn-board-title");
- if (btnBoardTitle) btnBoardTitle.addEventListener("click", () => { writeLocalSave(saveData); setScreen(GAME_STATE.TITLE); });
+ const btnMainMenu = document.getElementById("btn-main-menu") || document.getElementById("btn-board-title");
+ if (btnMainMenu) btnMainMenu.addEventListener("click", () => { writeLocalSave(saveData); setScreen(GAME_STATE.TITLE); });
 
  const btnRoll = document.getElementById("btn-roll-dice");
  if (btnRoll) btnRoll.addEventListener("click", () => { if (typeof BoardEngine !== "undefined" && typeof BoardEngine.rollDice === "function") BoardEngine.rollDice(); });
@@ -3924,13 +3949,17 @@ document.addEventListener("DOMContentLoaded", async () => {
  bindDbg("dbg-rubies", () => { saveData.rubies = Math.min(MAX_RUBIES, Number(saveData.rubies || 0) + 1000); writeLocalSave(saveData); updateBoardHud(); window.showToast("◆ +1,000 Rubies added!"); });
  bindDbg("dbg-lv-up", () => {
  const nextLv = Math.min(25, Number(saveData.level || 1) + 1);
- saveData.level = nextLv; window.syncPartyMaxStats(true); writeLocalSave(saveData); updateBoardHud();
+ saveData.level = nextLv;
+ saveData.xp = nextLv <= 1 ? 0 : (nextLv >= 25 ? MAX_CUMULATIVE_XP : getCumulativeXpThresholdForNextLevel(nextLv - 1));
+ window.syncPartyMaxStats(true); writeLocalSave(saveData); updateBoardHud();
  if (window.CombatEngine && currentState === GAME_STATE.COMBAT) window.CombatEngine.renderCombatScene();
  window.showToast(`⬆️ Party set to Level ${nextLv}!`);
  });
  bindDbg("dbg-lv-down", () => {
  const nextLv = Math.max(1, Number(saveData.level || 1) - 1);
- saveData.level = nextLv; window.syncPartyMaxStats(true); writeLocalSave(saveData); updateBoardHud();
+ saveData.level = nextLv;
+ saveData.xp = nextLv <= 1 ? 0 : getCumulativeXpThresholdForNextLevel(nextLv - 1);
+ window.syncPartyMaxStats(true); writeLocalSave(saveData); updateBoardHud();
  if (window.CombatEngine && currentState === GAME_STATE.COMBAT) window.CombatEngine.renderCombatScene();
  window.showToast(`⬇️ Party set to Level ${nextLv}!`);
  });

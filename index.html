@@ -6,7 +6,7 @@
  <meta name="apple-mobile-web-app-capable" content="yes" />
  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
  <title>Elementals v7.7.26</title>
- <link rel="stylesheet" href="style.css?v=7.7.26" />
+ <link rel="stylesheet" href="style.css?v=7.7.30" />
 </head>
 <body>
  <div id="game-shell">
@@ -45,24 +45,25 @@
  <button id="btn-zoom-out" type="button" class="cam-btn" title="Zoom Out">－</button>
  <button id="btn-recenter" type="button" class="cam-btn" title="Center Camera">◎</button>
  <button id="btn-board-settings" type="button" class="cam-btn" title="Game Settings">⚙️</button>
+ <button id="btn-debug-menu" type="button" class="cam-btn" title="Debug Menu">🛠️</button>
  </div>
  </div>
  <div class="board-top-hud">
  <div class="board-hud-side-slot left">
- <button id="btn-board-title" type="button" class="board-sub-btn board-title-dock-btn" title="Return to Title" aria-label="Return to Title">
- <img class="board-title-btn-icon" src="assets/ui/icons/ui_title.png" alt="Title" data-fallbacks="assets/ui/icons/ui_title.PNG|assets/ui/ui_title.png|assets/ui/ui_title.PNG" onload="if(this.naturalWidth>this.naturalHeight*1.35){this.style.display='none';this.nextElementSibling.style.display='inline-flex';}" onerror="var l=(this.dataset.fallbacks||'').split('|').filter(Boolean);if(l.length){this.dataset.fallbacks=l.slice(1).join('|');this.src=l[0];}else{this.style.display='none';this.nextElementSibling.style.display='inline-flex';}" />
- <span class="board-title-btn-fb" style="display:none;">◀</span>
+ <button id="btn-main-menu" type="button" class="board-main-menu-btn" title="Main Menu" aria-label="Main Menu">
+ <img class="board-main-menu-icon" src="assets/ui/icons/ui_main_menu.png?v=7.7.30" alt="Main Menu" data-fallbacks="assets/ui/icons/ui_main_menu.PNG?v=7.7.30|assets/ui/icons/ui_title_menu.png?v=7.7.30|assets/ui/icons/ui_title.png?v=7.7.30|assets/ui/ui_main_menu.png" onerror="var l=(this.dataset.fallbacks||'').split('|').filter(Boolean);if(l.length){this.dataset.fallbacks=l.slice(1).join('|');this.src=l[0];}else{this.style.display='none';this.nextElementSibling.style.display='inline-flex';}" />
+ <span class="board-main-menu-fb" style="display:none;">◀</span>
  </button>
  </div>
  <div id="hud-board-banner" class="board-title-banner">
- <img class="board-title-bg-img" src="assets/ui/icons/board_title_bg.png" alt="" aria-hidden="true" data-fallbacks="assets/ui/icons/board_title_bg.PNG|assets/ui/board_title_bg.png|assets/ui/board_title_bg.PNG|assets/uo/icons/board_title_bg.png" onerror="var l=(this.dataset.fallbacks||'').split('|').filter(Boolean);if(l.length){this.dataset.fallbacks=l.slice(1).join('|');this.src=l[0];}else{this.parentElement.classList.add('no-banner-img');this.style.display='none';}" />
+ <img class="board-title-bg-img" src="assets/ui/icons/board_title_bg.png?v=7.7.30" alt="" aria-hidden="true" data-fallbacks="assets/ui/icons/board_title_bg.PNG?v=7.7.30|assets/ui/board_title_bg.png?v=7.7.30" onerror="var l=(this.dataset.fallbacks||'').split('|').filter(Boolean);if(l.length){this.dataset.fallbacks=l.slice(1).join('|');this.src=l[0];}else{this.parentElement.classList.add('no-banner-img');this.style.display='none';}" />
  <div class="board-title-text-wrap">
  <span id="hud-board-name" class="board-title-main">Board 1: Verdant Wilds</span>
  <span class="board-title-sub">Tile <span id="hud-tile-num">1</span>/100</span>
  </div>
  </div>
  <div class="board-hud-side-slot right">
- <button id="btn-debug-menu" type="button" class="cam-btn board-debug-slot-btn" title="Debug Menu">🛠️</button>
+ <button id="btn-board-achievements" type="button" class="board-sub-btn board-ach-slot-btn ach-hud-btn-rel" title="Trophies &amp; Public Leaderboard" aria-label="Trophies &amp; Public Leaderboard" onclick="if(window.AchievementSystem&&typeof window.AchievementSystem.openModal==='function'){window.AchievementSystem.openModal('trophies');}">🏆<span id="ach-dot-board" class="ach-notif-dot hidden">0</span></button>
  </div>
  </div>
  <div id="board-active-buffs" class="board-active-buffs"></div>
@@ -89,14 +90,29 @@
 
  <div class="board-bottom-hud">
  <div id="board-party-strip" class="board-party-strip"></div>
+ <div id="board-exp-row" class="board-exp-row" title="Party Experience">
+ <div class="board-exp-track">
+ <div id="hud-exp-fill" class="board-exp-fill" style="width:0%;"></div>
+ </div>
+ <span id="hud-exp-level" class="board-exp-label">Lvl. 1/25</span>
+ </div>
  <div class="board-action-bar board-action-bar-7">
- <button id="btn-board-cloud" type="button" class="board-sub-btn" title="Astral Cloud Save &amp; Sync"><img src="assets/ui/icons/ui_cloud.png" alt="Cloud" style="width:20px;height:20px;object-fit:contain;" /><span>CLOUD</span></button>
- <button id="btn-other-realm" type="button" class="board-sub-btn other-realm-hud-btn" title="The Other Realm"><span>🌌</span><span>RIFT</span></button>
- <button id="btn-board-guide" type="button" class="board-sub-btn" title="The Aetherguard Encyclopedia"><img src="assets/ui/icons/ui_guidebook_icon.png" alt="Tome" style="width:20px;height:20px;object-fit:contain;" onerror="this.onerror=null;this.src='assets/ui/icons/ui_bestiary.png';" /><span>TOME</span></button>
- <button id="btn-roll-dice" type="button" class="dice-roll-btn" title="Roll 1d6"><span>🎲</span><span>ROLL</span></button>
- <button id="btn-open-armory" type="button" class="board-sub-btn" title="Party &amp; Astral Armory"><span>🛡️</span><span>PARTY</span></button>
- <button id="btn-open-bag" type="button" class="board-sub-btn" title="Inventory Bag"><span>🎒</span><span>BAG</span></button>
- <button id="btn-open-cook" type="button" class="board-sub-btn cook-bottom-btn" title="Hearth Kitchen"><span>🍳</span><span>COOK</span></button>
+ <button id="btn-board-cloud" type="button" class="board-sub-btn" title="Astral Cloud Save &amp; Sync" aria-label="Cloud Save"><img class="dock-btn-img" src="assets/ui/icons/ui_cloud.png" alt="" /></button>
+ <button id="btn-other-realm" type="button" class="board-sub-btn other-realm-hud-btn" title="The Other Realm" aria-label="The Other Realm"><span>🌌</span></button>
+ <button id="btn-board-guide" type="button" class="board-sub-btn" title="The Aetherguard Encyclopedia" aria-label="Encyclopedia"><img class="dock-btn-img" src="assets/ui/icons/ui_guidebook_icon.png" alt="" onerror="this.onerror=null;this.src='assets/ui/icons/ui_bestiary.png';" /></button>
+ <button id="btn-roll-dice" type="button" class="dice-roll-btn" title="Roll 1d6" aria-label="Roll Dice">
+ <svg class="roll-white-die-svg" viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+ <rect x="4" y="4" width="28" height="28" rx="6.5" fill="#ffffff" stroke="#3b2104" stroke-width="2"/>
+ <circle cx="11.5" cy="11.5" r="2.6" fill="#2b1603"/>
+ <circle cx="24.5" cy="11.5" r="2.6" fill="#2b1603"/>
+ <circle cx="18" cy="18" r="2.6" fill="#2b1603"/>
+ <circle cx="11.5" cy="24.5" r="2.6" fill="#2b1603"/>
+ <circle cx="24.5" cy="24.5" r="2.6" fill="#2b1603"/>
+ </svg>
+ </button>
+ <button id="btn-open-armory" type="button" class="board-sub-btn" title="Party &amp; Astral Armory" aria-label="Party"><span>🛡️</span></button>
+ <button id="btn-open-bag" type="button" class="board-sub-btn" title="Inventory Bag" aria-label="Bag"><span>🎒</span></button>
+ <button id="btn-open-cook" type="button" class="board-sub-btn cook-bottom-btn" title="Hearth Kitchen" aria-label="Cook"><span>🍳</span></button>
  </div>
  </div>
  </div>
@@ -681,10 +697,10 @@
  <script src="audio.js?v=7.7.26"></script>
  <script src="ui_icons.js?v=7.7.26"></script>
  <script src="boards_data.js?v=7.7.26"></script>
- <script src="board.js?v=7.7.26"></script>
+ <script src="board.js?v=7.7.30"></script>
  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
  <script src="cloud_save.js?v=7.7.26"></script>
- <script src="main.js?v=7.7.26"></script>
+ <script src="main.js?v=7.7.30"></script>
  <script src="loot.js?v=7.7.26"></script>
  <script src="other_realm.js?v=7.7.26"></script>
  <script src="shop.js?v=7.7.26"></script>
