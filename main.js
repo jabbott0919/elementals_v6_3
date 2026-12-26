@@ -1815,7 +1815,7 @@ function normalizeSave(raw) {
  merged.tileIndex = Number(merged.tileIndex) || 1;
  merged.level = Math.min(25, Math.max(1, Number(merged.level) || 1));
  merged.xp = Math.min(4575, Math.max(0, Number(merged.xp) || 0));
- merged.rubies = Math.min(999999, Math.max(0, Math.floor(Number(merged.rubies ?? 150))));
+ merged.rubies = Math.min(9999999, Math.max(0, Math.floor(Number(merged.rubies ?? 150))));
  return merged;
 }
 
@@ -3108,11 +3108,54 @@ window.renderActiveBuffPillsInto = function (containerEl) {
  });
 };
 
-const MAX_RUBIES = 999999;
+window.autoTrimBannerImg = function (imgEl) {
+ if (!imgEl || imgEl.dataset.trimmed === "1") return;
+ try {
+  const nw = imgEl.naturalWidth || 0;
+  const nh = imgEl.naturalHeight || 0;
+  if (nw < 16 || nh < 16) return;
+  const c = document.createElement("canvas");
+  c.width = nw;
+  c.height = nh;
+  const ctx = c.getContext("2d");
+  if (!ctx) return;
+  ctx.drawImage(imgEl, 0, 0);
+  const data = ctx.getImageData(0, 0, nw, nh).data;
+  let minX = nw, minY = nh, maxX = -1, maxY = -1;
+  for (let y = 0; y < nh; y++) {
+   const rowOff = y * nw * 4;
+   for (let x = 0; x < nw; x++) {
+    if (data[rowOff + x * 4 + 3] > 20) {
+     if (x < minX) minX = x;
+     if (x > maxX) maxX = x;
+     if (y < minY) minY = y;
+     if (y > maxY) maxY = y;
+    }
+   }
+  }
+  if (maxX <= minX || maxY <= minY) return;
+  const tw = maxX - minX + 1;
+  const th = maxY - minY + 1;
+  imgEl.dataset.trimmed = "1";
+  if (tw < nw * 0.96 || th < nh * 0.96) {
+   const out = document.createElement("canvas");
+   out.width = tw;
+   out.height = th;
+   out.getContext("2d").drawImage(c, minX, minY, tw, th, 0, 0, tw, th);
+   imgEl.src = out.toDataURL("image/png");
+  }
+  if (imgEl.parentElement) {
+   imgEl.parentElement.classList.add("is-trimmed");
+   imgEl.parentElement.style.aspectRatio = `${tw} / ${th}`;
+  }
+ } catch (_) {}
+};
+
+const MAX_RUBIES = 9999999;
 window.formatHudRubies = function (val) {
  const clamped = Math.min(MAX_RUBIES, Math.max(0, Math.floor(Number(val) || 0)));
- const padded = String(clamped).padStart(6, "0");
- return `${padded.slice(0, 3)},${padded.slice(3)}`;
+ const padded = String(clamped).padStart(7, "0");
+ return `${padded.slice(0, 1)},${padded.slice(1, 4)},${padded.slice(4)}`;
 };
 
 window.getPartyExpBarState = function (sd = saveData) {

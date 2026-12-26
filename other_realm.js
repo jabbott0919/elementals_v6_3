@@ -1549,7 +1549,7 @@
 
     const btnOpen = document.getElementById("btn-other-realm");
     if (btnOpen) {
-      btnOpen.innerHTML = `<span style="display:flex;flex-direction:column;align-items:center;gap:2px;">${ic("ui_other_realm", "🌌")}<span>RIFT</span></span>`;
+      btnOpen.innerHTML = `${ic("ui_other_realm", "🌌")}`;
       btnOpen.addEventListener("click", openHubModal);
     }
     syncHudBadge();

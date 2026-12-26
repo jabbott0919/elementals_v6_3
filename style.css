@@ -4862,12 +4862,12 @@ h1, h2, h3,
   z-index: 18;
 }
 
-/* Left side of full-width top black strip: 6-digit Ruby counter */
+/* Left side of full-width top black strip: 7-digit Ruby counter (up to 9,999,999) */
 #ui-board .board-ruby-pill {
   flex: 0 0 auto;
-  min-width: 96px;
+  min-width: 112px;
   height: 32px;
-  padding: 4px 10px;
+  padding: 4px 11px;
   border-radius: 8px;
   display: inline-flex;
   align-items: center;
@@ -5003,14 +5003,16 @@ h1, h2, h3,
   height: 24px;
 }
 
-/* #5: Dead-Center Board Title Scroll Banner (assets/ui/icons/board_title_bg.png) */
+/* #5: Dead-Center Board Title Scroll Banner (assets/ui/icons/board_title_bg.png)
+   Preserves true ~3:1 scroll aspect ratio without vertical squishing whether PNG has transparent outer canvas margins or is tightly cropped */
 #ui-board .board-title-banner {
   position: relative;
   justify-self: center;
   width: 100%;
-  max-width: 296px;
-  min-height: 54px;
-  padding: 7px 28px;
+  max-width: 248px;
+  aspect-ratio: 2.96 / 1;
+  min-height: 76px;
+  padding: 10px 26px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -5018,15 +5020,29 @@ h1, h2, h3,
   border: none;
 }
 
+/* Pre-trim default: scales uncropped 16:9 transparent PNG proportionally around center so it does not squish before canvas auto-trim completes */
 #ui-board .board-title-bg-img {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: fill;
+  left: 50%;
+  top: 50%;
+  width: 116%;
+  height: auto;
+  transform: translate(-50%, -50%);
+  object-fit: contain;
   pointer-events: none;
   z-index: 0;
-  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.85));
+  filter: drop-shadow(0 5px 12px rgba(0, 0, 0, 0.86));
+}
+
+/* Once autoTrimBannerImg trims transparent outer margins, fit cleanly inside exact artwork aspect-ratio box */
+#ui-board .board-title-banner.is-trimmed .board-title-bg-img {
+  inset: 0;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  transform: none;
+  object-fit: contain;
 }
 
 #ui-board .board-title-banner.no-banner-img {
@@ -5148,7 +5164,7 @@ h1, h2, h3,
     width: 34px;
   }
   #ui-board .board-ruby-pill {
-    min-width: 88px;
+    min-width: 102px;
     padding: 4px 8px;
     font-size: 0.73rem;
   }
@@ -5176,8 +5192,9 @@ h1, h2, h3,
     height: 24px;
   }
   #ui-board .board-title-banner {
-    min-height: 48px;
-    padding: 6px 22px;
+    max-width: 224px;
+    min-height: 68px;
+    padding: 8px 22px;
   }
   #ui-board .board-title-main {
     font-size: 0.67rem;
@@ -5309,4 +5326,9 @@ h1, h2, h3,
     width: 22px;
     height: 22px;
   }
+}
+
+/* Icon-only enforcement on bottom dock (hides RIFT text label even if an older other_realm.js is cached) */
+#ui-board .board-action-bar.board-action-bar-7 #btn-other-realm > span > span:not(.ui-ic-wrap):not(.ui-ic-fb) {
+  display: none !important;
 }

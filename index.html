@@ -6,7 +6,7 @@
  <meta name="apple-mobile-web-app-capable" content="yes" />
  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
  <title>Elementals v7.7.26</title>
- <link rel="stylesheet" href="style.css?v=7.7.30" />
+ <link rel="stylesheet" href="style.css?v=7.7.31" />
 </head>
 <body>
  <div id="game-shell">
@@ -39,7 +39,7 @@
  <div id="ui-board" class="screen-layer" style="display:none;">
  <div class="board-top-stack">
  <div class="board-top-strip">
- <div class="hud-pill gold board-ruby-pill" title="Rubies (Max 999,999)">◆ <span id="hud-rubies">000,250</span></div>
+ <div class="hud-pill gold board-ruby-pill" title="Rubies (Max 9,999,999)">◆ <span id="hud-rubies">0,000,250</span></div>
  <div class="board-side-controls">
  <button id="btn-zoom-in" type="button" class="cam-btn" title="Zoom In">＋</button>
  <button id="btn-zoom-out" type="button" class="cam-btn" title="Zoom Out">－</button>
@@ -51,12 +51,12 @@
  <div class="board-top-hud">
  <div class="board-hud-side-slot left">
  <button id="btn-main-menu" type="button" class="board-main-menu-btn" title="Main Menu" aria-label="Main Menu">
- <img class="board-main-menu-icon" src="assets/ui/icons/ui_main_menu.png?v=7.7.30" alt="Main Menu" data-fallbacks="assets/ui/icons/ui_main_menu.PNG?v=7.7.30|assets/ui/icons/ui_title_menu.png?v=7.7.30|assets/ui/icons/ui_title.png?v=7.7.30|assets/ui/ui_main_menu.png" onerror="var l=(this.dataset.fallbacks||'').split('|').filter(Boolean);if(l.length){this.dataset.fallbacks=l.slice(1).join('|');this.src=l[0];}else{this.style.display='none';this.nextElementSibling.style.display='inline-flex';}" />
+ <img class="board-main-menu-icon" src="assets/ui/icons/ui_main_menu.png?v=7.7.31" alt="Main Menu" data-fallbacks="assets/ui/icons/ui_main_menu.PNG?v=7.7.31|assets/ui/icons/ui_title_menu.png?v=7.7.31|assets/ui/icons/ui_title.png?v=7.7.31|assets/ui/ui_main_menu.png" onerror="var l=(this.dataset.fallbacks||'').split('|').filter(Boolean);if(l.length){this.dataset.fallbacks=l.slice(1).join('|');this.src=l[0];}else{this.style.display='none';this.nextElementSibling.style.display='inline-flex';}" />
  <span class="board-main-menu-fb" style="display:none;">◀</span>
  </button>
  </div>
  <div id="hud-board-banner" class="board-title-banner">
- <img class="board-title-bg-img" src="assets/ui/icons/board_title_bg.png?v=7.7.30" alt="" aria-hidden="true" data-fallbacks="assets/ui/icons/board_title_bg.PNG?v=7.7.30|assets/ui/board_title_bg.png?v=7.7.30" onerror="var l=(this.dataset.fallbacks||'').split('|').filter(Boolean);if(l.length){this.dataset.fallbacks=l.slice(1).join('|');this.src=l[0];}else{this.parentElement.classList.add('no-banner-img');this.style.display='none';}" />
+ <img class="board-title-bg-img" src="assets/ui/icons/board_title_bg.png?v=7.7.31" alt="" aria-hidden="true" onload="window.autoTrimBannerImg&&window.autoTrimBannerImg(this)" data-fallbacks="assets/ui/icons/board_title_bg.PNG?v=7.7.31|assets/ui/board_title_bg.png?v=7.7.31" onerror="var l=(this.dataset.fallbacks||'').split('|').filter(Boolean);if(l.length){this.dataset.fallbacks=l.slice(1).join('|');this.src=l[0];}else{this.parentElement.classList.add('no-banner-img');this.style.display='none';}" />
  <div class="board-title-text-wrap">
  <span id="hud-board-name" class="board-title-main">Board 1: Verdant Wilds</span>
  <span class="board-title-sub">Tile <span id="hud-tile-num">1</span>/100</span>
@@ -697,12 +697,12 @@
  <script src="audio.js?v=7.7.26"></script>
  <script src="ui_icons.js?v=7.7.26"></script>
  <script src="boards_data.js?v=7.7.26"></script>
- <script src="board.js?v=7.7.30"></script>
+ <script src="board.js?v=7.7.31"></script>
  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
  <script src="cloud_save.js?v=7.7.26"></script>
- <script src="main.js?v=7.7.30"></script>
+ <script src="main.js?v=7.7.31"></script>
  <script src="loot.js?v=7.7.26"></script>
- <script src="other_realm.js?v=7.7.26"></script>
+ <script src="other_realm.js?v=7.7.31"></script>
  <script src="shop.js?v=7.7.26"></script>
  <script src="cooking.js?v=7.7.26"></script>
  <script src="bag.js?v=7.7.26"></script>
