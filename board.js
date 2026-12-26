@@ -927,9 +927,38 @@ const BoardEngine = (() => {
  isMoving = true;
  }
 
- function onPassedStep() {
- const stepXp = typeof window.getEconParam === "function" ? window.getEconParam("TILE_STEP_XP", 6) : 6;
- if (typeof window.grantPartyXp === "function") window.grantPartyXp(stepXp);
+ function onPassedStep(tileObj) {
+ const baseStepXp = typeof window.getEconParam === "function" ? window.getEconParam("TILE_STEP_XP", 6) : 6;
+ const sd = window.saveData;
+ const cpStep = (window.AchievementSystem && typeof window.AchievementSystem.getEquippedCosmeticPassives === "function")
+  ? (window.AchievementSystem.getEquippedCosmeticPassives(sd).stats || {})
+  : {};
+ const flatBonusXp = Number(cpStep.tileStepXpFlat || 0);
+ const stepXp = Math.max(0, baseStepXp + flatBonusXp);
+ if (typeof window.grantPartyXp === "function") window.grantPartyXp(stepXp, { source: "tile" });
+
+ if (sd && Array.isArray(sd.party)) {
+  const stepLb = Number(cpStep.tileStepLbFlat || 0);
+  if (stepLb > 0) {
+   sd.party.forEach(h => {
+    if ((h.hp || 0) > 0) h.lb = Math.min(300, Number(h.lb || 0) + stepLb);
+   });
+  }
+  const safeHealPct = Number(cpStep.safeTileHealPct || 0);
+  if (safeHealPct > 0 && tileObj) {
+   const isForkNode = Array.isArray(tileObj.next) && tileObj.next.length > 1;
+   const tType = String(tileObj.type || "NORMAL").toUpperCase();
+   const isSafeOrFork = isForkNode || tType === "SAFE" || tType === "NORMAL" || tType === "EMPTY" || tType === "START";
+   if (isSafeOrFork) {
+    sd.party.forEach(h => {
+     if ((h.hp || 0) > 0) {
+      h.hp = Math.min(h.maxHp, h.hp + Math.max(1, Math.round((h.maxHp || 100) * (safeHealPct / 100))));
+      h.mp = Math.min(h.maxMp, (h.mp || 0) + Math.max(1, Math.round((h.maxMp || 40) * (safeHealPct / 100))));
+     }
+    });
+   }
+  }
+ }
  }
 
  const BARNABY_BARKS = {

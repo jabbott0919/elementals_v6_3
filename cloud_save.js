@@ -33,6 +33,7 @@
         if (ov.equippedBadge) prof.equippedBadge = ov.equippedBadge;
         if (ov.equippedTitle) prof.equippedTitle = ov.equippedTitle;
         if (ov.equippedFrame) prof.equippedFrame = ov.equippedFrame;
+        if (ov.equippedBackground) prof.equippedBackground = ov.equippedBackground;
         prof._profileUpdatedAt = Number(ov.updatedAt);
       }
     } catch (_) {}

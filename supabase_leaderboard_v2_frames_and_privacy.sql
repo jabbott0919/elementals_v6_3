@@ -14,3 +14,7 @@ alter table if exists public.player_profiles
 -- 3) Ensure unique usernames (case-insensitive)
 create unique index if not exists player_profiles_callsign_unique_idx
   on public.player_profiles (lower(callsign));
+
+-- 4) Adds equipable profile backgrounds (board & meal utility cosmetics)
+alter table if exists public.player_profiles
+  add column if not exists equipped_background text default 'default';

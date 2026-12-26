@@ -283,6 +283,15 @@
     if (!sd || !sd.inventory || !sd.inventory.consumables) return false;
     const cur = Number(sd.inventory.consumables[itemId] || 0);
     if (cur <= 0) return false;
+    if (/^itm_board_/.test(String(itemId || "")) && window.AchievementSystem && typeof window.AchievementSystem.getEquippedCosmeticPassives === "function") {
+      const cp = window.AchievementSystem.getEquippedCosmeticPassives(sd).stats || {};
+      const saveBoardPct = Math.min(90, Number(cp.saveBoardUtilPct || 0));
+      if (saveBoardPct > 0 && Math.random() * 100 < saveBoardPct) {
+        window._lastBoardUtilSaved = true;
+        return true;
+      }
+    }
+    window._lastBoardUtilSaved = false;
     sd.inventory.consumables[itemId] = cur - 1;
     if (sd.inventory.consumables[itemId] <= 0) delete sd.inventory.consumables[itemId];
     return true;
@@ -323,23 +332,46 @@
       const cookedMap = sd.inventory && sd.inventory.cookedMeals;
       const entry = cookedMap && cookedMap[item.id];
       if (!entry || Number(entry.qty || 0) <= 0 || Number(entry.stars || 0) <= 0) return;
-      entry.qty = Number(entry.qty) - 1;
-      if (entry.qty <= 0) delete cookedMap[item.id];
+
+      const cpMeal = (window.AchievementSystem && typeof window.AchievementSystem.getEquippedCosmeticPassives === "function")
+        ? (window.AchievementSystem.getEquippedCosmeticPassives(sd).stats || {})
+        : {};
+      const saveMealPct = Math.min(90, Number(cpMeal.saveMealOnEatPct || 0));
+      const savedPortion = saveMealPct > 0 && (Math.random() * 100 < saveMealPct);
+      if (!savedPortion) {
+        entry.qty = Number(entry.qty) - 1;
+        if (entry.qty <= 0) delete cookedMap[item.id];
+      }
+
+      const eatPotencyPct = Number(cpMeal.eatMealPotencyPct || 0);
+      const potFactor = eatPotencyPct > 0 ? (1 + eatPotencyPct / 100) : 1.0;
+      const scaledStats = {};
+      Object.entries(entry.stats || {}).forEach(([sk, sv]) => {
+        const nVal = Number(sv || 0);
+        scaledStats[sk] = sk === "status_resist_poison_bleed" ? nVal : Math.round(nVal * potFactor * 100) / 100;
+      });
+      const extraFightsOnEat = Number(cpMeal.eatMealExtraFight || 0);
+      const totalFights = Math.max(1, Number(entry.fightsRemaining || 1) + extraFightsOnEat);
+
       sd.activeMealBuff = {
         recipeId: entry.recipeId,
         name: entry.name,
         stars: entry.stars,
-        multiplier: entry.multiplier,
+        multiplier: Math.round(Number(entry.multiplier || 1) * potFactor * 1000) / 1000,
         buffCode: entry.buffCode,
-        stats: Object.assign({}, entry.stats || {}),
+        stats: scaledStats,
         label: entry.label,
-        fightsRemaining: Number(entry.fightsRemaining || 1)
+        fightsRemaining: totalFights
       };
       if (typeof window.syncPartyMaxStats === "function") window.syncPartyMaxStats(false);
       if (typeof window.writeLocalSave === "function") window.writeLocalSave(sd);
       if (typeof window.updateBoardHud === "function") window.updateBoardHud();
       if (typeof window.showToast === "function") {
-        window.showToast(`🍲 Ate ${entry.name} (${"★".repeat(entry.stars)})! ${entry.label}`);
+        const extraTags = [];
+        if (savedPortion) extraTags.push("✨ Portion Saved!");
+        if (extraFightsOnEat > 0) extraTags.push(`${totalFights} Fights`);
+        if (eatPotencyPct > 0) extraTags.push(`+${eatPotencyPct}% Potency`);
+        window.showToast(`🍲 Ate ${entry.name} (${"★".repeat(entry.stars)})! ${entry.label}${extraTags.length ? ` • ${extraTags.join(" • ")}` : ""}`);
       }
       render();
       return;
@@ -353,7 +385,8 @@
       if (!consumeOne(id)) return;
       pm.forcedNextDiceRoll = Number(chosenArg);
       subPickerMode = null;
-      if (typeof window.showToast === "function") window.showToast(`🎲 Loaded 1d6 armed! Next roll locked to ${chosenArg}.`);
+      if (window.AchievementSystem && typeof window.AchievementSystem.recordBoardUtilityUsed === "function") window.AchievementSystem.recordBoardUtilityUsed();
+      if (typeof window.showToast === "function") window.showToast(`🎲 Loaded 1d6 armed! Next roll locked to ${chosenArg}${window._lastBoardUtilSaved ? " (✨ Item Saved!)" : ""}.`);
     } else if (id === "itm_board_02") {
       if (pm.wardOfPassageActive) {
         if (typeof window.showToast === "function") window.showToast("🛡️ Ward of Passage is already armed!");
@@ -362,17 +395,17 @@
       if (!consumeOne(id)) return;
       pm.wardOfPassageActive = true;
       if (window.AchievementSystem && typeof window.AchievementSystem.recordBoardUtilityUsed === "function") window.AchievementSystem.recordBoardUtilityUsed();
-      if (typeof window.showToast === "function") window.showToast("🛡️ Ward of Passage armed! Next Hazard penalty shatters.");
+      if (typeof window.showToast === "function") window.showToast(`🛡️ Ward of Passage armed! Next Hazard penalty shatters${window._lastBoardUtilSaved ? " (✨ Item Saved!)" : ""}.`);
     } else if (id === "itm_board_03") {
       if (!consumeOne(id)) return;
       pm.nextMoveBonus = Number(pm.nextMoveBonus || 0) + 3;
       if (window.AchievementSystem && typeof window.AchievementSystem.recordBoardUtilityUsed === "function") window.AchievementSystem.recordBoardUtilityUsed();
-      if (typeof window.showToast === "function") window.showToast("🥾 Zephyr Boots! +3 tiles added to your next roll.");
+      if (typeof window.showToast === "function") window.showToast(`🥾 Zephyr Boots! +3 tiles added to your next roll${window._lastBoardUtilSaved ? " (✨ Item Saved!)" : ""}.`);
     } else if (id === "itm_board_04") {
       if (!consumeOne(id)) return;
       pm.doubleRubyTilesRemaining = Number(pm.doubleRubyTilesRemaining || 0) + 3;
       if (window.AchievementSystem && typeof window.AchievementSystem.recordBoardUtilityUsed === "function") window.AchievementSystem.recordBoardUtilityUsed();
-      if (typeof window.showToast === "function") window.showToast(`🧲 Fortune's Magnet! 2x Ruby rewards for the next ${pm.doubleRubyTilesRemaining} reward tiles.`);
+      if (typeof window.showToast === "function") window.showToast(`🧲 Fortune's Magnet! 2x Ruby rewards for the next ${pm.doubleRubyTilesRemaining} reward tiles${window._lastBoardUtilSaved ? " (✨ Item Saved!)" : ""}.`);
     } else if (id === "itm_revive_02" || id === "itm_cure_02") {
       if (id === "itm_revive_02") {
         const koAllies = (sd.party || []).filter(h => Number(h.hp || 0) <= 0);

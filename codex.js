@@ -1028,6 +1028,7 @@
     const unlockedAchCnt = Object.keys(unlockedAch).length;
 
     const frames = Array.isArray(achSys.FRAME_CATALOG) ? achSys.FRAME_CATALOG : [];
+    const backgrounds = Array.isArray(achSys.BACKGROUND_CATALOG) ? achSys.BACKGROUND_CATALOG : [];
     const titlesMap = achSys.TITLE_PASSIVES || {};
     const allTitles = Object.keys(titlesMap);
     const badgesMap = achSys.BADGE_PASSIVES || {};
@@ -1068,6 +1069,22 @@
         }).join("")}
       </div>
 
+      <div style="font-family:system-ui,sans-serif;font-size:0.60rem;font-weight:900;color:#8a5a18;margin:6px 0 4px;">🏞️ PROFILE BACKGROUNDS (${backgrounds.filter(b => !b.ach || unlockedAch[b.ach]).length}/${backgrounds.length})</div>
+      <div class="cx-grid-2" style="margin-bottom:9px;">
+        ${backgrounds.map(b => {
+          const owned = !b.ach || Boolean(unlockedAch[b.ach]);
+          const bgPreview = b.img || b.fallbackImg || "";
+          const bgFb = (b.img && b.fallbackImg) ? b.fallbackImg : "";
+          return `
+            <div class="cx-mini-card" style="position:relative;overflow:hidden;${owned ? "border-color:#b48a3e;background:rgba(255,255,255,0.65);" : "opacity:0.62;"}">
+              ${owned && bgPreview ? `<img src="${bgPreview}" data-fb="${bgFb}" alt="" style="width:100%;height:34px;object-fit:cover;border-radius:4px;margin-bottom:2px;" onerror="if(this.dataset.fb){var f=this.dataset.fb;this.dataset.fb='';this.src=f;}else{this.style.display='none';}" />` : ""}
+              <b>${owned ? escapeHtml(b.label) : "🔒 Locked Background"}</b>
+              <span style="font-size:0.55rem;color:#3f2610;">${owned ? escapeHtml(b.passive && b.passive.label) : "Unlock via Trophy Hall"}</span>
+            </div>
+          `;
+        }).join("")}
+      </div>
+
       <div style="font-family:system-ui,sans-serif;font-size:0.60rem;font-weight:900;color:#8a5a18;margin:6px 0 4px;">« PLAYER TITLES » (${unlockedTitles.size}/${allTitles.length})</div>
       <div class="cx-grid-2" style="margin-bottom:9px;">
         ${allTitles.map(t => {
@@ -1095,7 +1112,7 @@
         }).join("")}
       </div>
     `;
-    setFooterStatus(`Trophies: ${unlockedAchCnt}/${totalAchs} • Frames: ${frames.filter(f => !f.ach || unlockedAch[f.ach]).length}/${frames.length}`);
+    setFooterStatus(`Trophies: ${unlockedAchCnt}/${totalAchs} • Frames: ${frames.filter(f => !f.ach || unlockedAch[f.ach]).length}/${frames.length} • BGs: ${backgrounds.filter(b => !b.ach || unlockedAch[b.ach]).length}/${backgrounds.length}`);
   }
 
   function applyModalModeChrome(isGuideMode) {

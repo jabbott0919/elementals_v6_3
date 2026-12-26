@@ -1150,12 +1150,21 @@ window.openBlacksmithModal = function (opts = {}) {
   `;
  }
 
+ const cpForge = (window.AchievementSystem && typeof window.AchievementSystem.getEquippedCosmeticPassives === "function")
+  ? (window.AchievementSystem.getEquippedCosmeticPassives(saveData).stats || {})
+  : {};
+ const bsDiscMult = Number(cpForge.blacksmithDiscountPct || 0) > 0
+  ? Math.max(0.25, 1 - Number(cpForge.blacksmithDiscountPct) / 100)
+  : 1.0;
+ const getEffectiveTemperCost = (rawCost) => Math.max(1, Math.round(Number(rawCost || 0) * bsDiscMult));
+
  const pipRange = Array.from({ length: maxCap }, (_, idx) => idx + 1);
  listEl.innerHTML = neonForgePanelHtml + BLACKSMITH_SLOTS.map((slotDef, sIdx) => {
  const curRank = window.getSlotTemperRank(hero, slotDef.key, saveData);
  const isMax = curRank >= maxCap;
  const nextMeta = !isMax ? window.getTemperStepMeta(curRank + 1) : window.getTemperStepMeta(maxCap);
- const canAfford = !isMax && Number(saveData.rubies || 0) >= nextMeta.cost;
+ const effTemperCost = getEffectiveTemperCost(nextMeta.cost);
+ const canAfford = !isMax && Number(saveData.rubies || 0) >= effTemperCost;
 
  let eqName = "Empty Slot (Bonus Still Active)";
  if (slotDef.key === "weapon") {
@@ -1183,7 +1192,7 @@ window.openBlacksmithModal = function (opts = {}) {
  <div class="shop-item-sub">${subText}</div>
  </div>
  <button type="button" class="hud-chip-btn bs-temper-btn" data-sidx="${sIdx}" ${isMax || !canAfford ? "disabled" : ""}>
- ${isMax ? `MAX +${maxCap}` : `🔨 ◆ ${nextMeta.cost}`}
+ ${isMax ? `MAX +${maxCap}` : `🔨 ◆ ${effTemperCost}`}
  </button>
  </div>
  `;
@@ -1196,8 +1205,9 @@ window.openBlacksmithModal = function (opts = {}) {
  const curRank = window.getSlotTemperRank(hero, slotDef.key, saveData);
  if (curRank >= maxCap) return;
  const nextMeta = window.getTemperStepMeta(curRank + 1);
- if (Number(saveData.rubies || 0) < nextMeta.cost) { window.showToast("Not enough Rubies to temper!"); return; }
- saveData.rubies -= nextMeta.cost;
+ const effTemperCost = getEffectiveTemperCost(nextMeta.cost);
+ if (Number(saveData.rubies || 0) < effTemperCost) { window.showToast("Not enough Rubies to temper!"); return; }
+ saveData.rubies -= effTemperCost;
  if (!saveData.slotTemper || typeof saveData.slotTemper !== "object") saveData.slotTemper = {};
  const saveKey = slotDef.key === "weapon" ? `${canonicalHero}_weapon` : `${canonicalHero}_${slotDef.key}`;
  saveData.slotTemper[saveKey] = curRank + 1;
@@ -2726,11 +2736,13 @@ function getCumulativeXpThresholdForNextLevel(lvl) {
  return sum;
 }
 
-window.grantPartyXp = function (amount) {
+window.grantPartyXp = function (amount, opts = {}) {
  let rawGain = Number(amount || 0);
  if (window.AchievementSystem && typeof window.AchievementSystem.getEquippedCosmeticPassives === "function") {
   const cp = window.AchievementSystem.getEquippedCosmeticPassives(saveData).stats || {};
-  if (cp.expGainPct) rawGain *= (1 + Number(cp.expGainPct) / 100);
+  const isBattleXp = Boolean(opts && opts.source === "battle");
+  const totalExpBonusPct = Number(cp.expGainPct || 0) + (isBattleXp ? Number(cp.battleExpPct || 0) : 0);
+  if (totalExpBonusPct > 0) rawGain *= (1 + totalExpBonusPct / 100);
  }
  const gain = Math.max(0, Math.round(rawGain));
  if (!gain || !saveData) return { xpGained: 0, leveledUp: false, newLevel: saveData.level || 1 };
@@ -3259,8 +3271,13 @@ window.showToast = function (msg) {
 window.buildPeddlerDeals = function (boardIndex, opts = {}) {
  const sd = saveData;
  const bIdx = Math.max(1, Number(boardIndex || (sd && sd.boardIndex) || 1));
- const discountMult = opts.discountPct ? Math.max(0.25, 1 - Number(opts.discountPct) / 100) : 1.0;
- const vaultCost = Math.max(150, Math.round(550 * bIdx * discountMult));
+ const cpPed = (window.AchievementSystem && typeof window.AchievementSystem.getEquippedCosmeticPassives === "function")
+  ? (window.AchievementSystem.getEquippedCosmeticPassives(sd).stats || {})
+  : {};
+ const baseDiscMult = opts.discountPct ? Math.max(0.25, 1 - Number(opts.discountPct) / 100) : 1.0;
+ const bgPedDiscMult = Number(cpPed.peddlerDiscountPct || 0) > 0 ? Math.max(0.25, 1 - Number(cpPed.peddlerDiscountPct) / 100) : 1.0;
+ const vaultCost = Math.max(120, Math.round(550 * bIdx * baseDiscMult * bgPedDiscMult));
+ const safeHpPct = Math.min(90, Math.max(0, Number(cpPed.peddlerSafeHpPct || 0)));
  const claimPeddlerRelic = () => {
  if (!window.LootSystem) return "Relic";
  const rel = window.LootSystem.rollSmartRelicDrop(50, { maxBoardIndex: bIdx + 1 });
@@ -3268,6 +3285,7 @@ window.buildPeddlerDeals = function (boardIndex, opts = {}) {
  if (rel.bonusRubies > 0 && sd) { sd.rubies = (sd.rubies || 0) + rel.bonusRubies; return `+${rel.bonusRubies} Rubies (All Relics Owned)`; }
  return "Mastery Relic";
  };
+ const hpTollLabel = safeHpPct > 0 ? `${safeHpPct}% Max HP` : "1 HP";
  return [
  {
  id: "PEDDLER_VAULT", exclusiveRelicChoice: true,
@@ -3278,11 +3296,18 @@ window.buildPeddlerDeals = function (boardIndex, opts = {}) {
  {
  id: "PEDDLER_SHADOW", exclusiveRelicChoice: true,
  name: "2. The Blood Pact (Flesh Toll)",
- desc: "0 Rubies — drops living party to 1 HP & 0 MP, drains -100 Limit, and inflicts [Void Hex] (2 fights) for 1 unowned Mastery Relic.",
+ desc: `0 Rubies — drops living party to ${hpTollLabel} & 0 MP, drains -100 Limit, and inflicts [Void Hex] (2 fights) for 1 unowned Mastery Relic.`,
  price: 0,
  onAccept: () => {
  if (sd && Array.isArray(sd.party)) {
- sd.party.forEach(h => { if ((h.hp || 0) > 0) h.hp = 1; h.mp = 0; h.lb = Math.max(0, Number(h.lb || 0) - 100); });
+ sd.party.forEach(h => {
+  if ((h.hp || 0) > 0) {
+   const floorHp = safeHpPct > 0 ? Math.max(1, Math.round(Number(h.maxHp || 100) * (safeHpPct / 100))) : 1;
+   h.hp = Math.min(h.hp, floorHp);
+  }
+  h.mp = 0;
+  h.lb = Math.max(0, Number(h.lb || 0) - 100);
+ });
  }
  if (sd) {
  if (!sd.runFlags || typeof sd.runFlags !== "object") sd.runFlags = { bloodPactSigned: false, orinHintsShown: {} };

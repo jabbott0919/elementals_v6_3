@@ -513,8 +513,9 @@ const LootSystem = (() => {
 
     let xpRes = { xpGained: xp, leveledUp: false, newLevel: (sd && sd.level) || 1 };
     if (xp > 0 && !opts.alreadyAwarded && typeof window.grantPartyXp === "function") {
-      xpRes = window.grantPartyXp(xp);
+      xpRes = window.grantPartyXp(xp, { source: "battle" });
     }
+    const shownXp = xpRes && typeof xpRes.xpGained === "number" && xpRes.xpGained > 0 ? xpRes.xpGained : xp;
 
     if (typeof window.writeLocalSave === "function") window.writeLocalSave(sd);
     if (typeof window.updateBoardHud === "function") window.updateBoardHud();
@@ -530,7 +531,7 @@ const LootSystem = (() => {
       title: titleMap[encType] || "🏆 Victory!",
       subtitle: opts.enemyName ? `Defeated ${opts.enemyName}` : `Armory: ${milestone.unlockedCount}/${milestone.totalPieces} Unlocked`,
       rubies: totalRubies,
-      xp,
+      xp: shownXp,
       leveledUp: xpRes.leveledUp,
       newLevel: xpRes.newLevel,
       items: dropRoll.items,
@@ -568,6 +569,28 @@ const LootSystem = (() => {
     const totalRubies = Math.round((rolledRubies + dropRoll.extraRubies) * (1 + milestone.rubyDropBonusPct) * magnetMult * chestRubyMult);
 
     if (sd && totalRubies > 0) sd.rubies = (sd.rubies || 0) + totalRubies;
+
+    const bonusIngChance = Number(cpChest.chestBonusIngPct || 0);
+    if (sd && bonusIngChance > 0 && Math.random() * 100 < bonusIngChance) {
+      const allIngRows = (window.CookingSystem && typeof window.CookingSystem.getIngredients === "function")
+        ? window.CookingSystem.getIngredients()
+        : (getTables().ingredients || []);
+      const eligibleIngs = (allIngRows || []).filter(r => String(r.category || "") === "loot" && Number(r.board_tier || 1) <= bIdx);
+      const pool = eligibleIngs.length ? eligibleIngs : (allIngRows || []);
+      if (pool.length) {
+        const pickIng = pool[Math.floor(Math.random() * pool.length)];
+        if (!sd.ingredients || typeof sd.ingredients !== "object") sd.ingredients = {};
+        const iid = pickIng.ingredient_id;
+        sd.ingredients[iid] = (Number(sd.ingredients[iid]) || 0) + 1;
+        dropRoll.items.push({
+          id: iid,
+          name: `${pickIng.name || iid} (Bonus)`,
+          category: "ingredient",
+          rarity: `Board ${Number(pickIng.board_tier || bIdx)} Ingredient`,
+          qty: 1
+        });
+      }
+    }
 
     if (typeof window.writeLocalSave === "function") window.writeLocalSave(sd);
     if (typeof window.updateBoardHud === "function") window.updateBoardHud();

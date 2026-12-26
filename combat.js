@@ -5952,7 +5952,7 @@ const CombatEngine = (() => {
       });
     } else {
       if (sd) sd.rubies = (sd.rubies || 0) + totalGold;
-      if (typeof window.grantPartyXp === "function") window.grantPartyXp(totalXp);
+      if (typeof window.grantPartyXp === "function") window.grantPartyXp(totalXp, { source: "battle" });
       window.showToast(`🏆 Victory! +${totalXp} XP, +${totalGold} Rubies`);
       finishAndExit();
     }

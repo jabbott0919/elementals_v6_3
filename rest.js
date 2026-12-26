@@ -21,6 +21,11 @@ const RestModal = (() => {
  }
 
  let revivedAny = false;
+ const cpRest = (window.AchievementSystem && typeof window.AchievementSystem.getEquippedCosmeticPassives === "function")
+  ? (window.AchievementSystem.getEquippedCosmeticPassives(sd).stats || {})
+  : {};
+ const bonusRestLb = Number(cpRest.campfireBonusLb || 0);
+
  (sd.party || []).forEach(h => {
  const maxHp = Number(h.maxHp || 100);
  const maxMp = Number(h.maxMp || 50);
@@ -36,6 +41,9 @@ const RestModal = (() => {
  } else {
  h.hp = Math.min(maxHp, (h.hp || 0) + Math.round(maxHp * pct));
  h.mp = Math.min(maxMp, (h.mp || 0) + Math.round(maxMp * pct));
+ }
+ if (bonusRestLb > 0) {
+ h.lb = Math.min(300, Number(h.lb || 0) + bonusRestLb);
  }
  h.statuses = [];
  });
@@ -54,7 +62,12 @@ const RestModal = (() => {
  const bIdx = Number(opts.boardIndex || (sd && sd.boardIndex) || 1);
  onCloseCallback = typeof opts.onClose === "function" ? opts.onClose : null;
 
- const fullRestCost = bIdx === 1 ? 0 : (typeof window.getEconParam === "function" ? window.getEconParam("REST_FULL_COST", 50) : 50);
+ const cpRestOpen = (window.AchievementSystem && typeof window.AchievementSystem.getEquippedCosmeticPassives === "function")
+  ? (window.AchievementSystem.getEquippedCosmeticPassives(sd).stats || {})
+  : {};
+ const isFreeFull = bIdx === 1 || Number(cpRestOpen.freeFullCampfire || 0) > 0;
+ const bonusLbOpen = Number(cpRestOpen.campfireBonusLb || 0);
+ const fullRestCost = isFreeFull ? 0 : (typeof window.getEconParam === "function" ? window.getEconParam("REST_FULL_COST", 50) : 50);
 
  const finishRest = () => {
  if (typeof onCloseCallback === "function") {
@@ -92,7 +105,7 @@ const RestModal = (() => {
  if (btnHalf) {
  btnHalf.onclick = () => {
  performCampfireRest(0.5, 0);
- if (typeof window.showToast === "function") window.showToast("🔥 Campfire Rest: +50% HP/MP, KO revived & statuses cleansed!");
+ if (typeof window.showToast === "function") window.showToast(`🔥 Campfire Rest: +50% HP/MP, KO revived & statuses cleansed${bonusLbOpen > 0 ? ` (+${bonusLbOpen} LB)` : ""}!`);
  closeRestModal();
  finishRest();
  };
@@ -102,7 +115,7 @@ const RestModal = (() => {
  if (btnFull) {
  btnFull.onclick = () => {
  if (performCampfireRest(1.0, fullRestCost)) {
- if (typeof window.showToast === "function") window.showToast("✨ Full 100% HP & MP restored!");
+ if (typeof window.showToast === "function") window.showToast(`✨ Full 100% HP & MP restored${bonusLbOpen > 0 ? ` (+${bonusLbOpen} LB)` : ""}!`);
  closeRestModal();
  finishRest();
  }

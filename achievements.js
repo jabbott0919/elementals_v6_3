@@ -425,9 +425,11 @@
         callsign: "",
         equippedBadge: "🏆",
         equippedTitle: "Astral Traveler",
-        equippedFrame: "default"
+        equippedFrame: "default",
+        equippedBackground: "default"
       };
     }
+    if (!a.profile.equippedBackground) a.profile.equippedBackground = "default";
     if (!a.ascendantSbDefeated || typeof a.ascendantSbDefeated !== "object") {
       a.ascendantSbDefeated = {};
     }
@@ -1422,13 +1424,75 @@
   function renderFrameBannerOverlayHtml(frameId) {
     const meta = getFrameMeta(frameId);
     if (!meta || !meta.img) return "";
-    return `<img src="${meta.img}" alt="" class="ach-card-frame-art" onload="if(this.naturalWidth&&this.naturalHeight&&(this.naturalWidth/this.naturalHeight)<1.45){this.style.display='none';}" onerror="this.style.display='none';" />`;
+    return `<img src="${meta.img}" alt="" class="ach-card-frame-art" data-fallbacks="${meta.img.replace(/\.png$/i, '.PNG')}" onerror="var l=(this.dataset.fallbacks||'').split('|').filter(Boolean);if(l.length){this.dataset.fallbacks=l.slice(1).join('|');this.src=l[0];}else{this.style.display='none';}" />`;
   }
 
   function getUnlockedFrames(sd = getSave()) {
     const a = ensureAchievementState(sd);
     if (!a) return [FRAME_CATALOG[0]];
     return FRAME_CATALOG.filter(f => !f.ach || Boolean(a.unlocked[f.ach]));
+  }
+
+  // ==================== 15 PROFILE BACKGROUNDS (BOARD & MEAL UTILITY) ====================
+  const BACKGROUND_CATALOG = [
+    { id: "default",           label: "Waygate Slate",          img: "",                                                  fallbackImg: "",                             ach: null,      border: "#475569", tint: "linear-gradient(155deg,rgba(15,23,42,0.96),rgba(30,41,59,0.92))", passive: { label: "+1% Battle EXP Earned (Starter)", stats: { battleExpPct: 1 } } },
+    { id: "verdant_trail",     label: "Verdant Trail",          img: "assets/ui/backgrounds/bg_verdant_trail.png",        fallbackImg: "assets/boards/bg_board_01.png",ach: "ach_001", border: "#4ade80", tint: "linear-gradient(160deg,rgba(6,78,59,0.82),rgba(15,23,42,0.94))", passive: { label: "+1 Tile Step EXP (6 → 7 XP/tile)", stats: { tileStepXpFlat: 1 } } },
+    { id: "campfire",          label: "Campfire Sanctuary",     img: "assets/ui/backgrounds/bg_campfire.png",             fallbackImg: "assets/ui/waygate_b1.png",     ach: "ach_029", border: "#fb923c", tint: "linear-gradient(160deg,rgba(124,45,18,0.80),rgba(15,23,42,0.94))", passive: { label: "Free Deep Slumber (100% Rest) + 35 LB on Rest", stats: { freeFullCampfire: 1, campfireBonusLb: 35 } } },
+    { id: "sunlit_glade",      label: "Sunlit Glade",           img: "assets/ui/backgrounds/bg_sunlit_glade.png",         fallbackImg: "assets/events/bless_01.png",   ach: "ach_030", border: "#86efac", tint: "linear-gradient(160deg,rgba(20,83,45,0.80),rgba(15,23,42,0.94))", passive: { label: "Safe & Fork Tiles Restore 5% HP & MP", stats: { safeTileHealPct: 5 } } },
+    { id: "crystal_vein",      label: "Crystal Cavern Vein",    img: "assets/ui/backgrounds/bg_crystal_vein.png",         fallbackImg: "assets/boards/bg_board_02.png",ach: "ach_003", border: "#38bdf8", tint: "linear-gradient(160deg,rgba(12,74,110,0.82),rgba(15,23,42,0.94))", passive: { label: "+12% Chest Rubies & 20% Chance +1 Chest Ingredient", stats: { chestRubyPct: 12, chestBonusIngPct: 20 } } },
+    { id: "barnaby_shop",      label: "Barnaby's Emporium",     img: "assets/ui/backgrounds/bg_barnaby_shop.png",         fallbackImg: "assets/events/bless_05.png",   ach: "ach_033", border: "#fbbf24", tint: "linear-gradient(160deg,rgba(113,63,18,0.80),rgba(15,23,42,0.94))", passive: { label: "10% Ruby Discount on Consumables, Gear & Weapons", stats: { shopGearConsDiscountPct: 10 } } },
+    { id: "astral_forge",      label: "Ashen Caldera Forge",    img: "assets/ui/backgrounds/bg_astral_forge.png",         fallbackImg: "assets/boards/bg_board_03.png",ach: "ach_038", border: "#f97316", tint: "linear-gradient(160deg,rgba(127,29,29,0.82),rgba(15,23,42,0.94))", passive: { label: "10% Ruby Discount on Blacksmith Slot Tempering", stats: { blacksmithDiscountPct: 10 } } },
+    { id: "star_chart",        label: "Star-Chart Table",       img: "assets/ui/backgrounds/bg_star_chart.png",           fallbackImg: "assets/events/wild_01.png",    ach: "ach_025", border: "#818cf8", tint: "linear-gradient(160deg,rgba(30,27,75,0.84),rgba(15,23,42,0.94))", passive: { label: "+2 Flat Bonus to Astral Event Card 1d20 Rolls", stats: { eventD20Bonus: 2 } } },
+    { id: "hearth_banquet",    label: "Hearth Banquet",         img: "assets/ui/backgrounds/bg_hearth_banquet.png",       fallbackImg: "assets/events/bless_03.png",   ach: "ach_040", border: "#f59e0b", tint: "linear-gradient(160deg,rgba(120,53,15,0.80),rgba(15,23,42,0.94))", passive: { label: "25% Chance Not to Consume Cooked Meal When Eaten", stats: { saveMealOnEatPct: 25 } } },
+    { id: "skylands",          label: "Celestial Skylands",     img: "assets/ui/backgrounds/bg_skylands.png",             fallbackImg: "assets/boards/bg_board_04.png",ach: "ach_005", border: "#67e8f9", tint: "linear-gradient(160deg,rgba(8,51,68,0.80),rgba(30,27,75,0.92))", passive: { label: "+8% Battle EXP & +5 Limit Break per Tile Stepped", stats: { battleExpPct: 8, tileStepLbFlat: 5 } } },
+    { id: "rift_peddler",      label: "Rift Peddler's Tent",    img: "assets/ui/backgrounds/bg_rift_peddler.png",         fallbackImg: "assets/events/wild_04.png",    ach: "ach_063", border: "#c084fc", tint: "linear-gradient(160deg,rgba(59,7,100,0.84),rgba(9,13,22,0.95))", passive: { label: "20% Off Peddler Vault & Blood Pact Leaves 25% HP", stats: { peddlerDiscountPct: 20, peddlerSafeHpPct: 25 } } },
+    { id: "orins_study",       label: "Orin's Study",           img: "assets/ui/backgrounds/bg_orins_study.png",          fallbackImg: "assets/ui/waygate_b1.png",     ach: "ach_080", border: "#a78bfa", tint: "linear-gradient(160deg,rgba(46,16,101,0.82),rgba(15,23,42,0.94))", passive: { label: "+1 Extra Battle Duration on Any Cooked Meal Eaten", stats: { eatMealExtraFight: 1 } } },
+    { id: "avaros_vault",      label: "Avaros's Vault",         img: "assets/ui/backgrounds/bg_avaros_vault.png",         fallbackImg: "assets/events/bless_10.png",   ach: "ach_092", border: "#fde047", tint: "linear-gradient(160deg,rgba(113,63,18,0.84),rgba(24,20,10,0.95))", passive: { label: "+2 Tile Step EXP & +15% Battle/Chest Rubies", stats: { tileStepXpFlat: 2, rubyGainPct: 15, chestRubyPct: 15 } } },
+    { id: "gold_tapestry",     label: "Golden Astral Tapestry", img: "assets/ui/backgrounds/bg_gold_tapestry.png",        fallbackImg: "assets/boards/bg_board_04.png",ach: "ach_105", border: "#fde047", tint: "linear-gradient(160deg,rgba(120,53,15,0.86),rgba(30,24,10,0.95))", passive: { label: "35% Chance to Save Meals & Board Utility Items on Use", stats: { saveMealOnEatPct: 35, saveBoardUtilPct: 35 } } },
+    { id: "prismatic_horizon", label: "Prismatic Horizon",      img: "assets/ui/backgrounds/bg_prismatic_horizon.png",    fallbackImg: "assets/boards/bg_board_05.png",ach: "ach_106", border: "#a5f3fc", tint: "linear-gradient(160deg,rgba(8,47,73,0.86),rgba(59,7,100,0.86),rgba(15,23,42,0.95))", passive: { label: "+2 Tile Step EXP, +12% Battle EXP & +15% Eaten Meal Potency", stats: { tileStepXpFlat: 2, battleExpPct: 12, eatMealPotencyPct: 15 } } }
+  ];
+
+  function getBackgroundMeta(bgId) {
+    return BACKGROUND_CATALOG.find(x => x.id === bgId) || BACKGROUND_CATALOG[0];
+  }
+
+  function getBackgroundPassive(bgId) {
+    const b = getBackgroundMeta(bgId);
+    return b ? b.passive : { label: "No Passive", stats: {} };
+  }
+
+  function getUnlockedBackgrounds(sd = getSave()) {
+    const a = ensureAchievementState(sd);
+    if (!a) return [BACKGROUND_CATALOG[0]];
+    return BACKGROUND_CATALOG.filter(b => !b.ach || Boolean(a.unlocked[b.ach]));
+  }
+
+  function resolveRowBackgroundId(row) {
+    if (!row) return "default";
+    const direct = row.equipped_background || (row.metrics && row.metrics.equipped_background) || "";
+    if (direct && BACKGROUND_CATALOG.some(x => x.id === direct)) return direct;
+    return "default";
+  }
+
+  function getBackgroundPanelStyle(bgId) {
+    const b = getBackgroundMeta(bgId);
+    return `border-color:${b.border || "#475569"};background:${b.tint || "rgba(15,23,42,0.95)"};`;
+  }
+
+  function renderBackgroundPanelArtHtml(bgId) {
+    const b = getBackgroundMeta(bgId);
+    if (!b || (!b.img && !b.fallbackImg)) return "";
+    const primary = b.img || b.fallbackImg;
+    const fallbacks = [
+      b.img ? b.img.replace(/\.png$/i, ".PNG") : "",
+      b.img ? b.img.replace(/\.png$/i, ".jpg") : "",
+      b.img ? b.img.replace(/\.png$/i, ".webp") : "",
+      b.fallbackImg || ""
+    ].filter(x => x && x !== primary).join("|");
+    return `
+      <img src="${primary}" alt="" class="ach-bg-panel-art" data-fallbacks="${fallbacks}" onerror="var l=(this.dataset.fallbacks||'').split('|').filter(Boolean);if(l.length){this.dataset.fallbacks=l.slice(1).join('|');this.src=l[0];}else{this.style.display='none';}" />
+      <div class="ach-bg-panel-scrim"></div>
+    `;
   }
 
 
@@ -1619,11 +1683,13 @@
     const bIcon = prof.equippedBadge || "🏆";
     const tName = prof.equippedTitle || "Astral Traveler";
     const fId = prof.equippedFrame || "default";
+    const bgId = prof.equippedBackground || "default";
     const bp = getBadgePassive(bIcon);
     const tp = getTitlePassive(tName);
     const fp = getFramePassive(fId);
+    const bgp = getBackgroundPassive(bgId);
     const combined = {};
-    [bp.stats, tp.stats, fp.stats].forEach(obj => {
+    [bp.stats, tp.stats, fp.stats, bgp.stats].forEach(obj => {
       Object.entries(obj || {}).forEach(([k, v]) => {
         combined[k] = (combined[k] || 0) + Number(v || 0);
       });
@@ -1635,6 +1701,8 @@
       titleLabel: tp.label,
       frame: fId,
       frameLabel: fp.label,
+      background: bgId,
+      backgroundLabel: bgp.label,
       stats: combined
     };
   }
@@ -1659,6 +1727,7 @@
       equipped_badge: a.profile.equippedBadge || "🏆",
       equipped_title: a.profile.equippedTitle || "Astral Traveler",
       equipped_frame: a.profile.equippedFrame || (a.unlocked.ach_106 ? "platinum" : (a.unlocked.ach_105 ? "gold" : "default")),
+      equipped_background: a.profile.equippedBackground || "default",
       has_gold_nameplate: Boolean(a.unlocked.ach_105 || a.profile.equippedFrame === "gold"),
       has_platinum_seal: Boolean(a.unlocked.ach_106 || a.profile.equippedFrame === "platinum"),
       achievement_count: unlockedList.length,
@@ -1682,7 +1751,8 @@
         combatNat20s: Number(a.stats.combatNat20s || 0),
         primerCombos: Number(a.stats.primerCombos || 0),
         mimicsSlain: Number(a.stats.mimicsSlain || 0),
-        equipped_frame: a.profile.equippedFrame || (a.unlocked.ach_106 ? "platinum" : (a.unlocked.ach_105 ? "gold" : "default"))
+        equipped_frame: a.profile.equippedFrame || (a.unlocked.ach_106 ? "platinum" : (a.unlocked.ach_105 ? "gold" : "default")),
+        equipped_background: a.profile.equippedBackground || "default"
       },
       updated_at: new Date().toISOString()
     };
@@ -1696,13 +1766,19 @@
       let { error } = await client
         .from("player_profiles")
         .upsert(payload, { onConflict: "user_id" });
-      if (error && String(error.message || "").toLowerCase().includes("equipped_frame")) {
-        // Fallback if supabase_leaderboard_v2_frames_and_privacy.sql hasn't been executed yet (frame still syncs via metrics.equipped_frame!)
+      if (error && (String(error.message || "").toLowerCase().includes("equipped_frame") || String(error.message || "").toLowerCase().includes("equipped_background"))) {
+        // Fallback if new columns haven't been added in Supabase yet (both still sync via metrics.equipped_frame & metrics.equipped_background!)
         const slimPayload = Object.assign({}, payload);
-        delete slimPayload.equipped_frame;
-        const retry = await client
+        if (String(error.message || "").toLowerCase().includes("equipped_frame")) delete slimPayload.equipped_frame;
+        if (String(error.message || "").toLowerCase().includes("equipped_background")) delete slimPayload.equipped_background;
+        let retry = await client
           .from("player_profiles")
           .upsert(slimPayload, { onConflict: "user_id" });
+        if (retry.error && (String(retry.error.message || "").toLowerCase().includes("equipped_frame") || String(retry.error.message || "").toLowerCase().includes("equipped_background"))) {
+          delete slimPayload.equipped_frame;
+          delete slimPayload.equipped_background;
+          retry = await client.from("player_profiles").upsert(slimPayload, { onConflict: "user_id" });
+        }
         error = retry.error;
       }
       if (error) {
@@ -1786,12 +1862,19 @@
       .ach-main-tab-btn.active{border-color:#fbbf24;background:linear-gradient(180deg,#92400e 0%,#451a03 100%);color:#fef08a}
       .ach-scroll-body{flex:1 1 auto;min-height:0;overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:9px;-webkit-overflow-scrolling:touch}
 
-      /* Profile Customization & Master Progress Card */
+      /* Separated Framed Player Banner + Custom Background Panel */
       .ach-profile-card{position:relative;overflow:hidden;flex-shrink:0;background:linear-gradient(135deg,rgba(15,23,42,0.95),rgba(30,41,59,0.85));border:1.5px solid #475569;border-radius:11px;padding:10px;display:flex;flex-direction:column;gap:8px}
-      .ach-framed-avatar{position:relative;border-radius:11px;background:#020617;border:2px solid #fbbf24;display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden}
+      .ach-player-banner-card{position:relative;overflow:hidden;flex-shrink:0;background:linear-gradient(135deg,rgba(15,23,42,0.95),rgba(30,41,59,0.88));border:2px solid #475569;border-radius:11px;padding:10px 12px;display:flex;align-items:center;gap:10px}
+      .ach-player-banner-card.gold-plate{border-color:#fbbf24;box-shadow:0 0 18px rgba(251,191,36,0.28) inset}
+      .ach-player-banner-card.plat-plate{border-color:#a5f3fc;box-shadow:0 0 22px rgba(165,243,252,0.34) inset}
+      .ach-customize-bg-card{position:relative;overflow:hidden;flex-shrink:0;background:linear-gradient(155deg,rgba(15,23,42,0.96),rgba(30,41,59,0.92));border:1.5px solid #475569;border-radius:11px;padding:10px;display:flex;flex-direction:column;gap:8px}
+      .ach-bg-panel-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;pointer-events:none;z-index:0;opacity:0.52;filter:saturate(1.08)}
+      .ach-bg-panel-scrim{position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,10,20,0.46) 0%,rgba(6,10,20,0.68) 55%,rgba(6,10,20,0.84) 100%);pointer-events:none;z-index:1}
+      .ach-customize-bg-card > *:not(.ach-bg-panel-art):not(.ach-bg-panel-scrim){position:relative;z-index:2}
+      .ach-framed-avatar{position:relative;border-radius:10px;background:#020617;border:2px solid #fbbf24;display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden}
       .ach-avatar-frame-overlay{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none;z-index:2}
-      .ach-card-frame-art{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none;z-index:1;opacity:0.42}
-      .ach-profile-card > *:not(.ach-card-frame-art),.lb-row > *:not(.ach-card-frame-art){position:relative;z-index:2}
+      .ach-card-frame-art{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none;z-index:3;opacity:0.88}
+      .ach-player-banner-card > *:not(.ach-card-frame-art),.ach-profile-card > *:not(.ach-card-frame-art),.lb-row > *:not(.ach-card-frame-art){position:relative;z-index:2}
       .ach-frame-strip{display:flex;gap:6px;overflow-x:auto;padding:5px 2px 3px;-webkit-overflow-scrolling:touch}
       .ach-frame-swatch{position:relative;min-width:74px;height:44px;border-radius:9px;padding:3px 6px;border:1.5px solid #334155;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;overflow:hidden;text-align:center}
       .ach-frame-swatch.active{outline:2px solid #fde047;outline-offset:1px}
@@ -1988,20 +2071,23 @@
     const pct = Math.min(100, Math.round((unlockedTotal / ACHIEVEMENTS.length) * 100));
     const { badges, titles } = getUnlockedBadgesAndTitles(sd);
     const frames = getUnlockedFrames(sd);
+    const backgrounds = getUnlockedBackgrounds(sd);
     const user = getLoggedInUser();
     if (!draftProfile) {
       draftProfile = {
         callsign: a.profile.callsign || sanitizeCallsign("", (user && user.email) || ""),
         equippedBadge: a.profile.equippedBadge || "🏆",
         equippedTitle: a.profile.equippedTitle || "Astral Traveler",
-        equippedFrame: a.profile.equippedFrame || "default"
+        equippedFrame: a.profile.equippedFrame || "default",
+        equippedBackground: a.profile.equippedBackground || "default"
       };
     }
     const isDirty = (
       draftProfile.callsign !== (a.profile.callsign || sanitizeCallsign("", (user && user.email) || "")) ||
       draftProfile.equippedBadge !== (a.profile.equippedBadge || "🏆") ||
       draftProfile.equippedTitle !== (a.profile.equippedTitle || "Astral Traveler") ||
-      draftProfile.equippedFrame !== (a.profile.equippedFrame || "default")
+      draftProfile.equippedFrame !== (a.profile.equippedFrame || "default") ||
+      draftProfile.equippedBackground !== (a.profile.equippedBackground || "default")
     );
     const shownCallsign = sanitizeCallsign(draftProfile.callsign, (user && user.email) || "");
     const hasGoldPlate = draftProfile.equippedFrame === "gold" || (draftProfile.equippedFrame === "default" && Boolean(a.unlocked.ach_105));
@@ -2102,37 +2188,47 @@
 
     const activeDraftFrame = draftProfile.equippedFrame || "default";
     const activeFrameMeta = getFrameMeta(activeDraftFrame);
+    const activeDraftBg = draftProfile.equippedBackground || "default";
+    const activeBgMeta = getBackgroundMeta(activeDraftBg);
     bodyEl.innerHTML = `
-      <div class="ach-profile-card ${hasPlatSeal ? "plat-plate" : (hasGoldPlate ? "gold-plate" : "")}" style="${getFrameCardStyle(activeDraftFrame)}">
+      <!-- 1. Standalone Framed Player Banner (Matches Leaderboard Card) -->
+      <div class="ach-player-banner-card ${hasPlatSeal ? "plat-plate" : (hasGoldPlate ? "gold-plate" : "")}" style="${getFrameCardStyle(activeDraftFrame)}">
         ${renderFrameBannerOverlayHtml(activeDraftFrame)}
-        <div class="ach-prof-top">
-          ${renderFramedAvatarHtml(draftProfile.equippedBadge || "🏆", activeDraftFrame, 48, 34)}
-          <div class="ach-prof-meta">
-            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-              <span class="ach-callsign-text ${hasGoldPlate ? "gold-shimmer" : ""}">${escapeHtml(shownCallsign)}</span>
-              ${hasPlatSeal ? `<span class="lb-plat-chip">💠 100% PLATINUM</span>` : ""}
-            </div>
-            ${renderTitlePillHtml(draftProfile.equippedTitle || "Astral Traveler", false)}
+        ${renderFramedAvatarHtml(draftProfile.equippedBadge || "🏆", "default", 46, 32)}
+        <div class="ach-prof-meta">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <span class="ach-callsign-text ${hasGoldPlate ? "gold-shimmer" : ""}">${escapeHtml(shownCallsign)}</span>
+            ${hasPlatSeal ? `<span class="lb-plat-chip">💠 100%</span>` : ""}
           </div>
-          ${unclaimedCnt > 0 ? `<button type="button" id="btn-ach-claim-all" class="ach-claim-btn">CLAIM ALL (${unclaimedCnt})</button>` : ""}
+          <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:2px;">
+            ${renderTitlePillHtml(draftProfile.equippedTitle || "Astral Traveler", true)}
+            <span style="font-size:0.62rem;color:#cbd5e1;font-weight:800;">• Lv.${Number(sd.level || 1)}</span>
+          </div>
         </div>
+        ${unclaimedCnt > 0
+          ? `<button type="button" id="btn-ach-claim-all" class="ach-claim-btn" style="z-index:4;">CLAIM ALL (${unclaimedCnt})</button>`
+          : `<div class="lb-score"><div class="lb-score-top">🏆 ${unlockedTotal}/${ACHIEVEMENTS.length}</div><div class="lb-score-sub">★ ${Number(sd.clearCount || 0)} Clear${Number(sd.clearCount || 0) === 1 ? "" : "s"}</div></div>`}
+      </div>
 
+      <!-- 2. Visually Separated Customization Panel (Wrapped by Custom Artwork Background) -->
+      <div class="ach-customize-bg-card" style="margin-top:2px;${getBackgroundPanelStyle(activeDraftBg)}">
+        ${renderBackgroundPanelArtHtml(activeDraftBg)}
         <div class="ach-prof-controls">
           <div>
-            <div style="font-size:0.58rem;color:#94a3b8;font-weight:800;margin-bottom:2px;">PUBLIC CALLSIGN</div>
+            <div style="font-size:0.58rem;color:#cbd5e1;font-weight:800;margin-bottom:2px;text-shadow:0 1px 2px #000;">PUBLIC CALLSIGN</div>
             <input id="ach-callsign-input" class="ach-input" maxlength="18" value="${escapeHtml(shownCallsign)}" placeholder="Enter callsign..." />
           </div>
           <div>
-            <div style="font-size:0.58rem;color:#94a3b8;font-weight:800;margin-bottom:2px;">EQUIPPED BADGE (${badges.length})</div>
+            <div style="font-size:0.58rem;color:#cbd5e1;font-weight:800;margin-bottom:2px;text-shadow:0 1px 2px #000;">EQUIPPED BADGE (${badges.length})</div>
             <select id="ach-badge-select" class="ach-select">
               ${badges.map(b => `<option value="${escapeHtml(b.icon)}" ${b.icon === draftProfile.equippedBadge ? "selected" : ""}>${escapeHtml(b.label)} — ${escapeHtml(getBadgePassive(b.icon).label)}</option>`).join("")}
             </select>
           </div>
           <div style="grid-column:1 / -1;display:flex;gap:5px;flex-wrap:wrap;padding:4px 0 2px;">
-            ${badges.map(b => `<button type="button" class="ach-badge-png-pick" data-bpick="${escapeHtml(b.icon)}" title="${escapeHtml(b.label)}: ${escapeHtml(getBadgePassive(b.icon).label)}" style="width:34px;height:34px;border-radius:8px;padding:3px;background:#020617;border:1.5px solid ${b.icon === draftProfile.equippedBadge ? "#fde047" : "#334155"};box-shadow:${b.icon === draftProfile.equippedBadge ? "0 0 10px rgba(250,204,21,0.45)" : "none"};display:flex;align-items:center;justify-content:center;cursor:pointer;">${renderBadgeIconHtml(b.icon, 24)}</button>`).join("")}
+            ${badges.map(b => `<button type="button" class="ach-badge-png-pick" data-bpick="${escapeHtml(b.icon)}" title="${escapeHtml(b.label)}: ${escapeHtml(getBadgePassive(b.icon).label)}" style="width:34px;height:34px;border-radius:8px;padding:3px;background:rgba(2,6,23,0.88);border:1.5px solid ${b.icon === draftProfile.equippedBadge ? "#fde047" : "#334155"};box-shadow:${b.icon === draftProfile.equippedBadge ? "0 0 10px rgba(250,204,21,0.45)" : "none"};display:flex;align-items:center;justify-content:center;cursor:pointer;">${renderBadgeIconHtml(b.icon, 24)}</button>`).join("")}
           </div>
           <div style="grid-column:1 / -1;">
-            <div style="font-size:0.58rem;color:#94a3b8;font-weight:800;margin-bottom:2px;">EQUIPPED TITLE (${titles.length} UNLOCKED)</div>
+            <div style="font-size:0.58rem;color:#cbd5e1;font-weight:800;margin-bottom:2px;text-shadow:0 1px 2px #000;">EQUIPPED TITLE (${titles.length} UNLOCKED)</div>
             <select id="ach-title-select" class="ach-select">
               ${titles.map(t => `<option value="${escapeHtml(t)}" ${t === draftProfile.equippedTitle ? "selected" : ""}>« ${escapeHtml(t)} » — ${escapeHtml(getTitlePassive(t).label)}</option>`).join("")}
             </select>
@@ -2141,7 +2237,7 @@
             </div>
           </div>
           <div style="grid-column:1 / -1;">
-            <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.58rem;color:#94a3b8;font-weight:800;margin-bottom:2px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.58rem;color:#cbd5e1;font-weight:800;margin-bottom:2px;text-shadow:0 1px 2px #000;">
               <span>LEADERBOARD FRAME (${frames.length}/${FRAME_CATALOG.length} UNLOCKED)</span>
               <span style="color:#fde047;">Active: ${escapeHtml(activeFrameMeta.label)}</span>
             </div>
@@ -2157,6 +2253,27 @@
               `).join("")}
             </div>
           </div>
+          <div style="grid-column:1 / -1;">
+            <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.58rem;color:#cbd5e1;font-weight:800;margin-bottom:2px;text-shadow:0 1px 2px #000;">
+              <span>PROFILE BACKGROUND (${backgrounds.length}/${BACKGROUND_CATALOG.length} UNLOCKED)</span>
+              <span style="color:#38bdf8;">Active: ${escapeHtml(activeBgMeta.label)}</span>
+            </div>
+            <select id="ach-bg-select" class="ach-select">
+              ${backgrounds.map(bg => `<option value="${escapeHtml(bg.id)}" ${bg.id === activeDraftBg ? "selected" : ""}>${escapeHtml(bg.label)} — ${escapeHtml(bg.passive.label)}</option>`).join("")}
+            </select>
+            <div class="ach-frame-strip">
+              ${backgrounds.map(bg => {
+                const thumbPrimary = bg.img || bg.fallbackImg || "";
+                const thumbFb = (bg.img && bg.fallbackImg) ? bg.fallbackImg : "";
+                return `
+                  <button type="button" class="ach-frame-swatch ach-bg-swatch ${bg.id === activeDraftBg ? "active" : ""}" data-bgpick="${escapeHtml(bg.id)}" title="${escapeHtml(bg.label)}: ${escapeHtml(bg.passive.label)}" style="${getBackgroundPanelStyle(bg.id)}">
+                    ${thumbPrimary ? `<img src="${thumbPrimary}" data-fb="${thumbFb}" alt="${escapeHtml(bg.label)}" onerror="if(this.dataset.fb){var f=this.dataset.fb;this.dataset.fb='';this.src=f;}else{this.style.display='none';}" />` : ""}
+                    <span>${escapeHtml(bg.label)}</span>
+                  </button>
+                `;
+              }).join("")}
+            </div>
+          </div>
           <div style="grid-column:1 / -1;display:flex;gap:6px;margin-top:2px;">
             <button type="button" id="btn-ach-save-profile" class="ach-claim-btn" style="flex:1;padding:7px;" ${isDirty ? "" : "disabled"}>${isDirty ? "💾 SAVE PROFILE" : "✓ SAVED"}</button>
             ${isDirty ? `<button type="button" id="btn-ach-revert-profile" class="hud-chip-btn">REVERT</button>` : ""}
@@ -2164,7 +2281,7 @@
         </div>
 
         <div class="ach-master-bar-wrap">
-          <div class="ach-master-bar-labels">
+          <div class="ach-master-bar-labels" style="text-shadow:0 1px 2px #000;">
             <span>Master Trophy Progress</span>
             <span>${unlockedTotal} / ${ACHIEVEMENTS.length} (${pct}%) • Best Die Streak: ${Number(a.stats.bestDiceStreak || 0)}x</span>
           </div>
@@ -2231,9 +2348,22 @@
         renderModal();
       };
     }
-    bodyEl.querySelectorAll(".ach-frame-swatch").forEach(btn => {
+    bodyEl.querySelectorAll(".ach-frame-swatch[data-fpick]").forEach(btn => {
       btn.onclick = () => {
         draftProfile.equippedFrame = btn.dataset.fpick || "default";
+        renderModal();
+      };
+    });
+    const bgSel = document.getElementById("ach-bg-select");
+    if (bgSel) {
+      bgSel.onchange = () => {
+        draftProfile.equippedBackground = bgSel.value || "default";
+        renderModal();
+      };
+    }
+    bodyEl.querySelectorAll(".ach-bg-swatch[data-bgpick]").forEach(btn => {
+      btn.onclick = () => {
+        draftProfile.equippedBackground = btn.dataset.bgpick || "default";
         renderModal();
       };
     });
@@ -2248,6 +2378,7 @@
         a.profile.equippedBadge = draftProfile.equippedBadge || "🏆";
         a.profile.equippedTitle = draftProfile.equippedTitle || "Astral Traveler";
         a.profile.equippedFrame = draftProfile.equippedFrame || "default";
+        a.profile.equippedBackground = draftProfile.equippedBackground || "default";
         a.profile._profileUpdatedAt = nowTs;
         try {
           const ovKey = (window.CloudSave && window.CloudSave.PROFILE_OVERRIDE_KEY) || "elementals_profile_override_v1";
@@ -2257,6 +2388,7 @@
             equippedBadge: a.profile.equippedBadge,
             equippedTitle: a.profile.equippedTitle,
             equippedFrame: a.profile.equippedFrame,
+            equippedBackground: a.profile.equippedBackground,
             updatedAt: nowTs
           }));
         } catch (_) {}
@@ -2393,26 +2525,28 @@
 
       ${(() => {
         const pFrame = resolveRowFrameId(prof);
-        const fMeta = getFrameMeta(pFrame);
-        return `<div class="ach-profile-card ${prof.has_platinum_seal ? "plat-plate" : (prof.has_gold_nameplate ? "gold-plate" : "")}" style="${getFrameCardStyle(pFrame)}">
+        const pBg = resolveRowBackgroundId(prof);
+        return `
+      <div class="ach-player-banner-card ${prof.has_platinum_seal ? "plat-plate" : (prof.has_gold_nameplate ? "gold-plate" : "")}" style="${getFrameCardStyle(pFrame)}">
         ${renderFrameBannerOverlayHtml(pFrame)}
-        <div class="ach-prof-top">
-          ${renderFramedAvatarHtml(prof.equipped_badge || "🏆", pFrame, 48, 34)}`;
-      })()}
-          <div class="ach-prof-meta">
-            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-              <span class="ach-callsign-text ${prof.has_gold_nameplate ? "gold-shimmer" : ""}">${escapeHtml(prof.callsign || "Traveler")}</span>
-              ${prof.has_platinum_seal ? `<span class="lb-plat-chip">💠 100% PLATINUM</span>` : ""}
-            </div>
-            ${renderTitlePillHtml(prof.equipped_title || "Astral Traveler", false)}
+        ${renderFramedAvatarHtml(prof.equipped_badge || "🏆", "default", 46, 32)}
+        <div class="ach-prof-meta">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <span class="ach-callsign-text ${prof.has_gold_nameplate ? "gold-shimmer" : ""}">${escapeHtml(prof.callsign || "Traveler")}</span>
+            ${prof.has_platinum_seal ? `<span class="lb-plat-chip">💠 100% PLATINUM</span>` : ""}
           </div>
-          <div class="lb-score">
-            <div class="lb-score-top">🏆 ${Number(prof.achievement_count || theirIds.length)}/${ACHIEVEMENTS.length}</div>
-            <div class="lb-score-sub">Lv.${Number(prof.party_level || 1)} • ${escapeHtml(prof.highest_difficulty || "Standard")}</div>
-          </div>
+          ${renderTitlePillHtml(prof.equipped_title || "Astral Traveler", false)}
         </div>
+        <div class="lb-score">
+          <div class="lb-score-top">🏆 ${Number(prof.achievement_count || theirIds.length)}/${ACHIEVEMENTS.length}</div>
+          <div class="lb-score-sub">Lv.${Number(prof.party_level || 1)} • ${escapeHtml(prof.highest_difficulty || "Standard")}</div>
+        </div>
+      </div>
 
-        <div class="dossier-metrics-grid">
+      <div class="ach-customize-bg-card" style="margin-top:2px;${getBackgroundPanelStyle(pBg)}">
+        ${renderBackgroundPanelArtHtml(pBg)}
+        <div class="dossier-metrics-grid">`;
+      })()}
           <div class="dossier-stat-box">
             <span>CAMPAIGNS CLEARED</span>
             <strong>★ ${Number(prof.clear_count || 0)} Clears</strong>
@@ -2504,7 +2638,7 @@
           <div class="lb-row ${row.has_platinum_seal ? "plat-row" : ""}" data-lb-idx="${idx}" style="${getFrameCardStyle(rowFrameId)}${isMe ? "outline:1.5px solid #38bdf8;" : ""}">
             ${renderFrameBannerOverlayHtml(rowFrameId)}
             <div class="lb-rank">${medal}</div>
-            ${renderFramedAvatarHtml(row.equipped_badge || "🏆", rowFrameId, 38, 26)}
+            ${renderFramedAvatarHtml(row.equipped_badge || "🏆", "default", 38, 26)}
             <div class="lb-main">
               <div class="lb-name-line">
                 <span class="lb-name ${row.has_gold_nameplate || rowFrameId === "gold" ? "gold-shimmer" : ""}">${escapeHtml(row.callsign || "Traveler")}${isMe ? " (You)" : ""}</span>
@@ -2654,7 +2788,7 @@
     persistAchievementSaveQuietly();
     updateHudNotificationDots();
     if (typeof window.showToast === "function") {
-      window.showToast(`🏆 Unlocked all ${ACHIEVEMENTS.length} Titles, Badges & Frames!`);
+      window.showToast(`🏆 Unlocked all ${ACHIEVEMENTS.length} Trophies, Titles, Badges, Frames & Backgrounds!`);
     }
     return count;
   }
@@ -2695,6 +2829,10 @@
     FRAME_CATALOG,
     getFramePassive,
     getFrameMeta,
+    BACKGROUND_CATALOG,
+    getBackgroundPassive,
+    getBackgroundMeta,
+    getUnlockedBackgrounds,
     BADGE_ICON_FILES,
     renderBadgeIconHtml,
     TITLE_VISUAL_STYLES,

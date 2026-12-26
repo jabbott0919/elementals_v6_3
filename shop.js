@@ -71,12 +71,19 @@ const ShopModal = (() => {
     const wyrmMult = (window.OtherRealm && window.OtherRealm.partyHasMythicRelic("rel_34", sd)) ? 0.75 : 1.0;
     const achShopMult = (window.AchievementSystem && typeof window.AchievementSystem.getBarnabyDiscountMult === "function") ? window.AchievementSystem.getBarnabyDiscountMult(sd) : 1.0;
     let pantryMult = 1.0;
-    if ((tab === "pantry" || tab === "recipes") && window.AchievementSystem && typeof window.AchievementSystem.getEquippedCosmeticPassives === "function") {
+    let bgShopMult = 1.0;
+    if (window.AchievementSystem && typeof window.AchievementSystem.getEquippedCosmeticPassives === "function") {
       const cp = window.AchievementSystem.getEquippedCosmeticPassives(sd).stats || {};
-      const pDisc = Number(cp.pantryDiscountPct || 0);
-      if (pDisc > 0) pantryMult = Math.max(0.25, 1 - pDisc / 100);
+      if (tab === "pantry" || tab === "recipes") {
+        const pDisc = Number(cp.pantryDiscountPct || 0);
+        if (pDisc > 0) pantryMult = Math.max(0.25, 1 - pDisc / 100);
+      }
+      if (tab === "consumables" || tab === "armor" || tab === "weapons") {
+        const gDisc = Number(cp.shopGearConsDiscountPct || 0);
+        if (gDisc > 0) bgShopMult = Math.max(0.25, 1 - gDisc / 100);
+      }
     }
-    return Math.max(1, Math.round(base * mult * wyrmMult * achShopMult * pantryMult));
+    return Math.max(1, Math.round(base * mult * wyrmMult * achShopMult * pantryMult * bgShopMult));
   }
 
   function pickRandomSample(arr, count) {
