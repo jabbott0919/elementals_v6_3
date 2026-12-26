@@ -38,6 +38,13 @@
  <!-- SCREEN 2: BOARD HUD -->
  <div id="ui-board" class="screen-layer" style="display:none;">
  <div class="board-top-stack">
+ <div class="board-side-controls">
+ <button id="btn-zoom-in" type="button" class="cam-btn" title="Zoom In">＋</button>
+ <button id="btn-zoom-out" type="button" class="cam-btn" title="Zoom Out">－</button>
+ <button id="btn-recenter" type="button" class="cam-btn" title="Center Camera">◎</button>
+ <button id="btn-board-settings" type="button" class="cam-btn" title="Game Settings">⚙️</button>
+ <button id="btn-debug-menu" type="button" class="cam-btn" title="Debug Menu">🛠️</button>
+ </div>
  <div class="board-top-hud">
  <button id="btn-board-title" type="button" class="hud-chip-btn">◀ TITLE</button>
  <div class="hud-pill"><span id="hud-board-name">Board 1: Verdant Realm</span> • Tile <span id="hud-tile-num">1</span>/100</div>
@@ -45,16 +52,6 @@
  <div class="hud-pill">Lv.<span id="hud-level">1</span></div>
  </div>
  <div id="board-active-buffs" class="board-active-buffs"></div>
- </div>
-
- <div class="board-side-controls">
- <button id="btn-prev-board" type="button" class="cam-btn" title="Previous Board">◀B</button>
- <button id="btn-next-board" type="button" class="cam-btn" title="Next Board">B▶</button>
- <button id="btn-zoom-in" type="button" class="cam-btn" title="Zoom In">＋</button>
- <button id="btn-zoom-out" type="button" class="cam-btn" title="Zoom Out">－</button>
- <button id="btn-recenter" type="button" class="cam-btn" title="Center Camera">◎</button>
- <button id="btn-board-settings" type="button" class="cam-btn" title="Game Settings">⚙️</button>
- <button id="btn-debug-menu" type="button" class="cam-btn" title="Debug Menu">🛠️</button>
  </div>
 
  <!-- Transparent Tabletop Cup-Shake & Hollow Dragon-Cage 3D Die Overlay (board stays 100% visible) -->
@@ -521,6 +518,17 @@
  </div>
  <div class="modal-body debug-modal-body">
  <div class="debug-section-label">Encounters &amp; Board</div>
+ <div class="debug-board-switcher">
+ <button id="btn-prev-board" type="button" class="debug-action-btn" title="Previous Board">◀</button>
+ <select id="dbg-board-select" class="bag-sort-select debug-board-select" aria-label="Select Board">
+ <option value="1">Board 1: Verdant Wilds</option>
+ <option value="2">Board 2: Crystalline Caverns</option>
+ <option value="3">Board 3: Ashen Caldera</option>
+ <option value="4">Board 4: Celestial Skylands</option>
+ <option value="5">Board 5: The Void Citadel</option>
+ </select>
+ <button id="btn-next-board" type="button" class="debug-action-btn" title="Next Board">▶</button>
+ </div>
  <div class="debug-btn-grid">
  <button id="dbg-battle" type="button" class="debug-action-btn">⚔️ Force Battle</button>
  <button id="dbg-elite" type="button" class="debug-action-btn">🔥 Force Elite</button>

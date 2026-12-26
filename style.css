@@ -4822,3 +4822,106 @@ h1, h2, h3,
   top: auto !important;
   bottom: calc(48px + env(safe-area-inset-bottom)) !important;
 }
+
+
+/* ==========================================================================
+   BOARD SCREEN STEP 1: TOP HORIZONTAL MAP NAVIGATION BAR (#6) & DEBUG BOARD SWITCHER (#4)
+   - Permanent map tools sit inside a sleek horizontal dark shadow pill at the very top
+   - Debug wrench button (#btn-debug-menu) sits cleanly outside on the right
+   ========================================================================== */
+
+#ui-board .board-top-stack {
+  gap: 6px;
+}
+
+#ui-board .board-top-stack > .board-side-controls {
+  pointer-events: auto;
+}
+
+#ui-board .board-side-controls {
+  position: relative;
+  right: auto;
+  top: auto;
+  width: 100%;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  padding: 2px 0;
+  pointer-events: auto;
+}
+
+#ui-board .board-side-controls::before {
+  display: none !important;
+}
+
+#ui-board .board-side-controls .cam-btn:not(#btn-debug-menu) {
+  position: relative;
+  z-index: 1;
+  width: 44px;
+  height: 34px;
+  background: rgba(9, 13, 24, 0.93) !important;
+  border-top: 1px solid rgba(148, 163, 184, 0.34) !important;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.34) !important;
+  border-left: none !important;
+  border-right: 1px solid rgba(148, 163, 184, 0.16) !important;
+  border-radius: 0 !important;
+  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.72) !important;
+  color: #f8fafc;
+  filter: none;
+}
+
+/* Keep Trophy Hall button above adjacent Settings button so red notification badge never clips */
+#ui-board .board-side-controls #btn-board-achievements {
+  z-index: 3;
+}
+
+/* Round left cap on first permanent map icon (#btn-zoom-in) */
+#ui-board .board-side-controls .cam-btn:first-child {
+  border-left: 1px solid rgba(148, 163, 184, 0.34) !important;
+  border-top-left-radius: 11px !important;
+  border-bottom-left-radius: 11px !important;
+  padding-left: 2px;
+}
+
+/* Round right cap on last permanent map icon (#btn-board-settings) */
+#ui-board .board-side-controls #btn-board-settings {
+  border-right: 1px solid rgba(148, 163, 184, 0.34) !important;
+  border-top-right-radius: 11px !important;
+  border-bottom-right-radius: 11px !important;
+  padding-right: 2px;
+}
+
+#ui-board .board-side-controls .cam-btn:not(#btn-debug-menu):active:not(:disabled) {
+  transform: scale(0.92);
+  background: rgba(30, 41, 59, 0.96) !important;
+}
+
+/* Standalone Debug Wrench button outside the shadow box */
+#ui-board .board-side-controls #btn-debug-menu {
+  position: relative;
+  z-index: 1;
+  margin-top: 0;
+  margin-left: 8px;
+  width: 36px;
+  height: 34px;
+  flex-shrink: 0;
+}
+
+/* Debug Modal Board Switcher Row */
+.debug-board-switcher {
+  display: grid;
+  grid-template-columns: 38px 1fr 38px;
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 2px;
+}
+
+.debug-board-select {
+  width: 100%;
+  height: 36px;
+  font-weight: 800;
+  color: #fde047;
+  border-color: #fbbf24;
+}

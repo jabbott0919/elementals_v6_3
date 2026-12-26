@@ -347,6 +347,19 @@ const BoardEngine = (() => {
  if (window.AudioEngine) window.AudioEngine.playBoardBgm(currentBoardId);
  }
 
+ function setBoard(targetId) {
+ if (isMoving || diceRolling || waitingForBranchChoice || isBuildingBoard) return;
+ const next = Math.min(BOARD_COUNT, Math.max(1, Number(targetId || 1)));
+ if (next === currentBoardId) return;
+ currentBoardId = next;
+ currentTileId = 1;
+ cam.manualPan = false;
+ cam.initialized = false;
+ savePosition();
+ if (typeof window.updateBoardHud === "function") window.updateBoardHud();
+ if (window.AudioEngine) window.AudioEngine.playBoardBgm(currentBoardId);
+ }
+
  function setRollButtonEnabled(enabled) {
  const btn = document.getElementById("btn-roll-dice");
  if (btn) btn.disabled = !enabled;
@@ -1622,6 +1635,7 @@ const BoardEngine = (() => {
  initAssets,
  syncFromSave,
  switchBoard,
+ setBoard,
  rollDice,
  startBuildAnimation,
  update,

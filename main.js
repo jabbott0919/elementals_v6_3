@@ -3711,12 +3711,41 @@ document.addEventListener("DOMContentLoaded", async () => {
 
  const btnPrevBoard = document.getElementById("btn-prev-board");
  const btnNextBoard = document.getElementById("btn-next-board");
- if (!window.ENABLE_DEBUG_MENU) {
- if (btnPrevBoard) btnPrevBoard.style.display = "none";
- if (btnNextBoard) btnNextBoard.style.display = "none";
- } else {
- if (btnPrevBoard) btnPrevBoard.addEventListener("click", () => { if (typeof BoardEngine !== "undefined") BoardEngine.switchBoard(-1); updateBoardHud(); });
- if (btnNextBoard) btnNextBoard.addEventListener("click", () => { if (typeof BoardEngine !== "undefined") BoardEngine.switchBoard(1); updateBoardHud(); });
+ const dbgBoardSelect = document.getElementById("dbg-board-select");
+ const syncDbgBoardSelect = () => {
+  if (dbgBoardSelect && saveData) dbgBoardSelect.value = String(saveData.boardIndex || 1);
+ };
+ if (window.ENABLE_DEBUG_MENU) {
+  if (btnPrevBoard) btnPrevBoard.addEventListener("click", () => {
+   if (typeof BoardEngine !== "undefined") BoardEngine.switchBoard(-1);
+   updateBoardHud();
+   syncDbgBoardSelect();
+   if (typeof window.showToast === "function" && saveData) {
+    const b = Number(saveData.boardIndex || 1);
+    window.showToast(`🗺️ Switched to ${BOARD_NAMES[b] || ("Board " + b)}`);
+   }
+  });
+  if (btnNextBoard) btnNextBoard.addEventListener("click", () => {
+   if (typeof BoardEngine !== "undefined") BoardEngine.switchBoard(1);
+   updateBoardHud();
+   syncDbgBoardSelect();
+   if (typeof window.showToast === "function" && saveData) {
+    const b = Number(saveData.boardIndex || 1);
+    window.showToast(`🗺️ Switched to ${BOARD_NAMES[b] || ("Board " + b)}`);
+   }
+  });
+  if (dbgBoardSelect) dbgBoardSelect.addEventListener("change", () => {
+   const targetB = Number(dbgBoardSelect.value || 1);
+   if (typeof BoardEngine !== "undefined" && typeof BoardEngine.setBoard === "function") {
+    BoardEngine.setBoard(targetB);
+   }
+   updateBoardHud();
+   syncDbgBoardSelect();
+   if (typeof window.showToast === "function" && saveData) {
+    const b = Number(saveData.boardIndex || 1);
+    window.showToast(`🗺️ Switched to ${BOARD_NAMES[b] || ("Board " + b)}`);
+   }
+  });
  }
 
  const btnOpenShop = document.getElementById("btn-open-shop");
@@ -3761,6 +3790,7 @@ document.addEventListener("DOMContentLoaded", async () => {
  if (btnP2Ult) btnP2Ult.disabled = !inCombat;
  if (btnSkipDef) btnSkipDef.disabled = !inCombat;
  if (btnPartyWipe) btnPartyWipe.disabled = !inCombat;
+ syncDbgBoardSelect();
  modalDebug.classList.remove("hidden"); modalDebug.style.display = "flex";
  };
  if (btnDebugMenu) {
