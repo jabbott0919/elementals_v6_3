@@ -38,26 +38,32 @@
  <!-- SCREEN 2: BOARD HUD -->
  <div id="ui-board" class="screen-layer" style="display:none;">
  <div class="board-top-stack">
+ <div class="board-top-strip">
+ <div class="hud-pill gold board-ruby-pill" title="Rubies (Max 999,999)">◆ <span id="hud-rubies">000,250</span></div>
  <div class="board-side-controls">
  <button id="btn-zoom-in" type="button" class="cam-btn" title="Zoom In">＋</button>
  <button id="btn-zoom-out" type="button" class="cam-btn" title="Zoom Out">－</button>
  <button id="btn-recenter" type="button" class="cam-btn" title="Center Camera">◎</button>
  <button id="btn-board-settings" type="button" class="cam-btn" title="Game Settings">⚙️</button>
- <button id="btn-debug-menu" type="button" class="cam-btn" title="Debug Menu">🛠️</button>
+ </div>
  </div>
  <div class="board-top-hud">
+ <div class="board-hud-side-slot left">
  <button id="btn-board-title" type="button" class="board-sub-btn board-title-dock-btn" title="Return to Title" aria-label="Return to Title">
- <img class="board-title-btn-icon" src="assets/ui/icons/ui_title.png" alt="Title" onerror="if(!this.dataset.up){this.dataset.up='1';this.src='assets/ui/icons/ui_title.PNG';}else{this.style.display='none';this.nextElementSibling.style.display='inline-flex';}" />
+ <img class="board-title-btn-icon" src="assets/ui/icons/ui_title.png" alt="Title" data-fallbacks="assets/ui/icons/ui_title.PNG|assets/ui/ui_title.png|assets/ui/ui_title.PNG" onload="if(this.naturalWidth>this.naturalHeight*1.35){this.style.display='none';this.nextElementSibling.style.display='inline-flex';}" onerror="var l=(this.dataset.fallbacks||'').split('|').filter(Boolean);if(l.length){this.dataset.fallbacks=l.slice(1).join('|');this.src=l[0];}else{this.style.display='none';this.nextElementSibling.style.display='inline-flex';}" />
  <span class="board-title-btn-fb" style="display:none;">◀</span>
  </button>
+ </div>
  <div id="hud-board-banner" class="board-title-banner">
- <img class="board-title-bg-img" src="assets/ui/board_title_bg.png" alt="" aria-hidden="true" onerror="if(!this.dataset.up){this.dataset.up='1';this.src='assets/ui/board_title_bg.PNG';}else{this.parentElement.classList.add('no-banner-img');this.style.display='none';}" />
+ <img class="board-title-bg-img" src="assets/ui/icons/board_title_bg.png" alt="" aria-hidden="true" data-fallbacks="assets/ui/icons/board_title_bg.PNG|assets/ui/board_title_bg.png|assets/ui/board_title_bg.PNG|assets/uo/icons/board_title_bg.png" onerror="var l=(this.dataset.fallbacks||'').split('|').filter(Boolean);if(l.length){this.dataset.fallbacks=l.slice(1).join('|');this.src=l[0];}else{this.parentElement.classList.add('no-banner-img');this.style.display='none';}" />
  <div class="board-title-text-wrap">
  <span id="hud-board-name" class="board-title-main">Board 1: Verdant Wilds</span>
  <span class="board-title-sub">Tile <span id="hud-tile-num">1</span>/100</span>
  </div>
  </div>
- <div class="hud-pill gold board-ruby-pill" title="Rubies (Max 999,999)">◆ <span id="hud-rubies">000,250</span></div>
+ <div class="board-hud-side-slot right">
+ <button id="btn-debug-menu" type="button" class="cam-btn board-debug-slot-btn" title="Debug Menu">🛠️</button>
+ </div>
  </div>
  <div id="board-active-buffs" class="board-active-buffs"></div>
  </div>

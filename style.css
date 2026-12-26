@@ -4823,32 +4823,85 @@ h1, h2, h3,
   bottom: calc(48px + env(safe-area-inset-bottom)) !important;
 }
 
-
 /* ==========================================================================
-   BOARD SCREEN STEP 1: TOP HORIZONTAL MAP NAVIGATION BAR (#6) & DEBUG BOARD SWITCHER (#4)
-   - Permanent map tools sit inside a sleek horizontal dark shadow pill at the very top
-   - Debug wrench button (#btn-debug-menu) sits cleanly outside on the right
+   BOARD SCREEN HEADER OVERHAUL (STEPS 1 & 2 REFINED)
+   - Row 1 (.board-top-strip): Full-width edge-to-edge dark opaque top header bar!
+       Left: 6-digit Ruby counter (◆ 000,250 up to 999,999)
+       Right: 5 permanent map navigation icons (＋, －, ◎, 🏆, ⚙️)
+   - Row 2 (.board-top-hud): 3-column symmetrical grid (46px | 1fr | 46px) so the
+       Board Title banner sits DEAD-CENTER on screen!
+       Left 46px slot: Square beveled Title button (btn_dock_side.png + ui_title.png)
+       Center 1fr slot: Board Title scroll banner (assets/ui/icons/board_title_bg.png)
+       Right 46px slot: Standalone Debug Wrench button (when hidden for release,
+         the 46px right column remains as an empty spacer so center never shifts!)
    ========================================================================== */
 
 #ui-board .board-top-stack {
-  gap: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  pointer-events: none;
 }
 
-#ui-board .board-top-stack > .board-side-controls {
+/* Edge-to-edge full-width top black strip (bleeds across #ui-board's 10px side & top padding) */
+#ui-board .board-top-strip {
+  margin-top: calc(-10px - env(safe-area-inset-top));
+  margin-left: -10px;
+  margin-right: -10px;
+  padding: calc(6px + env(safe-area-inset-top)) 10px 6px;
+  width: calc(100% + 20px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: rgba(8, 12, 22, 0.95);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.30);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.78);
   pointer-events: auto;
+  z-index: 18;
 }
 
+/* Left side of full-width top black strip: 6-digit Ruby counter */
+#ui-board .board-ruby-pill {
+  flex: 0 0 auto;
+  min-width: 96px;
+  height: 32px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  background: rgba(18, 25, 43, 0.92);
+  border: 1px solid rgba(251, 191, 36, 0.62);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  font-size: 0.78rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.45px;
+  color: #fde047;
+  white-space: nowrap;
+}
+
+#ui-board #hud-rubies {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  flex: 1 1 auto;
+}
+
+/* Right side of full-width top black strip: 5 permanent map utility icons */
 #ui-board .board-side-controls {
   position: relative;
   right: auto;
   top: auto;
-  width: 100%;
+  width: auto;
   display: flex;
   flex-direction: row;
   align-items: center;
-  justify-content: center;
-  gap: 0;
-  padding: 2px 0;
+  justify-content: flex-end;
+  gap: 2px;
+  padding: 0;
   pointer-events: auto;
 }
 
@@ -4856,92 +4909,50 @@ h1, h2, h3,
   display: none !important;
 }
 
-#ui-board .board-side-controls .cam-btn:not(#btn-debug-menu) {
+#ui-board .board-side-controls .cam-btn {
   position: relative;
   z-index: 1;
-  width: 44px;
-  height: 34px;
-  background: rgba(9, 13, 24, 0.93) !important;
-  border-top: 1px solid rgba(148, 163, 184, 0.34) !important;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.34) !important;
-  border-left: none !important;
-  border-right: 1px solid rgba(148, 163, 184, 0.16) !important;
+  width: 38px;
+  height: 32px;
+  background: transparent !important;
+  border: none !important;
+  border-left: 1px solid rgba(148, 163, 184, 0.14) !important;
   border-radius: 0 !important;
-  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.72) !important;
+  box-shadow: none !important;
   color: #f8fafc;
-  filter: none;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.85));
 }
 
-/* Keep Trophy Hall button above adjacent Settings button so red notification badge never clips */
+#ui-board .board-side-controls .cam-btn:first-child {
+  border-left: none !important;
+}
+
 #ui-board .board-side-controls #btn-board-achievements {
   z-index: 3;
 }
 
-/* Round left cap on first permanent map icon (#btn-zoom-in) */
-#ui-board .board-side-controls .cam-btn:first-child {
-  border-left: 1px solid rgba(148, 163, 184, 0.34) !important;
-  border-top-left-radius: 11px !important;
-  border-bottom-left-radius: 11px !important;
-  padding-left: 2px;
+#ui-board .board-side-controls .cam-btn:active:not(:disabled) {
+  transform: scale(0.90);
+  background: rgba(255, 255, 255, 0.10) !important;
+  border-radius: 7px !important;
 }
 
-/* Round right cap on last permanent map icon (#btn-board-settings) */
-#ui-board .board-side-controls #btn-board-settings {
-  border-right: 1px solid rgba(148, 163, 184, 0.34) !important;
-  border-top-right-radius: 11px !important;
-  border-bottom-right-radius: 11px !important;
-  padding-right: 2px;
-}
-
-#ui-board .board-side-controls .cam-btn:not(#btn-debug-menu):active:not(:disabled) {
-  transform: scale(0.92);
-  background: rgba(30, 41, 59, 0.96) !important;
-}
-
-/* Standalone Debug Wrench button outside the shadow box */
-#ui-board .board-side-controls #btn-debug-menu {
-  position: relative;
-  z-index: 1;
-  margin-top: 0;
-  margin-left: 8px;
-  width: 36px;
-  height: 34px;
-  flex-shrink: 0;
-}
-
-/* Debug Modal Board Switcher Row */
-.debug-board-switcher {
-  display: grid;
-  grid-template-columns: 38px 1fr 38px;
-  gap: 6px;
-  align-items: center;
-  margin-bottom: 2px;
-}
-
-.debug-board-select {
-  width: 100%;
-  height: 36px;
-  font-weight: 800;
-  color: #fde047;
-  border-color: #fbbf24;
-}
-
-
-/* ==========================================================================
-   BOARD SCREEN STEP 2: SECOND HEADER ROW (#1, #2a, #5)
-   - #1: Title button uses the exact same btn_dock_side.png square button background
-         as the 6 bottom-bar square buttons + new ui_title.png crest icon
-   - #5: Board Title uses assets/ui/board_title_bg.png scroll banner backing
-   - #2a: Top-right Lvl badge removed; Ruby box widened for 999,999 max (000,250 format)
-   ========================================================================== */
-
+/* Row 2: Strict 3-Column Symmetrical Grid so Board Title is 100% Dead-Center */
 #ui-board .board-top-hud {
-  display: flex;
+  display: grid !important;
+  grid-template-columns: 46px minmax(0, 1fr) 46px;
   align-items: center;
-  justify-content: space-between;
-  gap: 6px;
+  gap: 8px;
   width: 100%;
   pointer-events: auto;
+}
+
+#ui-board .board-hud-side-slot {
+  width: 46px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 /* #1: Title Button matching the 6 square bottom-bar buttons */
@@ -4949,7 +4960,7 @@ h1, h2, h3,
   width: 46px;
   height: 48px;
   flex: 0 0 46px;
-  padding: 4px;
+  padding: 5px;
   border-radius: 11px;
   border: none;
   box-shadow: none;
@@ -4996,13 +5007,14 @@ h1, h2, h3,
   height: 24px;
 }
 
-/* #5: Board Title Parchment & Bronze Banner Backing (assets/ui/board_title_bg.png) */
+/* #5: Dead-Center Board Title Scroll Banner (assets/ui/icons/board_title_bg.png) */
 #ui-board .board-title-banner {
   position: relative;
-  flex: 1 1 auto;
-  min-width: 0;
-  min-height: 48px;
-  padding: 6px 22px;
+  justify-self: center;
+  width: 100%;
+  max-width: 296px;
+  min-height: 54px;
+  padding: 7px 28px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -5018,10 +5030,9 @@ h1, h2, h3,
   object-fit: fill;
   pointer-events: none;
   z-index: 0;
-  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.82));
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.85));
 }
 
-/* Clean parchment-and-gold fallback ONLY if board_title_bg.png is not uploaded yet */
 #ui-board .board-title-banner.no-banner-img {
   border-radius: 10px;
   background: linear-gradient(180deg, #ead7b3 0%, #d5b786 100%);
@@ -5029,7 +5040,7 @@ h1, h2, h3,
   box-shadow:
     inset 0 1px 0 rgba(255, 248, 226, 0.7),
     0 4px 12px rgba(0, 0, 0, 0.75);
-  padding: 5px 12px;
+  padding: 6px 14px;
 }
 
 #ui-board .board-title-text-wrap {
@@ -5042,18 +5053,18 @@ h1, h2, h3,
   align-items: center;
   justify-content: center;
   text-align: center;
-  line-height: 1.15;
+  line-height: 1.16;
   gap: 1px;
 }
 
 #ui-board .board-title-main {
   width: 100%;
   font-family: 'Cinzel', Georgia, serif;
-  font-size: 0.68rem;
+  font-size: 0.74rem;
   font-weight: 900;
-  letter-spacing: 0.25px;
+  letter-spacing: 0.3px;
   color: #26160a;
-  text-shadow: 0 1px 0 rgba(255, 248, 224, 0.65);
+  text-shadow: 0 1px 0 rgba(255, 248, 224, 0.68);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -5061,43 +5072,54 @@ h1, h2, h3,
 
 #ui-board .board-title-sub {
   font-family: 'Cinzel', Georgia, serif;
-  font-size: 0.60rem;
+  font-size: 0.63rem;
   font-weight: 800;
-  letter-spacing: 0.4px;
+  letter-spacing: 0.45px;
   color: #4a2e16;
-  text-shadow: 0 1px 0 rgba(255, 248, 224, 0.55);
+  text-shadow: 0 1px 0 rgba(255, 248, 224, 0.58);
   white-space: nowrap;
 }
 
-/* #2a: Widened Ruby Box sized cleanly for up to 999,999 Rubies (000,250 format) */
-#ui-board .board-ruby-pill {
-  flex: 0 0 auto;
-  min-width: 98px;
-  height: 38px;
-  padding: 6px 10px;
+/* Right 46px slot: Standalone Debug Wrench button */
+#ui-board #btn-debug-menu.board-debug-slot-btn {
+  width: 40px;
+  height: 40px;
+  margin: 0;
   border-radius: 10px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 5px;
-  background: rgba(11, 16, 30, 0.93);
-  border: 1.5px solid rgba(251, 191, 36, 0.72);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  font-size: 0.78rem;
-  font-weight: 900;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.4px;
-  color: #fde047;
-  white-space: nowrap;
+  flex-shrink: 0;
 }
 
-#ui-board #hud-rubies {
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-  flex: 1 1 auto;
+/* Debug Modal Board Switcher Row */
+.debug-board-switcher {
+  display: grid;
+  grid-template-columns: 38px 1fr 38px;
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 2px;
+}
+
+.debug-board-select {
+  width: 100%;
+  height: 36px;
+  font-weight: 800;
+  color: #fde047;
+  border-color: #fbbf24;
 }
 
 @media (max-width: 365px) {
+  #ui-board .board-side-controls .cam-btn {
+    width: 34px;
+  }
+  #ui-board .board-ruby-pill {
+    min-width: 88px;
+    padding: 4px 8px;
+    font-size: 0.73rem;
+  }
+  #ui-board .board-top-hud {
+    grid-template-columns: 42px minmax(0, 1fr) 42px;
+    gap: 6px;
+  }
+  #ui-board .board-hud-side-slot,
   #ui-board #btn-board-title.board-title-dock-btn {
     width: 42px;
     height: 45px;
@@ -5108,15 +5130,10 @@ h1, h2, h3,
     height: 28px;
   }
   #ui-board .board-title-banner {
-    min-height: 45px;
-    padding: 5px 18px;
+    min-height: 48px;
+    padding: 6px 22px;
   }
   #ui-board .board-title-main {
-    font-size: 0.62rem;
-  }
-  #ui-board .board-ruby-pill {
-    min-width: 90px;
-    padding: 5px 8px;
-    font-size: 0.73rem;
+    font-size: 0.67rem;
   }
 }
