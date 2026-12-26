@@ -1115,7 +1115,16 @@
 
     if (iconEl) {
       iconEl.style.display = "";
-      iconEl.src = isGuideMode ? "assets/ui/icons/ui_cloud.png" : "assets/ui/icons/ui_guidebook_icon.png";
+      if (isGuideMode) {
+        iconEl.onerror = function () { this.style.display = "none"; };
+        iconEl.src = "assets/ui/icons/ui_cloud.png";
+      } else {
+        iconEl.onerror = function () {
+          this.onerror = function () { this.style.display = "none"; };
+          this.src = "assets/ui/icons/ui_guidebook_icon.png";
+        };
+        iconEl.src = "assets/ui/icons/ui_encyclopedia_icon.png";
+      }
     }
     if (titleEl) {
       titleEl.textContent = isGuideMode ? "THE ASTRAL CLOUD • GUIDEBOOK" : "THE AETHERGUARD ENCYCLOPEDIA";
