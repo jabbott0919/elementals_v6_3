@@ -1384,16 +1384,19 @@
         return false;
       };
 
-      const maxCropX = Math.floor(w * 0.18), maxCropY = Math.floor(h * 0.18);
+      // Allow up to 28% vertical crop (fixes Frostglass letterbox squish) & evaluate top/bottom over central 80% span
+      // so stray corner spurs on the outermost 10% (like Caldera Ember's end protrusions) get cleanly sliced off!
+      const maxCropX = Math.floor(w * 0.22), maxCropY = Math.floor(h * 0.28);
+      const spanX0 = Math.floor(w * 0.10), spanX1 = Math.max(spanX0 + 1, Math.ceil(w * 0.90));
       const rowIsMargin = (y) => {
-        let bg = 0, tot = 0, step = Math.max(1, Math.floor(w / 90));
-        for (let x = 0; x < w; x += step) { tot++; if (isBgPx(x, y)) bg++; }
-        return (bg / Math.max(1, tot)) >= 0.88;
+        let bg = 0, tot = 0, step = Math.max(1, Math.floor((spanX1 - spanX0) / 85));
+        for (let x = spanX0; x < spanX1; x += step) { tot++; if (isBgPx(x, y)) bg++; }
+        return (bg / Math.max(1, tot)) >= 0.86;
       };
       const colIsMargin = (x, y0, y1) => {
-        let bg = 0, tot = 0, step = Math.max(1, Math.floor((y1 - y0 + 1) / 90));
+        let bg = 0, tot = 0, step = Math.max(1, Math.floor((y1 - y0 + 1) / 85));
         for (let y = y0; y <= y1; y += step) { tot++; if (isBgPx(x, y)) bg++; }
-        return (bg / Math.max(1, tot)) >= 0.88;
+        return (bg / Math.max(1, tot)) >= 0.86;
       };
 
       let top = 0; while (top < maxCropY && rowIsMargin(top)) top++;
@@ -1687,7 +1690,7 @@
     "The Undying": { label: "+10% Max HP", stats: { maxHpPct: 10 } },
     "Weaponless Wonder": { label: "+10% Starter & Basic Attack DMG", stats: { basicAtkDmgPct: 10 } },
     "Faster Than Light": { label: "+8% Speed & +10% First-Turn DMG", stats: { spdPct: 8, firstTurnDmgPct: 10 } },
-    "Lord of the Unbroken Rift": { label: "+5% All Stats (Mobs) / +3% (Bosses)", stats: { allStatsMobPct: 5, allStatsBossPct: 3 } },
+    "Lord of the Unbroken Rift": { label: "+5% Party Stats vs Mobs (+3% vs Bosses) & +5% EXP", stats: { allStatsMobPct: 5, allStatsBossPct: 3, expGainPct: 5 } },
     "The Elemental": { label: "+5% All Elemental DMG & +5% All Ele Resist", stats: { allEleDmgPct: 5, allEleResPct: 5 } }
   };
 

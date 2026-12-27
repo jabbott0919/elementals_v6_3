@@ -1,4 +1,4 @@
-// codex.js — Elementals v7.7.46 "The Astral Cloud & The Aetherguard Encyclopedia"
+// codex.js — Elementals v7.7.47 "The Astral Cloud & The Aetherguard Encyclopedia"
 // Rulebook Guide (with Full Cover & Spoiler-Free Forge) + 8-Volume Paginated Collector's Tomes:
 // Every Volume flows like a real book: Front Cover -> Dedicated Chapter Pages -> Back Cover -> Next Volume's Front Cover!
 (function () {
@@ -180,6 +180,8 @@
             window._autoTrimFrameImg(imgEl);
           } else if (trimMode === "bg" && typeof window._autoTrimBgImg === "function") {
             window._autoTrimBgImg(imgEl);
+          } else if (trimMode === "weapon" && typeof window._autoStripWhiteWeaponBg === "function") {
+            window._autoStripWhiteWeaponBg(imgEl);
           }
         };
         imgEl.src = url;
@@ -978,7 +980,7 @@
       .cx-mini-card b { color:#5a2e08; font-family:system-ui,sans-serif; font-size:0.68rem; }
 
       /* Cosmetics Frame & Full-Portrait Background Showcase Boxes */
-      .cx-frame-preview-box { position:relative; width:100%; height:54px; border-radius:6px; background:rgba(15,23,42,0.90); border:1px solid rgba(71,85,105,0.55); overflow:hidden; margin-bottom:3px; display:flex; align-items:center; justify-content:center; }
+      .cx-frame-preview-box { position:relative; width:100%; height:64px; border-radius:6px; background:rgba(15,23,42,0.90); border:1px solid rgba(71,85,105,0.55); overflow:hidden; margin-bottom:3px; display:flex; align-items:center; justify-content:center; }
       .cx-frame-preview-box img { width:100%; height:100%; object-fit:fill; display:block; }
       .cx-bg-portrait-box { position:relative; width:86px; aspect-ratio:9 / 16; border-radius:7px; background:rgba(15,23,42,0.92); border:1px solid rgba(138,90,24,0.45); overflow:hidden; margin:2px auto 4px; box-shadow:0 3px 9px rgba(0,0,0,0.28); flex-shrink:0; }
       .cx-bg-portrait-box img { width:100%; height:100%; object-fit:fill; display:block; }
@@ -1283,11 +1285,13 @@
           <div class="cx-grid-2">
             ${superbossCards.map(sb => `
               <div class="cx-mini-card" style="align-items:center;text-align:center;${sb.isSeen ? "border-color:#7e22ce;background:linear-gradient(160deg,rgba(243,232,255,0.75),rgba(254,243,199,0.65));" : "opacity:0.75;"}">
-                ${renderSmartImgHtml(sb.cands, {
-                  alt: sb.isSeen ? sb.name : "???",
-                  style: `width:54px;height:54px;object-fit:contain;${sb.isSeen ? "" : "filter:brightness(0.08);"}`,
-                  fallbackGlyph: "🌌"
-                })}
+                ${(!sb.isSeen && sb.id === "sb_00_orin")
+                  ? `<svg viewBox="0 0 64 64" width="54" height="54" style="display:block;filter:drop-shadow(0 2px 5px rgba(0,0,0,0.35));" aria-hidden="true"><path d="M32 4 C43 7, 55 16, 57 29 C59 42, 49 55, 36 59 C24 62, 10 53, 7 40 C4 26, 13 12, 25 6 Z" fill="#130d0a"/><path d="M32 9 L45 21 L41 48 L32 56 L23 48 L19 21 Z" fill="#090605"/><circle cx="32" cy="31" r="17" fill="none" stroke="#1f1612" stroke-width="2.5" stroke-dasharray="5 3"/></svg>`
+                  : renderSmartImgHtml(sb.cands, {
+                      alt: sb.isSeen ? sb.name : "???",
+                      style: `width:54px;height:54px;object-fit:contain;${sb.isSeen ? "" : "filter:brightness(0.08);"}`,
+                      fallbackGlyph: "🌌"
+                    })}
                 <b style="color:#3b0764;">${sb.isSeen ? escapeHtml(sb.name) : "???"} ${sb.vanquished ? "👑" : ""}</b>
                 <span style="font-size:0.57rem;color:#6b21a8;font-weight:800;">${sb.isSeen ? `${escapeHtml(sb.elem)} • ${escapeHtml(sb.realmLabel)}` : escapeHtml(sb.realmLabel)}</span>
                 <span style="font-size:0.56rem;line-height:1.24;color:#3f2610;font-style:italic;margin-top:2px;">${escapeHtml(sb.lore)}</span>
@@ -1458,7 +1462,8 @@
                   ? `<span style="width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;font-size:1.3rem;opacity:0.55;">❔</span>`
                   : renderSmartImgHtml(icons, {
                       alt: owned ? (w.weapon_name || w.item_name || wid) : "???",
-                      style: `width:44px;height:44px;object-fit:contain;${owned ? "" : "filter:brightness(0.08);"}`,
+                      style: `width:46px;height:46px;object-fit:contain;${owned ? "" : "filter:brightness(0.08);"}`,
+                      trimMode: "weapon",
                       fallbackGlyph: "⚔️"
                     })}
                 <b>${owned ? escapeHtml(w.weapon_name || w.item_name || wid) : "???"}</b>
@@ -1829,7 +1834,7 @@
           <div class="cx-callout" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-top:0;">
             <span>🏆 <b>Trophies:</b> ${unlockedAchCnt}/${totalAchs}</span>
             <span>🧩 <b>Riddles:</b> ${riddlesSolved}/17</span>
-            <span>🦉 <b>Owl Streak:</b> ${Number(sd.owlBestStreak || 0)}×</span>
+            <span>🦉 <b>Stolas Streak:</b> ${Number(sd.owlBestStreak || 0)}×</span>
           </div>
           <div class="cx-grid-2">
             ${frames.map(f => {
@@ -1963,7 +1968,7 @@
     // Pull live modal DOM avatar srcs first if available so Denizen portraits match active in-game NPC portraits!
     const liveBarnabySrc = (document.getElementById("shop-barnaby-avatar") && document.getElementById("shop-barnaby-avatar").getAttribute("src")) || "";
     const liveSmithSrc = (document.getElementById("blacksmith-avatar") && document.getElementById("blacksmith-avatar").getAttribute("src")) || "";
-    const cleanLive = (s) => (s && !s.startsWith("data:")) ? s : "";
+    const cleanLive = (s) => (s && !s.startsWith("data:") && !s.includes("/events/") && !s.includes("ui_forge")) ? s : "";
 
     const coreDenizens = [
       {
@@ -1983,20 +1988,21 @@
         desc: "Chronicler of the Astral Cloud who pulled your party across the stars, sewed tether-charms into your coats, and tends his study in The Other Realm."
       },
       {
-        name: "Orin's Star-Owl",
+        name: "Stolas, Orin's Star-Owl",
         role: "Silent Arbiter of the Study",
         isMet: true,
         cands: [
           "assets/npc/npc_owl.png",
+          "assets/npc/npc_stolas.png",
+          "assets/npc/stolas.png",
           "assets/npc/npc_star_owl.png",
           "assets/npc/orin_owl.png",
           "assets/npc/owl.png",
           "assets/npcs/npc_owl.png",
+          "assets/npcs/npc_stolas.png",
           "assets/npcs/orin_owl.png",
           "assets/npcs/owl.png",
-          "assets/other_realm/orin_owl.png",
-          "assets/ui/icons/ui_owl.png",
-          "assets/ui/icons/icon_owl.png"
+          "assets/other_realm/orin_owl.png"
         ],
         glyph: "🦉",
         desc: "Has watched empires fall through Orin's brass telescope without blinking once—and runs a ruthless 2d6 parlor wager from his perch."
@@ -2022,11 +2028,17 @@
         role: "Titan of the Anvil",
         isMet: true,
         cands: [
+          "assets/npc/astral_blacksmith.png",
+          "assets/npc/npc_astral_blacksmith.png",
           "assets/npc/npc_blacksmith.png",
+          "assets/npc/the_astral_blacksmith.png",
           "assets/npc/blacksmith.png",
+          "assets/npc/npc_02_spectral_blacksmith.png",
+          "assets/npc/spectral_blacksmith.png",
+          "assets/npcs/astral_blacksmith.png",
+          "assets/npcs/npc_astral_blacksmith.png",
           "assets/npcs/npc_blacksmith.png",
           "assets/npcs/npc_02_spectral_blacksmith.png",
-          "assets/npcs/astral_blacksmith.png",
           "assets/npcs/blacksmith.png",
           "assets/ui/npc_02_spectral_blacksmith.png",
           cleanLive(liveSmithSrc)

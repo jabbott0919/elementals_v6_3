@@ -427,6 +427,121 @@ window.getStarterWeaponMeta = function (weaponId) {
  return STARTER_T00_WEAPONS[key] || null;
 };
 
+
+// ==================== AUTOMATIC WHITE-BOX STRIPPER FOR WEAPON SPRITES ====================
+const _cleanWeaponSpriteCache = {};
+window._autoStripWhiteWeaponBg = function (imgEl) {
+ if (!imgEl || imgEl.dataset.wpnCleaned === "1") return;
+ const srcKey = imgEl.currentSrc || imgEl.src || "";
+ if (!srcKey || srcKey.startsWith("data:")) { imgEl.dataset.wpnCleaned = "1"; return; }
+ if (_cleanWeaponSpriteCache[srcKey]) {
+  imgEl.dataset.wpnCleaned = "1";
+  if (_cleanWeaponSpriteCache[srcKey] !== "KEEP" && imgEl.src !== _cleanWeaponSpriteCache[srcKey]) {
+   imgEl.src = _cleanWeaponSpriteCache[srcKey];
+  }
+  return;
+ }
+ try {
+  const w = imgEl.naturalWidth, h = imgEl.naturalHeight;
+  if (!w || !h) return;
+  const c = document.createElement("canvas");
+  c.width = w; c.height = h;
+  const ctx = c.getContext("2d");
+  ctx.drawImage(imgEl, 0, 0);
+  const imgData = ctx.getImageData(0, 0, w, h);
+  const d = imgData.data;
+
+  const isNearWhite = (idx) => {
+   const a = d[idx + 3];
+   if (a <= 40) return true;
+   const r = d[idx], g = d[idx + 1], b = d[idx + 2];
+   if (r < 234 || g < 232 || b < 226) return false;
+   return (Math.max(r, g, b) - Math.min(r, g, b)) <= 20;
+  };
+  const isOpaqueWhiteCorner = (idx) => {
+   const a = d[idx + 3];
+   if (a < 180) return false;
+   const r = d[idx], g = d[idx + 1], b = d[idx + 2];
+   return r >= 234 && g >= 232 && b >= 226 && (Math.max(r, g, b) - Math.min(r, g, b)) <= 20;
+  };
+
+  const corners = [
+   0,
+   (w - 1) * 4,
+   (h - 1) * w * 4,
+   ((h - 1) * w + (w - 1)) * 4,
+   (Math.min(2, h - 1) * w + Math.min(2, w - 1)) * 4
+  ];
+  if (corners.filter(isOpaqueWhiteCorner).length < 2) {
+   _cleanWeaponSpriteCache[srcKey] = "KEEP";
+   imgEl.dataset.wpnCleaned = "1";
+   return;
+  }
+
+  // BFS flood-fill from all 4 borders so silver/white highlights inside the blade stay intact
+  const visited = new Uint8Array(w * h);
+  const q = new Int32Array(w * h);
+  let head = 0, tail = 0;
+  const pushIfBg = (x, y) => {
+   const p = y * w + x;
+   if (visited[p]) return;
+   if (isNearWhite(p * 4)) {
+    visited[p] = 1;
+    q[tail++] = p;
+   }
+  };
+  for (let x = 0; x < w; x++) { pushIfBg(x, 0); pushIfBg(x, h - 1); }
+  for (let y = 0; y < h; y++) { pushIfBg(0, y); pushIfBg(w - 1, y); }
+
+  while (head < tail) {
+   const p = q[head++];
+   d[p * 4 + 3] = 0;
+   const x = p % w, y = (p - x) / w;
+   if (x > 0) pushIfBg(x - 1, y);
+   if (x + 1 < w) pushIfBg(x + 1, y);
+   if (y > 0) pushIfBg(x, y - 1);
+   if (y + 1 < h) pushIfBg(x, y + 1);
+  }
+
+  // Feather 1px anti-aliased white halo touching stripped background pixels
+  for (let p = 0; p < w * h; p++) {
+   if (visited[p]) continue;
+   const x = p % w, y = (p - x) / w;
+   const touchesBg =
+    (x > 0 && visited[p - 1]) ||
+    (x + 1 < w && visited[p + 1]) ||
+    (y > 0 && visited[p - w]) ||
+    (y + 1 < h && visited[p + w]);
+   if (!touchesBg) continue;
+   const i = p * 4;
+   if (d[i] >= 220 && d[i + 1] >= 218 && d[i + 2] >= 212 && (Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2])) <= 24) {
+    d[i + 3] = Math.min(d[i + 3], 75);
+   }
+  }
+
+  ctx.putImageData(imgData, 0, 0);
+  const url = c.toDataURL("image/png");
+  _cleanWeaponSpriteCache[srcKey] = url;
+  imgEl.dataset.wpnCleaned = "1";
+  imgEl.src = url;
+ } catch (_) {
+  imgEl.dataset.wpnCleaned = "1";
+ }
+};
+
+if (!window._weaponBgCaptureBound) {
+ window._weaponBgCaptureBound = true;
+ document.addEventListener("load", (ev) => {
+  const t = ev && ev.target;
+  if (t && t.tagName === "IMG") {
+   const s = String(t.currentSrc || t.src || "");
+   if (s.includes("/weapons/")) {
+    window._autoStripWhiteWeaponBg(t);
+   }
+  }
+ }, true);
+}
+
 window.getWeaponSpriteCandidates = function (weaponId, rawRow = null) {
  const clean = String(weaponId || "").trim().toLowerCase();
  const list = [];
@@ -613,6 +728,40 @@ window.getItemIconCandidates = function (itemRow, category = "") {
  }
  if (cat === "relic" || cat === "relics" || lowId.startsWith("rel_")) {
  const extraRelicCands = [];
+ const numMatch = lowId.match(/^rel_0*(\d+)$/);
+ if (numMatch) {
+  const unpadded = numMatch[1];
+  const padded2 = unpadded.padStart(2, "0");
+  if (slug) {
+   extraRelicCands.push(
+    `assets/relics/rel_${padded2}_${slug}.png`,
+    `assets/relics/rel_${unpadded}_${slug}.png`,
+    `assets/relics/relic_${padded2}_${slug}.png`,
+    `assets/relics/relic_${unpadded}_${slug}.png`,
+    `assets/relics/${padded2}_${slug}.png`
+   );
+  }
+  extraRelicCands.push(
+   `assets/relics/rel_${padded2}.png`,
+   `assets/relics/rel_${unpadded}.png`,
+   `assets/relics/relic_${padded2}.png`,
+   `assets/relics/relic_${unpadded}.png`
+  );
+ }
+ if (lowId === "rel_01" || slug.includes("cinderfang")) {
+  extraRelicCands.push(
+   "assets/relics/rel_01_cinderfang_prism.png",
+   "assets/relics/rel_1_cinderfang_prism.png",
+   "assets/relics/cinderfang_prism.png",
+   "assets/relics/rel_cinderfang_prism.png",
+   "assets/relics/cinderfang.png",
+   "assets/relics/rel_01_cinderfang.png",
+   "assets/ui/icons/rel_01_cinderfang_prism.png",
+   "assets/ui/icons/cinderfang_prism.png",
+   "assets/materials/rel_01_cinderfang_prism.png",
+   "assets/relics/rel_04_solaris_reactor_core.png"
+  );
+ }
  if (lowId === "rel_orin_keystone" || lowId === "rel_38" || slug.includes("keystone")) {
   extraRelicCands.push(
    "assets/relics/rel_orin_keystone.png",
@@ -1091,7 +1240,7 @@ window.openBlacksmithModal = function (opts = {}) {
  }
  if (avatarEl && !avatarEl._fallbackBound) {
  avatarEl._fallbackBound = true;
- const fallbacks = ["assets/npcs/npc_02_spectral_blacksmith.png", "assets/npcs/astral_blacksmith.png", "assets/npcs/blacksmith.png", "assets/ui/npc_02_spectral_blacksmith.png", "assets/events/bless_08.png", "assets/events/wild_08.png", "assets/ui/icons/ui_forge.png"];
+ const fallbacks = ["assets/npc/astral_blacksmith.png", "assets/npc/npc_astral_blacksmith.png", "assets/npc/npc_blacksmith.png", "assets/npc/blacksmith.png", "assets/npc/npc_02_spectral_blacksmith.png", "assets/npcs/astral_blacksmith.png", "assets/npcs/npc_blacksmith.png", "assets/npcs/npc_02_spectral_blacksmith.png", "assets/npcs/blacksmith.png", "assets/ui/npc_02_spectral_blacksmith.png", "assets/ui/icons/ui_forge.png"];
  let fIdx = 0;
  const tryNextAvatar = () => {
  if (fIdx >= fallbacks.length) return;
