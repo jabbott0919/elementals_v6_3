@@ -1,4 +1,4 @@
-// codex.js — Elementals v7.7.47 "The Astral Cloud & The Aetherguard Encyclopedia"
+// codex.js — Elementals v7.7.48 "The Astral Cloud & The Aetherguard Encyclopedia"
 // Rulebook Guide (with Full Cover & Spoiler-Free Forge) + 8-Volume Paginated Collector's Tomes:
 // Every Volume flows like a real book: Front Cover -> Dedicated Chapter Pages -> Back Cover -> Next Volume's Front Cover!
 (function () {
@@ -1834,7 +1834,7 @@
           <div class="cx-callout" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-top:0;">
             <span>🏆 <b>Trophies:</b> ${unlockedAchCnt}/${totalAchs}</span>
             <span>🧩 <b>Riddles:</b> ${riddlesSolved}/17</span>
-            <span>🦉 <b>Stolas Streak:</b> ${Number(sd.owlBestStreak || 0)}×</span>
+            <span>🦉 <b>Bubo Streak:</b> ${Number(sd.owlBestStreak || 0)}×</span>
           </div>
           <div class="cx-grid-2">
             ${frames.map(f => {
@@ -1988,19 +1988,20 @@
         desc: "Chronicler of the Astral Cloud who pulled your party across the stars, sewed tether-charms into your coats, and tends his study in The Other Realm."
       },
       {
-        name: "Stolas, Orin's Star-Owl",
-        role: "Silent Arbiter of the Study",
+        name: "Bubo Montgomery",
+        role: "Orin's Star-Owl • Silent Arbiter",
         isMet: true,
         cands: [
-          "assets/npc/npc_owl.png",
-          "assets/npc/npc_stolas.png",
-          "assets/npc/stolas.png",
-          "assets/npc/npc_star_owl.png",
           "assets/npc/orin_owl.png",
+          "assets/npc/npc_orin_owl.png",
+          "assets/npc/npc_owl.png",
+          "assets/npc/bubo_montgomery.png",
+          "assets/npc/npc_bubo.png",
+          "assets/npc/npc_star_owl.png",
           "assets/npc/owl.png",
-          "assets/npcs/npc_owl.png",
-          "assets/npcs/npc_stolas.png",
           "assets/npcs/orin_owl.png",
+          "assets/npcs/npc_orin_owl.png",
+          "assets/npcs/npc_owl.png",
           "assets/npcs/owl.png",
           "assets/other_realm/orin_owl.png"
         ],
