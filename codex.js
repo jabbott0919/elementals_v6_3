@@ -1,4 +1,4 @@
-// codex.js — Elementals v7.7.50 "The Astral Cloud & The Aetherguard Encyclopedia (+ Collectible Inspector Popups)"
+// codex.js — Elementals v7.7.51 "The Astral Cloud & The Aetherguard Encyclopedia (+ Board Tile Legend & Collectible Inspector Popups)"
 // Rulebook Guide (with Full Cover & Spoiler-Free Forge) + 8-Volume Paginated Collector's Tomes:
 // Every Volume flows like a real book: Front Cover -> Dedicated Chapter Pages -> Back Cover -> Next Volume's Front Cover!
 (function () {
@@ -672,7 +672,7 @@
           <button type="button" class="cx-toc-row" data-cx-go="9"><span>VIII. Shops, Chests &amp; Events</span><b>p. 10</b></button>
           <button type="button" class="cx-toc-row" data-cx-go="10"><span>IX. The Astral Blacksmith</span><b>p. 11</b></button>
           <button type="button" class="cx-toc-row" data-cx-go="11"><span>X. The Other Realm</span><b>p. 12</b></button>
-          <button type="button" class="cx-toc-row" data-cx-go="12"><span>XI. Icon &amp; Symbol Codex</span><b>p. 13</b></button>
+          <button type="button" class="cx-toc-row" data-cx-go="12"><span>XI. Board Tile &amp; Icon Codex</span><b>p. 13</b></button>
         </div>
         <p class="cx-tip">💡 Swipe left/right or tap the chapter tabs along the right edge to flip pages. Tap <b>The Aetherguard Encyclopedia</b> bookshelf button on the board for your 8 Collector's Volumes!</p>
       `
@@ -871,11 +871,26 @@
         <p class="cx-tip">Good luck, Elementals!</p>
       `
     },
-    // 12: Icon & Symbol Codex
+    // 12: Board Tile Legend & Icon Codex
     {
       tab: "Icons",
       html: () => {
         const groups = [
+          {
+            title: "Board Tile Legend",
+            items: [
+              ["tile_safe", "🌿", "Safe / Waypoint Tile", "Quiet trail & fork junction tile (+6 base XP per step). Restores +25% HP & MP on Story difficulty."],
+              ["tile_battle", "⚔️", "Battle Tile", "Standard realm monster encounter for XP, Rubies, gear, and wild cooking ingredients."],
+              ["tile_elite", "🔥", "Elite / Miniboss Tile", "Fiercer realm champion guarding higher-tier weapons, armor, Mastery Relics, and bonus Rubies."],
+              ["tile_chest", "🎁", "Treasure Chest Tile", "Free board loot cache with Rubies, equipment, or items (board Chest tiles never spawn Mimics)."],
+              ["tile_rest", "⛺", "Campfire Sanctuary Tile", "Safe hearth to rest around the Astral Flame and recover party HP & MP."],
+              ["tile_event", "✨", "Astral Event Tile", "Draw from the 60-card Event Deck (Blessings, Hazards, Wild Magic, or Peddler) and roll 1d20."],
+              ["tile_shop", "🛒", "Barnaby's Emporium Tile", "Mandatory Stop (Tiles 25, 50 & 75—halts remaining steps) for gear, relics, items, pantry & recipes."],
+              ["tile_boss", "👑", "Realm Boss Tile (Tile 100)", "Mandatory Stop against the board's Sovereign Warden; victory awakens the Astral Blacksmith's Forge."],
+              ["token_shared_party", "🛡️", "Party Token & Gold Ring", "Marks your party's active position on the map, highlighted with a glowing gold ring."],
+              ["ui_fork", "🔱", "Split-Path Fork & Blue Rings", "Gold path lines mark upcoming forks; pulsing blue rings highlight valid next tiles to tap."]
+            ]
+          },
           {
             title: "Elements",
             items: [
@@ -900,7 +915,7 @@
               ["ui_party", "🛡️", "Party / Armory", "Tap Party or any hero portrait to open Character Sheets."],
               ["ui_forge", "🔨", "Astral Forge", "Permanent slot tempering (+1 to +5 Sovereign)."],
               ["ui_other_realm", "🌌", "The Other Realm", "Portal to Orin's Study & the 4 sealed havens."],
-              ["ui_mimic", "🎁", "Mimic", "A disguised chest that ambushes the party."]
+              ["ui_mimic", "🎁", "Mimic", "A disguised chest encountered via Event cards that ambushes the party."]
             ]
           },
           {
@@ -921,17 +936,50 @@
           }
         ];
 
+        const resolveLegendCandidates = (slug) => {
+          if (slug.startsWith("tile_")) {
+            return [
+              `assets/tiles/${slug}.png`,
+              `assets/boards/${slug}.png`,
+              `assets/ui/${slug}.png`,
+              `assets/ui/icons/${slug}.png`
+            ];
+          }
+          if (slug === "token_shared_party") {
+            return [
+              "assets/tokens/token_shared_party.png",
+              "assets/tokens/party_token.png",
+              "assets/ui/token_shared_party.png",
+              "assets/ui/icons/ui_party.png"
+            ];
+          }
+          if (slug === "ui_mimic") {
+            return [
+              "assets/ui/icons/ui_mimic.png",
+              "assets/enemies/enemy_mimic.png",
+              "assets/npcs/npc_18_gilded_mimic.png",
+              "assets/ui/icons/mimic.png"
+            ];
+          }
+          if (slug === "ui_encyclopedia_icon") {
+            return [
+              "assets/ui/icons/ui_encyclopedia_icon.png",
+              "assets/ui/icons/ui_guidebook_icon.png"
+            ];
+          }
+          return [`assets/ui/icons/${slug}.png`];
+        };
+
         const renderRow = ([slug, emoji, name, desc]) => {
-          const cands = slug === "ui_mimic"
-            ? [`assets/ui/icons/${slug}.png`, "assets/enemies/enemy_mimic.png", "assets/npcs/npc_18_gilded_mimic.png", "assets/ui/icons/mimic.png"]
-            : (slug === "ui_encyclopedia_icon"
-                ? ["assets/ui/icons/ui_encyclopedia_icon.png", "assets/ui/icons/ui_guidebook_icon.png"]
-                : [`assets/ui/icons/${slug}.png`]);
+          const cands = resolveLegendCandidates(slug);
+          const isTile = slug.startsWith("tile_") || slug === "token_shared_party";
           return `
-            <div class="cx-hero-row" style="padding:4px 6px;gap:7px;">
+            <div class="cx-hero-row" style="padding:4px 6px;gap:8px;">
               ${renderSmartImgHtml(cands, {
                 alt: name,
-                style: "width:28px;height:28px;border-radius:6px;object-fit:contain;background:rgba(15,23,42,0.12);border:1px solid rgba(138,90,24,0.35);flex-shrink:0;",
+                style: isTile
+                  ? "width:32px;height:32px;border-radius:50%;object-fit:contain;background:rgba(15,23,42,0.18);border:1px solid rgba(138,90,24,0.45);flex-shrink:0;"
+                  : "width:28px;height:28px;border-radius:6px;object-fit:contain;background:rgba(15,23,42,0.12);border:1px solid rgba(138,90,24,0.35);flex-shrink:0;",
                 fallbackGlyph: emoji
               })}
               <div style="min-width:0;">
@@ -944,8 +992,8 @@
 
         return `
           <div class="cx-chapter-kicker">CHAPTER XI</div>
-          <h2 class="cx-h2">Icon &amp; Symbol Codex</h2>
-          <p class="cx-p">Quick reference for every icon and symbol you will encounter across the realms:</p>
+          <h2 class="cx-h2">Board Tile &amp; Icon Codex</h2>
+          <p class="cx-p">Quick reference for every carved board tile medallion, map marker, element, and symbol across the realms:</p>
           ${groups.map(g => `
             <div style="font-family:system-ui,sans-serif;font-size:0.62rem;font-weight:900;letter-spacing:1.2px;color:#8a5a18;margin:7px 0 4px;text-transform:uppercase;">${g.title}</div>
             <div class="cx-hero-list" style="gap:4px;">${g.items.map(renderRow).join("")}</div>
