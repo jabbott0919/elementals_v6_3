@@ -1439,14 +1439,26 @@
       const ctx = c.getContext("2d");
       ctx.drawImage(imgEl, 0, 0);
       const d = ctx.getImageData(0, 0, w, h).data;
+
+      // Sample outer corners to catch dark-navy/slate AI backdrops (e.g. rgb(11,18,34)) as well as alpha/black/white
+      const corners = [[0, 0], [w - 1, 0], [0, h - 1], [w - 1, h - 1], [Math.min(4, w - 1), Math.min(4, h - 1)]];
+      let cr = 0, cg = 0, cb = 0, ca = 0;
+      corners.forEach(([cx, cy]) => {
+        const ci = (cy * w + cx) * 4;
+        cr += d[ci]; cg += d[ci + 1]; cb += d[ci + 2]; ca += d[ci + 3];
+      });
+      cr /= corners.length; cg /= corners.length; cb /= corners.length; ca /= corners.length;
+      const cornerIsDarkOrWhiteBg = ca > 180 && ((Math.max(cr, cg, cb) <= 62) || (Math.min(cr, cg, cb) >= 224));
+
       let minX = w, minY = h, maxX = 0, maxY = 0, found = false;
       for (let y = 0; y < h; y++) {
         for (let x = 0; x < w; x++) {
           const i = (y * w + x) * 4;
           const r = d[i], g = d[i + 1], b = d[i + 2], a = d[i + 3];
-          const isNearBlack = (r <= 18 && g <= 18 && b <= 26);
-          const isPureWhiteMargin = (r >= 244 && g >= 244 && b >= 240 && Math.max(r, g, b) - Math.min(r, g, b) <= 10);
-          if (a > 24 && !isNearBlack && !isPureWhiteMargin) {
+          const isDarkMargin = (r <= 28 && g <= 32 && b <= 48);
+          const isPureWhiteMargin = (r >= 240 && g >= 240 && b >= 236 && Math.max(r, g, b) - Math.min(r, g, b) <= 12);
+          const matchesCornerBg = cornerIsDarkOrWhiteBg && (Math.abs(r - cr) + Math.abs(g - cg) + Math.abs(b - cb) <= 38);
+          if (a > 32 && !isDarkMargin && !isPureWhiteMargin && !matchesCornerBg) {
             if (x < minX) minX = x;
             if (x > maxX) maxX = x;
             if (y < minY) minY = y;
@@ -1458,7 +1470,7 @@
       imgEl.dataset.trimmed = "1";
       if (!found) return;
       const tw = Math.max(1, maxX - minX + 1), th = Math.max(1, maxY - minY + 1);
-      if (tw >= w - 3 && th >= h - 3) return;
+      if (tw >= w - 2 && th >= h - 2) return;
       const out = document.createElement("canvas");
       out.width = tw; out.height = th;
       out.getContext("2d").drawImage(c, minX, minY, tw, th, 0, 0, tw, th);
@@ -1492,10 +1504,10 @@
       const isMarginPx = (x, y) => {
         const i = (y * w + x) * 4;
         const r = d[i], g = d[i + 1], b = d[i + 2], a = d[i + 3];
-        if (a < 36) return true;
-        if (r < 36 && g < 36 && b < 44) return true;
+        if (a < 40) return true;
+        if (r < 42 && g < 44 && b < 58) return true;
         const sat = Math.max(r, g, b) - Math.min(r, g, b);
-        if (r > 218 && g > 210 && b > 195 && sat < 26) return true;
+        if (r > 215 && g > 208 && b > 192 && sat < 28) return true;
         return false;
       };
 
@@ -1599,9 +1611,9 @@
   function getBackgroundPanelStyle(bgId) {
     const b = getBackgroundMeta(bgId);
     if (!b || b.id === "default") {
-      return `border-color:#475569;background:linear-gradient(155deg,rgba(15,23,42,0.96),rgba(30,41,59,0.92));`;
+      return `border-color:#475569;background:linear-gradient(155deg,rgba(15,23,42,0.96),rgba(30,41,59,0.92));padding:14px 12px;`;
     }
-    return `border-color:transparent;background:transparent;padding:20px 18px;`;
+    return `border-color:transparent;background:transparent;padding:38px 8.8% 36px 8.8%;`;
   }
 
   function renderBackgroundPanelArtHtml(bgId) {
@@ -1978,19 +1990,20 @@
       .ach-notif-dot.hidden{display:none}
 
       /* Modal Layout */
-      .ach-modal-card{max-width:510px;width:95%;max-height:89dvh;display:flex;flex-direction:column;overflow:hidden}
-      .ach-main-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px 12px;background:#090d16;border-bottom:1px solid #334155}
+      .ach-modal-card{max-width:520px;width:96%;max-height:89dvh;display:flex;flex-direction:column;overflow:hidden}
+      .ach-main-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px 8px;background:#090d16;border-bottom:1px solid #334155}
       .ach-main-tab-btn{padding:8px 10px;border-radius:8px;border:1px solid #334155;background:#111827;color:#cbd5e1;font-size:0.74rem;font-weight:900;letter-spacing:0.5px;cursor:pointer}
       .ach-main-tab-btn.active{border-color:#fbbf24;background:linear-gradient(180deg,#92400e 0%,#451a03 100%);color:#fef08a}
-      .ach-scroll-body{flex:1 1 auto;min-height:0;overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:9px;-webkit-overflow-scrolling:touch}
+      .ach-scroll-body{flex:1 1 auto;min-height:0;overflow-y:auto;padding:8px 3px 12px;display:flex;flex-direction:column;gap:8px;-webkit-overflow-scrolling:touch}
 
-      /* Separated Framed Player Banner + Custom Background Panel */
-      .ach-profile-card{position:relative;overflow:hidden;flex-shrink:0;background:linear-gradient(135deg,rgba(15,23,42,0.95),rgba(30,41,59,0.85));border:1.5px solid #475569;border-radius:11px;padding:10px;display:flex;flex-direction:column;gap:8px}
-      .ach-player-banner-card{position:relative;overflow:hidden;flex-shrink:0;min-height:104px;box-sizing:border-box;background:linear-gradient(135deg,rgba(15,23,42,0.92),rgba(30,41,59,0.86));border:2px solid #475569;border-radius:11px;padding:16px 18px;display:flex;align-items:center;gap:11px}
-      .ach-player-banner-card.has-custom-frame,.lb-row.has-custom-frame{border-color:transparent !important;background:rgba(8,13,26,0.52) !important;box-shadow:none !important}
+      /* Separated Framed Player Banner + Custom Background Panel (Full-Width Edge-to-Edge) */
+      .ach-profile-card{position:relative;overflow:hidden;flex-shrink:0;width:100%;box-sizing:border-box;background:linear-gradient(135deg,rgba(15,23,42,0.95),rgba(30,41,59,0.85));border:1.5px solid #475569;border-radius:11px;padding:10px;display:flex;flex-direction:column;gap:8px}
+      .ach-player-banner-card{position:relative;overflow:hidden;flex-shrink:0;width:100%;min-height:102px;box-sizing:border-box;background:linear-gradient(135deg,rgba(15,23,42,0.92),rgba(30,41,59,0.86));border:2px solid #475569;border-radius:11px;padding:15px 16px;display:flex;align-items:center;gap:10px}
+      .ach-player-banner-card.has-custom-frame{min-height:112px;padding:23px 8%;border-color:transparent !important;background:rgba(8,13,26,0.48) !important;box-shadow:none !important}
+      .lb-row.has-custom-frame{min-height:104px;padding:21px 7.5%;border-color:transparent !important;background:rgba(8,13,26,0.48) !important;box-shadow:none !important}
       .ach-player-banner-card.gold-plate{border-color:#fbbf24;box-shadow:0 0 18px rgba(251,191,36,0.28) inset}
       .ach-player-banner-card.plat-plate{border-color:#a5f3fc;box-shadow:0 0 22px rgba(165,243,252,0.34) inset}
-      .ach-customize-bg-card{position:relative;overflow:hidden;flex-shrink:0;background:transparent;border:1.5px solid #475569;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px}
+      .ach-customize-bg-card{position:relative;overflow:hidden;flex-shrink:0;width:100%;box-sizing:border-box;background:transparent;border:1.5px solid #475569;border-radius:12px;padding:14px 12px;display:flex;flex-direction:column;gap:8px}
       .ach-bg-panel-art{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none;z-index:0;opacity:1}
       .ach-customize-bg-card > *:not(.ach-bg-panel-art){position:relative;z-index:2}
       .ach-framed-avatar{position:relative;border-radius:10px;background:#020617;border:2px solid #fbbf24;display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden}
@@ -2013,20 +2026,22 @@
       .ach-title-pill.compact{margin-top:0;padding:1px 7px;font-size:0.58rem;border-width:1px}
       .ach-title-pill.is-plat{background-size:200% 100% !important;animation:achPlatTitleShift 4.5s ease-in-out infinite}
       @keyframes achPlatTitleShift{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
-      .ach-prof-controls{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-      .ach-input,.ach-select{width:100%;padding:5px 7px;border-radius:7px;border:1px solid rgba(148,163,184,0.45);background:rgba(2,6,23,0.78);color:#f8fafc;font-size:0.7rem;font-weight:700}
-      .ach-master-bar-wrap{display:flex;flex-direction:column;gap:4px}
-      .ach-master-bar-labels{display:flex;justify-content:space-between;font-size:0.68rem;font-weight:800;color:#cbd5e1}
+      .ach-prof-controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px;width:100%;box-sizing:border-box}
+      .ach-prof-controls > div{min-width:0}
+      .ach-input,.ach-select{width:100%;max-width:100%;box-sizing:border-box;padding:5px 7px;border-radius:7px;border:1px solid rgba(148,163,184,0.45);background:rgba(2,6,23,0.82);color:#f8fafc;font-size:0.68rem;font-weight:700;text-overflow:ellipsis}
+      .ach-badge-grid-24{grid-column:1 / -1;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;justify-items:center;padding:4px 0 2px}
+      .ach-master-bar-wrap{display:flex;flex-direction:column;gap:4px;min-width:0}
+      .ach-master-bar-labels{display:flex;justify-content:space-between;align-items:baseline;gap:6px;flex-wrap:wrap;font-size:0.64rem;font-weight:800;color:#cbd5e1}
       .ach-bar-track{width:100%;height:8px;border-radius:999px;background:#020617;border:1px solid #334155;overflow:hidden}
       .ach-bar-fill{height:100%;background:linear-gradient(90deg,#38bdf8,#fbbf24,#e879f9);transition:width 0.25s ease}
 
       /* Filter Pills */
-      .ach-filter-row{display:flex;gap:4px;flex-wrap:wrap;flex-shrink:0}
+      .ach-filter-row{display:flex;gap:4px;flex-wrap:wrap;flex-shrink:0;padding:0 5px}
       .ach-filter-pill{padding:4px 8px;border-radius:999px;border:1px solid #334155;background:#0f172a;color:#cbd5e1;font-size:0.64rem;font-weight:800;cursor:pointer}
       .ach-filter-pill.active{border-color:#38bdf8;background:#0369a1;color:#f0f9ff}
 
       /* Achievement Rows */
-      .ach-card{display:flex;align-items:flex-start;gap:9px;padding:9px 10px;border-radius:10px;background:rgba(15,23,42,0.88);border:1px solid #334155;flex-shrink:0}
+      .ach-card{display:flex;align-items:flex-start;gap:9px;padding:9px 10px;margin:0 5px;border-radius:10px;background:rgba(15,23,42,0.88);border:1px solid #334155;flex-shrink:0}
       .ach-card.unlocked{background:rgba(15,23,42,0.98);border-color:#475569}
       .ach-card.tier-hard.unlocked{border-color:rgba(251,191,36,0.65)}
       .ach-card.tier-impossible.unlocked{border-color:rgba(232,121,249,0.72)}
@@ -2320,19 +2335,19 @@
       <!-- 1. Standalone Framed Player Banner (Matches Leaderboard Card) -->
       <div class="ach-player-banner-card ${activeDraftFrame !== "default" ? "has-custom-frame " : ""}${hasPlatSeal ? "plat-plate" : (hasGoldPlate ? "gold-plate" : "")}" style="${getFrameCardStyle(activeDraftFrame)}">
         ${renderFrameBannerOverlayHtml(activeDraftFrame)}
-        ${renderFramedAvatarHtml(draftProfile.equippedBadge || "🏆", "default", 46, 32)}
+        ${renderFramedAvatarHtml(draftProfile.equippedBadge || "🏆", "default", 42, 29)}
         <div class="ach-prof-meta">
-          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-            <span class="ach-callsign-text ${hasGoldPlate ? "gold-shimmer" : ""}">${escapeHtml(shownCallsign)}</span>
-            ${hasPlatSeal ? `<span class="lb-plat-chip">💠 100%</span>` : ""}
+          <div style="display:flex;align-items:baseline;gap:5px;flex-wrap:nowrap;min-width:0;">
+            <span class="ach-callsign-text ${hasGoldPlate ? "gold-shimmer" : ""}" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(shownCallsign)}</span>
+            <span style="font-size:0.61rem;color:#cbd5e1;font-weight:800;flex-shrink:0;">• Lv.${Number(sd.level || 1)}</span>
+            ${hasPlatSeal ? `<span class="lb-plat-chip" style="flex-shrink:0;">💠 100%</span>` : ""}
           </div>
-          <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:2px;">
+          <div style="display:flex;align-items:center;margin-top:3px;min-width:0;">
             ${renderTitlePillHtml(draftProfile.equippedTitle || "Astral Traveler", true)}
-            <span style="font-size:0.62rem;color:#cbd5e1;font-weight:800;">• Lv.${Number(sd.level || 1)}</span>
           </div>
         </div>
         ${unclaimedCnt > 0
-          ? `<button type="button" id="btn-ach-claim-all" class="ach-claim-btn" style="z-index:4;">CLAIM ALL (${unclaimedCnt})</button>`
+          ? `<button type="button" id="btn-ach-claim-all" class="ach-claim-btn" style="z-index:4;padding:6px 9px;font-size:0.62rem;white-space:nowrap;">CLAIM ALL (${unclaimedCnt})</button>`
           : `<div class="lb-score"><div class="lb-score-top">🏆 ${unlockedTotal}/${ACHIEVEMENTS.length}</div><div class="lb-score-sub">★ ${Number(sd.clearCount || 0)} Clear${Number(sd.clearCount || 0) === 1 ? "" : "s"}</div></div>`}
       </div>
 
@@ -2350,8 +2365,8 @@
               ${badges.map(b => `<option value="${escapeHtml(b.icon)}" ${b.icon === draftProfile.equippedBadge ? "selected" : ""}>${escapeHtml(b.label)} — ${escapeHtml(getBadgePassive(b.icon).label)}</option>`).join("")}
             </select>
           </div>
-          <div style="grid-column:1 / -1;display:flex;gap:5px;flex-wrap:wrap;padding:4px 0 2px;">
-            ${badges.map(b => `<button type="button" class="ach-badge-png-pick" data-bpick="${escapeHtml(b.icon)}" title="${escapeHtml(b.label)}: ${escapeHtml(getBadgePassive(b.icon).label)}" style="width:34px;height:34px;border-radius:8px;padding:3px;background:rgba(2,6,23,0.88);border:1.5px solid ${b.icon === draftProfile.equippedBadge ? "#fde047" : "#334155"};box-shadow:${b.icon === draftProfile.equippedBadge ? "0 0 10px rgba(250,204,21,0.45)" : "none"};display:flex;align-items:center;justify-content:center;cursor:pointer;">${renderBadgeIconHtml(b.icon, 24)}</button>`).join("")}
+          <div class="ach-badge-grid-24">
+            ${badges.map(b => `<button type="button" class="ach-badge-png-pick" data-bpick="${escapeHtml(b.icon)}" title="${escapeHtml(b.label)}: ${escapeHtml(getBadgePassive(b.icon).label)}" style="width:36px;height:36px;border-radius:8px;padding:3px;background:rgba(2,6,23,0.88);border:1.5px solid ${b.icon === draftProfile.equippedBadge ? "#fde047" : "#334155"};box-shadow:${b.icon === draftProfile.equippedBadge ? "0 0 10px rgba(250,204,21,0.45)" : "none"};display:flex;align-items:center;justify-content:center;cursor:pointer;">${renderBadgeIconHtml(b.icon, 25)}</button>`).join("")}
           </div>
           <div style="grid-column:1 / -1;">
             <div style="font-size:0.58rem;color:#cbd5e1;font-weight:800;margin-bottom:2px;text-shadow:0 1px 2px #000;">EQUIPPED TITLE (${titles.length} UNLOCKED)</div>
