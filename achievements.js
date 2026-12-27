@@ -12,94 +12,6 @@
     platinum:     { rank: 6, label: "Platinum",     badgeText: "PLATINUM • CAPSTONE",   color: "#a5f3fc", accent: "#f5d0fe" }
   };
 
-  // Hidden T14 Primordial Weapons (unlocked exclusively by claiming #101 Pantheon Shatterer)
-  const T14_PRIMORDIAL_WEAPONS = [
-    {
-      item_id: "WPN_MAL_T14",
-      weapon_id: "WPN_MAL_T14",
-      weapon_name: "Eclipse Sol-Breaker",
-      item_name: "Eclipse Sol-Breaker",
-      hero: "Mal",
-      hero_id: "HERO_MAL",
-      tier: "T14",
-      tier_num: 14,
-      rarity: "Primordial Mythic",
-      weapon_type: "Primordial Solar Greatsword",
-      elements: "Fire / Holy / Radiation",
-      element: "Fire",
-      atk_bonus: 95,
-      int_bonus: 85,
-      def_bonus: 30,
-      spd_bonus: 18,
-      passive_bonus: "+35% All-Element DMG & Twin-Solar Detonation",
-      sprite_asset: "assets/weapons/wpn_mal_t13.png",
-      hidden_myth_reward: true
-    },
-    {
-      item_id: "WPN_GEN_T14",
-      weapon_id: "WPN_GEN_T14",
-      weapon_name: "Absolute Zero String",
-      item_name: "Absolute Zero String",
-      hero: "Gen",
-      hero_id: "HERO_GEN",
-      tier: "T14",
-      tier_num: 14,
-      rarity: "Primordial Mythic",
-      weapon_type: "Primordial Gale Longbow",
-      elements: "Water / Wind / Ice",
-      element: "Ice",
-      atk_bonus: 82,
-      int_bonus: 92,
-      def_bonus: 24,
-      spd_bonus: 26,
-      passive_bonus: "+25% EVA & Cryo-Gale Precision",
-      sprite_asset: "assets/weapons/wpn_gen_t13.png",
-      hidden_myth_reward: true
-    },
-    {
-      item_id: "WPN_BEEFSTEW_T14",
-      weapon_id: "WPN_BEEFSTEW_T14",
-      weapon_name: "World-Anvil Maul",
-      item_name: "World-Anvil Maul",
-      hero: "Beefstew",
-      hero_id: "HERO_BEEFSTEW",
-      tier: "T14",
-      tier_num: 14,
-      rarity: "Primordial Mythic",
-      weapon_type: "Primordial Thunder Greathammer",
-      elements: "Earth / Lightning",
-      element: "Earth",
-      atk_bonus: 90,
-      int_bonus: 65,
-      def_bonus: 58,
-      spd_bonus: 14,
-      passive_bonus: "+50% Start-Battle Bastion Shield & Thunder Thorns",
-      sprite_asset: "assets/weapons/wpn_beefstew_t13.png",
-      hidden_myth_reward: true
-    },
-    {
-      item_id: "WPN_LAMBCHOP_T14",
-      weapon_id: "WPN_LAMBCHOP_T14",
-      weapon_name: "Scythe of the Final Verse",
-      item_name: "Scythe of the Final Verse",
-      hero: "Lambchop",
-      hero_id: "HERO_LAMBCHOP",
-      tier: "T14",
-      tier_num: 14,
-      rarity: "Primordial Mythic",
-      weapon_type: "Primordial Oblivion Scythe",
-      elements: "Dark / Void",
-      element: "Void",
-      atk_bonus: 72,
-      int_bonus: 102,
-      wis_bonus: 64,
-      def_bonus: 28,
-      spd_bonus: 20,
-      passive_bonus: "100% Overheal-to-Shield & Party Void Siphon",
-      sprite_asset: "assets/weapons/wpn_lambchop_t13.png",
-      hidden_myth_reward: true
-    }
-  ];
 
   // 5th Secret Mythic Relic (unlocked exclusively by claiming #103 Naked & Afraid)
   const SECRET_PURIST_RELIC = {
@@ -272,9 +184,7 @@
       evalKey: "ascendantSuperbossesCount",
       target: 4,
       reward: {
-        rubies: 4000,
-        special: "t14_weapons",
-        specialLabel: "All 4 Hidden T14 Primordial Weapons",
+        rubies: 5000,
         badge: "badge_pantheon_breaker",
         badgeEmoji: "🌌",
         badgeName: "Pantheon Breaker",
@@ -448,21 +358,49 @@
     return a;
   }
 
-  // ==================== HIDDEN REWARD CATALOG INJECTION ====================
+  // ==================== HIDDEN REWARD CATALOG INJECTION & LEGACY T14 PURGE ====================
+  function purgeLegacyT14Weapons(sd = getSave()) {
+    const tables = getTables();
+    const isT14Id = (id) => {
+      const up = String(id || "").trim().toUpperCase();
+      return up.endsWith("_T14") || up.includes("_T14_");
+    };
+    if (tables && Array.isArray(tables.weapons)) {
+      for (let i = tables.weapons.length - 1; i >= 0; i--) {
+        const w = tables.weapons[i];
+        if (!w || isT14Id(w.item_id || w.weapon_id) || String(w.tier || "").toUpperCase() === "T14" || Number(w.tier_num || 0) >= 14) {
+          tables.weapons.splice(i, 1);
+        }
+      }
+    }
+    if (!sd) return;
+    if (sd.armoryUnlocked && typeof sd.armoryUnlocked === "object") {
+      Object.keys(sd.armoryUnlocked).forEach(k => {
+        if (isT14Id(k)) delete sd.armoryUnlocked[k];
+      });
+    }
+    if (sd.inventory && Array.isArray(sd.inventory.weapons)) {
+      sd.inventory.weapons = sd.inventory.weapons.filter(id => !isT14Id(id));
+    }
+    if (Array.isArray(sd.party)) {
+      sd.party.forEach(h => {
+        if (h && isT14Id(h.weaponId)) {
+          const base = String(h.weaponId).toUpperCase().replace(/_T14$/i, "");
+          const t13s = `${base}_T13S`;
+          const t13 = `${base}_T13`;
+          const unl = (sd.armoryUnlocked && typeof sd.armoryUnlocked === "object") ? sd.armoryUnlocked : {};
+          h.weaponId = unl[t13s] ? t13s : (unl[t13] ? t13 : `${base}_T00`);
+        }
+      });
+    }
+  }
+
   function syncMythicRewardCatalog(sd = getSave()) {
+    purgeLegacyT14Weapons(sd);
     const tables = getTables();
     if (!tables || !sd) return;
     const a = ensureAchievementState(sd);
     if (!a) return;
-
-    // Inject T14 Primordial Weapons once #101 is unlocked or claimed
-    if ((a.unlocked.ach_101 || a.claimed.ach_101) && Array.isArray(tables.weapons)) {
-      T14_PRIMORDIAL_WEAPONS.forEach(w => {
-        if (!tables.weapons.some(x => String(x.item_id || x.weapon_id).toUpperCase() === w.item_id)) {
-          tables.weapons.push(Object.assign({}, w));
-        }
-      });
-    }
 
     // Inject REL_37 Crown of the Purist once #103 is unlocked or claimed
     if ((a.unlocked.ach_103 || a.claimed.ach_103) && Array.isArray(tables.relics)) {
@@ -470,30 +408,6 @@
         tables.relics.push(Object.assign({}, SECRET_PURIST_RELIC));
       }
     }
-  }
-
-  // Ensure T14 weapon stances gracefully display T13 Sovereign stance sprites before falling back to T00
-  function patchHeroStanceFallbacksForT14() {
-    if (typeof window.getHeroStanceFallbackPaths !== "function" || window.getHeroStanceFallbackPaths._t14Patched) return;
-    const orig = window.getHeroStanceFallbackPaths;
-    const wrapped = function (hero, stance = "idle") {
-      const list = orig(hero, stance);
-      const eq = String((hero && hero.weaponId) || "").toUpperCase();
-      if (eq.includes("_T14")) {
-        const key = String((hero && hero.id) || hero || "mal").toLowerCase().replace(/^hero_/, "");
-        const s = String(stance || "idle").toLowerCase();
-        const t13Candidates = [
-          `assets/heroes/${key}/${key}_t14_${s}.png`,
-          `assets/heroes/${key}/${key}_t13_${s}.png`,
-          `assets/heroes/${key}/${key}_13_${s}.png`,
-          `assets/heroes/${key}/${key}_t13_idle.png`
-        ];
-        return Array.from(new Set([...t13Candidates, ...list]));
-      }
-      return list;
-    };
-    wrapped._t14Patched = true;
-    window.getHeroStanceFallbackPaths = wrapped;
   }
 
   // ==================== LIVE METRIC & PROGRESS EVALUATORS ====================
@@ -981,14 +895,7 @@
     if (!sd.armoryUnlocked || typeof sd.armoryUnlocked !== "object") sd.armoryUnlocked = {};
     if (!sd.inventory) sd.inventory = { consumables: {}, weapons: [], armor: [], relics: [] };
 
-    if (rw.special === "t14_weapons") {
-      syncMythicRewardCatalog(sd);
-      if (!Array.isArray(sd.inventory.weapons)) sd.inventory.weapons = [];
-      T14_PRIMORDIAL_WEAPONS.forEach(w => {
-        sd.armoryUnlocked[w.item_id] = true;
-        if (!sd.inventory.weapons.includes(w.item_id)) sd.inventory.weapons.push(w.item_id);
-      });
-    } else if (rw.special === "relic_37") {
+    if (rw.special === "relic_37") {
       syncMythicRewardCatalog(sd);
       if (!Array.isArray(sd.inventory.relics)) sd.inventory.relics = [];
       sd.armoryUnlocked.REL_37 = true;
@@ -2114,8 +2021,8 @@
       .ach-prof-meta{flex:1;min-width:0}
       .ach-callsign-text{font-size:0.92rem;font-weight:900;color:#f8fafc}
       .ach-callsign-text.gold-shimmer,.lb-name.gold-shimmer{background:linear-gradient(90deg,#fde047,#f59e0b,#fffbeb,#fbbf24);-webkit-background-clip:text;-webkit-text-fill-color:transparent;font-weight:900}
-      .ach-title-pill{display:inline-block;margin-top:2px;padding:2px 9px;border-radius:999px;background:#1e293b;border:1.5px solid #94a3b8;color:#f8fafc;font-size:0.63rem;font-weight:900;letter-spacing:0.25px;text-shadow:0 1px 2px rgba(0,0,0,0.85);line-height:1.25;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
-      .ach-title-pill.compact{margin-top:0;padding:1px 7px;font-size:0.58rem;border-width:1px}
+      .ach-title-pill{display:inline-block;margin-top:2px;padding:2px 10px;border-radius:999px;background:#1e293b;border:1.5px solid #94a3b8;color:#f8fafc;font-family:'Cinzel',Georgia,'Times New Roman',serif;font-size:0.62rem;font-weight:700;letter-spacing:0.45px;text-shadow:0 1px 3px rgba(0,0,0,0.92);line-height:1.28;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+      .ach-title-pill.compact{margin-top:0;padding:1px 8px;font-size:0.57rem;letter-spacing:0.35px;border-width:1px}
       .ach-title-pill.is-plat{background-size:200% 100% !important;animation:achPlatTitleShift 4.5s ease-in-out infinite}
       @keyframes achPlatTitleShift{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
       .ach-prof-controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px;width:100%;box-sizing:border-box}
@@ -2979,7 +2886,7 @@
       window.CloudSave.saveToCloud = wrappedCloud;
     }
 
-    patchHeroStanceFallbacksForT14();
+    purgeLegacyT14Weapons(getSave());
   }
 
   function bootstrap() {

@@ -1,4 +1,4 @@
-// codex.js — Elementals v7.7.45 "The Astral Cloud & The Aetherguard Encyclopedia"
+// codex.js — Elementals v7.7.46 "The Astral Cloud & The Aetherguard Encyclopedia"
 // Rulebook Guide (with Full Cover & Spoiler-Free Forge) + 8-Volume Paginated Collector's Tomes:
 // Every Volume flows like a real book: Front Cover -> Dedicated Chapter Pages -> Back Cover -> Next Volume's Front Cover!
 (function () {
@@ -873,7 +873,7 @@
       .cx-book-ch-head { margin-bottom:9px; text-align:center; }
       .cx-book-ch-top { display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:4px; }
       .cx-book-count-pill { font-family:system-ui,sans-serif; font-size:0.55rem; font-weight:900; color:#5a2e08; background:rgba(180,138,62,0.22); border:1px solid rgba(138,90,24,0.45); border-radius:999px; padding:1px 7px; }
-      .cx-book-ch-title { margin:2px 0 3px; font-size:1.18rem; color:#2b1606; letter-spacing:0.4px; line-height:1.18; }
+      .cx-book-ch-title { margin:2px 0 3px; font-family:'Cinzel',Georgia,'Times New Roman',serif; font-size:1.12rem; font-weight:800; color:#2b1606; letter-spacing:0.55px; line-height:1.18; }
       .cx-book-flourish { display:flex; align-items:center; justify-content:center; gap:8px; color:#9a6b21; font-size:0.66rem; margin:2px 0 5px; }
       .cx-book-flourish::before, .cx-book-flourish::after { content:""; flex:1; max-width:95px; height:1.5px; background:linear-gradient(90deg,transparent,rgba(138,90,24,0.62),transparent); }
       .cx-book-ch-sub { margin:0 0 6px; font-size:0.72rem; font-style:italic; color:#4f3314; line-height:1.34; }
@@ -887,19 +887,26 @@
       .cx-smart-img.is-ready { opacity:1; }
       .cx-img-glyph-fb { width:32px; height:32px; align-items:center; justify-content:center; font-size:1.1rem; flex-shrink:0; }
 
-      /* Full-Card Event Binder Slots */
+      /* Full-Card Event Binder Slots (Transparent Outline When Undiscovered -> Full Card PNG When Discovered) */
       .cx-binder-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:6px; }
-      .cx-binder-slot { position:relative; aspect-ratio:3 / 4.15; min-height:184px; background:rgba(15,23,42,0.12); border:2px dashed rgba(138,90,24,0.45); border-radius:9px; padding:8px; text-align:center; display:flex; flex-direction:column; align-items:center; justify-content:center; overflow:hidden; }
+      .cx-binder-slot { position:relative; aspect-ratio:3 / 4.15; min-height:178px; background:transparent; border:1.75px dashed rgba(122,78,20,0.58); border-radius:9px; padding:8px; text-align:center; display:flex; flex-direction:column; align-items:center; justify-content:center; overflow:hidden; box-sizing:border-box; }
+      .cx-binder-slot.unowned-outline::before { content:""; position:absolute; inset:5px; border:1px solid rgba(138,90,24,0.22); border-radius:6px; pointer-events:none; }
+      .cx-binder-outline-num { font-family:'Cinzel',Georgia,serif; font-size:0.72rem; font-weight:700; letter-spacing:1.1px; color:rgba(90,46,8,0.78); }
       .cx-binder-slot.owned { padding:0; border:2px solid #b48a3e; background:#140d08; box-shadow:0 4px 12px rgba(0,0,0,0.32); }
       .cx-binder-slot.owned::after { content:""; position:absolute; inset:0; background:linear-gradient(125deg,rgba(255,255,255,0.20) 0%,transparent 42%); pointer-events:none; z-index:3; }
       .cx-binder-full-art { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block; z-index:1; }
       .cx-binder-caption { position:absolute; left:0; right:0; bottom:0; z-index:2; padding:18px 6px 6px; background:linear-gradient(180deg,rgba(8,5,3,0) 0%,rgba(8,5,3,0.82) 42%,rgba(8,5,3,0.95) 100%); display:flex; flex-direction:column; align-items:center; gap:1px; }
       .cx-binder-name { font-size:0.64rem; font-weight:800; color:#fef3c7; line-height:1.15; text-shadow:0 1px 3px #000; }
       .cx-binder-id { font-family:system-ui,sans-serif; font-size:0.53rem; color:#fbbf24; font-weight:800; letter-spacing:0.5px; }
-      .cx-binder-slot:not(.owned) .cx-binder-id { color:#8a5a18; font-size:0.58rem; }
-      .cx-binder-slot.is-shadow-card { border-color:rgba(138,90,24,0.65); background:#0c0805; }
-      .cx-binder-slot.is-shadow-card::after { opacity:0.35; }
-      .cx-binder-slot.is-shadow-card .cx-binder-name { color:#cbd5e1; letter-spacing:1.2px; }
+
+      /* Fancy Readable Fantasy Honorific Title Cards (Vol. VII Ch. 3) */
+      .cx-title-card { background:rgba(255,252,243,0.68); border:1.5px solid rgba(164,118,43,0.65); border-radius:8px; padding:7px 7px 6px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:4px; box-shadow:inset 0 0 10px rgba(180,138,62,0.12); min-height:58px; }
+      .cx-title-card.locked { background:transparent; border:1.5px dashed rgba(138,90,24,0.42); box-shadow:none; opacity:0.65; }
+      .cx-title-plaque { width:100%; box-sizing:border-box; padding:4px 6px; border-radius:6px; border:1.25px solid #d4a64a; font-family:'Cinzel',Georgia,'Times New Roman',serif; font-size:0.63rem; font-weight:700; letter-spacing:0.35px; line-height:1.22; text-shadow:0 1px 3px rgba(0,0,0,0.92); box-shadow:inset 0 1px 0 rgba(255,255,255,0.22), 0 2px 5px rgba(0,0,0,0.18); word-break:keep-all; overflow-wrap:break-word; }
+      .cx-title-plaque.is-plat { background-size:200% 100% !important; animation:cxPlatShimmer 4.5s ease-in-out infinite; }
+      @keyframes cxPlatShimmer { 0%,100% { background-position:0% 50%; } 50% { background-position:100% 50%; } }
+      .cx-title-plaque-locked { font-family:'Cinzel',Georgia,serif; font-size:0.64rem; font-weight:700; color:#7c531d; letter-spacing:1.2px; }
+      .cx-title-buff { font-family:Georgia,'Times New Roman',serif; font-size:0.57rem; font-style:italic; color:#3f2610; line-height:1.22; }
 
       .cx-topbar { display:flex; justify-content:space-between; align-items:center; padding:0 2px 6px; color:#f3d28e; font-size:0.66rem; font-weight:800; letter-spacing:0.7px; }
       .cx-close-btn { background:rgba(15,23,42,0.8); border:1px solid #b48a3e; color:#fef08a; border-radius:8px; padding:3px 9px; font-weight:900; cursor:pointer; }
@@ -1348,17 +1355,23 @@
         ${subset.map(c => {
           const cid = String(c.card_id || "").toUpperCase();
           const owned = Boolean(discovered[cid]);
+          if (!owned) {
+            return `
+              <div class="cx-binder-slot unowned-outline">
+                <span class="cx-binder-outline-num">${escapeHtml(cid)}</span>
+              </div>
+            `;
+          }
           const cands = getEventCardImageCandidates(cid, c);
           return `
-            <div class="cx-binder-slot ${owned ? "owned" : "owned is-shadow-card"}">
+            <div class="cx-binder-slot owned">
               ${renderSmartImgHtml(cands, {
                 className: "cx-binder-full-art",
-                alt: owned ? (c.card_name || cid) : "???",
-                style: owned ? "" : "filter:brightness(0.08) contrast(1.15);opacity:0.88;",
+                alt: c.card_name || cid,
                 fallbackGlyph: "🃏"
               })}
               <div class="cx-binder-caption">
-                <div class="cx-binder-name">${owned ? escapeHtml(c.card_name || cid) : "???"}</div>
+                <div class="cx-binder-name">${escapeHtml(c.card_name || cid)}</div>
                 <div class="cx-binder-id">${escapeHtml(cid)}</div>
               </div>
             </div>
@@ -1397,9 +1410,15 @@
     ];
   }
 
-  // 3. VOL III CHAPTERS (4 Pages: Mal | Gen | Beefstew | Lambchop)
+  // 3. VOL III CHAPTERS (4 Pages: Mal | Gen | Beefstew | Lambchop — T00 through T13-S Only)
   function buildWeaponsChapters(sd) {
-    const allWeapons = (getTables().weapons || []).slice();
+    const allWeapons = (getTables().weapons || []).filter(w => {
+      const wid = String(w.item_id || w.weapon_id || "").trim().toUpperCase();
+      const tStr = String(w.tier || "").trim().toUpperCase();
+      const tNum = Number(w.tier_num ?? 0);
+      if (wid.endsWith("_T14") || wid.includes("_T14_") || tStr === "T14" || tNum >= 14) return false;
+      return true;
+    });
     const heroGroups = [
       { key: "mal",      roman: "I",   tab: "I. Mal",      title: "Mal's Solar Greatswords",    sub: "Radiant blades tempered in Fire, Holy light, and solar overdrive." },
       { key: "gen",      roman: "II",  tab: "II. Gen",     title: "Gen's Frostwind Bows",       sub: "Precision longbows channeling Gale winds, tidal Water, and permafrost." },
@@ -1427,7 +1446,7 @@
             const wid = w.item_id || w.weapon_id;
             const upId = String(wid || "").toUpperCase();
             const owned = isItemUnlockedInSave(wid, sd);
-            const isSecretWeapon = upId.endsWith("_T13S") || upId.endsWith("_T14") || String(w.tier || "").toUpperCase() === "T13-S" || Number(w.tier_num || 0) >= 14;
+            const isSecretWeapon = upId.endsWith("_T13S") || String(w.tier || "").toUpperCase() === "T13-S";
             const icons = typeof window.getWeaponSpriteCandidates === "function"
               ? window.getWeaponSpriteCandidates(wid, w)
               : [`assets/weapons/${String(wid).toLowerCase()}.png`];
@@ -1879,10 +1898,22 @@
           <div class="cx-grid-2">
             ${allTitles.map(t => {
               const owned = unlockedTitles.has(t);
+              if (!owned) {
+                return `
+                  <div class="cx-title-card locked">
+                    <div class="cx-title-plaque-locked">✦ ??? ✦</div>
+                    <span class="cx-title-buff">Locked Title</span>
+                  </div>
+                `;
+              }
+              const st = (typeof achSys.getTitleVisualStyle === "function")
+                ? achSys.getTitleVisualStyle(t)
+                : { bg: "linear-gradient(180deg,#3b2312,#1f1209)", border: "#d4a64a", text: "#fef3c7" };
+              const plaqueCls = `cx-title-plaque${st.plat ? " is-plat" : ""}`;
               return `
-                <div class="cx-mini-card" style="${owned ? "border-color:#b48a3e;background:rgba(255,255,255,0.65);" : "opacity:0.58;"}">
-                  <b>${owned ? `« ${escapeHtml(t)} »` : "« ??? »"}</b>
-                  <span style="font-size:0.55rem;color:#3f2610;">${owned ? escapeHtml(titlesMap[t].label) : "Locked Title"}</span>
+                <div class="cx-title-card">
+                  <div class="${plaqueCls}" style="background:${st.bg};border-color:${st.border};color:${st.text};">&laquo;&nbsp;${escapeHtml(t)}&nbsp;&raquo;</div>
+                  <span class="cx-title-buff">${escapeHtml(titlesMap[t].label)}</span>
                 </div>
               `;
             }).join("")}
@@ -2072,24 +2103,32 @@
         tabLabel: `II. Wayfarers (${metEventCnt}/${eventNpcs.length})`,
         kicker: "CHAPTER II",
         title: "Event Deck Wayfarers",
-        subtitle: "Shadowed encounters illuminate with their Astral Event card art once met on the board.",
+        subtitle: "Wandering spirits, scholars, and strangers recorded from the Astral Event Deck.",
         countBadge: `${metEventCnt} / ${eventNpcs.length}`,
         bodyHtml: () => `
           <div class="cx-binder-grid">
-            ${eventNpcs.map(en => `
-              <div class="cx-binder-slot ${en.isMet ? "owned" : "owned is-shadow-card"}">
-                ${renderSmartImgHtml(en.cands, {
-                  className: "cx-binder-full-art",
-                  alt: en.isMet ? en.name : "???",
-                  style: en.isMet ? "" : "filter:brightness(0.08) contrast(1.15);opacity:0.88;",
-                  fallbackGlyph: "🃏"
-                })}
-                <div class="cx-binder-caption">
-                  <div class="cx-binder-name">${en.isMet ? escapeHtml(en.name) : "???"}</div>
-                  <div class="cx-binder-id">${escapeHtml(en.role)}</div>
+            ${eventNpcs.map(en => {
+              if (!en.isMet) {
+                return `
+                  <div class="cx-binder-slot unowned-outline">
+                    <span class="cx-binder-outline-num">${escapeHtml(en.cid)}</span>
+                  </div>
+                `;
+              }
+              return `
+                <div class="cx-binder-slot owned">
+                  ${renderSmartImgHtml(en.cands, {
+                    className: "cx-binder-full-art",
+                    alt: en.name,
+                    fallbackGlyph: "🃏"
+                  })}
+                  <div class="cx-binder-caption">
+                    <div class="cx-binder-name">${escapeHtml(en.name)}</div>
+                    <div class="cx-binder-id">${escapeHtml(en.cid)}</div>
+                  </div>
                 </div>
-              </div>
-            `).join("")}
+              `;
+            }).join("")}
           </div>
         `
       }
