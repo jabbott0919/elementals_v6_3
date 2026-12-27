@@ -5490,3 +5490,168 @@ h1, h2, h3,
     height: 25px !important;
   }
 }
+
+
+/* ==========================================================================
+   WAYGATE HAVEN HEADER & ORIN DIALOGUE SCROLL OVERHAUL (v7.7.49)
+   - Uses the exact Board Title scroll banner (assets/ui/icons/board_title_bg.png)
+     with autoTrimBannerImg parity and dark espresso parchment ink
+   - Wraps Orin's greeting quote in the single-image rolled parchment scroll
+     (assets/ui/dialogue_scroll_bg.png) without overlapping the Waygate arch
+   ========================================================================== */
+
+#ui-haven .haven-top-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  width: 100%;
+  max-width: 490px;
+  margin: 0 auto;
+}
+
+#ui-haven .haven-title-banner {
+  position: relative;
+  width: 100%;
+  max-width: 264px;
+  aspect-ratio: 2.96 / 1;
+  min-height: 76px;
+  padding: 10px 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+}
+
+#ui-haven .haven-title-banner .board-title-bg-img {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 116%;
+  height: auto;
+  transform: translate(-50%, -50%);
+  object-fit: contain;
+  pointer-events: none;
+  z-index: 0;
+  filter: drop-shadow(0 5px 12px rgba(0, 0, 0, 0.86));
+}
+
+#ui-haven .haven-title-banner.is-trimmed .board-title-bg-img {
+  inset: 0;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  transform: none;
+  object-fit: contain;
+}
+
+#ui-haven .haven-title-banner.no-banner-img {
+  border-radius: 10px;
+  background: linear-gradient(180deg, #ead7b3 0%, #d5b786 100%);
+  border: 2px solid #8a6d48;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 248, 226, 0.7),
+    0 4px 12px rgba(0, 0, 0, 0.75);
+  padding: 6px 14px;
+}
+
+#ui-haven .haven-title-banner .board-title-text-wrap {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+#ui-haven #haven-realm-badge.haven-realm-title {
+  width: 100%;
+  padding: 0 !important;
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 0.76rem;
+  font-weight: 900;
+  letter-spacing: 0.45px;
+  text-transform: uppercase;
+  color: #26160a !important;
+  text-shadow: 0 1px 0 rgba(255, 248, 224, 0.68) !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#ui-haven #haven-subtitle.haven-realm-sub {
+  margin-top: -2px;
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.75px;
+  color: #fde68a;
+  text-align: center;
+  text-shadow: 0 2px 5px rgba(0, 0, 0, 0.98), 0 0 10px rgba(0, 0, 0, 0.9);
+}
+
+#ui-haven .haven-dialogue-scroll {
+  position: relative;
+  width: 98%;
+  max-width: 470px;
+  min-height: 106px;
+  margin-top: 1px;
+  padding: 18px 50px;
+  border: none !important;
+  border-radius: 0 !important;
+  background-color: transparent !important;
+  background-image: url("assets/ui/dialogue_scroll_bg.png?v=7.7.49") !important;
+  background-repeat: no-repeat !important;
+  background-position: center !important;
+  background-size: 100% 100% !important;
+  box-shadow: none !important;
+  filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.85));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#ui-haven #haven-orin-quote.haven-orin-quote-text {
+  width: 100%;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  color: #2b1d12 !important;
+  font-size: 0.80rem;
+  font-weight: 700;
+  font-style: italic;
+  line-height: 1.35;
+  text-align: center;
+  text-shadow: 0 1px 0 rgba(255, 248, 224, 0.48) !important;
+}
+
+@media (max-width: 365px) {
+  #ui-haven .haven-title-banner {
+    max-width: 236px;
+    min-height: 68px;
+    padding: 8px 22px;
+  }
+  #ui-haven #haven-realm-badge.haven-realm-title {
+    font-size: 0.68rem;
+  }
+  #ui-haven .haven-dialogue-scroll {
+    min-height: 98px;
+    padding: 15px 42px;
+  }
+  #ui-haven #haven-orin-quote.haven-orin-quote-text {
+    font-size: 0.74rem;
+  }
+}
