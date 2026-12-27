@@ -1,4 +1,4 @@
-// codex.js — Elementals v7.7.41 "The Astral Cloud & The Aetherguard Encyclopedia"
+// codex.js — Elementals v7.7.42 "The Astral Cloud & The Aetherguard Encyclopedia"
 // Rulebook Guide (with Full Cover & Spoiler-Free Forge) + 8-Volume Paginated Collector's Tomes:
 // Every Volume flows like a real book: Front Cover -> Dedicated Chapter Pages -> Back Cover -> Next Volume's Front Cover!
 (function () {
@@ -224,6 +224,62 @@
       imgs.forEach(el => { el.dataset.cxQueued = "1"; _imgQueue.push(el); });
       pumpSmartImageQueue(gen);
     }
+  }
+
+
+  // ==================== CUSTOM INTERIOR PARCHMENT PAGE ARTWORK (assets/ui/volumes/vol_page_bg.*) ====================
+  let _resolvedPageBgUrl = null;
+  let _pageBgProbeStarted = false;
+
+  const PAGE_BG_CANDIDATES = [
+    "assets/ui/volumes/vol_page_bg.png?v=7.7.42",
+    "assets/ui/volumes/vol_page_bg.jpg?v=7.7.42",
+    "assets/ui/volumes/vol_page_bg.jpeg?v=7.7.42",
+    "assets/ui/volumes/vol_page_bg.PNG?v=7.7.42",
+    "assets/ui/volumes/vol_page_bg.JPG?v=7.7.42",
+    "assets/ui/volumes/vol_page_bg.JPEG?v=7.7.42",
+    "assets/ui/volumes/vol_page_bg.webp?v=7.7.42",
+    "assets/ui/vol_page_bg.png?v=7.7.42",
+    "assets/ui/vol_page_bg.jpg?v=7.7.42",
+    "assets/ui/vol_page_bg.jpeg?v=7.7.42"
+  ];
+
+  function applyResolvedPageBgToWrap() {
+    const wrapEl = document.querySelector("#modal-codex .cx-book-wrap");
+    if (!wrapEl) return;
+    if (_resolvedPageBgUrl) {
+      wrapEl.style.setProperty("--cx-page-bg-img", `url("${_resolvedPageBgUrl}")`);
+      wrapEl.classList.add("has-page-bg-art");
+    }
+  }
+
+  function ensurePageBackgroundProbed() {
+    if (_resolvedPageBgUrl) {
+      applyResolvedPageBgToWrap();
+      return;
+    }
+    if (_pageBgProbeStarted) return;
+    _pageBgProbeStarted = true;
+
+    let idx = 0;
+    const tryNext = () => {
+      if (idx >= PAGE_BG_CANDIDATES.length) {
+        // Allow retry next time modal opens in case user just uploaded the image
+        _pageBgProbeStarted = false;
+        return;
+      }
+      const candidate = PAGE_BG_CANDIDATES[idx++];
+      const img = new Image();
+      img.onload = () => {
+        _resolvedPageBgUrl = candidate;
+        applyResolvedPageBgToWrap();
+      };
+      img.onerror = () => {
+        tryNext();
+      };
+      img.src = candidate;
+    };
+    tryNext();
   }
 
   // ==================== 8 VOLUME COVERS METADATA (assets/ui/volumes/) ====================
@@ -780,7 +836,12 @@
       .cx-topbar { display:flex; justify-content:space-between; align-items:center; padding:0 2px 6px; color:#f3d28e; font-size:0.66rem; font-weight:800; letter-spacing:0.7px; }
       .cx-close-btn { background:rgba(15,23,42,0.8); border:1px solid #b48a3e; color:#fef08a; border-radius:8px; padding:3px 9px; font-weight:900; cursor:pointer; }
       .cx-page-stage { position:relative; flex:1; transform-style:preserve-3d; overflow:hidden; border-radius:6px 10px 10px 6px; }
-      .cx-page { position:absolute; inset:0; background:radial-gradient(circle at 20% 10%,#f8eed4 0%,#ebd9ad 62%,#dfc68e 100%); color:#2b1d0e; padding:12px 12px 14px; overflow-y:auto; transform-origin:left center; transition:transform 0.42s cubic-bezier(0.22,0.61,0.36,1), opacity 0.28s ease; box-shadow:inset 12px 0 22px rgba(92,62,22,0.16); border:1px solid rgba(120,86,38,0.35); font-family:Georgia, 'Times New Roman', serif; }
+      .cx-page-bg-layer { display:none; position:absolute; inset:0; background-image:var(--cx-page-bg-img); background-size:100% 100%; background-position:center; background-repeat:no-repeat; pointer-events:none; z-index:0; border-radius:6px 10px 10px 6px; }
+      .cx-book-wrap.has-page-bg-art:not(.is-cover-page):not(.is-vol-cover) .cx-page-bg-layer { display:block; }
+      .cx-page { position:absolute; inset:0; z-index:1; background:radial-gradient(circle at 20% 10%,#f8eed4 0%,#ebd9ad 62%,#dfc68e 100%); color:#2b1d0e; padding:12px 12px 14px; overflow-y:auto; transform-origin:left center; transition:transform 0.42s cubic-bezier(0.22,0.61,0.36,1), opacity 0.28s ease; box-shadow:inset 12px 0 22px rgba(92,62,22,0.16); border:1px solid rgba(120,86,38,0.35); font-family:Georgia, 'Times New Roman', serif; }
+      .cx-book-wrap.has-page-bg-art:not(.is-cover-page):not(.is-vol-cover) .cx-page { background:transparent; box-shadow:none; border-color:rgba(120,86,38,0.22); padding:22px 20px 24px 26px; }
+      .cx-book-wrap.has-page-bg-art:not(.is-cover-page):not(.is-vol-cover) .cx-page.flip-out-next,
+      .cx-book-wrap.has-page-bg-art:not(.is-cover-page):not(.is-vol-cover) .cx-page.flip-out-prev { background-image:var(--cx-page-bg-img); background-size:100% 100%; background-position:center; }
       .cx-page.flip-out-next { transform:rotateY(-85deg); opacity:0; }
       .cx-page.flip-out-prev { transform:rotateY(55deg); opacity:0; }
       .cx-page.flip-in { animation:cxPageIn 0.34s ease; }
@@ -2140,6 +2201,7 @@
             <button type="button" class="cx-shelf-btn" data-cx-shelf="denizens">🤝 Denizens</button>
           </div>
           <div class="cx-page-stage" id="cx-page-stage">
+            <div class="cx-page-bg-layer" id="cx-page-bg-layer"></div>
             <div class="cx-page" id="cx-page-el"></div>
           </div>
           <div class="cx-footer">
@@ -2311,6 +2373,7 @@
   }
 
   function renderActiveShelf(animDir = null) {
+    ensurePageBackgroundProbed();
     const isGuideMode = (activeShelf === "codex");
     applyModalModeChrome(isGuideMode);
     document.querySelectorAll(".cx-shelf-btn").forEach(b => b.classList.toggle("active", b.dataset.cxShelf === activeShelf));
