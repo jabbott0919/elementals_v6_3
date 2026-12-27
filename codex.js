@@ -1,4 +1,4 @@
-// codex.js — Elementals v7.7.48 "The Astral Cloud & The Aetherguard Encyclopedia"
+// codex.js — Elementals v7.7.50 "The Astral Cloud & The Aetherguard Encyclopedia (+ Collectible Inspector Popups)"
 // Rulebook Guide (with Full Cover & Spoiler-Free Forge) + 8-Volume Paginated Collector's Tomes:
 // Every Volume flows like a real book: Front Cover -> Dedicated Chapter Pages -> Back Cover -> Next Volume's Front Cover!
 (function () {
@@ -8,6 +8,107 @@
   let activeShelf = "codex"; // "codex" | "bestiary" | "binder" | "weapons" | "armor" | "relics" | "recipes" | "cosmetics" | "denizens"
   let volumePageIdx = 0;     // 0 = Front Cover, 1..N = Chapter Pages, N+1 = Back Cover
   let flippedRecipes = new Set();
+  let _inspectRegistry = {};
+  let _inspectSeq = 0;
+
+  const ARMOR_SET_FALLBACK = {"gen|t1": {"set_name": "Traveler Set", "b2": "+6% INT & +3% SPD", "b4": "+10% Water/Wind DMG & +7% Crit Chance", "b6": "+18% Crit DMG; first skill each combat costs 0 MP", "b9": "Windwalker Opener: Turn 1 grants +25% SPD & +15% EVA for 2 rounds; basic attacks strike twice at 50% DMG"}, "traveler set": {"set_name": "Traveler Set", "b2": "+6% INT & +3% SPD", "b4": "+10% Water/Wind DMG & +7% Crit Chance", "b6": "+18% Crit DMG; first skill each combat costs 0 MP", "b9": "Windwalker Opener: Turn 1 grants +25% SPD & +15% EVA for 2 rounds; basic attacks strike twice at 50% DMG"}, "gen|t2": {"set_name": "Scout Set", "b2": "+7% EVA & +8% ACC", "b4": "Skills refund +10% Max MP on Crit & +12% Water/Wind DMG", "b6": "Crits apply [Freeze] (2 rounds) & grant +11% Limit Gauge", "b9": "Rime Volley: Crits have a 35% chance to inflict [Blind] (2 rounds) and refund 15% Max MP"}, "scout set": {"set_name": "Scout Set", "b2": "+7% EVA & +8% ACC", "b4": "Skills refund +10% Max MP on Crit & +12% Water/Wind DMG", "b6": "Crits apply [Freeze] (2 rounds) & grant +11% Limit Gauge", "b9": "Rime Volley: Crits have a 35% chance to inflict [Blind] (2 rounds) and refund 15% Max MP"}, "gen|t3": {"set_name": "Mistweave Set", "b2": "+16% DMG vs Frozen/Blinded targets", "b4": "Attacks & skills have a 21% chance to inflict [Freeze] (1 round)", "b6": "Freezes last +1 round; Shatter hits deal +24% bonus Water/Wind DMG", "b9": "Mistshroud Shatter: Hitting a Frozen target deals +25% bonus Water DMG and grants +10% EVA (2 rounds)"}, "mistweave set": {"set_name": "Mistweave Set", "b2": "+16% DMG vs Frozen/Blinded targets", "b4": "Attacks & skills have a 21% chance to inflict [Freeze] (1 round)", "b6": "Freezes last +1 round; Shatter hits deal +24% bonus Water/Wind DMG", "b9": "Mistshroud Shatter: Hitting a Frozen target deals +25% bonus Water DMG and grants +10% EVA (2 rounds)"}, "gen|t4": {"set_name": "Rimeguard Set", "b2": "+9% INT & +5% SPD", "b4": "+16% Water/Wind DMG & +10% Crit Chance", "b6": "+24% Crit DMG; first skill each combat costs 0 MP", "b9": "Windwalker Opener: Turn 1 grants +25% SPD & +15% EVA for 2 rounds; basic attacks strike twice at 50% DMG"}, "rimeguard set": {"set_name": "Rimeguard Set", "b2": "+9% INT & +5% SPD", "b4": "+16% Water/Wind DMG & +10% Crit Chance", "b6": "+24% Crit DMG; first skill each combat costs 0 MP", "b9": "Windwalker Opener: Turn 1 grants +25% SPD & +15% EVA for 2 rounds; basic attacks strike twice at 50% DMG"}, "gen|t5": {"set_name": "Adept Frost Set", "b2": "+10% EVA & +11% ACC", "b4": "Skills refund +13% Max MP on Crit & +15% Water/Wind DMG", "b6": "Crits apply [Freeze] (2 rounds) & grant +12% Limit Gauge", "b9": "Glacial Reset: Exploiting a Water/Wind weakness reduces all skill cooldowns by 1 turn (once per 2 turns)"}, "adept frost set": {"set_name": "Adept Frost Set", "b2": "+10% EVA & +11% ACC", "b4": "Skills refund +13% Max MP on Crit & +15% Water/Wind DMG", "b6": "Crits apply [Freeze] (2 rounds) & grant +12% Limit Gauge", "b9": "Glacial Reset: Exploiting a Water/Wind weakness reduces all skill cooldowns by 1 turn (once per 2 turns)"}, "gen|t6": {"set_name": "Runed Wind Set", "b2": "+22% DMG vs Frozen/Blinded targets", "b4": "Attacks & skills have a 27% chance to inflict [Freeze] (1 round)", "b6": "Freezes last +1 round; Shatter hits deal +30% bonus Water/Wind DMG", "b9": "Runed Gale Shatter: Hitting a Frozen target triggers a bonus strike for 34% Water/Wind DMG"}, "runed wind set": {"set_name": "Runed Wind Set", "b2": "+22% DMG vs Frozen/Blinded targets", "b4": "Attacks & skills have a 27% chance to inflict [Freeze] (1 round)", "b6": "Freezes last +1 round; Shatter hits deal +30% bonus Water/Wind DMG", "b9": "Runed Gale Shatter: Hitting a Frozen target triggers a bonus strike for 34% Water/Wind DMG"}, "gen|t7": {"set_name": "Vanguard Glacier Set", "b2": "+12% INT & +6% SPD", "b4": "+22% Water/Wind DMG & +13% Crit Chance", "b6": "+30% Crit DMG; first skill each combat costs 0 MP", "b9": "Cyclone Tempo: Start battle with +25% Action Meter; gain +6% INT & SPD per turn (max 5 stacks)"}, "vanguard glacier set": {"set_name": "Vanguard Glacier Set", "b2": "+12% INT & +6% SPD", "b4": "+22% Water/Wind DMG & +13% Crit Chance", "b6": "+30% Crit DMG; first skill each combat costs 0 MP", "b9": "Cyclone Tempo: Start battle with +25% Action Meter; gain +6% INT & SPD per turn (max 5 stacks)"}, "gen|t8": {"set_name": "Arcane Cyclone Set", "b2": "+13% EVA & +14% ACC", "b4": "Skills refund +16% Max MP on Crit & +18% Water/Wind DMG", "b6": "Crits apply [Freeze] (2 rounds) & grant +14% Limit Gauge", "b9": "Glacial Reset: Exploiting a Water/Wind weakness reduces all skill cooldowns by 1 turn (once per 2 turns)"}, "arcane cyclone set": {"set_name": "Arcane Cyclone Set", "b2": "+13% EVA & +14% ACC", "b4": "Skills refund +16% Max MP on Crit & +18% Water/Wind DMG", "b6": "Crits apply [Freeze] (2 rounds) & grant +14% Limit Gauge", "b9": "Glacial Reset: Exploiting a Water/Wind weakness reduces all skill cooldowns by 1 turn (once per 2 turns)"}, "gen|t9": {"set_name": "Sovereign Blizzard Set", "b2": "+14% EVA & +12% ACC", "b4": "Crits inflict [Blind] (2 rounds) & +24% Water/Wind DMG", "b6": "Party gains +12% EVA; dodging an attack restores 10% MP & +8% Limit Gauge", "b9": "Sovereign Whiteout: Grant all allies +20% EVA; every enemy miss or dodged projectile fires an automatic 35% Water/Wind ice-shard counter and builds +6% Limit Gauge"}, "sovereign blizzard set": {"set_name": "Sovereign Blizzard Set", "b2": "+14% EVA & +12% ACC", "b4": "Crits inflict [Blind] (2 rounds) & +24% Water/Wind DMG", "b6": "Party gains +12% EVA; dodging an attack restores 10% MP & +8% Limit Gauge", "b9": "Sovereign Whiteout: Grant all allies +20% EVA; every enemy miss or dodged projectile fires an automatic 35% Water/Wind ice-shard counter and builds +6% Limit Gauge"}, "gen|t10": {"set_name": "Astral Skywind Set", "b2": "+15% INT & +10% SPD", "b4": "+28% Water/Wind DMG; Water skills cleanse [Burn]/[Irradiate] on self and 1 ally", "b6": "+34% Crit DMG; cleansing or applying [Freeze] reduces active cooldowns by 1 turn", "b9": "Astral Thermal-Zero: Water/Wind Crits extinguish all enemy Fire buffs, cleanse party [Burn] DoTs into +12% Max HP Regen, and grant +20% Action Meter"}, "astral skywind set": {"set_name": "Astral Skywind Set", "b2": "+15% INT & +10% SPD", "b4": "+28% Water/Wind DMG; Water skills cleanse [Burn]/[Irradiate] on self and 1 ally", "b6": "+34% Crit DMG; cleansing or applying [Freeze] reduces active cooldowns by 1 turn", "b9": "Astral Thermal-Zero: Water/Wind Crits extinguish all enemy Fire buffs, cleanse party [Burn] DoTs into +12% Max HP Regen, and grant +20% Action Meter"}, "gen|t11": {"set_name": "Celestial Aurora Set", "b2": "Start battle with +15% EVA & a 15% Max HP Frost Veil Shield", "b4": "+28% Water/Wind DMG; [Freeze] or [Chill] reduces boss outgoing DMG by 12%", "b6": "Crits refresh a 16% Max HP Frost Veil on Gen and the lowest-HP ally", "b9": "Celestial Aurora Veil: While any ally is shielded, party takes -18% AoE/Ultimate DMG; once per battle, negate 50% of a lethal boss nuke and apply [Freeze]/[Chill]"}, "celestial aurora set": {"set_name": "Celestial Aurora Set", "b2": "Start battle with +15% EVA & a 15% Max HP Frost Veil Shield", "b4": "+28% Water/Wind DMG; [Freeze] or [Chill] reduces boss outgoing DMG by 12%", "b6": "Crits refresh a 16% Max HP Frost Veil on Gen and the lowest-HP ally", "b9": "Celestial Aurora Veil: While any ally is shielded, party takes -18% AoE/Ultimate DMG; once per battle, negate 50% of a lethal boss nuke and apply [Freeze]/[Chill]"}, "gen|t12": {"set_name": "Primordial Gale Set", "b2": "+32% DMG vs Frozen/Debuffed targets", "b4": "Water/Wind attacks ignore 20% M.DEF/P.DEF; Nat 18-20 rolls count as Super-Crits", "b6": "+40% Crit DMG; Super-Crits feed +12% Limit Gauge to the entire party", "b9": "Primordial Tempest Loop: Casting Gen's Limit Break grants an immediate free bonus turn, shreds 30% enemy DEF/M.DEF for 3 rounds, and refunds +25% Limit Gauge"}, "primordial gale set": {"set_name": "Primordial Gale Set", "b2": "+32% DMG vs Frozen/Debuffed targets", "b4": "Water/Wind attacks ignore 20% M.DEF/P.DEF; Nat 18-20 rolls count as Super-Crits", "b6": "+40% Crit DMG; Super-Crits feed +12% Limit Gauge to the entire party", "b9": "Primordial Tempest Loop: Casting Gen's Limit Break grants an immediate free bonus turn, shreds 30% enemy DEF/M.DEF for 3 rounds, and refunds +25% Limit Gauge"}, "gen|t13": {"set_name": "Seraphic North-Wind Set", "b2": "+18% INT & +12% SPD", "b4": "+32% Water/Wind DMG & +25% potency to weapon's MASTERED ability", "b6": "+45% Crit DMG; Crits apply [Freeze] & [Blind] (2 rounds) and restore 15% Action Meter", "b9": "Seraphic North-Wind Apex: Gain +6% INT/SPD/EVA/Crit DMG per turn (max 6 stacks); Frozen or Blinded foes take +35% DMG, shatter on Crit, and survive lethal once at 1 HP"}, "seraphic north-wind set": {"set_name": "Seraphic North-Wind Set", "b2": "+18% INT & +12% SPD", "b4": "+32% Water/Wind DMG & +25% potency to weapon's MASTERED ability", "b6": "+45% Crit DMG; Crits apply [Freeze] & [Blind] (2 rounds) and restore 15% Action Meter", "b9": "Seraphic North-Wind Apex: Gain +6% INT/SPD/EVA/Crit DMG per turn (max 6 stacks); Frozen or Blinded foes take +35% DMG, shatter on Crit, and survive lethal once at 1 HP"}, "mal|t1": {"set_name": "Squire Set", "b2": "+6% STR & +4% Crit Chance", "b4": "+10% Fire/Holy DMG & +7% P.DEF", "b6": "+18% Crit DMG; ignore 11% enemy P.DEF", "b9": "Sunlit Vanguard: Turn 1 attack is a guaranteed Crit dealing +25% Fire/Holy DMG"}, "squire set": {"set_name": "Squire Set", "b2": "+6% STR & +4% Crit Chance", "b4": "+10% Fire/Holy DMG & +7% P.DEF", "b6": "+18% Crit DMG; ignore 11% enemy P.DEF", "b9": "Sunlit Vanguard: Turn 1 attack is a guaranteed Crit dealing +25% Fire/Holy DMG"}, "mal|t2": {"set_name": "Iron-Forged Set", "b2": "Start battle with +14% Limit Gauge & +6% P.DEF", "b4": "Taking a hit grants +4% Limit Gauge; +12% Fire/Holy DMG", "b6": "Crits restore 10% Max HP & apply [Irradiate] (3 rounds)", "b9": "Iron-Forged Grit: Below 50% HP, gain +20% STR & +15% Lifesteal on Fire/Holy skills"}, "iron-forged set": {"set_name": "Iron-Forged Set", "b2": "Start battle with +14% Limit Gauge & +6% P.DEF", "b4": "Taking a hit grants +4% Limit Gauge; +12% Fire/Holy DMG", "b6": "Crits restore 10% Max HP & apply [Irradiate] (3 rounds)", "b9": "Iron-Forged Grit: Below 50% HP, gain +20% STR & +15% Lifesteal on Fire/Holy skills"}, "mal|t3": {"set_name": "Cinderplate Set", "b2": "+18% Irradiate DoT Potency & +11% DMG vs Irradiated", "b4": "Crits (and Nat 1/20) apply [Irradiate] (3 rounds); +10% Fire/Holy DMG", "b6": "Solar Flare: Hitting an Irradiated target triggers an instant burn tick for 21% DMG", "b9": "Cinderplate Detonation: Irradiate stacks up to 2 times; Crits trigger both ticks at 50% power"}, "cinderplate set": {"set_name": "Cinderplate Set", "b2": "+18% Irradiate DoT Potency & +11% DMG vs Irradiated", "b4": "Crits (and Nat 1/20) apply [Irradiate] (3 rounds); +10% Fire/Holy DMG", "b6": "Solar Flare: Hitting an Irradiated target triggers an instant burn tick for 21% DMG", "b9": "Cinderplate Detonation: Irradiate stacks up to 2 times; Crits trigger both ticks at 50% power"}, "mal|t4": {"set_name": "Sunlit Set", "b2": "+9% STR & +6% Crit Chance", "b4": "+16% Fire/Holy DMG & +10% P.DEF", "b6": "+24% Crit DMG; ignore 14% enemy P.DEF", "b9": "Sunlit Vanguard: Turn 1 attack is a guaranteed Crit dealing +25% Fire/Holy DMG"}, "sunlit set": {"set_name": "Sunlit Set", "b2": "+9% STR & +6% Crit Chance", "b4": "+16% Fire/Holy DMG & +10% P.DEF", "b6": "+24% Crit DMG; ignore 14% enemy P.DEF", "b9": "Sunlit Vanguard: Turn 1 attack is a guaranteed Crit dealing +25% Fire/Holy DMG"}, "mal|t5": {"set_name": "Adept Pyre Set", "b2": "Start battle with +17% Limit Gauge & +7% P.DEF", "b4": "Taking a hit grants +5% Limit Gauge; +15% Fire/Holy DMG", "b6": "Crits restore 13% Max HP & apply [Irradiate] (3 rounds)", "b9": "Halo Undying: Once per battle, survive lethal damage at 1 HP and heal 25% Max HP"}, "adept pyre set": {"set_name": "Adept Pyre Set", "b2": "Start battle with +17% Limit Gauge & +7% P.DEF", "b4": "Taking a hit grants +5% Limit Gauge; +15% Fire/Holy DMG", "b6": "Crits restore 13% Max HP & apply [Irradiate] (3 rounds)", "b9": "Halo Undying: Once per battle, survive lethal damage at 1 HP and heal 25% Max HP"}, "mal|t6": {"set_name": "Runed Sanctum Set", "b2": "+24% Irradiate DoT Potency & +14% DMG vs Irradiated", "b4": "Crits (and Nat 1/20) apply [Irradiate] (3 rounds); +10% Fire/Holy DMG", "b6": "Solar Flare: Hitting an Irradiated target triggers an instant burn tick for 27% DMG", "b9": "Sanctum Pyre: Irradiated targets have -15% P.DEF and take +32% Crit DMG"}, "runed sanctum set": {"set_name": "Runed Sanctum Set", "b2": "+24% Irradiate DoT Potency & +14% DMG vs Irradiated", "b4": "Crits (and Nat 1/20) apply [Irradiate] (3 rounds); +10% Fire/Holy DMG", "b6": "Solar Flare: Hitting an Irradiated target triggers an instant burn tick for 27% DMG", "b9": "Sanctum Pyre: Irradiated targets have -15% P.DEF and take +32% Crit DMG"}, "mal|t7": {"set_name": "Vanguard Brimstone Set", "b2": "+12% STR & +7% Crit Chance", "b4": "+22% Fire/Holy DMG & +13% P.DEF", "b6": "+30% Crit DMG; ignore 17% enemy P.DEF", "b9": "Brimstone Ramp: Gain +6% STR & Crit DMG per turn (max 5 stacks); ignore 15% P.DEF"}, "vanguard brimstone set": {"set_name": "Vanguard Brimstone Set", "b2": "+12% STR & +7% Crit Chance", "b4": "+22% Fire/Holy DMG & +13% P.DEF", "b6": "+30% Crit DMG; ignore 17% enemy P.DEF", "b9": "Brimstone Ramp: Gain +6% STR & Crit DMG per turn (max 5 stacks); ignore 15% P.DEF"}, "mal|t8": {"set_name": "Arcane Halo Set", "b2": "Start battle with +20% Limit Gauge & +9% P.DEF", "b4": "Taking a hit grants +6% Limit Gauge; +18% Fire/Holy DMG", "b6": "Crits restore 16% Max HP & apply [Irradiate] (3 rounds)", "b9": "Halo Undying: Once per battle, survive lethal damage at 1 HP and heal 25% Max HP"}, "arcane halo set": {"set_name": "Arcane Halo Set", "b2": "Start battle with +20% Limit Gauge & +9% P.DEF", "b4": "Taking a hit grants +6% Limit Gauge; +18% Fire/Holy DMG", "b6": "Crits restore 16% Max HP & apply [Irradiate] (3 rounds)", "b9": "Halo Undying: Once per battle, survive lethal damage at 1 HP and heal 25% Max HP"}, "mal|t9": {"set_name": "Sovereign Solar Set", "b2": "Start battle with +20% Limit Gauge & +10% P.DEF", "b4": "Each hit taken grants +5% Limit Gauge & +3% STR (stacks up to 8 times per round)", "b6": "+32% Fire/Holy DMG; Holy attacks never miss regardless of enemy EVA or [Blind]", "b9": "Sovereign Solar Retribution: Multi-hit barrages fuel Mal—each hit taken restores 4% Max HP, grants +7% Limit Gauge, and unleashes a 45% Holy Nova after 5+ hits"}, "sovereign solar set": {"set_name": "Sovereign Solar Set", "b2": "Start battle with +20% Limit Gauge & +10% P.DEF", "b4": "Each hit taken grants +5% Limit Gauge & +3% STR (stacks up to 8 times per round)", "b6": "+32% Fire/Holy DMG; Holy attacks never miss regardless of enemy EVA or [Blind]", "b9": "Sovereign Solar Retribution: Multi-hit barrages fuel Mal—each hit taken restores 4% Max HP, grants +7% Limit Gauge, and unleashes a 45% Holy Nova after 5+ hits"}, "mal|t10": {"set_name": "Astral Corona Set", "b2": "+16% STR & +25% Fire/Burn Resistance", "b4": "+28% Holy/Fire DMG; incoming Fire or [Burn] DMG heals Mal for 20% instead of ticking", "b6": "+36% Crit DMG; Holy skills deal +30% bonus DMG against Fire-aligned or Burning bosses", "b9": "Astral Corona Conversion: Reduce incoming Fire DMG to the party by 25%; absorb [Burn] effects on Mal into +8% STR stacks (max 5) and convert Fire skills to pure Holy Pierce"}, "astral corona set": {"set_name": "Astral Corona Set", "b2": "+16% STR & +25% Fire/Burn Resistance", "b4": "+28% Holy/Fire DMG; incoming Fire or [Burn] DMG heals Mal for 20% instead of ticking", "b6": "+36% Crit DMG; Holy skills deal +30% bonus DMG against Fire-aligned or Burning bosses", "b9": "Astral Corona Conversion: Reduce incoming Fire DMG to the party by 25%; absorb [Burn] effects on Mal into +8% STR stacks (max 5) and convert Fire skills to pure Holy Pierce"}, "mal|t11": {"set_name": "Celestial Phoenix Set", "b2": "+18% Max HP & +12% P.DEF", "b4": "+28% Fire/Holy DMG; gain a 20% Max HP Solar Ward whenever casting a Holy skill", "b6": "Crits heal the party for 10% of DMG dealt; overhealing converts into a 15% Max HP Shield", "b9": "Celestial Phoenix Rebirth: Once per battle, when a lethal nuke hits, Mal revives at 50% Max HP, grants allies a 20% Max HP Phoenix Shield, and gains +50% Limit Gauge"}, "celestial phoenix set": {"set_name": "Celestial Phoenix Set", "b2": "+18% Max HP & +12% P.DEF", "b4": "+28% Fire/Holy DMG; gain a 20% Max HP Solar Ward whenever casting a Holy skill", "b6": "Crits heal the party for 10% of DMG dealt; overhealing converts into a 15% Max HP Shield", "b9": "Celestial Phoenix Rebirth: Once per battle, when a lethal nuke hits, Mal revives at 50% Max HP, grants allies a 20% Max HP Phoenix Shield, and gains +50% Limit Gauge"}, "mal|t12": {"set_name": "Primordial Core-Forged Set", "b2": "+35% Irradiate Potency & ignore 15% enemy P.DEF", "b4": "Attacks shred 10% enemy P.DEF (stacks up to 3 times) & strip 1 enemy buff on Crit", "b6": "+42% Crit DMG; Crits against debuffed/shredded bosses grant +15% Limit Gauge", "b9": "Primordial Core-Breaker: Ignore 35% enemy P.DEF; casting Mal's Limit Break detonates all [Irradiate] stacks for 250% DMG and grants all other allies +25% Limit Gauge"}, "primordial core-forged set": {"set_name": "Primordial Core-Forged Set", "b2": "+35% Irradiate Potency & ignore 15% enemy P.DEF", "b4": "Attacks shred 10% enemy P.DEF (stacks up to 3 times) & strip 1 enemy buff on Crit", "b6": "+42% Crit DMG; Crits against debuffed/shredded bosses grant +15% Limit Gauge", "b9": "Primordial Core-Breaker: Ignore 35% enemy P.DEF; casting Mal's Limit Break detonates all [Irradiate] stacks for 250% DMG and grants all other allies +25% Limit Gauge"}, "mal|t13": {"set_name": "Seraphic Eternal-Flame Set", "b2": "+18% STR & +12% Crit Chance", "b4": "+32% Fire/Holy DMG & +25% potency to weapon's MASTERED ability", "b6": "+48% Crit DMG; Crits apply [Irradiate] (3 rounds), ignore 20% DEF, & grant +15% Limit Gauge", "b9": "Seraphic Eternal-Flame Apex: Gain +6% STR/P.DEF/Crit DMG per turn (max 6 stacks); survive lethal once at 1 HP with instant 100% Limit Break & guaranteed Super-Crit next turn"}, "seraphic eternal-flame set": {"set_name": "Seraphic Eternal-Flame Set", "b2": "+18% STR & +12% Crit Chance", "b4": "+32% Fire/Holy DMG & +25% potency to weapon's MASTERED ability", "b6": "+48% Crit DMG; Crits apply [Irradiate] (3 rounds), ignore 20% DEF, & grant +15% Limit Gauge", "b9": "Seraphic Eternal-Flame Apex: Gain +6% STR/P.DEF/Crit DMG per turn (max 6 stacks); survive lethal once at 1 HP with instant 100% Limit Break & guaranteed Super-Crit next turn"}, "beefstew|t1": {"set_name": "Stonehide Set", "b2": "+8% Max HP & +5% P.DEF", "b4": "+10% Earth/Lightning DMG & +9% Shield Mitigation", "b6": "+13% DMG Reduction while above 50% HP", "b9": "Stormplate Bulwark: Gain +15% P.DEF/M.DEF and taunt single-target hits on Turn 1–2"}, "stonehide set": {"set_name": "Stonehide Set", "b2": "+8% Max HP & +5% P.DEF", "b4": "+10% Earth/Lightning DMG & +9% Shield Mitigation", "b6": "+13% DMG Reduction while above 50% HP", "b9": "Stormplate Bulwark: Gain +15% P.DEF/M.DEF and taunt single-target hits on Turn 1–2"}, "bee|t1": {"set_name": "Stonehide Set", "b2": "+8% Max HP & +5% P.DEF", "b4": "+10% Earth/Lightning DMG & +9% Shield Mitigation", "b6": "+13% DMG Reduction while above 50% HP", "b9": "Stormplate Bulwark: Gain +15% P.DEF/M.DEF and taunt single-target hits on Turn 1–2"}, "beefstew|t2": {"set_name": "Studded Bull-Hide Set", "b2": "Start battle with a 14% Max HP Earth Shield", "b4": "Crits grant a 10% Max HP Earth Shield & cleanse 1 debuff every 3 turns", "b6": "While shielded, take -14% incoming DMG and gain +7% Limit Gauge when hit", "b9": "Bull-Hide Stand: First time Shield breaks each battle, instantly reform a 20% Max HP Shield"}, "studded bull-hide set": {"set_name": "Studded Bull-Hide Set", "b2": "Start battle with a 14% Max HP Earth Shield", "b4": "Crits grant a 10% Max HP Earth Shield & cleanse 1 debuff every 3 turns", "b6": "While shielded, take -14% incoming DMG and gain +7% Limit Gauge when hit", "b9": "Bull-Hide Stand: First time Shield breaks each battle, instantly reform a 20% Max HP Shield"}, "bee|t2": {"set_name": "Studded Bull-Hide Set", "b2": "Start battle with a 14% Max HP Earth Shield", "b4": "Crits grant a 10% Max HP Earth Shield & cleanse 1 debuff every 3 turns", "b6": "While shielded, take -14% incoming DMG and gain +7% Limit Gauge when hit", "b9": "Bull-Hide Stand: First time Shield breaks each battle, instantly reform a 20% Max HP Shield"}, "beefstew|t3": {"set_name": "Granite Guard Set", "b2": "While shielded, deal +13% Earth/Lightning DMG", "b4": "25% chance when hit to reflect 18% of damage taken as Lightning DMG", "b6": "Tectonic Thorns: Reflect 24% incoming DMG while shielded; +15% Stun/Shock chance", "b9": "Granite Counter: Whenever your Earth Shield absorbs a hit, counterattack for 30% Earth DMG"}, "granite guard set": {"set_name": "Granite Guard Set", "b2": "While shielded, deal +13% Earth/Lightning DMG", "b4": "25% chance when hit to reflect 18% of damage taken as Lightning DMG", "b6": "Tectonic Thorns: Reflect 24% incoming DMG while shielded; +15% Stun/Shock chance", "b9": "Granite Counter: Whenever your Earth Shield absorbs a hit, counterattack for 30% Earth DMG"}, "bee|t3": {"set_name": "Granite Guard Set", "b2": "While shielded, deal +13% Earth/Lightning DMG", "b4": "25% chance when hit to reflect 18% of damage taken as Lightning DMG", "b6": "Tectonic Thorns: Reflect 24% incoming DMG while shielded; +15% Stun/Shock chance", "b9": "Granite Counter: Whenever your Earth Shield absorbs a hit, counterattack for 30% Earth DMG"}, "beefstew|t4": {"set_name": "Stormplate Set", "b2": "+11% Max HP & +7% P.DEF", "b4": "+16% Earth/Lightning DMG & +12% Shield Mitigation", "b6": "+16% DMG Reduction while above 50% HP", "b9": "Stormplate Bulwark: Gain +15% P.DEF/M.DEF and taunt single-target hits on Turn 1–2"}, "stormplate set": {"set_name": "Stormplate Set", "b2": "+11% Max HP & +7% P.DEF", "b4": "+16% Earth/Lightning DMG & +12% Shield Mitigation", "b6": "+16% DMG Reduction while above 50% HP", "b9": "Stormplate Bulwark: Gain +15% P.DEF/M.DEF and taunt single-target hits on Turn 1–2"}, "bee|t4": {"set_name": "Stormplate Set", "b2": "+11% Max HP & +7% P.DEF", "b4": "+16% Earth/Lightning DMG & +12% Shield Mitigation", "b6": "+16% DMG Reduction while above 50% HP", "b9": "Stormplate Bulwark: Gain +15% P.DEF/M.DEF and taunt single-target hits on Turn 1–2"}, "beefstew|t5": {"set_name": "Adept Basalt Set", "b2": "Start battle with a 20% Max HP Earth Shield", "b4": "Crits grant a 13% Max HP Earth Shield & cleanse 1 debuff every 3 turns", "b6": "While shielded, take -17% incoming DMG and gain +8% Limit Gauge when hit", "b9": "Arcane Bastion Guard: Once per battle, survive lethal damage at 1 HP with a 25% Max HP Earth Shield"}, "adept basalt set": {"set_name": "Adept Basalt Set", "b2": "Start battle with a 20% Max HP Earth Shield", "b4": "Crits grant a 13% Max HP Earth Shield & cleanse 1 debuff every 3 turns", "b6": "While shielded, take -17% incoming DMG and gain +8% Limit Gauge when hit", "b9": "Arcane Bastion Guard: Once per battle, survive lethal damage at 1 HP with a 25% Max HP Earth Shield"}, "bee|t5": {"set_name": "Adept Basalt Set", "b2": "Start battle with a 20% Max HP Earth Shield", "b4": "Crits grant a 13% Max HP Earth Shield & cleanse 1 debuff every 3 turns", "b6": "While shielded, take -17% incoming DMG and gain +8% Limit Gauge when hit", "b9": "Arcane Bastion Guard: Once per battle, survive lethal damage at 1 HP with a 25% Max HP Earth Shield"}, "beefstew|t6": {"set_name": "Runed Fulgarite Set", "b2": "While shielded, deal +16% Earth/Lightning DMG", "b4": "25% chance when hit to reflect 24% of damage taken as Lightning DMG", "b6": "Tectonic Thorns: Reflect 30% incoming DMG while shielded; +15% Stun/Shock chance", "b9": "Fulgarite Discharge: Breaking or refreshing an Earth Shield zaps all foes for 37% Lightning DMG"}, "runed fulgarite set": {"set_name": "Runed Fulgarite Set", "b2": "While shielded, deal +16% Earth/Lightning DMG", "b4": "25% chance when hit to reflect 24% of damage taken as Lightning DMG", "b6": "Tectonic Thorns: Reflect 30% incoming DMG while shielded; +15% Stun/Shock chance", "b9": "Fulgarite Discharge: Breaking or refreshing an Earth Shield zaps all foes for 37% Lightning DMG"}, "bee|t6": {"set_name": "Runed Fulgarite Set", "b2": "While shielded, deal +16% Earth/Lightning DMG", "b4": "25% chance when hit to reflect 24% of damage taken as Lightning DMG", "b6": "Tectonic Thorns: Reflect 30% incoming DMG while shielded; +15% Stun/Shock chance", "b9": "Fulgarite Discharge: Breaking or refreshing an Earth Shield zaps all foes for 37% Lightning DMG"}, "beefstew|t7": {"set_name": "Vanguard Bastion Set", "b2": "+14% Max HP & +8% P.DEF", "b4": "+22% Earth/Lightning DMG & +15% Shield Mitigation", "b6": "+19% DMG Reduction while above 50% HP", "b9": "Bastion Monolith: Gain +6% P.DEF & Max HP Shield per turn (max 5 stacks)"}, "vanguard bastion set": {"set_name": "Vanguard Bastion Set", "b2": "+14% Max HP & +8% P.DEF", "b4": "+22% Earth/Lightning DMG & +15% Shield Mitigation", "b6": "+19% DMG Reduction while above 50% HP", "b9": "Bastion Monolith: Gain +6% P.DEF & Max HP Shield per turn (max 5 stacks)"}, "bee|t7": {"set_name": "Vanguard Bastion Set", "b2": "+14% Max HP & +8% P.DEF", "b4": "+22% Earth/Lightning DMG & +15% Shield Mitigation", "b6": "+19% DMG Reduction while above 50% HP", "b9": "Bastion Monolith: Gain +6% P.DEF & Max HP Shield per turn (max 5 stacks)"}, "beefstew|t8": {"set_name": "Arcane Monolith Set", "b2": "Start battle with a 26% Max HP Earth Shield", "b4": "Crits grant a 16% Max HP Earth Shield & cleanse 1 debuff every 3 turns", "b6": "While shielded, take -20% incoming DMG and gain +10% Limit Gauge when hit", "b9": "Arcane Bastion Guard: Once per battle, survive lethal damage at 1 HP with a 25% Max HP Earth Shield"}, "arcane monolith set": {"set_name": "Arcane Monolith Set", "b2": "Start battle with a 26% Max HP Earth Shield", "b4": "Crits grant a 16% Max HP Earth Shield & cleanse 1 debuff every 3 turns", "b6": "While shielded, take -20% incoming DMG and gain +10% Limit Gauge when hit", "b9": "Arcane Bastion Guard: Once per battle, survive lethal damage at 1 HP with a 25% Max HP Earth Shield"}, "bee|t8": {"set_name": "Arcane Monolith Set", "b2": "Start battle with a 26% Max HP Earth Shield", "b4": "Crits grant a 16% Max HP Earth Shield & cleanse 1 debuff every 3 turns", "b6": "While shielded, take -20% incoming DMG and gain +10% Limit Gauge when hit", "b9": "Arcane Bastion Guard: Once per battle, survive lethal damage at 1 HP with a 25% Max HP Earth Shield"}, "beefstew|t9": {"set_name": "Sovereign Titan Set", "b2": "+18% Max HP & flat -10% multi-hit projectile DMG taken", "b4": "Start battle with a 25% Max HP Earth Shield; each hit taken grants +4% P.DEF (max 8 stacks)", "b6": "Lightning Rod: Intercept 35% of stray multi-hit barrages aimed at allies while shielded", "b9": "Sovereign Titan Fortress: Reduce every individual hit of multi-hit attacks by 30%; every 3 hits absorbed triggers a party-wide 10% Max HP Earth Shield & +10% Limit Gauge"}, "sovereign titan set": {"set_name": "Sovereign Titan Set", "b2": "+18% Max HP & flat -10% multi-hit projectile DMG taken", "b4": "Start battle with a 25% Max HP Earth Shield; each hit taken grants +4% P.DEF (max 8 stacks)", "b6": "Lightning Rod: Intercept 35% of stray multi-hit barrages aimed at allies while shielded", "b9": "Sovereign Titan Fortress: Reduce every individual hit of multi-hit attacks by 30%; every 3 hits absorbed triggers a party-wide 10% Max HP Earth Shield & +10% Limit Gauge"}, "bee|t9": {"set_name": "Sovereign Titan Set", "b2": "+18% Max HP & flat -10% multi-hit projectile DMG taken", "b4": "Start battle with a 25% Max HP Earth Shield; each hit taken grants +4% P.DEF (max 8 stacks)", "b6": "Lightning Rod: Intercept 35% of stray multi-hit barrages aimed at allies while shielded", "b9": "Sovereign Titan Fortress: Reduce every individual hit of multi-hit attacks by 30%; every 3 hits absorbed triggers a party-wide 10% Max HP Earth Shield & +10% Limit Gauge"}, "beefstew|t10": {"set_name": "Astral Obsidian Set", "b2": "Start battle with a 24% Max HP Earth Shield & +25% DoT Mitigation", "b4": "While shielded, Beefstew and adjacent allies are immune to new [Burn] & [Armor Break] stacks", "b6": "+25% DMG Reduction; refreshing an Earth Shield cleanses 2 DoTs from the party", "b9": "Astral Obsidian Carapace: Convert 50% of prevented Fire/DoT damage into bonus Earth/Lightning attack power; party takes -25% DoT DMG and gains +20% M.DEF"}, "astral obsidian set": {"set_name": "Astral Obsidian Set", "b2": "Start battle with a 24% Max HP Earth Shield & +25% DoT Mitigation", "b4": "While shielded, Beefstew and adjacent allies are immune to new [Burn] & [Armor Break] stacks", "b6": "+25% DMG Reduction; refreshing an Earth Shield cleanses 2 DoTs from the party", "b9": "Astral Obsidian Carapace: Convert 50% of prevented Fire/DoT damage into bonus Earth/Lightning attack power; party takes -25% DoT DMG and gains +20% M.DEF"}, "bee|t10": {"set_name": "Astral Obsidian Set", "b2": "Start battle with a 24% Max HP Earth Shield & +25% DoT Mitigation", "b4": "While shielded, Beefstew and adjacent allies are immune to new [Burn] & [Armor Break] stacks", "b6": "+25% DMG Reduction; refreshing an Earth Shield cleanses 2 DoTs from the party", "b9": "Astral Obsidian Carapace: Convert 50% of prevented Fire/DoT damage into bonus Earth/Lightning attack power; party takes -25% DoT DMG and gains +20% M.DEF"}, "beefstew|t11": {"set_name": "Celestial Colossus Set", "b2": "Start battle with a 30% Max HP Earth Shield", "b4": "+25% Shield Mitigation; Earth Shields created by Beefstew are 30% stronger", "b6": "Over-shielding Beefstew spills 50% of excess Shield over to all party members", "b9": "Celestial Colossus Aegis: Party Max HP Shields cannot be one-shot—any single hit dealing >60% Max HP is reduced by 35% while shielded, and once per battle allies survive a 100% HP nuke at 1 HP"}, "celestial colossus set": {"set_name": "Celestial Colossus Set", "b2": "Start battle with a 30% Max HP Earth Shield", "b4": "+25% Shield Mitigation; Earth Shields created by Beefstew are 30% stronger", "b6": "Over-shielding Beefstew spills 50% of excess Shield over to all party members", "b9": "Celestial Colossus Aegis: Party Max HP Shields cannot be one-shot—any single hit dealing >60% Max HP is reduced by 35% while shielded, and once per battle allies survive a 100% HP nuke at 1 HP"}, "bee|t11": {"set_name": "Celestial Colossus Set", "b2": "Start battle with a 30% Max HP Earth Shield", "b4": "+25% Shield Mitigation; Earth Shields created by Beefstew are 30% stronger", "b6": "Over-shielding Beefstew spills 50% of excess Shield over to all party members", "b9": "Celestial Colossus Aegis: Party Max HP Shields cannot be one-shot—any single hit dealing >60% Max HP is reduced by 35% while shielded, and once per battle allies survive a 100% HP nuke at 1 HP"}, "beefstew|t12": {"set_name": "Primordial Core-Stone Set", "b2": "While shielded, deal +24% Earth/Lightning DMG & +15% Shield Bash Potency", "b4": "Earth/Lightning attacks add 25% of Beefstew's current P.DEF & Shield value as bonus DMG", "b6": "Crits apply [Shatter Armor] (-25% P.DEF/M.DEF, 2 rounds) and grant +12% Limit Gauge", "b9": "Primordial Core-Stone Tremor: Casting Beefstew's Limit Break grants the entire party a 35% Max HP Earth Shield, stuns/staggers non-immune foes, and feeds +25% Limit Gauge to all allies"}, "primordial core-stone set": {"set_name": "Primordial Core-Stone Set", "b2": "While shielded, deal +24% Earth/Lightning DMG & +15% Shield Bash Potency", "b4": "Earth/Lightning attacks add 25% of Beefstew's current P.DEF & Shield value as bonus DMG", "b6": "Crits apply [Shatter Armor] (-25% P.DEF/M.DEF, 2 rounds) and grant +12% Limit Gauge", "b9": "Primordial Core-Stone Tremor: Casting Beefstew's Limit Break grants the entire party a 35% Max HP Earth Shield, stuns/staggers non-immune foes, and feeds +25% Limit Gauge to all allies"}, "bee|t12": {"set_name": "Primordial Core-Stone Set", "b2": "While shielded, deal +24% Earth/Lightning DMG & +15% Shield Bash Potency", "b4": "Earth/Lightning attacks add 25% of Beefstew's current P.DEF & Shield value as bonus DMG", "b6": "Crits apply [Shatter Armor] (-25% P.DEF/M.DEF, 2 rounds) and grant +12% Limit Gauge", "b9": "Primordial Core-Stone Tremor: Casting Beefstew's Limit Break grants the entire party a 35% Max HP Earth Shield, stuns/staggers non-immune foes, and feeds +25% Limit Gauge to all allies"}, "beefstew|t13": {"set_name": "Seraphic Earth-Fortress Set", "b2": "+22% Max HP & +15% P.DEF", "b4": "+30% Earth/Lightning DMG, +25% Shield Mitigation, & +25% MASTERED weapon potency", "b6": "+32% DMG Reduction; Crits grant a 25% Max HP Earth Shield to self & 15% to allies, plus cleanse 1 debuff", "b9": "Seraphic Earth-Fortress Apex: Gain +6% HP/P.DEF/M.DEF per turn (max 6 stacks); start battle with a 35% Party Earth Shield, reflect 35% DMG, and survive lethal once at 1 HP"}, "seraphic earth-fortress set": {"set_name": "Seraphic Earth-Fortress Set", "b2": "+22% Max HP & +15% P.DEF", "b4": "+30% Earth/Lightning DMG, +25% Shield Mitigation, & +25% MASTERED weapon potency", "b6": "+32% DMG Reduction; Crits grant a 25% Max HP Earth Shield to self & 15% to allies, plus cleanse 1 debuff", "b9": "Seraphic Earth-Fortress Apex: Gain +6% HP/P.DEF/M.DEF per turn (max 6 stacks); start battle with a 35% Party Earth Shield, reflect 35% DMG, and survive lethal once at 1 HP"}, "bee|t13": {"set_name": "Seraphic Earth-Fortress Set", "b2": "+22% Max HP & +15% P.DEF", "b4": "+30% Earth/Lightning DMG, +25% Shield Mitigation, & +25% MASTERED weapon potency", "b6": "+32% DMG Reduction; Crits grant a 25% Max HP Earth Shield to self & 15% to allies, plus cleanse 1 debuff", "b9": "Seraphic Earth-Fortress Apex: Gain +6% HP/P.DEF/M.DEF per turn (max 6 stacks); start battle with a 35% Party Earth Shield, reflect 35% DMG, and survive lethal once at 1 HP"}, "lambchop|t1": {"set_name": "Bone-Etched Set", "b2": "+6% INT & +6% WIS", "b4": "+10% Dark/Void DMG & +9% Debuff/DoT Potency", "b6": "+13% Magic Pen & +6% Crit Chance", "b9": "Voidweave Surge: First Dark/Void spell costs 0 MP and applies +1 bonus debuff stack"}, "bone-etched set": {"set_name": "Bone-Etched Set", "b2": "+6% INT & +6% WIS", "b4": "+10% Dark/Void DMG & +9% Debuff/DoT Potency", "b6": "+13% Magic Pen & +6% Crit Chance", "b9": "Voidweave Surge: First Dark/Void spell costs 0 MP and applies +1 bonus debuff stack"}, "lam|t1": {"set_name": "Bone-Etched Set", "b2": "+6% INT & +6% WIS", "b4": "+10% Dark/Void DMG & +9% Debuff/DoT Potency", "b6": "+13% Magic Pen & +6% Crit Chance", "b9": "Voidweave Surge: First Dark/Void spell costs 0 MP and applies +1 bonus debuff stack"}, "lambchop|t2": {"set_name": "Woolen Set", "b2": "Restore +5% Max MP per turn & +7% WIS", "b4": "Crits restore 12% Max MP & +7% Limit Gauge", "b6": "Cleanse 1 party debuff every 2 turns & +14% Debuff Resistance", "b9": "Woolen Hex-Ward: Start battle with a 2-turn Debuff Ward; casting spells heals lowest ally for 8% HP"}, "woolen set": {"set_name": "Woolen Set", "b2": "Restore +5% Max MP per turn & +7% WIS", "b4": "Crits restore 12% Max MP & +7% Limit Gauge", "b6": "Cleanse 1 party debuff every 2 turns & +14% Debuff Resistance", "b9": "Woolen Hex-Ward: Start battle with a 2-turn Debuff Ward; casting spells heals lowest ally for 8% HP"}, "lam|t2": {"set_name": "Woolen Set", "b2": "Restore +5% Max MP per turn & +7% WIS", "b4": "Crits restore 12% Max MP & +7% Limit Gauge", "b6": "Cleanse 1 party debuff every 2 turns & +14% Debuff Resistance", "b9": "Woolen Hex-Ward: Start battle with a 2-turn Debuff Ward; casting spells heals lowest ally for 8% HP"}, "lambchop|t3": {"set_name": "Shadowsilk Set", "b2": "+18% Debuff/DoT Potency; DoTs last +1 round", "b4": "Heal party for 9% of Dark/Void DoT & direct damage dealt", "b6": "Abyssal Siphon: +16% Magic Pen; enemies with 2+ debuffs take +17% DMG", "b9": "Shadowsilk Drain: Enemies with 2+ DoTs deal -12% DMG and restore 8% MP to Lambchop per tick"}, "shadowsilk set": {"set_name": "Shadowsilk Set", "b2": "+18% Debuff/DoT Potency; DoTs last +1 round", "b4": "Heal party for 9% of Dark/Void DoT & direct damage dealt", "b6": "Abyssal Siphon: +16% Magic Pen; enemies with 2+ debuffs take +17% DMG", "b9": "Shadowsilk Drain: Enemies with 2+ DoTs deal -12% DMG and restore 8% MP to Lambchop per tick"}, "lam|t3": {"set_name": "Shadowsilk Set", "b2": "+18% Debuff/DoT Potency; DoTs last +1 round", "b4": "Heal party for 9% of Dark/Void DoT & direct damage dealt", "b6": "Abyssal Siphon: +16% Magic Pen; enemies with 2+ debuffs take +17% DMG", "b9": "Shadowsilk Drain: Enemies with 2+ DoTs deal -12% DMG and restore 8% MP to Lambchop per tick"}, "lambchop|t4": {"set_name": "Voidweave Set", "b2": "+9% INT & +9% WIS", "b4": "+16% Dark/Void DMG & +12% Debuff/DoT Potency", "b6": "+16% Magic Pen & +8% Crit Chance", "b9": "Voidweave Surge: First Dark/Void spell costs 0 MP and applies +1 bonus debuff stack"}, "voidweave set": {"set_name": "Voidweave Set", "b2": "+9% INT & +9% WIS", "b4": "+16% Dark/Void DMG & +12% Debuff/DoT Potency", "b6": "+16% Magic Pen & +8% Crit Chance", "b9": "Voidweave Surge: First Dark/Void spell costs 0 MP and applies +1 bonus debuff stack"}, "lam|t4": {"set_name": "Voidweave Set", "b2": "+9% INT & +9% WIS", "b4": "+16% Dark/Void DMG & +12% Debuff/DoT Potency", "b6": "+16% Magic Pen & +8% Crit Chance", "b9": "Voidweave Surge: First Dark/Void spell costs 0 MP and applies +1 bonus debuff stack"}, "lambchop|t5": {"set_name": "Adept Dusk Set", "b2": "Restore +6% Max MP per turn & +10% WIS", "b4": "Crits restore 15% Max MP & +8% Limit Gauge", "b6": "Cleanse 1 party debuff every 2 turns & +17% Debuff Resistance", "b9": "Abyssal Echo: 21% chance for non-ultimate Dark/Void skills to double-cast at 50% power"}, "adept dusk set": {"set_name": "Adept Dusk Set", "b2": "Restore +6% Max MP per turn & +10% WIS", "b4": "Crits restore 15% Max MP & +8% Limit Gauge", "b6": "Cleanse 1 party debuff every 2 turns & +17% Debuff Resistance", "b9": "Abyssal Echo: 21% chance for non-ultimate Dark/Void skills to double-cast at 50% power"}, "lam|t5": {"set_name": "Adept Dusk Set", "b2": "Restore +6% Max MP per turn & +10% WIS", "b4": "Crits restore 15% Max MP & +8% Limit Gauge", "b6": "Cleanse 1 party debuff every 2 turns & +17% Debuff Resistance", "b9": "Abyssal Echo: 21% chance for non-ultimate Dark/Void skills to double-cast at 50% power"}, "lambchop|t6": {"set_name": "Runed Nether Set", "b2": "+24% Debuff/DoT Potency; DoTs last +1 round", "b4": "Heal party for 12% of Dark/Void DoT & direct damage dealt", "b6": "Abyssal Siphon: +16% Magic Pen; enemies with 2+ debuffs take +20% DMG", "b9": "Nether Harvest: Dark/Void Crits instantly tick all active DoTs on the target for 40% DMG"}, "runed nether set": {"set_name": "Runed Nether Set", "b2": "+24% Debuff/DoT Potency; DoTs last +1 round", "b4": "Heal party for 12% of Dark/Void DoT & direct damage dealt", "b6": "Abyssal Siphon: +16% Magic Pen; enemies with 2+ debuffs take +20% DMG", "b9": "Nether Harvest: Dark/Void Crits instantly tick all active DoTs on the target for 40% DMG"}, "lam|t6": {"set_name": "Runed Nether Set", "b2": "+24% Debuff/DoT Potency; DoTs last +1 round", "b4": "Heal party for 12% of Dark/Void DoT & direct damage dealt", "b6": "Abyssal Siphon: +16% Magic Pen; enemies with 2+ debuffs take +20% DMG", "b9": "Nether Harvest: Dark/Void Crits instantly tick all active DoTs on the target for 40% DMG"}, "lambchop|t7": {"set_name": "Vanguard Eclipse Set", "b2": "+12% INT & +12% WIS", "b4": "+22% Dark/Void DMG & +15% Debuff/DoT Potency", "b6": "+19% Magic Pen & +9% Crit Chance", "b9": "Eclipse Momentum: Gain +6% INT/WIS & Magic Pen per turn (max 5 stacks)"}, "vanguard eclipse set": {"set_name": "Vanguard Eclipse Set", "b2": "+12% INT & +12% WIS", "b4": "+22% Dark/Void DMG & +15% Debuff/DoT Potency", "b6": "+19% Magic Pen & +9% Crit Chance", "b9": "Eclipse Momentum: Gain +6% INT/WIS & Magic Pen per turn (max 5 stacks)"}, "lam|t7": {"set_name": "Vanguard Eclipse Set", "b2": "+12% INT & +12% WIS", "b4": "+22% Dark/Void DMG & +15% Debuff/DoT Potency", "b6": "+19% Magic Pen & +9% Crit Chance", "b9": "Eclipse Momentum: Gain +6% INT/WIS & Magic Pen per turn (max 5 stacks)"}, "lambchop|t8": {"set_name": "Arcane Abyssal Set", "b2": "Restore +8% Max MP per turn & +13% WIS", "b4": "Crits restore 18% Max MP & +10% Limit Gauge", "b6": "Cleanse 1 party debuff every 2 turns & +20% Debuff Resistance", "b9": "Abyssal Echo: 24% chance for non-ultimate Dark/Void skills to double-cast at 50% power"}, "arcane abyssal set": {"set_name": "Arcane Abyssal Set", "b2": "Restore +8% Max MP per turn & +13% WIS", "b4": "Crits restore 18% Max MP & +10% Limit Gauge", "b6": "Cleanse 1 party debuff every 2 turns & +20% Debuff Resistance", "b9": "Abyssal Echo: 24% chance for non-ultimate Dark/Void skills to double-cast at 50% power"}, "lam|t8": {"set_name": "Arcane Abyssal Set", "b2": "Restore +8% Max MP per turn & +13% WIS", "b4": "Crits restore 18% Max MP & +10% Limit Gauge", "b6": "Cleanse 1 party debuff every 2 turns & +20% Debuff Resistance", "b9": "Abyssal Echo: 24% chance for non-ultimate Dark/Void skills to double-cast at 50% power"}, "lambchop|t9": {"set_name": "Sovereign Umbral Set", "b2": "+14% INT/WIS & enemies hit by Dark/Void skills lose -10% ACC (2 rounds)", "b4": "+26% Dark/Void DMG; apply [Umbral Slow] (-18% SPD & -12% ACC) on Crit", "b6": "Each enemy projectile miss against the party triggers a 20% Void backlash DoT on the attacker", "b9": "Sovereign Umbral Horizon: Enemies suffer -20% ACC & -20% SPD while cursed; multi-hit attacks against the party heal all allies for 4% Max HP per debuff on the boss"}, "sovereign umbral set": {"set_name": "Sovereign Umbral Set", "b2": "+14% INT/WIS & enemies hit by Dark/Void skills lose -10% ACC (2 rounds)", "b4": "+26% Dark/Void DMG; apply [Umbral Slow] (-18% SPD & -12% ACC) on Crit", "b6": "Each enemy projectile miss against the party triggers a 20% Void backlash DoT on the attacker", "b9": "Sovereign Umbral Horizon: Enemies suffer -20% ACC & -20% SPD while cursed; multi-hit attacks against the party heal all allies for 4% Max HP per debuff on the boss"}, "lam|t9": {"set_name": "Sovereign Umbral Set", "b2": "+14% INT/WIS & enemies hit by Dark/Void skills lose -10% ACC (2 rounds)", "b4": "+26% Dark/Void DMG; apply [Umbral Slow] (-18% SPD & -12% ACC) on Crit", "b6": "Each enemy projectile miss against the party triggers a 20% Void backlash DoT on the attacker", "b9": "Sovereign Umbral Horizon: Enemies suffer -20% ACC & -20% SPD while cursed; multi-hit attacks against the party heal all allies for 4% Max HP per debuff on the boss"}, "lambchop|t10": {"set_name": "Astral Starless Set", "b2": "Restore +10% Max MP per turn & +25% Status/Burn Resistance", "b4": "Every skill cast cleanses 1 [Burn]/DoT from all allies and grants +26% Dark/Void DMG", "b6": "+28% Magic Pen; each cleansed debuff heals the party for 8% Max HP & grants +6% Limit Gauge", "b9": "Astral Starless Inversion: Invert cleansed party [Burn]/DoT effects onto the enemy as unresistable Void DoTs (+35% potency) and grant allies a 2-round DoT Immunity Veil"}, "astral starless set": {"set_name": "Astral Starless Set", "b2": "Restore +10% Max MP per turn & +25% Status/Burn Resistance", "b4": "Every skill cast cleanses 1 [Burn]/DoT from all allies and grants +26% Dark/Void DMG", "b6": "+28% Magic Pen; each cleansed debuff heals the party for 8% Max HP & grants +6% Limit Gauge", "b9": "Astral Starless Inversion: Invert cleansed party [Burn]/DoT effects onto the enemy as unresistable Void DoTs (+35% potency) and grant allies a 2-round DoT Immunity Veil"}, "lam|t10": {"set_name": "Astral Starless Set", "b2": "Restore +10% Max MP per turn & +25% Status/Burn Resistance", "b4": "Every skill cast cleanses 1 [Burn]/DoT from all allies and grants +26% Dark/Void DMG", "b6": "+28% Magic Pen; each cleansed debuff heals the party for 8% Max HP & grants +6% Limit Gauge", "b9": "Astral Starless Inversion: Invert cleansed party [Burn]/DoT effects onto the enemy as unresistable Void DoTs (+35% potency) and grant allies a 2-round DoT Immunity Veil"}, "lambchop|t11": {"set_name": "Celestial Twilight Set", "b2": "+16% WIS & enemies take +4% DMG / deal -4% DMG per active debuff (max 3)", "b4": "+28% Dark/Void DMG; heal the entire party for 12% of all Dark/Void & DoT damage dealt", "b6": "+30% Magic Pen; bosses with 3+ debuffs deal -20% Ultimate/Nuke damage", "b9": "Celestial Twilight Dampener: Cursed bosses with 3+ debuffs lose -25% outgoing Ultimate DMG; excess DoT healing converts into a stacking 25% Max HP Void Barrier for the whole party"}, "celestial twilight set": {"set_name": "Celestial Twilight Set", "b2": "+16% WIS & enemies take +4% DMG / deal -4% DMG per active debuff (max 3)", "b4": "+28% Dark/Void DMG; heal the entire party for 12% of all Dark/Void & DoT damage dealt", "b6": "+30% Magic Pen; bosses with 3+ debuffs deal -20% Ultimate/Nuke damage", "b9": "Celestial Twilight Dampener: Cursed bosses with 3+ debuffs lose -25% outgoing Ultimate DMG; excess DoT healing converts into a stacking 25% Max HP Void Barrier for the whole party"}, "lam|t11": {"set_name": "Celestial Twilight Set", "b2": "+16% WIS & enemies take +4% DMG / deal -4% DMG per active debuff (max 3)", "b4": "+28% Dark/Void DMG; heal the entire party for 12% of all Dark/Void & DoT damage dealt", "b6": "+30% Magic Pen; bosses with 3+ debuffs deal -20% Ultimate/Nuke damage", "b9": "Celestial Twilight Dampener: Cursed bosses with 3+ debuffs lose -25% outgoing Ultimate DMG; excess DoT healing converts into a stacking 25% Max HP Void Barrier for the whole party"}, "lambchop|t12": {"set_name": "Primordial Void-Silk Set", "b2": "+36% Debuff/DoT Potency; DoTs last +1 round & cannot be cleansed", "b4": "+30% Dark/Void DMG; Void skills strip 1 boss defense/greed buff and convert it into +10% INT", "b6": "+35% Magic Pen; double-cast triggers (25% chance) generate +15% Limit Gauge for all allies", "b9": "Primordial Void-Singularity: Ignore 45% M.DEF; casting Lambchop's Limit Break double-casts her next skill for 0 MP, extends all boss debuffs by 2 rounds, and grants allies +25% Limit Gauge"}, "primordial void-silk set": {"set_name": "Primordial Void-Silk Set", "b2": "+36% Debuff/DoT Potency; DoTs last +1 round & cannot be cleansed", "b4": "+30% Dark/Void DMG; Void skills strip 1 boss defense/greed buff and convert it into +10% INT", "b6": "+35% Magic Pen; double-cast triggers (25% chance) generate +15% Limit Gauge for all allies", "b9": "Primordial Void-Singularity: Ignore 45% M.DEF; casting Lambchop's Limit Break double-casts her next skill for 0 MP, extends all boss debuffs by 2 rounds, and grants allies +25% Limit Gauge"}, "lam|t12": {"set_name": "Primordial Void-Silk Set", "b2": "+36% Debuff/DoT Potency; DoTs last +1 round & cannot be cleansed", "b4": "+30% Dark/Void DMG; Void skills strip 1 boss defense/greed buff and convert it into +10% INT", "b6": "+35% Magic Pen; double-cast triggers (25% chance) generate +15% Limit Gauge for all allies", "b9": "Primordial Void-Singularity: Ignore 45% M.DEF; casting Lambchop's Limit Break double-casts her next skill for 0 MP, extends all boss debuffs by 2 rounds, and grants allies +25% Limit Gauge"}, "lambchop|t13": {"set_name": "Seraphic Silent-Void Set", "b2": "+18% INT & +18% WIS", "b4": "+34% Dark/Void DMG, +25% Debuff/DoT Potency, & +25% MASTERED weapon potency", "b6": "+38% Magic Pen; Crits restore 20% Max MP, heal party 10% HP, & grant +15% Limit Gauge", "b9": "Seraphic Silent-Void Apex: Gain +6% INT/WIS/Dark DMG per turn (max 6 stacks); 30% skill double-cast, grant all allies +15% Magic Pen, and survive lethal once at 1 HP"}, "seraphic silent-void set": {"set_name": "Seraphic Silent-Void Set", "b2": "+18% INT & +18% WIS", "b4": "+34% Dark/Void DMG, +25% Debuff/DoT Potency, & +25% MASTERED weapon potency", "b6": "+38% Magic Pen; Crits restore 20% Max MP, heal party 10% HP, & grant +15% Limit Gauge", "b9": "Seraphic Silent-Void Apex: Gain +6% INT/WIS/Dark DMG per turn (max 6 stacks); 30% skill double-cast, grant all allies +15% Magic Pen, and survive lethal once at 1 HP"}, "lam|t13": {"set_name": "Seraphic Silent-Void Set", "b2": "+18% INT & +18% WIS", "b4": "+34% Dark/Void DMG, +25% Debuff/DoT Potency, & +25% MASTERED weapon potency", "b6": "+38% Magic Pen; Crits restore 20% Max MP, heal party 10% HP, & grant +15% Limit Gauge", "b9": "Seraphic Silent-Void Apex: Gain +6% INT/WIS/Dark DMG per turn (max 6 stacks); 30% skill double-cast, grant all allies +15% Magic Pen, and survive lethal once at 1 HP"}};
+
+  function resetInspectRegistry() {
+    _inspectRegistry = {};
+    _inspectSeq = 0;
+  }
+
+  function registerInspectEntry(payload) {
+    const key = "cxi_" + (++_inspectSeq);
+    _inspectRegistry[key] = payload;
+    return key;
+  }
+
+  function resolveArmorSetBonuses(row) {
+    if (!row) return { setName: "Astral Set", b2: "", b4: "", b6: "", b9: "" };
+    const rawHero = String(row.hero || row.hero_id || "").trim().toLowerCase().replace(/^hero_/, "");
+    const tNum = Number(row.tier_num || String(row.tier || "1").replace(/\D+/g, "") || 1);
+    const sName = String(row.set_name || "").trim();
+    const fb = ARMOR_SET_FALLBACK[`${rawHero}|t${tNum}`] || ARMOR_SET_FALLBACK[sName.toLowerCase()] || null;
+    return {
+      setName: sName || (fb && fb.set_name) || "Astral Set",
+      b2: String(row.set_bonus_2pc || (fb && fb.b2) || "").trim(),
+      b4: String(row.set_bonus_4pc || (fb && fb.b4) || "").trim(),
+      b6: String(row.set_bonus_6pc || (fb && fb.b6) || "").trim(),
+      b9: String(row.set_bonus_9pc || (fb && fb.b9) || "").trim()
+    };
+  }
+
+  function scaleRecipeBuffLabel(baseLabel, mult) {
+    const txt = String(baseLabel || "").trim();
+    if (!txt || mult === 1) return txt;
+    return txt.replace(/([+-]?\d+(?:\.\d+)?)(%)/g, (_, numStr, pct) => {
+      const val = parseFloat(numStr);
+      if (Number.isNaN(val)) return numStr + pct;
+      const prefix = numStr.startsWith("+") ? "+" : (numStr.startsWith("-") ? "-" : "");
+      const absScaled = Math.max(1, Math.round(Math.abs(val) * mult));
+      return prefix + absScaled + pct;
+    });
+  }
+
+  function formatStatKeyLabel(rawKey) {
+    const map = {
+      STR: "STR (Phys. Power)",
+      INT: "INT (Magic Power)",
+      WIS: "WIS (Heal / Support)",
+      P_DEF: "P.DEF (Phys. Defense)",
+      M_DEF: "M.DEF (Magic Defense)",
+      DEF: "DEF",
+      SPD: "SPD (Initiative)",
+      ACC: "ACC (Accuracy)",
+      EVA: "EVA (Evasion)",
+      HP: "Max HP",
+      MP: "Max MP",
+      fire_dmg_pct: "Fire DMG",
+      fire_radiation_dmg_pct: "Fire & Rad. DMG",
+      fire_res_pct: "Fire RES",
+      water_dmg_pct: "Water DMG",
+      water_ice_dmg_pct: "Water & Ice DMG",
+      water_res_pct: "Water RES",
+      earth_dmg_pct: "Earth DMG",
+      earth_res_pct: "Earth RES",
+      wind_dmg_pct: "Wind DMG",
+      wind_res_pct: "Wind RES",
+      lightning_dmg_pct: "Lightning DMG",
+      lightning_res_pct: "Lightning RES",
+      holy_dmg_pct: "Holy DMG",
+      holy_res_pct: "Holy RES",
+      dark_dmg_pct: "Dark DMG",
+      dark_res_pct: "Dark RES",
+      void_dmg_pct: "Void DMG",
+      void_res_pct: "Void RES"
+    };
+    const k = String(rawKey || "").trim();
+    if (!k) return "";
+    if (map[k]) return map[k];
+    return k.replace(/_pct$/i, " %").replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+  }
+
+  function formatRelicPrimaryStatVal(rawKey, rawVal) {
+    if (rawVal === undefined || rawVal === null || rawVal === "") return "";
+    const num = Number(rawVal);
+    if (Number.isNaN(num)) return String(rawVal);
+    if (String(rawKey || "").toLowerCase().includes("pct") || (num > 0 && num < 1)) {
+      return "+" + Math.round(num * 100) + "%";
+    }
+    return (num >= 0 ? "+" : "") + num;
+  }
+
+  function getRarityBadgeStyle(rarity) {
+    const r = String(rarity || "").toLowerCase();
+    if (r.includes("divine") || r.includes("pinnacle")) return "background:linear-gradient(135deg,#7c2d12,#b45309);color:#fef08a;border-color:#fde047;";
+    if (r.includes("mythic")) return "background:linear-gradient(135deg,#581c87,#86198f);color:#f5d0fe;border-color:#e879f9;";
+    if (r.includes("legendary")) return "background:linear-gradient(135deg,#78350f,#b45309);color:#fef3c7;border-color:#fbbf24;";
+    if (r.includes("epic")) return "background:rgba(107,33,168,0.88);color:#f3e8ff;border-color:#c084fc;";
+    if (r.includes("rare")) return "background:rgba(3,105,161,0.88);color:#e0f2fe;border-color:#38bdf8;";
+    if (r.includes("uncommon")) return "background:rgba(21,128,61,0.88);color:#dcfce7;border-color:#4ade80;";
+    return "background:rgba(51,65,85,0.88);color:#f1f5f9;border-color:#94a3b8;";
+  }
 
   const SHELF_ORDER = [
     "bestiary",
@@ -1002,6 +1103,52 @@
       .cx-tabs { display:flex; flex-direction:column; gap:3px; padding:26px 0 38px; margin-left:-2px; z-index:2; }
       .cx-tab-btn { writing-mode:vertical-rl; transform:rotate(180deg); background:#3b2615; color:#f3d28e; border:1px solid #b48a3e; border-left:none; border-radius:6px 0 0 6px; padding:6px 3px; font-size:0.55rem; font-weight:800; letter-spacing:0.6px; cursor:pointer; max-height:58px; overflow:hidden; }
       .cx-tab-btn.active { background:#d4a64a; color:#1a110b; }
+
+      /* Tap-to-Inspect Collectible Cards & Encyclopedia Detail Popup (v7.7.50) */
+      [data-cx-inspect] { cursor:pointer; transition:transform 0.12s ease, box-shadow 0.14s ease, border-color 0.14s ease; }
+      [data-cx-inspect]:active { transform:scale(0.97); }
+      .cx-mini-card[data-cx-inspect]:hover { box-shadow:0 3px 10px rgba(90,46,8,0.22); }
+      .cx-recipe-inspect-pill { margin-top:3px; padding:2px 8px; border-radius:999px; border:1px solid rgba(138,90,24,0.72); background:rgba(255,248,231,0.9); color:#5a2e08; font-family:system-ui,sans-serif; font-size:0.50rem; font-weight:900; letter-spacing:0.4px; cursor:pointer; }
+      .cx-recipe-inspect-pill.dark { background:rgba(254,240,138,0.16); border-color:#fbbf24; color:#fef08a; }
+      .cx-recipe-inspect-pill:active { transform:scale(0.94); }
+
+      #cx-inspect-backdrop { position:fixed; inset:0; z-index:145; background:rgba(4,7,16,0.85); backdrop-filter:blur(5px); -webkit-backdrop-filter:blur(5px); display:none; align-items:center; justify-content:center; padding:14px; }
+      #cx-inspect-backdrop.is-open { display:flex; animation:cxInspFadeIn 0.16s ease-out; }
+      @keyframes cxInspFadeIn { from { opacity:0; transform:scale(0.96); } to { opacity:1; transform:scale(1); } }
+      .cx-insp-card { position:relative; width:100%; max-width:402px; max-height:87dvh; display:flex; flex-direction:column; background:radial-gradient(circle at 20% 10%,#fbf2dc 0%,#eedcb3 60%,#e0c68c 100%); color:#2b1606; border:2.5px solid #b48a3e; border-radius:14px; box-shadow:0 22px 55px rgba(0,0,0,0.92), inset 0 0 22px rgba(138,90,24,0.18); overflow:hidden; font-family:Georgia,'Times New Roman',serif; }
+      .cx-insp-header { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:9px 12px; background:linear-gradient(180deg,#2c1b10 0%,#1a0f09 100%); border-bottom:1.5px solid #b48a3e; color:#f5d996; flex-shrink:0; }
+      .cx-insp-kicker { font-family:'Cinzel',Georgia,serif; font-size:0.62rem; font-weight:800; letter-spacing:1px; text-transform:uppercase; color:#fbbf24; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+      .cx-insp-close { background:rgba(15,23,42,0.88); border:1px solid #d4a64a; color:#fef08a; border-radius:7px; padding:3px 10px; font-family:system-ui,sans-serif; font-size:0.64rem; font-weight:900; cursor:pointer; flex-shrink:0; }
+      .cx-insp-close:active { transform:scale(0.94); }
+      .cx-insp-body { padding:12px 13px 16px; overflow-y:auto; -webkit-overflow-scrolling:touch; display:flex; flex-direction:column; gap:9px; }
+      .cx-insp-art-stage { position:relative; width:100%; min-height:146px; padding:12px; border-radius:11px; background:radial-gradient(circle at 50% 45%,rgba(30,41,59,0.94) 0%,rgba(9,13,22,0.98) 86%); border:1.5px solid #9a6b21; box-shadow:inset 0 0 18px rgba(0,0,0,0.78), 0 4px 12px rgba(0,0,0,0.22); display:flex; align-items:center; justify-content:center; overflow:hidden; flex-shrink:0; }
+      .cx-insp-art-stage.tall-card { min-height:262px; padding:8px; }
+      .cx-insp-art-stage img.cxi-smart-img { width:130px; height:130px; object-fit:contain; filter:drop-shadow(0 6px 14px rgba(0,0,0,0.85)); }
+      .cx-insp-art-stage.tall-card img.cxi-smart-img { width:auto; max-width:100%; height:244px; border-radius:8px; object-fit:contain; }
+      .cx-insp-art-stage.frame-wide img.cxi-smart-img { width:100%; max-width:302px; height:88px; object-fit:fill; border-radius:7px; }
+      .cx-insp-art-stage .cxi-glyph-fb { display:inline-flex; align-items:center; justify-content:center; width:88px; height:88px; font-size:2.9rem; color:#fde68a; filter:drop-shadow(0 4px 10px rgba(0,0,0,0.75)); }
+      .cx-insp-title-block { text-align:center; display:flex; flex-direction:column; align-items:center; gap:4px; }
+      .cx-insp-title { margin:0; font-family:'Cinzel',Georgia,serif; font-size:1.05rem; font-weight:900; color:#261405; line-height:1.2; letter-spacing:0.4px; }
+      .cx-insp-sub { font-family:system-ui,sans-serif; font-size:0.65rem; font-weight:800; color:#6b3e11; }
+      .cx-insp-badges { display:flex; flex-wrap:wrap; justify-content:center; gap:4px; margin-top:1px; }
+      .cx-insp-pill { font-family:system-ui,sans-serif; font-size:0.57rem; font-weight:900; letter-spacing:0.4px; padding:2px 8px; border-radius:999px; border:1px solid rgba(138,90,24,0.55); background:rgba(255,255,255,0.65); color:#3b210a; }
+      .cx-insp-sec-label { font-family:'Cinzel',Georgia,serif; font-size:0.61rem; font-weight:900; letter-spacing:0.9px; color:#7c4a12; text-transform:uppercase; border-bottom:1px solid rgba(138,90,24,0.35); padding-bottom:2px; margin-top:2px; }
+      .cx-insp-stat-grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:5px; }
+      .cx-insp-stat-grid.cols-3 { grid-template-columns:repeat(3, minmax(0, 1fr)); }
+      .cx-insp-stat-box { background:rgba(255,255,255,0.62); border:1px solid rgba(138,90,24,0.38); border-radius:7px; padding:5px 7px; display:flex; justify-content:space-between; align-items:center; gap:4px; font-family:system-ui,sans-serif; font-size:0.63rem; }
+      .cx-insp-stat-box span { color:#5a3714; font-weight:700; }
+      .cx-insp-stat-box b { color:#0f172a; font-weight:900; }
+      .cx-insp-stat-box b.pos { color:#15803d; }
+      .cx-insp-stat-box b.mastered { color:#7e22ce; font-size:0.59rem; letter-spacing:0.3px; }
+      .cx-insp-effect-box { background:rgba(120,53,15,0.11); border:1.25px solid rgba(138,90,24,0.52); border-radius:8px; padding:8px 10px; font-size:0.72rem; line-height:1.38; color:#2b1606; }
+      .cx-insp-set-list { display:flex; flex-direction:column; gap:5px; }
+      .cx-insp-set-row { background:rgba(255,255,255,0.60); border:1px solid rgba(138,90,24,0.38); border-left:3px solid #b45309; border-radius:7px; padding:5px 8px; font-size:0.66rem; line-height:1.33; color:#2b1606; }
+      .cx-insp-set-row b { font-family:system-ui,sans-serif; font-size:0.59rem; font-weight:900; color:#7c2d12; display:inline-block; min-width:40px; }
+      .cx-insp-ing-grid { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:5px; }
+      .cx-insp-ing-card { background:rgba(255,255,255,0.62); border:1px solid rgba(138,90,24,0.38); border-radius:7px; padding:6px 4px; display:flex; flex-direction:column; align-items:center; text-align:center; gap:2px; font-family:system-ui,sans-serif; }
+      .cx-insp-ing-card img.cxi-smart-img { width:34px; height:34px; object-fit:contain; }
+      .cx-insp-ing-card .cxi-glyph-fb { font-size:1.2rem; }
+      .cx-insp-locked-note { background:rgba(15,23,42,0.08); border:1.5px dashed rgba(138,90,24,0.55); border-radius:9px; padding:10px 12px; text-align:center; font-size:0.72rem; font-style:italic; color:#4f3314; line-height:1.38; }
     `;
     document.head.appendChild(style);
   }
@@ -1134,6 +1281,8 @@
         name: npcDisplayName,
         role: `${cat} (${cid})`,
         desc: loreText,
+        fullDesc: body || loreText,
+        rawRow: row,
         isMet,
         cands: npcImgs
       });
@@ -1156,6 +1305,8 @@
           name,
           role: `${cat} (${cid})`,
           desc: `Encountered on the board via Event Card ${cid}.`,
+          fullDesc: (live && (live.flavor_text || live.description || live.event_text || live.narrative)) || `Encountered on the board via Event Card ${cid}.`,
+          rawRow: live,
           isMet,
           cands: getEventCardImageCandidates(cid, live)
         });
@@ -1201,7 +1352,7 @@
         rawLower ? `assets/enemies/${rawLower}.png` : "",
         e.sprite_filename ? `assets/enemies/${String(e.sprite_filename).trim()}` : ""
       ].filter(Boolean);
-      const cardObj = { cKey, dispName, dispElem, bNum, isBoss, isSeen, lore, cands };
+      const cardObj = { cKey, dispName, dispElem, bNum, isBoss, isSeen, lore, cands, rawEnemy: e };
       if (isBoss) boardBossCards.push(cardObj);
       else regularMobCards.push(cardObj);
     });
@@ -1257,8 +1408,10 @@
       })
     ];
 
-    const renderMobCard = (m) => `
-      <div class="cx-mini-card" style="align-items:center;text-align:center;${m.isSeen ? "border-color:#b48a3e;background:rgba(255,255,255,0.62);" : "opacity:0.72;"}">
+    const renderMobCard = (m) => {
+      const iKey = registerInspectEntry({ kind: "enemy", data: m });
+      return `
+      <div class="cx-mini-card" data-cx-inspect="${iKey}" style="align-items:center;text-align:center;${m.isSeen ? "border-color:#b48a3e;background:rgba(255,255,255,0.62);" : "opacity:0.72;"}">
         ${renderSmartImgHtml(m.cands, {
           alt: m.isSeen ? m.dispName : "???",
           style: `width:48px;height:48px;object-fit:contain;${m.isSeen ? "" : "filter:brightness(0.08);"}`,
@@ -1269,6 +1422,7 @@
         <span style="font-size:0.56rem;line-height:1.24;color:#3f2610;font-style:italic;margin-top:2px;">${escapeHtml(m.lore)}</span>
       </div>
     `;
+    };
 
     const sbSeenCnt = superbossCards.filter(x => x.isSeen).length;
     const bossSeenCnt = boardBossCards.filter(x => x.isSeen).length;
@@ -1283,8 +1437,10 @@
         countBadge: `${sbSeenCnt} / 5`,
         bodyHtml: () => `
           <div class="cx-grid-2">
-            ${superbossCards.map(sb => `
-              <div class="cx-mini-card" style="align-items:center;text-align:center;${sb.isSeen ? "border-color:#7e22ce;background:linear-gradient(160deg,rgba(243,232,255,0.75),rgba(254,243,199,0.65));" : "opacity:0.75;"}">
+            ${superbossCards.map(sb => {
+              const iKey = registerInspectEntry({ kind: "superboss", data: sb });
+              return `
+              <div class="cx-mini-card" data-cx-inspect="${iKey}" style="align-items:center;text-align:center;${sb.isSeen ? "border-color:#7e22ce;background:linear-gradient(160deg,rgba(243,232,255,0.75),rgba(254,243,199,0.65));" : "opacity:0.75;"}">
                 ${(!sb.isSeen && sb.id === "sb_00_orin")
                   ? `<svg viewBox="0 0 64 64" width="54" height="54" style="display:block;filter:drop-shadow(0 2px 5px rgba(0,0,0,0.35));" aria-hidden="true"><path d="M32 4 C43 7, 55 16, 57 29 C59 42, 49 55, 36 59 C24 62, 10 53, 7 40 C4 26, 13 12, 25 6 Z" fill="#130d0a"/><path d="M32 9 L45 21 L41 48 L32 56 L23 48 L19 21 Z" fill="#090605"/><circle cx="32" cy="31" r="17" fill="none" stroke="#1f1612" stroke-width="2.5" stroke-dasharray="5 3"/></svg>`
                   : renderSmartImgHtml(sb.cands, {
@@ -1296,7 +1452,8 @@
                 <span style="font-size:0.57rem;color:#6b21a8;font-weight:800;">${sb.isSeen ? `${escapeHtml(sb.elem)} • ${escapeHtml(sb.realmLabel)}` : escapeHtml(sb.realmLabel)}</span>
                 <span style="font-size:0.56rem;line-height:1.24;color:#3f2610;font-style:italic;margin-top:2px;">${escapeHtml(sb.lore)}</span>
               </div>
-            `).join("")}
+              `;
+            }).join("")}
           </div>
         `
       },
@@ -1359,16 +1516,17 @@
         ${subset.map(c => {
           const cid = String(c.card_id || "").toUpperCase();
           const owned = Boolean(discovered[cid]);
+          const cands = getEventCardImageCandidates(cid, c);
+          const iKey = registerInspectEntry({ kind: "event", cid, owned, row: c, cands });
           if (!owned) {
             return `
-              <div class="cx-binder-slot unowned-outline">
+              <div class="cx-binder-slot unowned-outline" data-cx-inspect="${iKey}">
                 <span class="cx-binder-outline-num">${escapeHtml(cid)}</span>
               </div>
             `;
           }
-          const cands = getEventCardImageCandidates(cid, c);
           return `
-            <div class="cx-binder-slot owned">
+            <div class="cx-binder-slot owned" data-cx-inspect="${iKey}">
               ${renderSmartImgHtml(cands, {
                 className: "cx-binder-full-art",
                 alt: c.card_name || cid,
@@ -1456,8 +1614,9 @@
               : [`assets/weapons/${String(wid).toLowerCase()}.png`];
             const rawTierBadge = w.tier || `T${String(w.tier_num ?? 0).padStart(2, "0")}`;
             const shownTierBadge = (!owned && isSecretWeapon) ? "Secret Tier" : rawTierBadge;
+            const iKey = registerInspectEntry({ kind: "weapon", wid, owned, isSecretWeapon, icons, row: w });
             return `
-              <div class="cx-mini-card" style="align-items:center;text-align:center;${owned ? "border-color:#b48a3e;background:rgba(255,255,255,0.62);" : "opacity:0.65;"}">
+              <div class="cx-mini-card" data-cx-inspect="${iKey}" style="align-items:center;text-align:center;${owned ? "border-color:#b48a3e;background:rgba(255,255,255,0.62);" : "opacity:0.65;"}">
                 ${(!owned && isSecretWeapon)
                   ? `<span style="width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;font-size:1.3rem;opacity:0.55;">❔</span>`
                   : renderSmartImgHtml(icons, {
@@ -1534,8 +1693,9 @@
               const aid = a.item_id || a.armor_id;
               const owned = isItemUnlockedInSave(aid, sd);
               const icons = typeof window.getEquipmentIconCandidates === "function" ? window.getEquipmentIconCandidates(a) : [];
+              const iKey = registerInspectEntry({ kind: "armor", aid, owned, icons, fallbackGlyph: slotFallbackEmoji(a.slot), row: a });
               return `
-                <div class="cx-mini-card" style="align-items:center;text-align:center;padding:5px 4px;${owned ? "border-color:#b48a3e;background:rgba(255,255,255,0.62);" : "opacity:0.6;"}">
+                <div class="cx-mini-card" data-cx-inspect="${iKey}" style="align-items:center;text-align:center;padding:5px 4px;${owned ? "border-color:#b48a3e;background:rgba(255,255,255,0.62);" : "opacity:0.6;"}">
                   ${renderSmartImgHtml(icons, {
                     alt: owned ? (a.item_name || a.armor_name || aid) : "",
                     style: `width:36px;height:36px;object-fit:contain;${owned ? "" : "filter:brightness(0.08);"}`,
@@ -1637,8 +1797,9 @@
           <div class="cx-grid-2">
             ${effigies.map(ef => {
               const q = Number(sbMats[ef.id] || 0);
+              const iKey = registerInspectEntry({ kind: "effigy", owned: q > 0, qty: q, data: ef });
               return `
-                <div class="cx-mini-card" style="align-items:center;text-align:center;padding:9px 8px;${q > 0 ? "border-color:#0284c7;background:rgba(224,242,254,0.68);" : "opacity:0.68;"}">
+                <div class="cx-mini-card" data-cx-inspect="${iKey}" style="align-items:center;text-align:center;padding:9px 8px;${q > 0 ? "border-color:#0284c7;background:rgba(224,242,254,0.68);" : "opacity:0.68;"}">
                   ${renderSmartImgHtml(ef.icons, {
                     alt: q > 0 ? ef.name : "???",
                     style: `width:46px;height:46px;object-fit:contain;${q > 0 ? "" : "filter:brightness(0.08);"}`,
@@ -1667,8 +1828,9 @@
               const icons = typeof window.getItemIconCandidates === "function"
                 ? window.getItemIconCandidates(r, "relics")
                 : [`assets/relics/${String(rid).toLowerCase()}.png`];
+              const iKey = registerInspectEntry({ kind: "relic", rid, owned, icons, row: r });
               return `
-                <div class="cx-mini-card" style="align-items:center;text-align:center;${owned ? "border-color:#b48a3e;background:rgba(255,255,255,0.62);" : "opacity:0.65;"}">
+                <div class="cx-mini-card" data-cx-inspect="${iKey}" style="align-items:center;text-align:center;${owned ? "border-color:#b48a3e;background:rgba(255,255,255,0.62);" : "opacity:0.65;"}">
                   ${renderSmartImgHtml(icons, {
                     alt: owned ? (r.relic_name || r.item_name || rid) : "???",
                     style: `width:40px;height:40px;object-fit:contain;${owned ? "" : "filter:brightness(0.08);"}`,
@@ -1716,9 +1878,23 @@
               const unlocked = unlockedSet.has(rid);
               const dish = cookedMap[rid] || null;
               const isFlipped = dish && flippedRecipes.has(rid);
+              const dishImg = (window.CookingSystem && typeof window.CookingSystem.getRecipeIconPath === "function")
+                ? window.CookingSystem.getRecipeIconPath(rid)
+                : `assets/consumables/${String(rid).replace(/^rec_/, "food_")}.png`;
+              const ingDetails = [r.ing_1, r.ing_2, r.ing_3].filter(Boolean).map(iid => {
+                const m = ingredients.find(x => x.ingredient_id === iid);
+                const low = String(iid).toLowerCase();
+                return {
+                  id: iid,
+                  name: m ? m.name : iid,
+                  qty: Number(ownedIngs[iid] || 0),
+                  icons: [`assets/ui/ingredients/${low}.png`, `assets/ingredients/${low}.png`]
+                };
+              });
+              const iKey = registerInspectEntry({ kind: "recipe", rid, unlocked, dish, dishImg, ingDetails, row: r });
               if (!unlocked) {
                 return `
-                  <div class="cx-mini-card" style="align-items:center;text-align:center;opacity:0.65;">
+                  <div class="cx-mini-card" data-cx-inspect="${iKey}" style="align-items:center;text-align:center;opacity:0.65;">
                     ${renderSmartImgHtml(["assets/ui/icons/icon_recipe_scroll.png"], {
                       alt: "Locked",
                       style: "width:36px;height:36px;object-fit:contain;opacity:0.5;",
@@ -1729,11 +1905,10 @@
                   </div>
                 `;
               }
-              const dishImg = (window.CookingSystem && typeof window.CookingSystem.getRecipeIconPath === "function")
-                ? window.CookingSystem.getRecipeIconPath(rid)
-                : `assets/consumables/${String(rid).replace(/^rec_/, "food_")}.png`;
               if (isFlipped) {
                 const stars = Math.max(1, Math.min(3, Number(dish.bestStars || 1)));
+                const starMult = stars >= 3 ? 1.25 : (stars === 1 ? 0.75 : 1.0);
+                const scaledBuff = scaleRecipeBuffLabel(r.buff_2star_label || "", starMult);
                 return `
                   <div class="cx-mini-card" data-cx-rflip="${escapeHtml(rid)}" style="align-items:center;text-align:center;cursor:pointer;border-color:#d97706;background:rgba(30,20,10,0.88);color:#fef3c7;">
                     ${renderSmartImgHtml([dishImg], {
@@ -1743,24 +1918,29 @@
                     })}
                     <b style="color:#fde047;">${escapeHtml(r.name)}</b>
                     <span style="color:#fde047;font-size:0.75rem;">${"★".repeat(stars)}${"☆".repeat(3 - stars)}</span>
-                    <span style="font-size:0.56rem;color:#e2e8f0;">${escapeHtml(r.buff_2star_label || "")}</span>
-                    <span style="font-size:0.50rem;color:#fbbf24;font-weight:800;">↻ TAP FOR RECIPE</span>
+                    <span style="font-size:0.56rem;color:#e2e8f0;">Best (${stars}★): ${escapeHtml(scaledBuff)}</span>
+                    <div style="display:flex;align-items:center;justify-content:center;gap:5px;margin-top:2px;flex-wrap:wrap;">
+                      <span style="font-size:0.49rem;color:#fbbf24;font-weight:800;">↻ FLIP</span>
+                      <button type="button" class="cx-recipe-inspect-pill dark" data-cx-inspect="${iKey}">🔍 BUFFS &amp; DETAILS</button>
+                    </div>
                   </div>
                 `;
               }
-              const ingNames = [r.ing_1, r.ing_2, r.ing_3].filter(Boolean).map(iid => {
-                const m = ingredients.find(x => x.ingredient_id === iid);
-                return `${m ? m.name : iid} (×${Number(ownedIngs[iid] || 0)})`;
-              }).join(" • ");
+              const ingNames = ingDetails.map(x => `${x.name} (×${x.qty})`).join(" • ");
               return `
-                <div class="cx-mini-card" ${dish ? `data-cx-rflip="${escapeHtml(rid)}" style="cursor:pointer;border-color:#b48a3e;background:rgba(255,255,255,0.65);"` : `style="border-color:#b48a3e;background:rgba(255,255,255,0.52);"`}>
+                <div class="cx-mini-card" ${dish ? `data-cx-rflip="${escapeHtml(rid)}" style="cursor:pointer;border-color:#b48a3e;background:rgba(255,255,255,0.65);"` : `data-cx-inspect="${iKey}" style="border-color:#b48a3e;background:rgba(255,255,255,0.52);"`}>
                   <div style="display:flex;justify-content:space-between;align-items:center;">
                     <b>${escapeHtml(r.name)}</b>
                     <span style="font-size:0.54rem;font-weight:900;color:#8a5a18;">B${escapeHtml(r.board_tier || 1)}</span>
                   </div>
                   <span style="font-size:0.56rem;color:#3f2610;">${escapeHtml(ingNames)}</span>
-                  <span style="font-size:0.56rem;color:#0369a1;font-weight:700;">${escapeHtml(r.buff_2star_label || "")}</span>
-                  <span style="font-size:0.50rem;color:#8a5a18;font-weight:800;margin-top:2px;">${dish ? "↻ TAP FOR DISH CARD" : "Cook 1★+ for Dish Card"}</span>
+                  <span style="font-size:0.56rem;color:#0369a1;font-weight:700;">2★ Buff: ${escapeHtml(r.buff_2star_label || "")}</span>
+                  ${dish
+                    ? `<div style="display:flex;align-items:center;justify-content:space-between;gap:4px;margin-top:2px;">
+                         <span style="font-size:0.49rem;color:#8a5a18;font-weight:800;">↻ TAP FOR DISH</span>
+                         <button type="button" class="cx-recipe-inspect-pill" data-cx-inspect="${iKey}">🔍 BUFFS</button>
+                       </div>`
+                    : `<span style="font-size:0.50rem;color:#8a5a18;font-weight:800;margin-top:2px;">Cook 1★+ for Dish Card • Tap for Buffs</span>`}
                 </div>
               `;
             }).join("")}
@@ -1777,15 +1957,18 @@
           <div class="cx-grid-3">
             ${ingredients.map(ing => {
               const qty = Number(ownedIngs[ing.ingredient_id] || 0);
+              const discoveredIng = Boolean(qty > 0 || (sd.ingredientsDiscovered && sd.ingredientsDiscovered[ing.ingredient_id]));
               const ingLow = String(ing.ingredient_id).toLowerCase();
+              const icons = [`assets/ui/ingredients/${ingLow}.png`, `assets/ingredients/${ingLow}.png`];
+              const iKey = registerInspectEntry({ kind: "ingredient", owned: discoveredIng, qty, icons, row: ing });
               return `
-                <div class="cx-mini-card" style="align-items:center;text-align:center;padding:5px 4px;${qty > 0 ? "border-color:#b48a3e;background:rgba(255,255,255,0.6);" : "opacity:0.65;"}">
-                  ${renderSmartImgHtml([`assets/ui/ingredients/${ingLow}.png`, `assets/ingredients/${ingLow}.png`], {
-                    alt: ing.name,
-                    style: "width:30px;height:30px;object-fit:contain;",
+                <div class="cx-mini-card" data-cx-inspect="${iKey}" style="align-items:center;text-align:center;padding:5px 4px;${discoveredIng ? "border-color:#b48a3e;background:rgba(255,255,255,0.6);" : "opacity:0.65;"}">
+                  ${renderSmartImgHtml(icons, {
+                    alt: discoveredIng ? ing.name : "???",
+                    style: `width:30px;height:30px;object-fit:contain;${discoveredIng ? "" : "filter:brightness(0.08);"}`,
                     fallbackGlyph: "🌿"
                   })}
-                  <b style="font-size:0.58rem;">${escapeHtml(ing.name)}</b>
+                  <b style="font-size:0.58rem;">${discoveredIng ? escapeHtml(ing.name) : "???"}</b>
                   <span style="font-size:0.52rem;color:${qty > 0 ? "#15803d" : "#8a5a18"};font-weight:800;">B${escapeHtml(ing.board_tier || 1)} • ×${qty}</span>
                 </div>
               `;
@@ -1842,8 +2025,9 @@
               const frameCands = typeof achSys.getFrameImageCandidates === "function"
                 ? achSys.getFrameImageCandidates(f)
                 : (f.img ? [f.img, ...(f.id === "frost" ? ["assets/ui/frames/frame_frostglass.png"] : [])] : []);
+              const iKey = registerInspectEntry({ kind: "cosmetic_frame", owned, cands: frameCands, data: f });
               return `
-                <div class="cx-mini-card" style="position:relative;overflow:hidden;${owned ? "border-color:#b48a3e;background:rgba(255,255,255,0.65);" : "opacity:0.62;"}">
+                <div class="cx-mini-card" data-cx-inspect="${iKey}" style="position:relative;overflow:hidden;${owned ? "border-color:#b48a3e;background:rgba(255,255,255,0.65);" : "opacity:0.62;"}">
                   ${owned
                     ? `<div class="cx-frame-preview-box">${
                         frameCands.length
@@ -1876,8 +2060,9 @@
                     ...(Array.isArray(b.altImgs) ? b.altImgs : []),
                     b.fallbackImg || ""
                   ].filter(Boolean);
+              const iKey = registerInspectEntry({ kind: "cosmetic_bg", owned, cands: bgCands, data: b });
               return `
-                <div class="cx-mini-card" style="align-items:center;text-align:center;position:relative;overflow:hidden;${owned ? "border-color:#b48a3e;background:rgba(255,255,255,0.65);" : "opacity:0.62;"}">
+                <div class="cx-mini-card" data-cx-inspect="${iKey}" style="align-items:center;text-align:center;position:relative;overflow:hidden;${owned ? "border-color:#b48a3e;background:rgba(255,255,255,0.65);" : "opacity:0.62;"}">
                   ${owned
                     ? `<div class="cx-bg-portrait-box" style="border-color:${b.border || "#475569"};background:${b.tint || "rgba(15,23,42,0.92)"};">${
                         bgCands.length
@@ -1903,20 +2088,21 @@
           <div class="cx-grid-2">
             ${allTitles.map(t => {
               const owned = unlockedTitles.has(t);
+              const st = (typeof achSys.getTitleVisualStyle === "function")
+                ? achSys.getTitleVisualStyle(t)
+                : { bg: "linear-gradient(180deg,#3b2312,#1f1209)", border: "#d4a64a", text: "#fef3c7" };
+              const iKey = registerInspectEntry({ kind: "cosmetic_title", owned, title: t, style: st, passive: titlesMap[t] });
               if (!owned) {
                 return `
-                  <div class="cx-title-card locked">
+                  <div class="cx-title-card locked" data-cx-inspect="${iKey}">
                     <div class="cx-title-plaque-locked">✦ ??? ✦</div>
                     <span class="cx-title-buff">Locked Title</span>
                   </div>
                 `;
               }
-              const st = (typeof achSys.getTitleVisualStyle === "function")
-                ? achSys.getTitleVisualStyle(t)
-                : { bg: "linear-gradient(180deg,#3b2312,#1f1209)", border: "#d4a64a", text: "#fef3c7" };
               const plaqueCls = `cx-title-plaque${st.plat ? " is-plat" : ""}`;
               return `
-                <div class="cx-title-card">
+                <div class="cx-title-card" data-cx-inspect="${iKey}">
                   <div class="${plaqueCls}" style="background:${st.bg};border-color:${st.border};color:${st.text};">&laquo;&nbsp;${escapeHtml(t)}&nbsp;&raquo;</div>
                   <span class="cx-title-buff">${escapeHtml(titlesMap[t].label)}</span>
                 </div>
@@ -1937,8 +2123,9 @@
               const owned = unlockedBadges.has(bKey);
               const badgeFiles = achSys.BADGE_ICON_FILES || {};
               const bSrc = badgeFiles[bKey] || (String(bKey).startsWith("badge_") ? `assets/ui/trophies/${bKey}.png` : "assets/ui/trophies/trophy_default.png");
+              const iKey = registerInspectEntry({ kind: "cosmetic_badge", owned, badgeKey: bKey, cands: [bSrc, "assets/ui/trophies/trophy_default.png"], passive: badgesMap[bKey] });
               return `
-                <div class="cx-mini-card" style="align-items:center;text-align:center;${owned ? "border-color:#b48a3e;background:rgba(255,255,255,0.65);" : "opacity:0.58;"}">
+                <div class="cx-mini-card" data-cx-inspect="${iKey}" style="align-items:center;text-align:center;${owned ? "border-color:#b48a3e;background:rgba(255,255,255,0.65);" : "opacity:0.58;"}">
                   ${owned
                     ? renderSmartImgHtml([bSrc, "assets/ui/trophies/trophy_default.png"], {
                         alt: badgesMap[bKey].label,
@@ -2095,8 +2282,10 @@
         countBadge: `${metCoreCnt} / ${coreDenizens.length}`,
         bodyHtml: () => `
           <div class="cx-hero-list" style="gap:6px;">
-            ${coreDenizens.map(d => `
-              <div class="cx-hero-row" style="padding:6px;${d.isMet ? "border-color:#b48a3e;background:rgba(255,255,255,0.62);" : "opacity:0.68;"}">
+            ${coreDenizens.map(d => {
+              const iKey = registerInspectEntry({ kind: "denizen", data: d });
+              return `
+              <div class="cx-hero-row" data-cx-inspect="${iKey}" style="padding:6px;${d.isMet ? "border-color:#b48a3e;background:rgba(255,255,255,0.62);" : "opacity:0.68;"}">
                 ${renderSmartImgHtml(d.cands, {
                   alt: d.isMet ? d.name : "???",
                   style: `width:48px;height:48px;border-radius:8px;object-fit:cover;${d.isMet ? "" : "filter:brightness(0.08);"}`,
@@ -2108,7 +2297,8 @@
                   <p>${escapeHtml(d.desc)}</p>
                 </div>
               </div>
-            `).join("")}
+              `;
+            }).join("")}
           </div>
         `
       },
@@ -2121,15 +2311,16 @@
         bodyHtml: () => `
           <div class="cx-binder-grid">
             ${eventNpcs.map(en => {
+              const iKey = registerInspectEntry({ kind: "wayfarer", data: en });
               if (!en.isMet) {
                 return `
-                  <div class="cx-binder-slot unowned-outline">
+                  <div class="cx-binder-slot unowned-outline" data-cx-inspect="${iKey}">
                     <span class="cx-binder-outline-num">${escapeHtml(en.cid)}</span>
                   </div>
                 `;
               }
               return `
-                <div class="cx-binder-slot owned">
+                <div class="cx-binder-slot owned" data-cx-inspect="${iKey}">
                   ${renderSmartImgHtml(en.cands, {
                     className: "cx-binder-full-art",
                     alt: en.name,
@@ -2312,6 +2503,7 @@
     const wrapEl = document.querySelector("#modal-codex .cx-book-wrap");
     if (wrapEl) wrapEl.classList.remove("is-vol-cover");
 
+    resetInspectRegistry();
     pageEl.className = "cx-page" + (animDir ? " flip-in" : "");
     pageEl.innerHTML = `
       ${renderBookChapterHeaderHtml({
@@ -2331,9 +2523,21 @@
       btn.onclick = () => goToVolumePage(Number(btn.dataset.cxVpage));
     });
 
+    // Collectible detail popup binding across all 8 Volumes
+    pageEl.querySelectorAll("[data-cx-inspect]").forEach(el => {
+      el.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        const key = el.getAttribute("data-cx-inspect");
+        if (key && _inspectRegistry[key]) {
+          openCollectibleInspector(_inspectRegistry[key]);
+        }
+      });
+    });
+
     // Recipe card flip binding (in-place without losing scroll position)
     pageEl.querySelectorAll("[data-cx-rflip]").forEach(card => {
-      card.onclick = () => {
+      card.onclick = (ev) => {
+        if (ev.target && ev.target.closest("[data-cx-inspect]")) return;
         const rid = card.dataset.cxRflip;
         if (flippedRecipes.has(rid)) flippedRecipes.delete(rid);
         else flippedRecipes.add(rid);
@@ -2687,7 +2891,638 @@
     }
   }
 
+
+  // ==================== COLLECTIBLE DETAIL INSPECTOR POPUP (ALL 8 VOLUMES) ====================
+  function renderInspectorImgHtml(candidates, opts = {}) {
+    const list = expandCandidateVariants(candidates);
+    const alt = escapeHtml(opts.alt || "");
+    const style = opts.style || "";
+    const trimMode = opts.trimMode || "";
+    const fb = opts.fallbackGlyph || "✦";
+    if (!list.length) {
+      return `<span class="cxi-glyph-fb" style="${style}">${fb}</span>`;
+    }
+    return `<img class="cxi-smart-img" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-cxi-candidates="${escapeHtml(list.join("|"))}" data-cxi-trim="${trimMode}" alt="${alt}" style="${style}" /><span class="cxi-glyph-fb" style="display:none;${style}">${fb}</span>`;
+  }
+
+  function hydrateInspectorImages(rootEl) {
+    if (!rootEl) return;
+    rootEl.querySelectorAll("img[data-cxi-candidates]").forEach(imgEl => {
+      const list = (imgEl.dataset.cxiCandidates || "").split("|").filter(Boolean);
+      const trimMode = imgEl.dataset.cxiTrim || "";
+      let idx = 0;
+      const tryNext = () => {
+        if (!imgEl.isConnected) return;
+        if (idx >= list.length) {
+          imgEl.style.display = "none";
+          if (imgEl.nextElementSibling && imgEl.nextElementSibling.classList.contains("cxi-glyph-fb")) {
+            imgEl.nextElementSibling.style.display = "inline-flex";
+          }
+          return;
+        }
+        const url = list[idx++];
+        const probe = new Image();
+        probe.onload = () => {
+          if (!imgEl.isConnected) return;
+          imgEl.onload = function () {
+            if (trimMode === "frame" && typeof window._autoTrimFrameImg === "function") {
+              window._autoTrimFrameImg(imgEl);
+            } else if (trimMode === "bg" && typeof window._autoTrimBgImg === "function") {
+              window._autoTrimBgImg(imgEl);
+            } else if (trimMode === "weapon" && typeof window._autoStripWhiteWeaponBg === "function") {
+              window._autoStripWhiteWeaponBg(imgEl);
+            }
+          };
+          imgEl.src = url;
+        };
+        probe.onerror = tryNext;
+        probe.src = url;
+      };
+      tryNext();
+    });
+  }
+
+  function ensureInspectModal() {
+    let backdrop = document.getElementById("cx-inspect-backdrop");
+    if (backdrop) return backdrop;
+    backdrop = document.createElement("div");
+    backdrop.id = "cx-inspect-backdrop";
+    backdrop.innerHTML = `
+      <div class="cx-insp-card" role="dialog" aria-modal="true">
+        <div class="cx-insp-header">
+          <span class="cx-insp-kicker" id="cx-insp-kicker">AETHERGUARD ARCHIVE</span>
+          <button type="button" class="cx-insp-close" id="btn-cx-insp-close">✕ CLOSE</button>
+        </div>
+        <div class="cx-insp-body" id="cx-insp-body"></div>
+      </div>
+    `;
+    document.body.appendChild(backdrop);
+    document.getElementById("btn-cx-insp-close").onclick = closeInspectModal;
+    backdrop.addEventListener("click", (ev) => {
+      if (ev.target === backdrop) closeInspectModal();
+    });
+    return backdrop;
+  }
+
+  function closeInspectModal() {
+    const backdrop = document.getElementById("cx-inspect-backdrop");
+    if (backdrop) backdrop.classList.remove("is-open");
+  }
+
+  function showInspectorDialog({ kicker, stageClass = "", stageStyle = "", artHtml = "", title, subtitle = "", pills = [], bodyHtml = "" }) {
+    const backdrop = ensureInspectModal();
+    const kickerEl = document.getElementById("cx-insp-kicker");
+    const bodyEl = document.getElementById("cx-insp-body");
+    if (kickerEl) kickerEl.textContent = kicker || "AETHERGUARD ARCHIVE";
+    if (bodyEl) {
+      bodyEl.innerHTML = `
+        ${artHtml ? `<div class="cx-insp-art-stage ${stageClass}" style="${stageStyle}">${artHtml}</div>` : ""}
+        <div class="cx-insp-title-block">
+          <h3 class="cx-insp-title">${escapeHtml(title)}</h3>
+          ${subtitle ? `<div class="cx-insp-sub">${escapeHtml(subtitle)}</div>` : ""}
+          ${pills.length ? `<div class="cx-insp-badges">${pills.map(p => (typeof p === "object" ? `<span class="cx-insp-pill" style="${p.style || ""}">${escapeHtml(p.text)}</span>` : `<span class="cx-insp-pill">${escapeHtml(p)}</span>`)).join("")}</div>` : ""}
+        </div>
+        ${bodyHtml}
+      `;
+      bodyEl.scrollTop = 0;
+      hydrateInspectorImages(bodyEl);
+    }
+    backdrop.classList.add("is-open");
+  }
+
+  function openCollectibleInspector(entry) {
+    if (!entry) return;
+    const kind = entry.kind;
+
+    // 1. VOL III: WEAPONS ARSENAL (Comprehensive CSV Stat Panel)
+    if (kind === "weapon") {
+      const w = entry.row || {};
+      const wid = entry.wid || w.item_id || w.weapon_id || "";
+      const owned = Boolean(entry.owned);
+      const isSecret = Boolean(entry.isSecretWeapon);
+      const tierLabel = w.tier || `T${String(w.tier_num ?? 0).padStart(2, "0")}`;
+
+      if (!owned) {
+        return showInspectorDialog({
+          kicker: "VOLUME III • ASTRAL ARSENAL",
+          artHtml: isSecret
+            ? `<span class="cxi-glyph-fb" style="opacity:0.55;">❔</span>`
+            : renderInspectorImgHtml(entry.icons, { alt: "???", style: "filter:brightness(0.06) drop-shadow(0 0 8px rgba(251,191,36,0.28));", trimMode: "weapon", fallbackGlyph: "⚔️" }),
+          title: "??? — Undiscovered Armament",
+          subtitle: isSecret ? "Classified Sovereign Forge Blueprint" : `${w.hero || "Hero"} • ${tierLabel} Armament`,
+          pills: isSecret ? ["Secret Tier"] : [`Board: ${w.board || "B1"}`, `Req. Lv.${w.req_level || 1}`],
+          bodyHtml: `<div class="cx-insp-locked-note">${isSecret
+            ? "Whispered of only beside an awakened Astral Anvil. Claim the curious effigies of The Other Realm's Sovereigns to uncover this armament."
+            : `Discover or purchase this weapon on <b>${escapeHtml(w.board || "your journey")}</b> to unlock its full artwork, 6-stat profile, and passive mastery.`}</div>`
+        });
+      }
+
+      const fmtStat = (v) => {
+        const raw = String(v ?? "0").trim();
+        if (raw.toUpperCase() === "MASTERED") return `<b class="mastered">✦ MASTERED</b>`;
+        const n = Number(raw);
+        if (!Number.isNaN(n)) return `<b class="${n > 0 ? "pos" : ""}">${n > 0 ? "+" + n : n}</b>`;
+        return `<b class="pos">${escapeHtml(raw)}</b>`;
+      };
+
+      const shopCost = Number(w.shop_cost_rubies || 0);
+      const sellVal = Number(w.sell_value_rubies || Math.floor(shopCost / 2));
+      const acqLabel = isSecret
+        ? "Astral Anvil (4 Sovereign Effigies)"
+        : (shopCost > 0 ? `Shop: ◆ ${shopCost} • Sell: ◆ ${sellVal}` : "Starter / Special Armament");
+
+      return showInspectorDialog({
+        kicker: "VOLUME III • WEAPON STAT PANEL",
+        artHtml: renderInspectorImgHtml(entry.icons, { alt: w.weapon_name || wid, trimMode: "weapon", fallbackGlyph: "⚔️" }),
+        title: w.weapon_name || w.item_name || wid,
+        subtitle: `${w.hero || "Hero"} • ${w.weapon_type || "Weapon"} • ${w.elements || "Elemental"}`,
+        pills: [
+          tierLabel,
+          { text: w.rarity || "Common", style: getRarityBadgeStyle(w.rarity) },
+          `Board: ${w.board || "B1"}`,
+          `Req. Lv.${w.req_level || 1}`
+        ],
+        bodyHtml: `
+          <div class="cx-insp-sec-label">Comprehensive Combat Stats</div>
+          <div class="cx-insp-stat-grid cols-3">
+            <div class="cx-insp-stat-box"><span>ATK</span>${fmtStat(w.atk_bonus)}</div>
+            <div class="cx-insp-stat-box"><span>INT</span>${fmtStat(w.int_bonus)}</div>
+            <div class="cx-insp-stat-box"><span>DEF</span>${fmtStat(w.def_bonus)}</div>
+            <div class="cx-insp-stat-box"><span>Max HP</span>${fmtStat(w.hp_bonus)}</div>
+            <div class="cx-insp-stat-box"><span>SPD</span>${fmtStat(w.spd_bonus)}</div>
+            <div class="cx-insp-stat-box"><span>ACC</span>${fmtStat(w.acc_bonus)}</div>
+          </div>
+          <div class="cx-insp-stat-box"><span>Acquisition / Value</span><b>${escapeHtml(acqLabel)}</b></div>
+          <div class="cx-insp-sec-label">Weapon Passive &amp; Mastery</div>
+          <div class="cx-insp-effect-box">${w.passive_bonus ? escapeHtml(w.passive_bonus) : "<i>Balanced realm steel—relies on raw combat attributes with no conditional proc.</i>"}</div>
+        `
+      });
+    }
+
+    // 2. VOL IV: EQUIPMENT VAULT (Comprehensive Armor Stat & 2/4/6/9 Set Bonus Panel)
+    if (kind === "armor") {
+      const a = entry.row || {};
+      const aid = entry.aid || a.item_id || a.armor_id || "";
+      const owned = Boolean(entry.owned);
+      const tNum = a.tier_num || a.tier || 1;
+
+      if (!owned) {
+        return showInspectorDialog({
+          kicker: "VOLUME IV • EQUIPMENT VAULT",
+          artHtml: renderInspectorImgHtml(entry.icons, { alt: "???", style: "filter:brightness(0.06) drop-shadow(0 0 8px rgba(251,191,36,0.28));", fallbackGlyph: entry.fallbackGlyph || "🛡️" }),
+          title: "??? — Undiscovered Regalia",
+          subtitle: `${a.hero || "Hero"} • Tier ${tNum} ${a.slot || "Equipment"}`,
+          pills: [a.board_source || "Realm Spoils", `Req. Lv.${a.req_level || 1}`],
+          bodyHtml: `<div class="cx-insp-locked-note">Obtain this piece from <b>${escapeHtml(a.board_source || "battle spoils, treasure chests, or Barnaby's Emporium")}</b> to reveal its stats and 2/4/6/9-piece set bonuses.</div>`
+        });
+      }
+
+      const sb = resolveArmorSetBonuses(a);
+      const cost = Number(a.ruby_cost || 0);
+
+      return showInspectorDialog({
+        kicker: "VOLUME IV • REGALIA & SET SYNERGY",
+        artHtml: renderInspectorImgHtml(entry.icons, { alt: a.item_name || aid, fallbackGlyph: entry.fallbackGlyph || "🛡️" }),
+        title: a.item_name || a.armor_name || aid,
+        subtitle: `${a.hero || "Hero"} • ${sb.setName} (${a.slot || "Gear"})`,
+        pills: [
+          `Tier ${tNum}`,
+          { text: a.rarity || "Common", style: getRarityBadgeStyle(a.rarity) },
+          `Req. Lv.${a.req_level || 1}`,
+          cost > 0 ? `Shop: ◆ ${cost}` : "Starter"
+        ],
+        bodyHtml: `
+          <div class="cx-insp-sec-label">Piece Stat Bonuses (${escapeHtml(a.board_source || "Aetherguard")})</div>
+          <div class="cx-insp-stat-grid">
+            <div class="cx-insp-stat-box"><span>${escapeHtml(formatStatKeyLabel(a.primary_stat))}</span><b class="pos">+${escapeHtml(a.primary_val ?? 0)}</b></div>
+            <div class="cx-insp-stat-box"><span>${escapeHtml(formatStatKeyLabel(a.secondary_stat))}</span><b class="pos">+${escapeHtml(a.secondary_val ?? 0)}</b></div>
+          </div>
+          <div class="cx-insp-sec-label">${escapeHtml(sb.setName)} — Set Synergies</div>
+          <div class="cx-insp-set-list">
+            ${sb.b2 ? `<div class="cx-insp-set-row"><b>[2-PC]</b> ${escapeHtml(sb.b2)}</div>` : ""}
+            ${sb.b4 ? `<div class="cx-insp-set-row"><b>[4-PC]</b> ${escapeHtml(sb.b4)}</div>` : ""}
+            ${sb.b6 ? `<div class="cx-insp-set-row"><b>[6-PC]</b> ${escapeHtml(sb.b6)}</div>` : ""}
+            ${sb.b9 ? `<div class="cx-insp-set-row"><b>[9-PC]</b> ${escapeHtml(sb.b9)}</div>` : ""}
+          </div>
+        `
+      });
+    }
+
+    // 3. VOL V: PRIME ELEMENTAL EFFIGIES & MASTERY RELICS
+    if (kind === "effigy") {
+      const ef = entry.data || {};
+      if (!entry.owned) {
+        return showInspectorDialog({
+          kicker: "VOLUME V • PRIME ELEMENTAL EFFIGIES",
+          artHtml: renderInspectorImgHtml(ef.icons, { alt: "???", style: "filter:brightness(0.06) drop-shadow(0 0 8px rgba(56,189,248,0.32));", fallbackGlyph: ef.emoji || "🔮" }),
+          title: "??? — Sealed Sovereign Curio",
+          subtitle: `Guarded by ${ef.boss || "an Other Realm Sovereign"}`,
+          pills: [`${ef.elem || "Astral"} Alignment`, "Held: 0"],
+          bodyHtml: `<div class="cx-insp-locked-note">Conquer <b>${escapeHtml(ef.boss || "this Sovereign")}</b> in The Other Realm to claim this curio and reveal its purpose at the Astral Anvil.</div>`
+        });
+      }
+      return showInspectorDialog({
+        kicker: "VOLUME V • PRIME ELEMENTAL EFFIGY",
+        artHtml: renderInspectorImgHtml(ef.icons, { alt: ef.name, fallbackGlyph: ef.emoji || "🔮" }),
+        title: ef.name,
+        subtitle: `Dropped by ${ef.boss} • ${ef.elem} Sovereign Curio`,
+        pills: [{ text: "Mythic Effigy", style: getRarityBadgeStyle("Mythic") }, `Held in Bag: ×${entry.qty}`],
+        bodyHtml: `
+          <div class="cx-insp-sec-label">Curio Chronicle &amp; Forge Use</div>
+          <div class="cx-insp-effect-box">${escapeHtml(ef.lore)}</div>
+        `
+      });
+    }
+
+    if (kind === "relic") {
+      const r = entry.row || {};
+      const rid = entry.rid || r.relic_id || r.item_id || "";
+      if (!entry.owned) {
+        return showInspectorDialog({
+          kicker: "VOLUME V • CURIO VAULT",
+          artHtml: renderInspectorImgHtml(entry.icons, { alt: "???", style: "filter:brightness(0.06) drop-shadow(0 0 8px rgba(192,132,252,0.32));", fallbackGlyph: "🔮" }),
+          title: "??? — Unattuned Mastery Relic",
+          subtitle: `${r.element || "Astral"} Alignment • ${r.role_type || "Mastery Relic"}`,
+          pills: [{ text: r.rarity || "Relic", style: getRarityBadgeStyle(r.rarity) }],
+          bodyHtml: `<div class="cx-insp-locked-note">Claim this Mastery Relic from Elite/Boss spoils, Barnaby's Luxury Curios, The Mysterious Peddler, or The Other Realm to inspect its passive powers.</div>`
+        });
+      }
+      const pStatLbl = formatStatKeyLabel(r.primary_stat_key);
+      const pStatVal = formatRelicPrimaryStatVal(r.primary_stat_key, r.primary_stat_val);
+      const cost = Number(r.ruby_cost || 0);
+      const heroNote = (r.hero_restriction && String(r.hero_restriction).toLowerCase() !== "any")
+        ? `Restricted: ${r.hero_restriction}`
+        : "Any Hero (Relic Slot 1 / 2)";
+
+      return showInspectorDialog({
+        kicker: "VOLUME V • MASTERY RELIC PANEL",
+        artHtml: renderInspectorImgHtml(entry.icons, { alt: r.relic_name || rid, fallbackGlyph: "🔮" }),
+        title: r.relic_name || r.item_name || rid,
+        subtitle: `${r.element || "Astral"} • ${r.role_type || "Mastery"} Relic`,
+        pills: [
+          { text: r.rarity || "Relic", style: getRarityBadgeStyle(r.rarity) },
+          cost > 0 ? `Value: ◆ ${cost}` : "Sovereign Drop",
+          heroNote
+        ],
+        bodyHtml: `
+          ${pStatLbl ? `
+            <div class="cx-insp-sec-label">Primary Stat Attunement</div>
+            <div class="cx-insp-stat-box"><span>${escapeHtml(pStatLbl)}</span><b class="pos">${escapeHtml(pStatVal)}</b></div>
+          ` : ""}
+          <div class="cx-insp-sec-label">Soul-Bound Passive Effect</div>
+          <div class="cx-insp-effect-box">${escapeHtml(r.effect_description || "Grants enduring elemental resonance while equipped.")}</div>
+        `
+      });
+    }
+
+    // 4. VOL VI: HEARTH KITCHEN RECIPES & PANTRY INGREDIENTS
+    if (kind === "recipe") {
+      const r = entry.row || {};
+      if (!entry.unlocked) {
+        return showInspectorDialog({
+          kicker: "VOLUME VI • HEARTH KITCHEN",
+          artHtml: renderInspectorImgHtml(["assets/ui/icons/icon_recipe_scroll.png"], { alt: "???", style: "filter:brightness(0.08);", fallbackGlyph: "📜" }),
+          title: "??? — Undiscovered Recipe Scroll",
+          subtitle: `Board ${r.board_tier || 1} Culinary Scroll`,
+          pills: [`Barnaby's Emporium (Board ${r.board_tier || 1}+)`],
+          bodyHtml: `<div class="cx-insp-locked-note">Purchase this culinary scroll from Barnaby's Recipes tab on <b>Board ${escapeHtml(r.board_tier || 1)}+</b> to reveal its 3 ingredients and meal buffs.</div>`
+        });
+      }
+      const dish = entry.dish;
+      const baseBuff = r.buff_2star_label || "";
+      const cost = Number(r.shop_cost_gold || 0);
+      const artList = dish ? [entry.dishImg, "assets/ui/icons/icon_recipe_scroll.png"] : ["assets/ui/icons/icon_recipe_scroll.png", entry.dishImg];
+
+      return showInspectorDialog({
+        kicker: "VOLUME VI • CULINARY SCROLL & DISH BUFFS",
+        artHtml: renderInspectorImgHtml(artList, { alt: r.name, fallbackGlyph: dish ? "🍲" : "📜" }),
+        title: r.name,
+        subtitle: dish
+          ? `Best Dish Rating: ${"★".repeat(dish.bestStars || 1)}${"☆".repeat(3 - (dish.bestStars || 1))} • Cooked ${dish.timesCooked || 1}×`
+          : "Recipe Unlocked • Cook in Hearth Kitchen to unlock Dish Card",
+        pills: [`Board ${r.board_tier || 1}`, `Timing: ${r.difficulty || "Standard"}`, cost > 0 ? `Scroll: ◆ ${cost}` : "Starter Recipe"],
+        bodyHtml: `
+          <div class="cx-insp-sec-label">Required Ingredients</div>
+          <div class="cx-insp-ing-grid">
+            ${(entry.ingDetails || []).map(ing => `
+              <div class="cx-insp-ing-card">
+                ${renderInspectorImgHtml(ing.icons, { alt: ing.name, fallbackGlyph: "🌿" })}
+                <b style="font-size:0.58rem;color:#2b1606;line-height:1.15;">${escapeHtml(ing.name)}</b>
+                <span style="font-size:0.54rem;font-weight:900;color:${ing.qty > 0 ? "#15803d" : "#991b1b"};">Held: ×${ing.qty}</span>
+              </div>
+            `).join("")}
+          </div>
+          <div class="cx-insp-sec-label">Cooked Dish Combat Buffs (1★ / 2★ / 3★)</div>
+          <div class="cx-insp-set-list">
+            <div class="cx-insp-set-row"><b>1★ (0.75×)</b> ${escapeHtml(scaleRecipeBuffLabel(baseBuff, 0.75))}</div>
+            <div class="cx-insp-set-row"><b>2★ (1.00×)</b> ${escapeHtml(baseBuff)}</div>
+            <div class="cx-insp-set-row"><b>3★ (1.25×)</b> ${escapeHtml(scaleRecipeBuffLabel(baseBuff, 1.25))}</div>
+          </div>
+        `
+      });
+    }
+
+    if (kind === "ingredient") {
+      const ing = entry.row || {};
+      if (!entry.owned) {
+        return showInspectorDialog({
+          kicker: "VOLUME VI • FORAGED PANTRY",
+          artHtml: renderInspectorImgHtml(entry.icons, { alt: "???", style: "filter:brightness(0.06);", fallbackGlyph: "🌿" }),
+          title: "??? — Unforaged Ingredient",
+          subtitle: `Board ${ing.board_tier || 1} • ${ing.region || "Aetherguard"}`,
+          pills: [ing.source_type === "barnaby_shop" ? "Barnaby's Pantry" : "Wild Loot Drop"],
+          bodyHtml: `<div class="cx-insp-locked-note">Gather this ingredient from <b>${escapeHtml(ing.source_type === "barnaby_shop" ? "Barnaby's Pantry tab" : `${ing.region || `Board ${ing.board_tier || 1}`} battles and chests`)}</b> to record it in your kitchen ledger.</div>`
+        });
+      }
+      const isShop = ing.source_type === "barnaby_shop";
+      return showInspectorDialog({
+        kicker: "VOLUME VI • PANTRY INGREDIENT",
+        artHtml: renderInspectorImgHtml(entry.icons, { alt: ing.name, fallbackGlyph: "🌿" }),
+        title: ing.name,
+        subtitle: `${ing.region === "All" ? "All Five Realms" : (ing.region || "Aetherguard")} • ${isShop ? `Barnaby's Pantry (◆ ${ing.shop_cost_gold || 0})` : "Wild Monster & Chest Spoils"}`,
+        pills: [`Board ${ing.board_tier || 1}`, `In Stock: ×${entry.qty}`],
+        bodyHtml: `
+          <div class="cx-insp-sec-label">Forager's Notes</div>
+          <div class="cx-insp-effect-box">${escapeHtml(ing.description || "Culinary staple used in Hearth Kitchen recipes.")}</div>
+        `
+      });
+    }
+
+    // 5. VOL I: BESTIARY (Sovereigns, Board Bosses, Realm Beasts & Mimic)
+    if (kind === "superboss") {
+      const sb = entry.data || {};
+      if (!sb.isSeen) {
+        return showInspectorDialog({
+          kicker: "VOLUME I • REALM SOVEREIGNS",
+          artHtml: sb.id === "sb_00_orin"
+            ? `<span class="cxi-glyph-fb" style="opacity:0.45;">🌌</span>`
+            : renderInspectorImgHtml(sb.cands, { alt: "???", style: "filter:brightness(0.06) drop-shadow(0 0 10px rgba(168,85,247,0.45));", fallbackGlyph: "🌌" }),
+          title: "??? — Sealed Realm Sovereign",
+          subtitle: sb.realmLabel || "The Other Realm",
+          pills: ["Astral Seal Intact"],
+          bodyHtml: `<div class="cx-insp-locked-note">${escapeHtml(sb.lore || "Unseal this Sovereign's haven in The Other Realm to reveal their chronicle.")}</div>`
+        });
+      }
+      return showInspectorDialog({
+        kicker: "VOLUME I • REALM SOVEREIGN",
+        artHtml: renderInspectorImgHtml(sb.cands, { alt: sb.name, fallbackGlyph: "🌌" }),
+        title: `${sb.name}${sb.vanquished ? " 👑" : ""}`,
+        subtitle: `${sb.elem} • ${sb.realmLabel}`,
+        pills: [sb.vanquished ? "Vanquished" : "Unsealed", "The Other Realm"],
+        bodyHtml: `
+          <div class="cx-insp-sec-label">Sovereign Chronicle</div>
+          <div class="cx-insp-effect-box">${escapeHtml(sb.lore)}</div>
+        `
+      });
+    }
+
+    if (kind === "enemy") {
+      const m = entry.data || {};
+      const e = m.rawEnemy || null;
+      if (!m.isSeen) {
+        return showInspectorDialog({
+          kicker: "VOLUME I • THE BESTIARY",
+          artHtml: renderInspectorImgHtml(m.cands, { alt: "???", style: "filter:brightness(0.06);", fallbackGlyph: "👾" }),
+          title: "??? — Unencountered Foe",
+          subtitle: `Board ${m.bNum} ${m.isBoss ? "Realm Warden" : "Denizen"}`,
+          pills: [`Board ${m.bNum}`],
+          bodyHtml: `<div class="cx-insp-locked-note">Encounter this ${m.isBoss ? "Realm Warden at Tile 100" : "creature"} on <b>Board ${escapeHtml(m.bNum)}</b> to record its Bestiary portrait, stats, and battle taunt.</div>`
+        });
+      }
+      const secElem = e && e.element_secondary && e.element_secondary !== "None" ? ` / ${e.element_secondary}` : "";
+      const elemText = e ? `${e.element_primary || m.dispElem}${secElem}` : m.dispElem;
+      const statsHtml = e ? `
+        <div class="cx-insp-sec-label">Base Combat Profile (Board ${escapeHtml(m.bNum)})</div>
+        <div class="cx-insp-stat-grid cols-3">
+          <div class="cx-insp-stat-box"><span>HP</span><b>${escapeHtml(e.hp_base)}</b></div>
+          <div class="cx-insp-stat-box"><span>STR</span><b>${escapeHtml(e.str)}</b></div>
+          <div class="cx-insp-stat-box"><span>INT</span><b>${escapeHtml(e.int)}</b></div>
+          <div class="cx-insp-stat-box"><span>P.DEF</span><b>${escapeHtml(e.p_def)}</b></div>
+          <div class="cx-insp-stat-box"><span>M.DEF</span><b>${escapeHtml(e.m_def)}</b></div>
+          <div class="cx-insp-stat-box"><span>SPD</span><b>${escapeHtml(e.spd)}</b></div>
+          <div class="cx-insp-stat-box"><span>ACC / EVA</span><b>${escapeHtml(e.acc)} / ${escapeHtml(e.eva)}</b></div>
+          <div class="cx-insp-stat-box"><span>Base XP</span><b class="pos">+${escapeHtml(e.xp_reward)}</b></div>
+          <div class="cx-insp-stat-box"><span>Rubies</span><b class="pos">◆ ${escapeHtml(e.ruby_drop)}</b></div>
+        </div>
+      ` : "";
+
+      return showInspectorDialog({
+        kicker: m.isBoss ? "VOLUME I • REALM BOARD WARDEN" : "VOLUME I • BESTIARY RECORD",
+        artHtml: renderInspectorImgHtml(m.cands, { alt: m.dispName, fallbackGlyph: "👾" }),
+        title: m.dispName,
+        subtitle: `${elemText} • Board ${m.bNum}${m.isBoss ? " Boss" : ""}`,
+        pills: [m.isBoss ? "Tile 100 Warden" : "Realm Beast", `Board ${m.bNum}`],
+        bodyHtml: `
+          ${statsHtml}
+          ${m.lore ? `<div class="cx-insp-sec-label">Field Notes</div><div class="cx-insp-effect-box">${escapeHtml(m.lore)}</div>` : ""}
+          ${e && e.battle_taunt ? `<div class="cx-insp-sec-label">Signature Battle Taunt</div><div class="cx-insp-effect-box"><i>"${escapeHtml(e.battle_taunt)}"</i></div>` : ""}
+        `
+      });
+    }
+
+    // 6. VOL II: ASTRAL EVENT CARDS
+    if (kind === "event") {
+      const c = entry.row || {};
+      const cid = entry.cid || "EVENT";
+      if (!entry.owned) {
+        return showInspectorDialog({
+          kicker: "VOLUME II • ASTRAL EVENT DECK",
+          stageClass: "tall-card",
+          artHtml: `<span class="cxi-glyph-fb" style="opacity:0.4;">🃏</span>`,
+          title: `${cid} — Undiscovered Card`,
+          subtitle: "Astral Event Deck",
+          pills: ["Locked Slot"],
+          bodyHtml: `<div class="cx-insp-locked-note">Draw this card by landing on <b>✨ Astral Event</b> tiles during your journey to unlock its full illustration and chronicle.</div>`
+        });
+      }
+      const desc = c.flavor_text || c.description || c.event_text || c.narrative || c.story_text || c.card_text || "An astral twist of fate resolved across the boards.";
+      const eff = c.effect_desc || c.effect_summary || c.summary || c.outcome || "";
+      const stakes = c.d20_stakes || c.stakes || "";
+      return showInspectorDialog({
+        kicker: `VOLUME II • ${cid}`,
+        stageClass: "tall-card",
+        artHtml: renderInspectorImgHtml(entry.cands, { alt: c.card_name || cid, fallbackGlyph: "🃏" }),
+        title: c.card_name || c.event_name || c.title || cid,
+        subtitle: `${c.category || "Astral Event"} Card`,
+        pills: [cid],
+        bodyHtml: `
+          <div class="cx-insp-sec-label">Event Narrative</div>
+          <div class="cx-insp-effect-box">${escapeHtml(desc)}</div>
+          ${stakes ? `<div class="cx-insp-sec-label">1d20 Stakes</div><div class="cx-insp-effect-box">${escapeHtml(stakes)}</div>` : ""}
+          ${eff ? `<div class="cx-insp-sec-label">Card Effect</div><div class="cx-insp-effect-box">${escapeHtml(eff)}</div>` : ""}
+        `
+      });
+    }
+
+    // 7. VOL VII: COSMETICS (Frames, Tapestries, Honorific Titles, Crest Badges)
+    if (kind === "cosmetic_frame") {
+      const f = entry.data || {};
+      if (!entry.owned) {
+        return showInspectorDialog({
+          kicker: "VOLUME VII • LEADERBOARD FRAMES",
+          stageClass: "frame-wide",
+          artHtml: `<span class="cxi-glyph-fb" style="opacity:0.4;">🔒</span>`,
+          title: "??? — Locked Leaderboard Frame",
+          subtitle: "Astral Trophy Hall Cosmetic",
+          pills: ["Locked"],
+          bodyHtml: `<div class="cx-insp-locked-note">Complete its corresponding milestone in the <b>🏆 Astral Trophy Hall</b> to unlock this nameplate frame and its passive bonus.</div>`
+        });
+      }
+      return showInspectorDialog({
+        kicker: "VOLUME VII • LEADERBOARD FRAME",
+        stageClass: "frame-wide",
+        artHtml: (entry.cands && entry.cands.length)
+          ? renderInspectorImgHtml(entry.cands, { alt: f.label, trimMode: "frame", fallbackGlyph: "🖼️" })
+          : `<span style="font-family:system-ui,sans-serif;font-size:0.74rem;font-weight:900;color:#cbd5e1;letter-spacing:1px;">DEFAULT SLATE FRAME</span>`,
+        title: f.label || "Leaderboard Frame",
+        subtitle: "Nameplate & Public Leaderboard Frame",
+        pills: ["Unlocked"],
+        bodyHtml: `
+          <div class="cx-insp-sec-label">Equipped Passive Bonus</div>
+          <div class="cx-insp-effect-box"><b>Active Blessing:</b> ${escapeHtml((f.passive && f.passive.label) || "Standard slate trim.")}</div>
+        `
+      });
+    }
+
+    if (kind === "cosmetic_bg") {
+      const b = entry.data || {};
+      if (!entry.owned) {
+        return showInspectorDialog({
+          kicker: "VOLUME VII • PROFILE TAPESTRIES",
+          stageClass: "tall-card",
+          artHtml: `<span class="cxi-glyph-fb" style="opacity:0.4;">🔒</span>`,
+          title: "??? — Locked Realm Tapestry",
+          subtitle: "Astral Trophy Hall Background",
+          pills: ["Locked"],
+          bodyHtml: `<div class="cx-insp-locked-note">Unlock this vertical profile tapestry through the <b>🏆 Astral Trophy Hall</b> to view its full artwork and exploration passive.</div>`
+        });
+      }
+      return showInspectorDialog({
+        kicker: "VOLUME VII • PROFILE TAPESTRY",
+        stageClass: "tall-card",
+        stageStyle: b.tint ? `background:${b.tint};` : "",
+        artHtml: (entry.cands && entry.cands.length)
+          ? renderInspectorImgHtml(entry.cands, { alt: b.label, trimMode: "bg", fallbackGlyph: "🏞️" })
+          : `<span style="font-family:system-ui,sans-serif;font-size:0.74rem;font-weight:900;color:#cbd5e1;letter-spacing:1px;">DEFAULT SLATE TAPESTRY</span>`,
+        title: b.label || "Profile Background",
+        subtitle: "Profile & Leaderboard Backdrop",
+        pills: ["Unlocked"],
+        bodyHtml: `
+          <div class="cx-insp-sec-label">Equipped Passive Bonus</div>
+          <div class="cx-insp-effect-box"><b>Active Blessing:</b> ${escapeHtml((b.passive && b.passive.label) || "Standard astral backdrop.")}</div>
+        `
+      });
+    }
+
+    if (kind === "cosmetic_title") {
+      if (!entry.owned) {
+        return showInspectorDialog({
+          kicker: "VOLUME VII • HONORIFIC TITLES",
+          artHtml: `<span class="cxi-glyph-fb" style="opacity:0.4;">🔒</span>`,
+          title: "??? — Locked Honorific Title",
+          subtitle: "Callsign Epithet",
+          pills: ["Locked"],
+          bodyHtml: `<div class="cx-insp-locked-note">Earn achievements in the <b>🏆 Astral Trophy Hall</b> to unlock this honorific title and its permanent stat blessing.</div>`
+        });
+      }
+      const st = entry.style || { bg: "linear-gradient(180deg,#3b2312,#1f1209)", border: "#d4a64a", text: "#fef3c7" };
+      const plaqueHtml = `<div class="cx-title-plaque${st.plat ? " is-plat" : ""}" style="max-width:290px;padding:9px 14px;font-size:0.86rem;background:${st.bg};border-color:${st.border};color:${st.text};">&laquo;&nbsp;${escapeHtml(entry.title)}&nbsp;&raquo;</div>`;
+      return showInspectorDialog({
+        kicker: "VOLUME VII • HONORIFIC TITLE",
+        artHtml: plaqueHtml,
+        title: entry.title,
+        subtitle: "Player Callsign Honorific",
+        pills: ["Unlocked"],
+        bodyHtml: `
+          <div class="cx-insp-sec-label">Title Passive Blessing</div>
+          <div class="cx-insp-effect-box">${escapeHtml((entry.passive && entry.passive.label) || "+1% All Stats")}</div>
+        `
+      });
+    }
+
+    if (kind === "cosmetic_badge") {
+      if (!entry.owned) {
+        return showInspectorDialog({
+          kicker: "VOLUME VII • HERALDIC CREST BADGES",
+          artHtml: `<span class="cxi-glyph-fb" style="opacity:0.4;">🔒</span>`,
+          title: "??? — Locked Crest Badge",
+          subtitle: "Heraldic Trophy Emblem",
+          pills: ["Locked"],
+          bodyHtml: `<div class="cx-insp-locked-note">Unlock this trophy crest in the <b>🏆 Astral Trophy Hall</b> to display it beside your callsign and claim its passive bonus.</div>`
+        });
+      }
+      return showInspectorDialog({
+        kicker: "VOLUME VII • HERALDIC CREST BADGE",
+        artHtml: renderInspectorImgHtml(entry.cands, { alt: "Crest Badge", fallbackGlyph: "🏆" }),
+        title: "Heraldic Trophy Crest",
+        subtitle: "Nameplate & Leaderboard Emblem",
+        pills: ["Unlocked"],
+        bodyHtml: `
+          <div class="cx-insp-sec-label">Crest Passive Blessing</div>
+          <div class="cx-insp-effect-box">${escapeHtml((entry.passive && entry.passive.label) || "Enduring Trophy Blessing")}</div>
+        `
+      });
+    }
+
+    // 8. VOL VIII: REALM DENIZENS & EVENT DECK WAYFARERS
+    if (kind === "denizen") {
+      const d = entry.data || {};
+      if (!d.isMet) {
+        return showInspectorDialog({
+          kicker: "VOLUME VIII • REALM DENIZENS",
+          artHtml: renderInspectorImgHtml(d.cands, { alt: "???", style: "filter:brightness(0.06);", fallbackGlyph: d.glyph || "❔" }),
+          title: "??? — Unmet Denizen",
+          subtitle: d.role || "Rumored Figure",
+          pills: ["Unmet"],
+          bodyHtml: `<div class="cx-insp-locked-note">${escapeHtml(d.desc || "Cross paths with this figure during your travels to reveal their portrait and chronicle.")}</div>`
+        });
+      }
+      return showInspectorDialog({
+        kicker: "VOLUME VIII • REALM DENIZEN",
+        artHtml: renderInspectorImgHtml(d.cands, { alt: d.name, style: "border-radius:10px;", fallbackGlyph: d.glyph || "🤝" }),
+        title: d.name,
+        subtitle: d.role || "Denizen of Aetherguard",
+        pills: ["Recorded Ally / Encounter"],
+        bodyHtml: `
+          <div class="cx-insp-sec-label">Archivist's Dossier</div>
+          <div class="cx-insp-effect-box">${escapeHtml(d.desc)}</div>
+        `
+      });
+    }
+
+    if (kind === "wayfarer") {
+      const en = entry.data || {};
+      if (!en.isMet) {
+        return showInspectorDialog({
+          kicker: "VOLUME VIII • EVENT WAYFARERS",
+          stageClass: "tall-card",
+          artHtml: `<span class="cxi-glyph-fb" style="opacity:0.4;">🃏</span>`,
+          title: `${en.cid} — Unmet Wayfarer`,
+          subtitle: "Astral Event Encounter",
+          pills: ["Unmet"],
+          bodyHtml: `<div class="cx-insp-locked-note">Encounter Event Card <b>${escapeHtml(en.cid)}</b> on the board to record this wayfarer's portrait and tale.</div>`
+        });
+      }
+      const r = en.rawRow || {};
+      const eff = r.effect_desc || r.summary || "";
+      return showInspectorDialog({
+        kicker: `VOLUME VIII • WAYFARER (${en.cid})`,
+        stageClass: "tall-card",
+        artHtml: renderInspectorImgHtml(en.cands, { alt: en.name, fallbackGlyph: "🃏" }),
+        title: en.name,
+        subtitle: en.role || `Event Card ${en.cid}`,
+        pills: [en.cid],
+        bodyHtml: `
+          <div class="cx-insp-sec-label">Encounter Chronicle</div>
+          <div class="cx-insp-effect-box">${escapeHtml(en.fullDesc || en.desc)}</div>
+          ${eff ? `<div class="cx-insp-sec-label">Road Outcome</div><div class="cx-insp-effect-box">${escapeHtml(eff)}</div>` : ""}
+        `
+      });
+    }
+  }
+
   function close() {
+    closeInspectModal();
     resetSmartImageQueue();
     const modal = document.getElementById("modal-codex");
     if (modal) modal.style.display = "none";
