@@ -1422,13 +1422,31 @@
   }
 
   const _trimmedFrameCache = {};
+  function applyFrameSafePadding(imgEl, padInfo) {
+    if (!imgEl || !padInfo) return;
+    const host = imgEl.parentElement;
+    if (!host || (!host.classList.contains("ach-player-banner-card") && !host.classList.contains("lb-row"))) return;
+    const isLb = host.classList.contains("lb-row");
+    const contentH = isLb ? 46 : 48;
+    const openFrac = Math.max(0.42, 1 - padInfo.topRatio - padInfo.botRatio);
+    const targetH = Math.ceil((contentH + 14) / openFrac);
+    const pt = Math.max(isLb ? 27 : 26, Math.ceil(targetH * padInfo.topRatio) + 5);
+    const pb = Math.max(isLb ? 26 : 25, Math.ceil(targetH * padInfo.botRatio) + 5);
+    const plPct = Math.max(9.5, Math.round((padInfo.leftRatio + 0.03) * 1000) / 10);
+    const prPct = Math.max(9.5, Math.round((padInfo.rightRatio + 0.03) * 1000) / 10);
+    host.style.minHeight = `${Math.max(isLb ? 110 : 112, pt + pb + contentH)}px`;
+    host.style.padding = `${pt}px ${prPct}% ${pb}px ${plPct}%`;
+  }
+
   window._autoTrimFrameImg = function (imgEl) {
     if (!imgEl || imgEl.dataset.trimmed === "1") return;
     const srcKey = imgEl.currentSrc || imgEl.src;
     if (!srcKey || srcKey.startsWith("data:")) { imgEl.dataset.trimmed = "1"; return; }
     if (_trimmedFrameCache[srcKey]) {
+      const cached = _trimmedFrameCache[srcKey];
       imgEl.dataset.trimmed = "1";
-      if (imgEl.src !== _trimmedFrameCache[srcKey]) imgEl.src = _trimmedFrameCache[srcKey];
+      if (imgEl.src !== cached.url) imgEl.src = cached.url;
+      applyFrameSafePadding(imgEl, cached);
       return;
     }
     try {
@@ -1440,7 +1458,6 @@
       ctx.drawImage(imgEl, 0, 0);
       const d = ctx.getImageData(0, 0, w, h).data;
 
-      // Sample outer corners to catch dark-navy/slate AI backdrops (e.g. rgb(11,18,34)) as well as alpha/black/white
       const corners = [[0, 0], [w - 1, 0], [0, h - 1], [w - 1, h - 1], [Math.min(4, w - 1), Math.min(4, h - 1)]];
       let cr = 0, cg = 0, cb = 0, ca = 0;
       corners.forEach(([cx, cy]) => {
@@ -1448,35 +1465,74 @@
         cr += d[ci]; cg += d[ci + 1]; cb += d[ci + 2]; ca += d[ci + 3];
       });
       cr /= corners.length; cg /= corners.length; cb /= corners.length; ca /= corners.length;
-      const cornerIsDarkOrWhiteBg = ca > 180 && ((Math.max(cr, cg, cb) <= 62) || (Math.min(cr, cg, cb) >= 224));
+      const cornerIsBg = ca > 160 && ((Math.max(cr, cg, cb) <= 68) || (Math.min(cr, cg, cb) >= 220));
 
-      let minX = w, minY = h, maxX = 0, maxY = 0, found = false;
-      for (let y = 0; y < h; y++) {
-        for (let x = 0; x < w; x++) {
-          const i = (y * w + x) * 4;
-          const r = d[i], g = d[i + 1], b = d[i + 2], a = d[i + 3];
-          const isDarkMargin = (r <= 28 && g <= 32 && b <= 48);
-          const isPureWhiteMargin = (r >= 240 && g >= 240 && b >= 236 && Math.max(r, g, b) - Math.min(r, g, b) <= 12);
-          const matchesCornerBg = cornerIsDarkOrWhiteBg && (Math.abs(r - cr) + Math.abs(g - cg) + Math.abs(b - cb) <= 38);
-          if (a > 32 && !isDarkMargin && !isPureWhiteMargin && !matchesCornerBg) {
-            if (x < minX) minX = x;
-            if (x > maxX) maxX = x;
-            if (y < minY) minY = y;
-            if (y > maxY) maxY = y;
-            found = true;
-          }
-        }
-      }
-      imgEl.dataset.trimmed = "1";
-      if (!found) return;
-      const tw = Math.max(1, maxX - minX + 1), th = Math.max(1, maxY - minY + 1);
-      if (tw >= w - 2 && th >= h - 2) return;
+      const isBgPx = (x, y) => {
+        const i = (y * w + x) * 4;
+        const r = d[i], g = d[i + 1], b = d[i + 2], a = d[i + 3];
+        if (a < 42) return true;
+        if (r <= 38 && g <= 42 && b <= 58) return true;
+        if (r >= 235 && g >= 235 && b >= 230 && (Math.max(r, g, b) - Math.min(r, g, b)) <= 16) return true;
+        if (cornerIsBg && (Math.abs(r - cr) + Math.abs(g - cg) + Math.abs(b - cb)) <= 45) return true;
+        return false;
+      };
+
+      const maxCropX = Math.floor(w * 0.18), maxCropY = Math.floor(h * 0.18);
+      const rowIsMargin = (y) => {
+        let bg = 0, tot = 0, step = Math.max(1, Math.floor(w / 90));
+        for (let x = 0; x < w; x += step) { tot++; if (isBgPx(x, y)) bg++; }
+        return (bg / Math.max(1, tot)) >= 0.88;
+      };
+      const colIsMargin = (x, y0, y1) => {
+        let bg = 0, tot = 0, step = Math.max(1, Math.floor((y1 - y0 + 1) / 90));
+        for (let y = y0; y <= y1; y += step) { tot++; if (isBgPx(x, y)) bg++; }
+        return (bg / Math.max(1, tot)) >= 0.88;
+      };
+
+      let top = 0; while (top < maxCropY && rowIsMargin(top)) top++;
+      let bottom = h - 1; while (h - 1 - bottom < maxCropY && bottom > top && rowIsMargin(bottom)) bottom--;
+      let left = 0; while (left < maxCropX && colIsMargin(left, top, bottom)) left++;
+      let right = w - 1; while (w - 1 - right < maxCropX && right > left && colIsMargin(right, top, bottom)) right--;
+
+      const tw = Math.max(1, right - left + 1), th = Math.max(1, bottom - top + 1);
+
+      const midX0 = left + Math.floor(tw * 0.30), midX1 = left + Math.floor(tw * 0.70);
+      const midY0 = top + Math.floor(th * 0.32), midY1 = top + Math.floor(th * 0.68);
+      const centerRowClear = (y) => {
+        let bg = 0, tot = 0, step = Math.max(1, Math.floor((midX1 - midX0) / 40));
+        for (let x = midX0; x <= midX1; x += step) { tot++; if (isBgPx(x, y)) bg++; }
+        return (bg / Math.max(1, tot)) >= 0.70;
+      };
+      const centerColClear = (x) => {
+        let bg = 0, tot = 0, step = Math.max(1, Math.floor((midY1 - midY0) / 30));
+        for (let y = midY0; y <= midY1; y += step) { tot++; if (isBgPx(x, y)) bg++; }
+        return (bg / Math.max(1, tot)) >= 0.70;
+      };
+
+      let innerTop = top + Math.floor(th * 0.5);
+      while (innerTop > top && centerRowClear(innerTop - 1)) innerTop--;
+      let innerBot = top + Math.floor(th * 0.5);
+      while (innerBot < bottom && centerRowClear(innerBot + 1)) innerBot++;
+      let innerLeft = left + Math.floor(tw * 0.5);
+      while (innerLeft > left && centerColClear(innerLeft - 1)) innerLeft--;
+      let innerRight = left + Math.floor(tw * 0.5);
+      while (innerRight < right && centerColClear(innerRight + 1)) innerRight++;
+
+      const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+      const topRatio = clamp((innerTop - top) / th, 0.16, 0.29);
+      const botRatio = clamp((bottom - innerBot) / th, 0.15, 0.28);
+      const leftRatio = clamp((innerLeft - left) / tw, 0.06, 0.14);
+      const rightRatio = clamp((right - innerRight) / tw, 0.06, 0.14);
+
       const out = document.createElement("canvas");
       out.width = tw; out.height = th;
-      out.getContext("2d").drawImage(c, minX, minY, tw, th, 0, 0, tw, th);
-      const url = out.toDataURL("image/png");
-      _trimmedFrameCache[srcKey] = url;
-      imgEl.src = url;
+      out.getContext("2d").drawImage(c, left, top, tw, th, 0, 0, tw, th);
+      const url = (tw < w - 1 || th < h - 1) ? out.toDataURL("image/png") : srcKey;
+      const entry = { url, topRatio, botRatio, leftRatio, rightRatio };
+      _trimmedFrameCache[srcKey] = entry;
+      imgEl.dataset.trimmed = "1";
+      if (url !== srcKey) imgEl.src = url;
+      applyFrameSafePadding(imgEl, entry);
     } catch (_) {
       imgEl.dataset.trimmed = "1";
     }
@@ -2035,8 +2091,8 @@
       /* Separated Framed Player Banner + Custom Background Panel (Full-Width Edge-to-Edge) */
       .ach-profile-card{position:relative;overflow:hidden;flex-shrink:0;width:100%;box-sizing:border-box;background:linear-gradient(135deg,rgba(15,23,42,0.95),rgba(30,41,59,0.85));border:1.5px solid #475569;border-radius:11px;padding:10px;display:flex;flex-direction:column;gap:8px}
       .ach-player-banner-card{position:relative;overflow:hidden;flex-shrink:0;width:100%;min-height:102px;box-sizing:border-box;background:linear-gradient(135deg,rgba(15,23,42,0.92),rgba(30,41,59,0.86));border:2px solid #475569;border-radius:11px;padding:15px 16px;display:flex;align-items:center;gap:10px}
-      .ach-player-banner-card.has-custom-frame{min-height:112px;padding:23px 8%;border-color:transparent !important;background:rgba(8,13,26,0.48) !important;box-shadow:none !important}
-      .lb-row.has-custom-frame{min-height:104px;padding:21px 7.5%;border-color:transparent !important;background:rgba(8,13,26,0.48) !important;box-shadow:none !important}
+      .ach-player-banner-card.has-custom-frame{min-height:114px;padding:27px 10%;border-color:transparent !important;background:rgba(8,13,26,0.48) !important;box-shadow:none !important}
+      .lb-row.has-custom-frame{min-height:110px;padding:27px 9.5%;border-color:transparent !important;background:rgba(8,13,26,0.48) !important;box-shadow:none !important}
       .ach-player-banner-card.gold-plate{border-color:#fbbf24;box-shadow:0 0 18px rgba(251,191,36,0.28) inset}
       .ach-player-banner-card.plat-plate{border-color:#a5f3fc;box-shadow:0 0 22px rgba(165,243,252,0.34) inset}
       .ach-customize-bg-card{position:relative;overflow:hidden;flex-shrink:0;width:100%;box-sizing:border-box;background:transparent;border:1.5px solid #475569;border-radius:12px;padding:14px 12px;display:flex;flex-direction:column;gap:8px}
@@ -2705,13 +2761,15 @@
         return `
       <div class="ach-player-banner-card ${pFrame !== "default" ? "has-custom-frame " : ""}${prof.has_platinum_seal ? "plat-plate" : (prof.has_gold_nameplate ? "gold-plate" : "")}" style="${getFrameCardStyle(pFrame)}">
         ${renderFrameBannerOverlayHtml(pFrame)}
-        ${renderFramedAvatarHtml(prof.equipped_badge || "🏆", "default", 46, 32)}
+        ${renderFramedAvatarHtml(prof.equipped_badge || "🏆", "default", 40, 28)}
         <div class="ach-prof-meta">
-          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-            <span class="ach-callsign-text ${prof.has_gold_nameplate ? "gold-shimmer" : ""}">${escapeHtml(prof.callsign || "Traveler")}</span>
-            ${prof.has_platinum_seal ? `<span class="lb-plat-chip">💠 100% PLATINUM</span>` : ""}
+          <div style="display:flex;align-items:baseline;gap:5px;flex-wrap:nowrap;min-width:0;">
+            <span class="ach-callsign-text ${prof.has_gold_nameplate ? "gold-shimmer" : ""}" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(prof.callsign || "Traveler")}</span>
+            ${prof.has_platinum_seal ? `<span class="lb-plat-chip" style="flex-shrink:0;">💠 100%</span>` : ""}
           </div>
-          ${renderTitlePillHtml(prof.equipped_title || "Astral Traveler", false)}
+          <div style="display:flex;align-items:center;margin-top:3px;min-width:0;">
+            ${renderTitlePillHtml(prof.equipped_title || "Astral Traveler", true)}
+          </div>
         </div>
         <div class="lb-score">
           <div class="lb-score-top">🏆 ${Number(prof.achievement_count || theirIds.length)}/${ACHIEVEMENTS.length}</div>
@@ -2811,17 +2869,17 @@
           : resolveRowFrameId(row);
         const rowFrameMeta = getFrameMeta(rowFrameId);
         return `
-          <div class="lb-row ${rowFrameId !== "default" ? "has-custom-frame " : ""}${row.has_platinum_seal ? "plat-row" : ""}" data-lb-idx="${idx}" style="${getFrameCardStyle(rowFrameId)}${isMe ? "outline:1.5px solid #38bdf8;" : ""}">
+          <div class="lb-row ${rowFrameId !== "default" ? "has-custom-frame " : ""}${row.has_platinum_seal ? "plat-row" : ""}" data-lb-idx="${idx}" style="${getFrameCardStyle(rowFrameId)}${isMe && rowFrameId === "default" ? "outline:1.5px solid #38bdf8;" : ""}">
             ${renderFrameBannerOverlayHtml(rowFrameId)}
             <div class="lb-rank">${medal}</div>
-            ${renderFramedAvatarHtml(row.equipped_badge || "🏆", "default", 38, 26)}
+            ${renderFramedAvatarHtml(row.equipped_badge || "🏆", "default", 36, 25)}
             <div class="lb-main">
-              <div class="lb-name-line">
-                <span class="lb-name ${row.has_gold_nameplate || rowFrameId === "gold" ? "gold-shimmer" : ""}">${escapeHtml(row.callsign || "Traveler")}${isMe ? " (You)" : ""}</span>
-                ${row.has_platinum_seal || rowFrameId === "platinum" ? `<span class="lb-plat-chip">💠 100%</span>` : ""}
-                ${rowFrameId !== "default" ? `<span style="font-size:0.52rem;font-weight:800;padding:1px 5px;border-radius:999px;background:rgba(2,6,23,0.68);border:1px solid rgba(255,255,255,0.22);color:#fde68a;">🖼️ ${escapeHtml(rowFrameMeta.label)}</span>` : ""}
+              <div class="lb-name-line" style="flex-wrap:nowrap;min-width:0;">
+                <span class="lb-name ${row.has_gold_nameplate || rowFrameId === "gold" ? "gold-shimmer" : ""}" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(row.callsign || "Traveler")}${isMe ? " (You)" : ""}</span>
+                <span style="font-size:0.59rem;color:#cbd5e1;font-weight:800;flex-shrink:0;">• Lv.${Number(row.party_level || 1)}</span>
+                ${row.has_platinum_seal || rowFrameId === "platinum" ? `<span class="lb-plat-chip" style="flex-shrink:0;">💠 100%</span>` : ""}
               </div>
-              <div class="lb-sub" style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:2px;">${renderTitlePillHtml(row.equipped_title || "Astral Traveler", true)}<span>• Lv.${Number(row.party_level || 1)}</span></div>
+              <div class="lb-sub" style="display:flex;align-items:center;margin-top:3px;min-width:0;">${renderTitlePillHtml(row.equipped_title || "Astral Traveler", true)}</div>
             </div>
             <div class="lb-score">
               <div class="lb-score-top">🏆 ${Number(row.achievement_count || 0)}/${ACHIEVEMENTS.length}</div>

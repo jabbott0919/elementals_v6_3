@@ -1,4 +1,4 @@
-// codex.js — Elementals v7.7.44 "The Astral Cloud & The Aetherguard Encyclopedia"
+// codex.js — Elementals v7.7.45 "The Astral Cloud & The Aetherguard Encyclopedia"
 // Rulebook Guide (with Full Cover & Spoiler-Free Forge) + 8-Volume Paginated Collector's Tomes:
 // Every Volume flows like a real book: Front Cover -> Dedicated Chapter Pages -> Back Cover -> Next Volume's Front Cover!
 (function () {
@@ -380,20 +380,71 @@
     }
   };
 
+  const VOLUME_SLUG_ALIASES = {
+    vol_01_bestiary:  ["vol_01_bestiary", "vol_01_beasts", "vol_1_bestiary", "vol_01"],
+    vol_02_events:    ["vol_02_events", "vol_02_astral_events", "vol_02_binder", "vol_2_events", "vol_02"],
+    vol_03_weapons:   ["vol_03_weapons", "vol_03_arsenal", "vol_03_astral_arsenal", "vol_3_weapons", "vol_03"],
+    vol_04_armor:     ["vol_04_armor", "vol_04_gear", "vol_04_equipment", "vol_04_equipment_vault", "vol_4_armor", "vol_4_gear", "vol_04"],
+    vol_05_relics:    ["vol_05_relics", "vol_05_curio", "vol_05_curio_vault", "vol_5_relics", "vol_05"],
+    vol_06_recipes:   ["vol_06_recipes", "vol_06_kitchen", "vol_06_hearth_kitchen", "vol_6_recipes", "vol_06"],
+    vol_07_cosmetics: ["vol_07_cosmetics", "vol_07_prestige", "vol_07_prestige_honors", "vol_7_cosmetics", "vol_07"],
+    vol_08_denizens:  ["vol_08_denizens", "vol_08_realm_denizens", "vol_08_npcs", "vol_08_npc", "vol_8_denizens", "vol_08"]
+  };
+
+  const _resolvedVolCoverCache = {};
+
   function getVolumeCoverCandidates(slug, isBack = false) {
-    const base = isBack ? `${slug}_back` : slug;
-    return [
-      `assets/ui/volumes/${base}.png?v=7.7.41`,
-      `assets/ui/volumes/${base}.jpg?v=7.7.41`,
-      `assets/ui/volumes/${base}.jpeg?v=7.7.41`,
-      `assets/ui/volumes/${base}.PNG?v=7.7.41`,
-      `assets/ui/volumes/${base}.JPG?v=7.7.41`,
-      `assets/ui/volumes/${base}.JPEG?v=7.7.41`,
-      `assets/ui/volumes/${base}.webp?v=7.7.41`,
-      `assets/ui/${base}.png?v=7.7.41`,
-      `assets/ui/${base}.jpg?v=7.7.41`,
-      `assets/ui/${base}.jpeg?v=7.7.41`
-    ];
+    const roots = VOLUME_SLUG_ALIASES[slug] || [slug];
+    const exts = ["png", "jpg", "jpeg", "PNG", "JPG", "JPEG", "webp"];
+    const dirs = ["assets/ui/volumes", "assets/volumes", "assets/ui"];
+    const out = [];
+    dirs.forEach(d => {
+      roots.forEach(r => {
+        const names = isBack ? [`${r}_back`, `${r}-back`, `${r}back`] : [r];
+        names.forEach(n => {
+          exts.forEach(ext => out.push(`${d}/${n}.${ext}?v=7.7.45`));
+        });
+      });
+    });
+    return Array.from(new Set(out));
+  }
+
+  function probeVolumeCoverArt(cacheKey, candidates, imgEl, stageEl, fbEl) {
+    if (!imgEl || !stageEl) return;
+    if (_resolvedVolCoverCache[cacheKey]) {
+      imgEl.src = _resolvedVolCoverCache[cacheKey];
+      stageEl.style.opacity = "1";
+      if (fbEl) fbEl.style.display = "none";
+      return;
+    }
+    let idx = 0;
+    let settled = false;
+    const BATCH = 6;
+
+    const runBatch = () => {
+      if (settled || !imgEl.isConnected) return;
+      if (idx >= candidates.length) return;
+      const slice = candidates.slice(idx, idx + BATCH);
+      idx += slice.length;
+      let pending = slice.length;
+      slice.forEach(url => {
+        const p = new Image();
+        p.onload = () => {
+          if (settled || !imgEl.isConnected) return;
+          settled = true;
+          _resolvedVolCoverCache[cacheKey] = url;
+          imgEl.src = url;
+          stageEl.style.opacity = "1";
+          if (fbEl) fbEl.style.display = "none";
+        };
+        p.onerror = () => {
+          pending--;
+          if (!settled && pending <= 0) runBatch();
+        };
+        p.src = url;
+      });
+    };
+    runBatch();
   }
 
   function getAdjacentVolumeKey(shelfKey, delta) {
@@ -846,6 +897,9 @@
       .cx-binder-name { font-size:0.64rem; font-weight:800; color:#fef3c7; line-height:1.15; text-shadow:0 1px 3px #000; }
       .cx-binder-id { font-family:system-ui,sans-serif; font-size:0.53rem; color:#fbbf24; font-weight:800; letter-spacing:0.5px; }
       .cx-binder-slot:not(.owned) .cx-binder-id { color:#8a5a18; font-size:0.58rem; }
+      .cx-binder-slot.is-shadow-card { border-color:rgba(138,90,24,0.65); background:#0c0805; }
+      .cx-binder-slot.is-shadow-card::after { opacity:0.35; }
+      .cx-binder-slot.is-shadow-card .cx-binder-name { color:#cbd5e1; letter-spacing:1.2px; }
 
       .cx-topbar { display:flex; justify-content:space-between; align-items:center; padding:0 2px 6px; color:#f3d28e; font-size:0.66rem; font-weight:800; letter-spacing:0.7px; }
       .cx-close-btn { background:rgba(15,23,42,0.8); border:1px solid #b48a3e; color:#fef08a; border-radius:8px; padding:3px 9px; font-weight:900; cursor:pointer; }
@@ -968,6 +1022,8 @@
         "assets/events/evt_peddler.png",
         "assets/events/evt_peddler.jpg",
         "assets/events/evt_peddler.webp",
+        "assets/npc/npc_wandering_peddler.png",
+        "assets/npcs/npc_wandering_peddler.png",
         "assets/npcs/npc_10_rift_walker.png",
         "assets/events/wild_04.png"
       );
@@ -985,9 +1041,50 @@
 
   const EVENT_NPC_KEYWORDS = /\b(peddler|merchant|trader|vendor|bard|minstrel|hermit|monk|priest|priestess|cleric|oracle|seer|witch|wizard|mage|scholar|archivist|scribe|alchemist|apothecary|blacksmith|smith|forger|knight|paladin|sentinel|wanderer|traveler|wayfarer|pilgrim|stranger|gambler|trickster|jester|thief|rogue|bandit|hunter|ranger|scout|spirit|ghost|phantom|wraith|fairy|fae|nymph|dryad|druid|elder|sage|cartographer|collector|curator|chef|cook|innkeeper|ferryman|warden|guardian|child|girl|boy|old man|crone|beggar|king|queen|prince|angel|seraph|demon|imp|goblin|dwarf|elf|astrologer)\b/i;
 
+  const FALLBACK_WAYFARER_EVENT_CARDS = [
+    { card_id: "BLESS_02", card_name: "Wandering Herbalist", category: "Blessing" },
+    { card_id: "BLESS_04", card_name: "Starlight Pilgrim", category: "Blessing" },
+    { card_id: "BLESS_06", card_name: "Grove Druid's Blessing", category: "Blessing" },
+    { card_id: "BLESS_08", card_name: "Apprentice Forgesmith", category: "Blessing" },
+    { card_id: "BLESS_11", card_name: "Traveling Bard's Ballad", category: "Blessing" },
+    { card_id: "BLESS_14", card_name: "Generous Caravan Trader", category: "Blessing" },
+    { card_id: "BLESS_17", card_name: "Astral Seer's Counsel", category: "Blessing" },
+    { card_id: "HAZ_03",   card_name: "Tollbridge Mercenary", category: "Hazard" },
+    { card_id: "HAZ_07",   card_name: "Cursed Hermit's Warning", category: "Hazard" },
+    { card_id: "HAZ_12",   card_name: "Cutpurse of the Crossroads", category: "Hazard" },
+    { card_id: "HAZ_16",   card_name: "Phantom Ferryman", category: "Hazard" },
+    { card_id: "HAZ_19",   card_name: "Rift-Touched Zealot", category: "Hazard" },
+    { card_id: "WILD_01",  card_name: "The Blind Astrologer", category: "Wild Magic" },
+    { card_id: "WILD_03",  card_name: "Masked Dice Gambler", category: "Wild Magic" },
+    { card_id: "WILD_06",  card_name: "Wandering Alchemist", category: "Wild Magic" },
+    { card_id: "WILD_09",  card_name: "Mirror-Cloaked Stranger", category: "Wild Magic" },
+    { card_id: "WILD_12",  card_name: "Clockwork Tinker", category: "Wild Magic" },
+    { card_id: "WILD_15",  card_name: "Whispering Void Oracle", category: "Wild Magic" },
+    { card_id: "WILD_18",  card_name: "Fae Trickster of the Glade", category: "Wild Magic" },
+    { card_id: "WILD_20",  card_name: "The Forgotten Chronicler", category: "Wild Magic" }
+  ];
+
+  function getLiveEventRows() {
+    const tEvents = getTables().events;
+    if (Array.isArray(tEvents) && tEvents.length > 0) return tEvents;
+    const es = window.EventSystem || window.EventsEngine || {};
+    if (typeof es.getAllCards === "function") {
+      const c = es.getAllCards();
+      if (Array.isArray(c) && c.length > 0) return c;
+    }
+    if (typeof es.getDeck === "function") {
+      const c = es.getDeck();
+      if (Array.isArray(c) && c.length > 0) return c;
+    }
+    for (const k of ["CARDS", "EVENT_CARDS", "DECK", "cards", "deck"]) {
+      if (Array.isArray(es[k]) && es[k].length > 0) return es[k];
+    }
+    return [];
+  }
+
   function extractEventDeckNpcs(sd) {
     const discovered = (sd.eventsDiscovered && typeof sd.eventsDiscovered === "object") ? sd.eventsDiscovered : {};
-    const rawEvents = getTables().events || [];
+    const rawEvents = getLiveEventRows();
     const results = [];
     const seenIds = new Set(["EVT_PEDDLER"]);
 
@@ -1015,7 +1112,7 @@
         npcImgs.push(String(row.npc_portrait || row.npc_asset || row.portrait_asset));
       }
       if (slug) {
-        npcImgs.push(`assets/npcs/${slug}.png`, `assets/npcs/npc_${slug}.png`);
+        npcImgs.push(`assets/npc/${slug}.png`, `assets/npc/npc_${slug}.png`, `assets/npcs/${slug}.png`, `assets/npcs/npc_${slug}.png`);
       }
       npcImgs.push(...getEventCardImageCandidates(cid, row));
 
@@ -1026,12 +1123,35 @@
       results.push({
         cid,
         name: npcDisplayName,
-        role: `${cat} Encounter (${cid})`,
+        role: `${cat} (${cid})`,
         desc: loreText,
         isMet,
         cands: npcImgs
       });
     });
+
+    if (results.length === 0) {
+      const byId = {};
+      rawEvents.forEach(r => {
+        const k = String(r.card_id || r.event_id || r.id || "").trim().toUpperCase();
+        if (k) byId[k] = r;
+      });
+      FALLBACK_WAYFARER_EVENT_CARDS.forEach(fb => {
+        const cid = fb.card_id;
+        const live = byId[cid] || null;
+        const isMet = Boolean(discovered[cid]);
+        const name = (live && (live.npc_name || live.card_name || live.title || live.name)) || fb.card_name;
+        const cat = (live && (live.category || live.card_type)) || fb.category;
+        results.push({
+          cid,
+          name,
+          role: `${cat} (${cid})`,
+          desc: `Encountered on the board via Event Card ${cid}.`,
+          isMet,
+          cands: getEventCardImageCandidates(cid, live)
+        });
+      });
+    }
 
     return results;
   }
@@ -1086,7 +1206,7 @@
       isBoss: false,
       isSeen: mimicSeen,
       lore: mimicSeen ? (loreMap.MIMIC_CHEST || "Gold on the trim, ruby eyes beneath the lid. Known quote: 'FOOD!'") : "Lurks disguised among Astral Event chests.",
-      cands: ["assets/enemies/enemy_mimic.png", "assets/npcs/npc_18_gilded_mimic.png", "assets/enemies/npc_18_gilded_mimic.png"]
+      cands: ["assets/npc/enemy_mimic.png", "assets/enemies/enemy_mimic.png", "assets/npcs/npc_18_gilded_mimic.png", "assets/enemies/npc_18_gilded_mimic.png"]
     });
 
     const sbDefs = (window.OtherRealm && Array.isArray(window.OtherRealm.SUPERBOSSES)) ? window.OtherRealm.SUPERBOSSES : [];
@@ -1100,7 +1220,7 @@
         elem: "All Elements",
         isSeen: orinLoreRevealed,
         vanquished: Boolean(orDefeated.sb_00_orin),
-        cands: ["assets/npcs/orin.png", "assets/npcs/portrait_orin.png", "assets/npcs/orin_portrait.png", "assets/npcs/archivist_orin.png", "assets/other_realm/orin.png", "assets/ui/orin_portrait.png", "assets/ui/icons/ui_icon_sb_00_orin.png", "assets/enemies/sb_00_orin.png", "assets/ui/icons/ui_cloud.png"],
+        cands: ["assets/npc/npc_orin.png", "assets/npcs/npc_orin.png", "assets/npcs/orin.png", "assets/npcs/portrait_orin.png", "assets/other_realm/orin.png", "assets/ui/orin_portrait.png", "assets/ui/icons/ui_cloud.png"],
         lore: orinLoreRevealed
           ? "Keeper of the First Haven and chronicler of the Astral Cloud. Prefers brewing tea over dueling for his cardigan—for now."
           : "Sealed First Sovereign Card — Conquer all 4 Other Realm Havens and solve Orin's final riddle to reveal."
@@ -1199,7 +1319,7 @@
   // 2. VOL II CHAPTERS (3 Pages: Blessings | Hazards | Wild Magic & Rift)
   function buildBinderChapters(sd) {
     const discovered = (sd.eventsDiscovered && typeof sd.eventsDiscovered === "object") ? sd.eventsDiscovered : {};
-    const rawEvents = getTables().events || [];
+    const rawEvents = getLiveEventRows();
     const cards = rawEvents.length > 0
       ? rawEvents.slice()
       : Array.from({ length: 60 }, (_, i) => {
@@ -1228,25 +1348,17 @@
         ${subset.map(c => {
           const cid = String(c.card_id || "").toUpperCase();
           const owned = Boolean(discovered[cid]);
-          if (!owned) {
-            return `
-              <div class="cx-binder-slot">
-                <div style="font-size:1.35rem;opacity:0.35;margin-bottom:4px;">🃏</div>
-                <div class="cx-binder-id">${escapeHtml(cid)}</div>
-                <div style="font-size:0.60rem;color:#8a5a18;margin-top:3px;">Undiscovered</div>
-              </div>
-            `;
-          }
           const cands = getEventCardImageCandidates(cid, c);
           return `
-            <div class="cx-binder-slot owned">
+            <div class="cx-binder-slot ${owned ? "owned" : "owned is-shadow-card"}">
               ${renderSmartImgHtml(cands, {
                 className: "cx-binder-full-art",
-                alt: c.card_name || cid,
+                alt: owned ? (c.card_name || cid) : "???",
+                style: owned ? "" : "filter:brightness(0.08) contrast(1.15);opacity:0.88;",
                 fallbackGlyph: "🃏"
               })}
               <div class="cx-binder-caption">
-                <div class="cx-binder-name">${escapeHtml(c.card_name || cid)}</div>
+                <div class="cx-binder-name">${owned ? escapeHtml(c.card_name || cid) : "???"}</div>
                 <div class="cx-binder-id">${escapeHtml(cid)}</div>
               </div>
             </div>
@@ -1828,20 +1940,13 @@
         role: "Keeper of the First Haven",
         isMet: true,
         cands: [
-          "assets/npcs/orin.png",
-          "assets/npcs/portrait_orin.png",
-          "assets/npcs/orin_portrait.png",
-          "assets/npcs/archivist_orin.png",
+          "assets/npc/npc_orin.png",
+          "assets/npc/orin.png",
           "assets/npcs/npc_orin.png",
-          "assets/npcs/npc_00_orin.png",
-          "assets/npcs/npc_03_archivist_orin.png",
+          "assets/npcs/orin.png",
+          "assets/npcs/archivist_orin.png",
           "assets/other_realm/orin.png",
-          "assets/other_realm/orin_portrait.png",
-          "assets/heroes/portraits/portrait_orin.png",
-          "assets/ui/orin_portrait.png",
-          "assets/ui/orin.png",
-          "assets/ui/icons/ui_icon_sb_00_orin.png",
-          "assets/enemies/sb_00_orin.png"
+          "assets/ui/orin_portrait.png"
         ],
         glyph: "🧙‍♂️",
         desc: "Chronicler of the Astral Cloud who pulled your party across the stars, sewed tether-charms into your coats, and tends his study in The Other Realm."
@@ -1851,17 +1956,15 @@
         role: "Silent Arbiter of the Study",
         isMet: true,
         cands: [
+          "assets/npc/npc_owl.png",
+          "assets/npc/npc_star_owl.png",
+          "assets/npc/orin_owl.png",
+          "assets/npc/owl.png",
+          "assets/npcs/npc_owl.png",
           "assets/npcs/orin_owl.png",
           "assets/npcs/owl.png",
-          "assets/npcs/star_owl.png",
-          "assets/npcs/portrait_owl.png",
-          "assets/npcs/npc_owl.png",
           "assets/other_realm/orin_owl.png",
-          "assets/other_realm/owl.png",
-          "assets/ui/orin_owl.png",
-          "assets/ui/owl.png",
           "assets/ui/icons/ui_owl.png",
-          "assets/ui/icons/owl.png",
           "assets/ui/icons/icon_owl.png"
         ],
         glyph: "🦉",
@@ -1872,14 +1975,13 @@
         role: "Wandering Peddler",
         isMet: true,
         cands: [
-          cleanLive(liveBarnabySrc),
+          "assets/npc/npc_barnaby.png",
+          "assets/npc/barnaby.png",
+          "assets/npcs/npc_barnaby.png",
           "assets/npcs/npc_01_wandering_peddler.png",
           "assets/npcs/barnaby.png",
-          "assets/npcs/portrait_barnaby.png",
-          "assets/npcs/barnaby_portrait.png",
           "assets/ui/npc_01_wandering_peddler.png",
-          "assets/ui/barnaby.png",
-          "assets/events/bless_14.png"
+          cleanLive(liveBarnabySrc)
         ].filter(Boolean),
         glyph: "🛒",
         desc: "Jovial proprietor of the 6-tab Astral Emporium at Tiles 25, 50, and 75 across all five realms—even when volcanic ash ruins his velvet coat."
@@ -1889,15 +1991,14 @@
         role: "Titan of the Anvil",
         isMet: true,
         cands: [
-          cleanLive(liveSmithSrc),
+          "assets/npc/npc_blacksmith.png",
+          "assets/npc/blacksmith.png",
+          "assets/npcs/npc_blacksmith.png",
           "assets/npcs/npc_02_spectral_blacksmith.png",
           "assets/npcs/astral_blacksmith.png",
           "assets/npcs/blacksmith.png",
-          "assets/npcs/portrait_blacksmith.png",
           "assets/ui/npc_02_spectral_blacksmith.png",
-          "assets/npcs/blacksmith_forge_bg.png",
-          "assets/events/bless_08.png",
-          "assets/events/wild_08.png"
+          cleanLive(liveSmithSrc)
         ].filter(Boolean),
         glyph: "🔨",
         desc: "Towering spectral smith whose anvil wakes after each Realm Boss falls, permanently tempering your 10 equipment slots across all future runs."
@@ -1907,13 +2008,12 @@
         role: "Rift Smuggler",
         isMet: peddlerMet,
         cands: [
+          "assets/npc/npc_wandering_peddler.png",
+          "assets/npc/npc_peddler.png",
+          "assets/npc/npc_mysterious_peddler.png",
+          "assets/npcs/npc_wandering_peddler.png",
           "assets/npcs/npc_10_rift_walker.png",
           "assets/npcs/mysterious_peddler.png",
-          "assets/npcs/peddler.png",
-          "assets/npcs/rift_peddler.png",
-          "assets/npcs/portrait_peddler.png",
-          "assets/ui/npc_10_rift_walker.png",
-          "assets/ui/peddler.png",
           "assets/events/evt_peddler.png"
         ],
         glyph: "🧳",
@@ -1926,10 +2026,10 @@
         role: "Voracious Chest Trickster",
         isMet: mimicMet,
         cands: [
-          "assets/npcs/npc_18_gilded_mimic.png",
+          "assets/npc/enemy_mimic.png",
           "assets/enemies/enemy_mimic.png",
-          "assets/enemies/npc_18_gilded_mimic.png",
-          "assets/npcs/mimic.png"
+          "assets/npcs/npc_18_gilded_mimic.png",
+          "assets/enemies/npc_18_gilded_mimic.png"
         ],
         glyph: "🎁",
         desc: mimicMet
@@ -1972,30 +2072,26 @@
         tabLabel: `II. Wayfarers (${metEventCnt}/${eventNpcs.length})`,
         kicker: "CHAPTER II",
         title: "Event Deck Wayfarers",
-        subtitle: "Wandering spirits, scholars, and strangers met through Astral Event cards.",
+        subtitle: "Shadowed encounters illuminate with their Astral Event card art once met on the board.",
         countBadge: `${metEventCnt} / ${eventNpcs.length}`,
-        bodyHtml: () => eventNpcs.length > 0
-          ? `
-            <div class="cx-hero-list" style="gap:6px;">
-              ${eventNpcs.map(en => `
-                <div class="cx-hero-row" style="padding:6px;${en.isMet ? "border-color:#b48a3e;background:rgba(255,255,255,0.58);" : "opacity:0.64;"}">
-                  ${en.isMet
-                    ? renderSmartImgHtml(en.cands, {
-                        alt: en.name,
-                        style: "width:48px;height:60px;border-radius:7px;object-fit:cover;",
-                        fallbackGlyph: "🃏"
-                      })
-                    : `<span style="width:48px;height:60px;border-radius:7px;background:rgba(15,23,42,0.12);border:1px dashed rgba(138,90,24,0.45);display:inline-flex;align-items:center;justify-content:center;font-size:1.15rem;flex-shrink:0;">❔</span>`}
-                  <div style="min-width:0;">
-                    <b>${en.isMet ? escapeHtml(en.name) : "Undiscovered Encounter"}</b>
-                    <span style="font-size:0.58rem;color:#8a5a18;font-weight:800;"> • ${escapeHtml(en.role)}</span>
-                    <p>${en.isMet ? escapeHtml(en.desc) : `Trigger Event Card ${escapeHtml(en.cid)} on the board to record this encounter.`}</p>
-                  </div>
+        bodyHtml: () => `
+          <div class="cx-binder-grid">
+            ${eventNpcs.map(en => `
+              <div class="cx-binder-slot ${en.isMet ? "owned" : "owned is-shadow-card"}">
+                ${renderSmartImgHtml(en.cands, {
+                  className: "cx-binder-full-art",
+                  alt: en.isMet ? en.name : "???",
+                  style: en.isMet ? "" : "filter:brightness(0.08) contrast(1.15);opacity:0.88;",
+                  fallbackGlyph: "🃏"
+                })}
+                <div class="cx-binder-caption">
+                  <div class="cx-binder-name">${en.isMet ? escapeHtml(en.name) : "???"}</div>
+                  <div class="cx-binder-id">${escapeHtml(en.role)}</div>
                 </div>
-              `).join("")}
-            </div>
-          `
-          : `<div class="cx-callout">Draw Astral Event cards during your runs to record wandering travelers and fateful encounters from the 60-card Event Deck!</div>`
+              </div>
+            `).join("")}
+          </div>
+        `
       }
     ];
   }
@@ -2018,9 +2114,9 @@
     const pageEl = document.getElementById("cx-page-el");
     if (!pageEl) return;
     const meta = VOLUME_META[shelfKey] || VOLUME_META.bestiary;
+    const cacheKey = `front:${meta.slug}`;
+    const cachedUrl = _resolvedVolCoverCache[cacheKey] || "";
     const cands = getVolumeCoverCandidates(meta.slug, false);
-    const primary = cands[0];
-    const fallbacks = cands.slice(1).join("|");
     const shelfIdx = SHELF_ORDER.indexOf(shelfKey);
     const prevShelf = shelfIdx > 0 ? SHELF_ORDER[shelfIdx - 1] : null;
     const prevMeta = prevShelf ? VOLUME_META[prevShelf] : null;
@@ -2030,29 +2126,35 @@
 
     pageEl.className = "cx-page" + (animDir ? " flip-in" : "");
     pageEl.innerHTML = `
-      <div class="cx-cover-art-stage" id="cx-vol-cover-stage">
-        <div class="cx-cover-art-box">
-          <img
-            class="cx-cover-art-img"
-            src="${primary}"
-            alt="${escapeHtml(meta.roman + " — " + meta.title)}"
-            data-fallbacks="${fallbacks}"
-            onerror="var l=(this.dataset.fallbacks||'').split('|').filter(Boolean);if(l.length){this.dataset.fallbacks=l.slice(1).join('|');this.src=l[0];}else{var st=document.getElementById('cx-vol-cover-stage');if(st)st.style.display='none';var fb=document.getElementById('cx-vol-cover-fb');if(fb)fb.style.display='flex';}"
-          />
-          <button type="button" class="cx-cover-body-hit cx-vol-open-trigger" style="width:100%;" title="Tap to Open ${escapeHtml(meta.title)}" aria-label="Open ${escapeHtml(meta.title)}">
-            <span class="cx-cover-tap-pill">TAP TO OPEN ▶</span>
-          </button>
-        </div>
-      </div>
-      <div class="cx-cover cx-vol-fallback-tome" id="cx-vol-cover-fb" style="display:none;background:${meta.grad};border-color:${meta.border};">
+      <div class="cx-cover cx-vol-fallback-tome cx-vol-open-trigger" id="cx-vol-cover-fb" style="cursor:pointer;display:${cachedUrl ? "none" : "flex"};background:${meta.grad};border-color:${meta.border};">
         <div class="cx-cover-crest">${meta.crest}</div>
         <div class="cx-cover-kicker">${escapeHtml(meta.roman)}</div>
         <h1 class="cx-cover-title">${escapeHtml(meta.title)}</h1>
         <div class="cx-cover-rule"></div>
-        <p class="cx-cover-sub">${escapeHtml(meta.subtitle)}</p>
-        <button type="button" class="cx-open-btn cx-vol-open-trigger">TAP TO OPEN ▶</button>
+        <p class="cx-cover-sub" style="margin-bottom:0;">${escapeHtml(meta.subtitle)}</p>
+      </div>
+      <div class="cx-cover-art-stage" id="cx-vol-cover-stage" style="position:absolute;inset:0;z-index:2;opacity:${cachedUrl ? "1" : "0"};transition:opacity 0.16s ease;">
+        <div class="cx-cover-art-box">
+          <img
+            id="cx-vol-front-img"
+            class="cx-cover-art-img"
+            src="${cachedUrl || "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"}"
+            alt="${escapeHtml(meta.roman + " — " + meta.title)}"
+          />
+          <button type="button" class="cx-cover-body-hit cx-vol-open-trigger" style="width:100%;" title="Tap to Open ${escapeHtml(meta.title)}" aria-label="Open ${escapeHtml(meta.title)}"></button>
+        </div>
       </div>
     `;
+
+    if (!cachedUrl) {
+      probeVolumeCoverArt(
+        cacheKey,
+        cands,
+        document.getElementById("cx-vol-front-img"),
+        document.getElementById("cx-vol-cover-stage"),
+        document.getElementById("cx-vol-cover-fb")
+      );
+    }
 
     pageEl.querySelectorAll(".cx-vol-open-trigger").forEach(btn => {
       btn.onclick = () => goToVolumePage(1);
@@ -2080,9 +2182,9 @@
     const pageEl = document.getElementById("cx-page-el");
     if (!pageEl) return;
     const meta = VOLUME_META[shelfKey] || VOLUME_META.bestiary;
+    const cacheKey = `back:${meta.slug}`;
+    const cachedUrl = _resolvedVolCoverCache[cacheKey] || "";
     const cands = getVolumeCoverCandidates(meta.slug, true);
-    const primary = cands[0];
-    const fallbacks = cands.slice(1).join("|");
 
     const nextShelf = getAdjacentVolumeKey(shelfKey, 1);
     const nextMeta = VOLUME_META[nextShelf] || VOLUME_META.bestiary;
@@ -2096,31 +2198,34 @@
 
     pageEl.className = "cx-page" + (animDir ? " flip-in" : "");
     pageEl.innerHTML = `
-      <div class="cx-cover-art-stage" id="cx-vol-back-stage">
-        <div class="cx-cover-art-box">
-          <img
-            class="cx-cover-art-img"
-            src="${primary}"
-            alt="${escapeHtml(meta.roman + " — Back Cover")}"
-            data-fallbacks="${fallbacks}"
-            onerror="var l=(this.dataset.fallbacks||'').split('|').filter(Boolean);if(l.length){this.dataset.fallbacks=l.slice(1).join('|');this.src=l[0];}else{var st=document.getElementById('cx-vol-back-stage');if(st)st.style.display='none';var fb=document.getElementById('cx-vol-back-fb');if(fb)fb.style.display='flex';}"
-          />
-          <button type="button" class="cx-cover-body-hit cx-vol-next-tome-trigger" style="width:100%;" title="${escapeHtml(nextPromptLabel)}" aria-label="${escapeHtml(nextPromptLabel)}"></button>
-          <div class="cx-back-cover-actions">
-            <button type="button" class="cx-next-vol-pill cx-vol-next-tome-trigger">${escapeHtml(nextPromptLabel)}</button>
-            <button type="button" class="cx-reopen-vol-pill cx-vol-prev-ch-trigger">◀ BACK INSIDE ${escapeHtml(meta.shortRoman.toUpperCase())}</button>
-          </div>
-        </div>
-      </div>
-      <div class="cx-cover is-back-fallback" id="cx-vol-back-fb" style="display:none;background:${meta.grad};border-color:${meta.border};">
+      <div class="cx-cover is-back-fallback cx-vol-next-tome-trigger" id="cx-vol-back-fb" style="cursor:pointer;display:${cachedUrl ? "none" : "flex"};background:${meta.grad};border-color:${meta.border};">
         <div class="cx-back-seal-ring">${meta.crest}</div>
         <div class="cx-cover-kicker">END OF ${escapeHtml(meta.roman)}</div>
         <div class="cx-cover-rule"></div>
-        <p class="cx-cover-sub" style="margin-bottom:22px;">${escapeHtml(meta.title)} Closed</p>
-        <button type="button" class="cx-next-vol-pill cx-vol-next-tome-trigger" style="margin-bottom:8px;">${escapeHtml(nextPromptLabel)}</button>
-        <button type="button" class="cx-reopen-vol-pill cx-vol-prev-ch-trigger">◀ BACK INSIDE ${escapeHtml(meta.shortRoman.toUpperCase())}</button>
+        <p class="cx-cover-sub" style="margin-bottom:0;">${escapeHtml(meta.title)} Closed</p>
+      </div>
+      <div class="cx-cover-art-stage" id="cx-vol-back-stage" style="position:absolute;inset:0;z-index:2;opacity:${cachedUrl ? "1" : "0"};transition:opacity 0.16s ease;">
+        <div class="cx-cover-art-box">
+          <img
+            id="cx-vol-back-img"
+            class="cx-cover-art-img"
+            src="${cachedUrl || "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"}"
+            alt="${escapeHtml(meta.roman + " — Back Cover")}"
+          />
+          <button type="button" class="cx-cover-body-hit cx-vol-next-tome-trigger" style="width:100%;" title="${escapeHtml(nextPromptLabel)}" aria-label="${escapeHtml(nextPromptLabel)}"></button>
+        </div>
       </div>
     `;
+
+    if (!cachedUrl) {
+      probeVolumeCoverArt(
+        cacheKey,
+        cands,
+        document.getElementById("cx-vol-back-img"),
+        document.getElementById("cx-vol-back-stage"),
+        document.getElementById("cx-vol-back-fb")
+      );
+    }
 
     pageEl.querySelectorAll(".cx-vol-next-tome-trigger").forEach(btn => {
       btn.onclick = () => advanceToNextVolume();
