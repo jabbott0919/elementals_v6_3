@@ -1,4 +1,4 @@
-// codex.js — Elementals v7.7.42 "The Astral Cloud & The Aetherguard Encyclopedia"
+// codex.js — Elementals v7.7.44 "The Astral Cloud & The Aetherguard Encyclopedia"
 // Rulebook Guide (with Full Cover & Spoiler-Free Forge) + 8-Volume Paginated Collector's Tomes:
 // Every Volume flows like a real book: Front Cover -> Dedicated Chapter Pages -> Back Cover -> Next Volume's Front Cover!
 (function () {
@@ -87,8 +87,10 @@
       if (!clean) return;
       out.push(clean);
       if (/\.png(\?.*)?$/i.test(clean)) {
-        const upper = clean.replace(/\.png(\?.*)?$/i, ".PNG$1");
-        if (upper !== clean) out.push(upper);
+        out.push(clean.replace(/\.png(\?.*)?$/i, ".PNG$1"));
+        out.push(clean.replace(/\.png(\?.*)?$/i, ".jpg$1"));
+        out.push(clean.replace(/\.png(\?.*)?$/i, ".jpeg$1"));
+        out.push(clean.replace(/\.png(\?.*)?$/i, ".webp$1"));
       }
     });
     return Array.from(new Set(out));
@@ -200,7 +202,16 @@
     const imgs = Array.from(containerEl.querySelectorAll("img[data-cx-candidates]"));
     if (!imgs.length) return;
 
-    if ("IntersectionObserver" in window) {
+    // Eagerly queue the first 10 above-the-fold images immediately (avoids CSS 3D flip-in IntersectionObserver blind spots)
+    const eager = imgs.slice(0, 10);
+    const lazyRest = imgs.slice(10);
+    eager.forEach(el => {
+      el.dataset.cxQueued = "1";
+      _imgQueue.push(el);
+    });
+    pumpSmartImageQueue(gen);
+
+    if (lazyRest.length > 0 && "IntersectionObserver" in window) {
       _imgObserver = new IntersectionObserver((entries) => {
         if (gen !== _loadGeneration) return;
         entries.forEach(ent => {
@@ -216,10 +227,13 @@
         pumpSmartImageQueue(gen);
       }, {
         root: containerEl,
-        rootMargin: "280px 0px",
+        rootMargin: "320px 0px",
         threshold: 0.01
       });
-      imgs.forEach(el => _imgObserver.observe(el));
+      lazyRest.forEach(el => _imgObserver.observe(el));
+    } else if (lazyRest.length > 0) {
+      lazyRest.forEach(el => { el.dataset.cxQueued = "1"; _imgQueue.push(el); });
+      pumpSmartImageQueue(gen);
     } else {
       imgs.forEach(el => { el.dataset.cxQueued = "1"; _imgQueue.push(el); });
       pumpSmartImageQueue(gen);
@@ -795,7 +809,7 @@
     style.textContent = `
       #modal-codex { position:fixed; inset:0; z-index:125; background:rgba(3,6,14,0.82); display:none; align-items:center; justify-content:center; padding:10px; backdrop-filter:blur(4px); }
       .cx-book-wrap { position:relative; width:100%; max-width:430px; height:min(88vh, 720px); perspective:1400px; display:flex; align-items:stretch; }
-      .cx-tome { position:relative; flex:1; min-width:0; background:linear-gradient(135deg,#2a1b12 0%,#1a110b 100%); border:3px solid #b48a3e; border-radius:10px 16px 16px 10px; padding:10px 10px 10px 16px; box-shadow:0 20px 55px rgba(0,0,0,0.85), inset 8px 0 18px rgba(0,0,0,0.65); display:flex; flex-direction:column; overflow:hidden; }
+      .cx-tome { position:relative; flex:1; min-width:0; background:linear-gradient(135deg,#2a1b12 0%,#1a110b 100%); border:3px solid #b48a3e; border-radius:10px 16px 16px 10px; padding:7px 5px 7px 10px; box-shadow:0 20px 55px rgba(0,0,0,0.85), inset 6px 0 14px rgba(0,0,0,0.65); display:flex; flex-direction:column; overflow:hidden; }
       .cx-spine { position:absolute; left:0; top:0; bottom:0; width:10px; background:linear-gradient(90deg,#120b07,#4f361a,#1b1109); border-right:1px solid rgba(251,191,36,0.4); }
       .cx-shelf-bar { display:flex; gap:4px; overflow-x:auto; padding:0 2px 6px; margin:0 0 4px; -webkit-overflow-scrolling:touch; scrollbar-width:none; }
       .cx-shelf-bar::-webkit-scrollbar { display:none; }
@@ -835,13 +849,13 @@
 
       .cx-topbar { display:flex; justify-content:space-between; align-items:center; padding:0 2px 6px; color:#f3d28e; font-size:0.66rem; font-weight:800; letter-spacing:0.7px; }
       .cx-close-btn { background:rgba(15,23,42,0.8); border:1px solid #b48a3e; color:#fef08a; border-radius:8px; padding:3px 9px; font-weight:900; cursor:pointer; }
-      .cx-page-stage { position:relative; flex:1; transform-style:preserve-3d; overflow:hidden; border-radius:6px 10px 10px 6px; }
-      .cx-page-bg-layer { display:none; position:absolute; inset:0; background-image:var(--cx-page-bg-img); background-size:100% 100%; background-position:center; background-repeat:no-repeat; pointer-events:none; z-index:0; border-radius:6px 10px 10px 6px; }
+      .cx-page-stage { position:relative; flex:1; transform-style:preserve-3d; overflow:hidden; border-radius:8px; }
+      .cx-page-bg-layer { display:none; position:absolute; inset:0; background-image:var(--cx-page-bg-img); background-size:108.5% 100%; background-position:right center; background-repeat:no-repeat; pointer-events:none; z-index:0; border-radius:8px; }
       .cx-book-wrap.has-page-bg-art:not(.is-cover-page):not(.is-vol-cover) .cx-page-bg-layer { display:block; }
-      .cx-page { position:absolute; inset:0; z-index:1; background:radial-gradient(circle at 20% 10%,#f8eed4 0%,#ebd9ad 62%,#dfc68e 100%); color:#2b1d0e; padding:12px 12px 14px; overflow-y:auto; transform-origin:left center; transition:transform 0.42s cubic-bezier(0.22,0.61,0.36,1), opacity 0.28s ease; box-shadow:inset 12px 0 22px rgba(92,62,22,0.16); border:1px solid rgba(120,86,38,0.35); font-family:Georgia, 'Times New Roman', serif; }
-      .cx-book-wrap.has-page-bg-art:not(.is-cover-page):not(.is-vol-cover) .cx-page { background:transparent; box-shadow:none; border-color:rgba(120,86,38,0.22); padding:22px 20px 24px 26px; }
+      .cx-page { position:absolute; inset:0; z-index:1; background:radial-gradient(circle at 20% 10%,#f8eed4 0%,#ebd9ad 62%,#dfc68e 100%); color:#2b1d0e; padding:12px 11px 14px; overflow-y:auto; transform-origin:left center; transition:transform 0.42s cubic-bezier(0.22,0.61,0.36,1), opacity 0.28s ease; box-shadow:inset 10px 0 18px rgba(92,62,22,0.14); border:1px solid rgba(120,86,38,0.35); font-family:Georgia, 'Times New Roman', serif; }
+      .cx-book-wrap.has-page-bg-art:not(.is-cover-page):not(.is-vol-cover) .cx-page { background:transparent; box-shadow:none; border-color:rgba(120,86,38,0.22); padding:20px 16px 22px 16px; }
       .cx-book-wrap.has-page-bg-art:not(.is-cover-page):not(.is-vol-cover) .cx-page.flip-out-next,
-      .cx-book-wrap.has-page-bg-art:not(.is-cover-page):not(.is-vol-cover) .cx-page.flip-out-prev { background-image:var(--cx-page-bg-img); background-size:100% 100%; background-position:center; }
+      .cx-book-wrap.has-page-bg-art:not(.is-cover-page):not(.is-vol-cover) .cx-page.flip-out-prev { background-image:var(--cx-page-bg-img); background-size:108.5% 100%; background-position:right center; }
       .cx-page.flip-out-next { transform:rotateY(-85deg); opacity:0; }
       .cx-page.flip-out-prev { transform:rotateY(55deg); opacity:0; }
       .cx-page.flip-in { animation:cxPageIn 0.34s ease; }
@@ -853,7 +867,7 @@
       .cx-back-seal-ring { width:84px; height:84px; border-radius:50%; border:2px solid rgba(251,191,36,0.55); background:rgba(0,0,0,0.28); display:flex; align-items:center; justify-content:center; font-size:2rem; box-shadow:0 0 20px rgba(0,0,0,0.6), inset 0 0 14px rgba(251,191,36,0.18); margin-bottom:10px; }
       .cx-cover-art-stage { width:100%; height:100%; display:flex; align-items:center; justify-content:center; }
       .cx-cover-art-box { position:relative; aspect-ratio:3 / 4; height:100%; max-width:100%; max-height:100%; display:flex; align-items:center; justify-content:center; border-radius:10px; overflow:hidden; box-shadow:0 18px 46px rgba(0,0,0,0.88); }
-      .cx-cover-art-img { width:100%; height:100%; object-fit:fill; display:block; user-select:none; -webkit-user-drag:none; }
+      .cx-cover-art-img { width:100%; height:100%; object-fit:fill; display:block; user-select:none; -webkit-user-drag:none; transform:scale(1.015); transform-origin:center; }
       .cx-cover-body-hit { position:absolute; left:0; top:0; bottom:0; width:90.8%; background:transparent; border:none; padding:0; cursor:pointer; }
       .cx-cover-tap-pill { position:absolute; left:50%; top:63.5%; transform:translate(-50%, -50%); white-space:nowrap; background:rgba(15,10,6,0.84); border:1.5px solid rgba(254,240,138,0.82); color:#fef08a; font-family:system-ui,sans-serif; font-size:0.63rem; font-weight:900; letter-spacing:1.1px; padding:6px 16px; border-radius:999px; box-shadow:0 5px 16px rgba(0,0,0,0.85); transition:transform 0.14s ease, background 0.14s ease; }
       .cx-cover-body-hit:active .cx-cover-tap-pill { transform:translate(-50%, -50%) scale(0.95); background:rgba(180,83,9,0.92); }
@@ -872,9 +886,13 @@
       .cx-book-wrap.is-cover-page.has-cover-art .cx-page { background:transparent; border:none; box-shadow:none; padding:0; overflow:hidden; display:flex; align-items:center; justify-content:center; }
       .cx-book-wrap.is-cover-page.has-cover-art #cx-tabs { display:none !important; }
 
-      /* Volume Front & Back Cover chrome */
-      .cx-book-wrap.is-vol-cover .cx-page-stage { border-radius:10px; }
-      .cx-book-wrap.is-vol-cover .cx-page { background:transparent; border:none; box-shadow:none; padding:2px 0; overflow:hidden; display:flex; align-items:center; justify-content:center; }
+      /* Volume Front & Back Cover chrome (Zero outer margin strip + no floating pills) */
+      .cx-book-wrap.is-vol-cover .cx-page-stage { border-radius:9px; background:#0c0704; }
+      .cx-book-wrap.is-vol-cover .cx-page { background:transparent; border:none; box-shadow:none; padding:0; overflow:hidden; display:flex; align-items:stretch; justify-content:stretch; }
+      .cx-book-wrap.is-vol-cover .cx-cover-art-stage { width:100%; height:100%; }
+      .cx-book-wrap.is-vol-cover .cx-cover-art-box { width:100%; height:100%; aspect-ratio:auto; border-radius:9px; }
+      .cx-book-wrap.is-vol-cover .cx-cover-art-img { width:100%; height:100%; object-fit:fill; transform:scale(1.022); transform-origin:center; }
+      .cx-cover-tap-pill, .cx-back-cover-actions { display:none !important; }
 
       .cx-cover-crest { font-size:2.4rem; color:#fbbf24; text-shadow:0 0 18px rgba(251,191,36,0.7); margin-bottom:6px; }
       .cx-cover-kicker { font-size:0.64rem; letter-spacing:2px; color:#fbbf24; font-family:system-ui,sans-serif; font-weight:900; margin-bottom:8px; }
@@ -974,21 +992,31 @@
     const seenIds = new Set(["EVT_PEDDLER"]);
 
     rawEvents.forEach(row => {
-      const cid = String(row.card_id || "").trim().toUpperCase();
+      const cid = String(row.card_id || row.event_id || row.id || "").trim().toUpperCase();
       if (!cid || seenIds.has(cid)) return;
       const explicitNpc = String(row.npc_name || row.speaker || row.character || "").trim();
-      const title = String(row.card_name || row.title || "").trim();
-      const body = String(row.flavor_text || row.description || row.event_text || row.prompt || row.summary || "").trim();
-      const combined = `${explicitNpc} ${title} ${body}`;
+      const title = String(row.card_name || row.event_name || row.name || row.title || "").trim();
+      const allValuesText = Object.values(row || {}).map(v => String(v || "")).join(" ");
+      const body = String(
+        row.flavor_text || row.description || row.event_text || row.narrative ||
+        row.story_text || row.card_text || row.prompt || row.summary || row.effect_desc || ""
+      ).trim();
+      const combined = `${explicitNpc} ${title} ${body} ${allValuesText}`;
       const isNpcCard = Boolean(explicitNpc) || EVENT_NPC_KEYWORDS.test(combined);
       if (!isNpcCard) return;
 
       seenIds.add(cid);
       const isMet = Boolean(discovered[cid]);
-      const cat = String(row.category || (cid.startsWith("BLESS") ? "Blessing" : (cid.startsWith("HAZ") ? "Hazard" : "Wild Magic"))).trim();
+      const cat = String(row.category || row.card_type || (cid.startsWith("BLESS") ? "Blessing" : (cid.startsWith("HAZ") ? "Hazard" : "Wild Magic"))).trim();
       const npcDisplayName = explicitNpc || title || cid;
+      const slug = typeof window.slugifyAssetName === "function" ? window.slugifyAssetName(npcDisplayName) : "";
       const npcImgs = [];
-      if (row.npc_portrait || row.npc_asset) npcImgs.push(String(row.npc_portrait || row.npc_asset));
+      if (row.npc_portrait || row.npc_asset || row.portrait_asset) {
+        npcImgs.push(String(row.npc_portrait || row.npc_asset || row.portrait_asset));
+      }
+      if (slug) {
+        npcImgs.push(`assets/npcs/${slug}.png`, `assets/npcs/npc_${slug}.png`);
+      }
       npcImgs.push(...getEventCardImageCandidates(cid, row));
 
       const loreText = body
@@ -1072,7 +1100,7 @@
         elem: "All Elements",
         isSeen: orinLoreRevealed,
         vanquished: Boolean(orDefeated.sb_00_orin),
-        cands: ["assets/npcs/orin.png", "assets/npcs/archivist_orin.png", "assets/ui/icons/ui_cloud.png", "assets/ui/icons/ui_other_realm.png"],
+        cands: ["assets/npcs/orin.png", "assets/npcs/portrait_orin.png", "assets/npcs/orin_portrait.png", "assets/npcs/archivist_orin.png", "assets/other_realm/orin.png", "assets/ui/orin_portrait.png", "assets/ui/icons/ui_icon_sb_00_orin.png", "assets/enemies/sb_00_orin.png", "assets/ui/icons/ui_cloud.png"],
         lore: orinLoreRevealed
           ? "Keeper of the First Haven and chronicler of the Astral Cloud. Prefers brewing tea over dueling for his cardigan—for now."
           : "Sealed First Sovereign Card — Conquer all 4 Other Realm Havens and solve Orin's final riddle to reveal."
@@ -1675,12 +1703,15 @@
           <div class="cx-grid-2">
             ${frames.map(f => {
               const owned = !f.ach || Boolean(unlockedAch[f.ach]);
+              const frameCands = typeof achSys.getFrameImageCandidates === "function"
+                ? achSys.getFrameImageCandidates(f)
+                : (f.img ? [f.img, ...(f.id === "frost" ? ["assets/ui/frames/frame_frostglass.png"] : [])] : []);
               return `
                 <div class="cx-mini-card" style="position:relative;overflow:hidden;${owned ? "border-color:#b48a3e;background:rgba(255,255,255,0.65);" : "opacity:0.62;"}">
                   ${owned
                     ? `<div class="cx-frame-preview-box">${
-                        f.img
-                          ? renderSmartImgHtml([f.img], { alt: f.label, trimMode: "frame", fallbackGlyph: "🖼️" })
+                        frameCands.length
+                          ? renderSmartImgHtml(frameCands, { alt: f.label, trimMode: "frame", fallbackGlyph: "🖼️" })
                           : `<span style="font-size:0.55rem;color:#94a3b8;font-family:system-ui,sans-serif;font-weight:800;">DEFAULT SLATE</span>`
                       }</div>`
                     : ""}
@@ -1702,12 +1733,13 @@
           <div class="cx-grid-2">
             ${backgrounds.map(b => {
               const owned = !b.ach || Boolean(unlockedAch[b.ach]);
-              const bgCands = [
-                b.img || "",
-                b.img ? b.img.replace(/\.png$/i, ".jpg") : "",
-                b.img ? b.img.replace(/\.png$/i, ".webp") : "",
-                b.fallbackImg || ""
-              ].filter(Boolean);
+              const bgCands = typeof achSys.getBackgroundImageCandidates === "function"
+                ? achSys.getBackgroundImageCandidates(b)
+                : [
+                    b.img || "",
+                    ...(Array.isArray(b.altImgs) ? b.altImgs : []),
+                    b.fallbackImg || ""
+                  ].filter(Boolean);
               return `
                 <div class="cx-mini-card" style="align-items:center;text-align:center;position:relative;overflow:hidden;${owned ? "border-color:#b48a3e;background:rgba(255,255,255,0.65);" : "opacity:0.62;"}">
                   ${owned
@@ -1785,12 +1817,32 @@
     const mimicMet = Boolean(seenEnemies.MIMIC_CHEST || Number(achStats.mimicsSlain || 0) > 0);
     const peddlerMet = Boolean(discoveredEvents.EVT_PEDDLER || discoveredEvents.WILD_04 || Number(achStats.peddlerDeals || 0) > 0);
 
+    // Pull live modal DOM avatar srcs first if available so Denizen portraits match active in-game NPC portraits!
+    const liveBarnabySrc = (document.getElementById("shop-barnaby-avatar") && document.getElementById("shop-barnaby-avatar").getAttribute("src")) || "";
+    const liveSmithSrc = (document.getElementById("blacksmith-avatar") && document.getElementById("blacksmith-avatar").getAttribute("src")) || "";
+    const cleanLive = (s) => (s && !s.startsWith("data:")) ? s : "";
+
     const coreDenizens = [
       {
         name: "Archivist Orin",
         role: "Keeper of the First Haven",
         isMet: true,
-        cands: ["assets/npcs/orin.png", "assets/npcs/archivist_orin.png", "assets/ui/orin_portrait.png", "assets/ui/icons/ui_cloud.png"],
+        cands: [
+          "assets/npcs/orin.png",
+          "assets/npcs/portrait_orin.png",
+          "assets/npcs/orin_portrait.png",
+          "assets/npcs/archivist_orin.png",
+          "assets/npcs/npc_orin.png",
+          "assets/npcs/npc_00_orin.png",
+          "assets/npcs/npc_03_archivist_orin.png",
+          "assets/other_realm/orin.png",
+          "assets/other_realm/orin_portrait.png",
+          "assets/heroes/portraits/portrait_orin.png",
+          "assets/ui/orin_portrait.png",
+          "assets/ui/orin.png",
+          "assets/ui/icons/ui_icon_sb_00_orin.png",
+          "assets/enemies/sb_00_orin.png"
+        ],
         glyph: "🧙‍♂️",
         desc: "Chronicler of the Astral Cloud who pulled your party across the stars, sewed tether-charms into your coats, and tends his study in The Other Realm."
       },
@@ -1798,7 +1850,20 @@
         name: "Orin's Star-Owl",
         role: "Silent Arbiter of the Study",
         isMet: true,
-        cands: ["assets/npcs/orin_owl.png", "assets/ui/icons/ui_owl.png", "assets/ui/icons/icon_owl.png"],
+        cands: [
+          "assets/npcs/orin_owl.png",
+          "assets/npcs/owl.png",
+          "assets/npcs/star_owl.png",
+          "assets/npcs/portrait_owl.png",
+          "assets/npcs/npc_owl.png",
+          "assets/other_realm/orin_owl.png",
+          "assets/other_realm/owl.png",
+          "assets/ui/orin_owl.png",
+          "assets/ui/owl.png",
+          "assets/ui/icons/ui_owl.png",
+          "assets/ui/icons/owl.png",
+          "assets/ui/icons/icon_owl.png"
+        ],
         glyph: "🦉",
         desc: "Has watched empires fall through Orin's brass telescope without blinking once—and runs a ruthless 2d6 parlor wager from his perch."
       },
@@ -1806,7 +1871,16 @@
         name: "Barnaby",
         role: "Wandering Peddler",
         isMet: true,
-        cands: ["assets/npcs/npc_01_wandering_peddler.png", "assets/npcs/barnaby.png", "assets/ui/npc_01_wandering_peddler.png"],
+        cands: [
+          cleanLive(liveBarnabySrc),
+          "assets/npcs/npc_01_wandering_peddler.png",
+          "assets/npcs/barnaby.png",
+          "assets/npcs/portrait_barnaby.png",
+          "assets/npcs/barnaby_portrait.png",
+          "assets/ui/npc_01_wandering_peddler.png",
+          "assets/ui/barnaby.png",
+          "assets/events/bless_14.png"
+        ].filter(Boolean),
         glyph: "🛒",
         desc: "Jovial proprietor of the 6-tab Astral Emporium at Tiles 25, 50, and 75 across all five realms—even when volcanic ash ruins his velvet coat."
       },
@@ -1814,7 +1888,17 @@
         name: "The Astral Blacksmith",
         role: "Titan of the Anvil",
         isMet: true,
-        cands: ["assets/npcs/npc_02_spectral_blacksmith.png", "assets/npcs/astral_blacksmith.png", "assets/npcs/blacksmith.png", "assets/ui/icons/ui_forge.png"],
+        cands: [
+          cleanLive(liveSmithSrc),
+          "assets/npcs/npc_02_spectral_blacksmith.png",
+          "assets/npcs/astral_blacksmith.png",
+          "assets/npcs/blacksmith.png",
+          "assets/npcs/portrait_blacksmith.png",
+          "assets/ui/npc_02_spectral_blacksmith.png",
+          "assets/npcs/blacksmith_forge_bg.png",
+          "assets/events/bless_08.png",
+          "assets/events/wild_08.png"
+        ].filter(Boolean),
         glyph: "🔨",
         desc: "Towering spectral smith whose anvil wakes after each Realm Boss falls, permanently tempering your 10 equipment slots across all future runs."
       },
@@ -1822,7 +1906,16 @@
         name: "The Mysterious Peddler",
         role: "Rift Smuggler",
         isMet: peddlerMet,
-        cands: ["assets/npcs/npc_10_rift_walker.png", "assets/events/evt_peddler.png", "assets/events/wild_04.png"],
+        cands: [
+          "assets/npcs/npc_10_rift_walker.png",
+          "assets/npcs/mysterious_peddler.png",
+          "assets/npcs/peddler.png",
+          "assets/npcs/rift_peddler.png",
+          "assets/npcs/portrait_peddler.png",
+          "assets/ui/npc_10_rift_walker.png",
+          "assets/ui/peddler.png",
+          "assets/events/evt_peddler.png"
+        ],
         glyph: "🧳",
         desc: peddlerMet
           ? "Slips through cracks in the Astral Veil to offer unowned Mastery Relics—demanding either glittering Rubies or a harrowing Blood Pact."
@@ -1832,7 +1925,12 @@
         name: "The Gilded Mimic",
         role: "Voracious Chest Trickster",
         isMet: mimicMet,
-        cands: ["assets/npcs/npc_18_gilded_mimic.png", "assets/enemies/enemy_mimic.png", "assets/enemies/npc_18_gilded_mimic.png"],
+        cands: [
+          "assets/npcs/npc_18_gilded_mimic.png",
+          "assets/enemies/enemy_mimic.png",
+          "assets/enemies/npc_18_gilded_mimic.png",
+          "assets/npcs/mimic.png"
+        ],
         glyph: "🎁",
         desc: mimicMet
           ? "Disguises itself among Astral Event treasure chests with gleaming trim and hungry eyes. Can occasionally be bribed with cooked food ('FOOD!')."

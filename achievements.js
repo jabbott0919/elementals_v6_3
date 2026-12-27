@@ -114,7 +114,7 @@
     passive_hook_key: "start_shield_hp_pct",
     passive_hook_val: 0.35,
     effect_description: "Secret Mythic Relic: +25% All Elemental RES, +35% Start-Battle Max HP Shield, and +35% All-Stat Mastery Aura.",
-    icon_asset: "assets/relics/rel_36.png",
+    icon_asset: "assets/relics/rel_37_crown_of_the_purist.png",
     hidden_myth_reward: true
   };
 
@@ -1550,10 +1550,34 @@
     }
   };
 
+  function getFrameImageCandidates(meta) {
+    if (!meta || !meta.img) return [];
+    const base = meta.img;
+    const list = [
+      base,
+      base.replace(/\.png$/i, ".PNG"),
+      base.replace(/\.png$/i, ".jpg"),
+      base.replace(/\.png$/i, ".jpeg"),
+      base.replace(/\.png$/i, ".JPG"),
+      base.replace(/\.png$/i, ".webp")
+    ];
+    if (meta.id === "frost") {
+      list.push(
+        "assets/ui/frames/frame_frostglass.png",
+        "assets/ui/frames/frame_frostglass.PNG",
+        "assets/ui/frames/frame_frostglass.jpg",
+        "assets/ui/frames/frame_frostglass.jpeg",
+        "assets/ui/frames/frame_frostglass.webp"
+      );
+    }
+    return Array.from(new Set(list.filter(Boolean)));
+  }
+
   function renderFrameBannerOverlayHtml(frameId) {
     const meta = getFrameMeta(frameId);
-    if (!meta || !meta.img) return "";
-    return `<img src="${meta.img}" alt="" class="ach-card-frame-art" onload="window._autoTrimFrameImg&&window._autoTrimFrameImg(this);" data-fallbacks="${meta.img.replace(/\.png$/i, '.PNG')}" onerror="var l=(this.dataset.fallbacks||'').split('|').filter(Boolean);if(l.length){this.dataset.fallbacks=l.slice(1).join('|');this.src=l[0];}else{this.style.display='none';if(this.parentElement)this.parentElement.classList.remove('has-custom-frame');}" />`;
+    const cands = getFrameImageCandidates(meta);
+    if (!cands.length) return "";
+    return `<img src="${cands[0]}" alt="" class="ach-card-frame-art" onload="window._autoTrimFrameImg&&window._autoTrimFrameImg(this);" data-fallbacks="${cands.slice(1).join('|')}" onerror="var l=(this.dataset.fallbacks||'').split('|').filter(Boolean);if(l.length){this.dataset.fallbacks=l.slice(1).join('|');this.src=l[0];}else{this.style.display='none';if(this.parentElement)this.parentElement.classList.remove('has-custom-frame');}" />`;
   }
 
   function getUnlockedFrames(sd = getSave()) {
@@ -1575,7 +1599,7 @@
     { id: "hearth_banquet",    label: "Hearth Banquet",         img: "assets/ui/backgrounds/bg_hearth_banquet.png",       fallbackImg: "assets/events/bless_03.png",   ach: "ach_040", border: "#f59e0b", tint: "linear-gradient(160deg,rgba(120,53,15,0.80),rgba(15,23,42,0.94))", passive: { label: "25% Chance Not to Consume Cooked Meal When Eaten", stats: { saveMealOnEatPct: 25 } } },
     { id: "skylands",          label: "Celestial Skylands",     img: "assets/ui/backgrounds/bg_skylands.png",             fallbackImg: "assets/boards/bg_board_04.png",ach: "ach_005", border: "#67e8f9", tint: "linear-gradient(160deg,rgba(8,51,68,0.80),rgba(30,27,75,0.92))", passive: { label: "+8% Battle EXP & +5 Limit Break per Tile Stepped", stats: { battleExpPct: 8, tileStepLbFlat: 5 } } },
     { id: "rift_peddler",      label: "Rift Peddler's Tent",    img: "assets/ui/backgrounds/bg_rift_peddler.png",         fallbackImg: "assets/events/wild_04.png",    ach: "ach_063", border: "#c084fc", tint: "linear-gradient(160deg,rgba(59,7,100,0.84),rgba(9,13,22,0.95))", passive: { label: "20% Off Peddler Vault & Blood Pact Leaves 25% HP", stats: { peddlerDiscountPct: 20, peddlerSafeHpPct: 25 } } },
-    { id: "orins_study",       label: "Orin's Study",           img: "assets/ui/backgrounds/bg_orins_study.png",          fallbackImg: "assets/ui/waygate_b1.png",     ach: "ach_080", border: "#a78bfa", tint: "linear-gradient(160deg,rgba(46,16,101,0.82),rgba(15,23,42,0.94))", passive: { label: "+1 Extra Battle Duration on Any Cooked Meal Eaten", stats: { eatMealExtraFight: 1 } } },
+    { id: "orins_study",       label: "Orin's Study",           img: "assets/ui/backgrounds/bg_orins_study.png",          altImgs: ["assets/ui/backgrounds/bg_orin_study.png", "assets/ui/backgrounds/orins_study.png", "assets/ui/backgrounds/orin_study.png", "assets/other_realm/orins_study.png", "assets/other_realm/orin_study.png"], fallbackImg: "",     ach: "ach_080", border: "#a78bfa", tint: "linear-gradient(160deg,rgba(46,16,101,0.82),rgba(15,23,42,0.94))", passive: { label: "+1 Extra Battle Duration on Any Cooked Meal Eaten", stats: { eatMealExtraFight: 1 } } },
     { id: "avaros_vault",      label: "Avaros's Vault",         img: "assets/ui/backgrounds/bg_avaros_vault.png",         fallbackImg: "assets/events/bless_10.png",   ach: "ach_092", border: "#fde047", tint: "linear-gradient(160deg,rgba(113,63,18,0.84),rgba(24,20,10,0.95))", passive: { label: "+2 Tile Step EXP & +15% Battle/Chest Rubies", stats: { tileStepXpFlat: 2, rubyGainPct: 15, chestRubyPct: 15 } } },
     { id: "gold_tapestry",     label: "Golden Astral Tapestry", img: "assets/ui/backgrounds/bg_gold_tapestry.png",        fallbackImg: "assets/boards/bg_board_04.png",ach: "ach_105", border: "#fde047", tint: "linear-gradient(160deg,rgba(120,53,15,0.86),rgba(30,24,10,0.95))", passive: { label: "35% Chance to Save Meals & Board Utility Items on Use", stats: { saveMealOnEatPct: 35, saveBoardUtilPct: 35 } } },
     { id: "prismatic_horizon", label: "Prismatic Horizon",      img: "assets/ui/backgrounds/bg_prismatic_horizon.png",    fallbackImg: "assets/boards/bg_board_05.png",ach: "ach_106", border: "#a5f3fc", tint: "linear-gradient(160deg,rgba(8,47,73,0.86),rgba(59,7,100,0.86),rgba(15,23,42,0.95))", passive: { label: "+2 Tile Step EXP, +12% Battle EXP & +15% Eaten Meal Potency", stats: { tileStepXpFlat: 2, battleExpPct: 12, eatMealPotencyPct: 15 } } }
@@ -1616,17 +1640,29 @@
     return `border-color:transparent;background:transparent;padding:38px 8.8% 36px 8.8%;`;
   }
 
+  function getBackgroundImageCandidates(b) {
+    if (!b || b.id === "default") return [];
+    const seeds = [b.img, ...(Array.isArray(b.altImgs) ? b.altImgs : [])].filter(Boolean);
+    const out = [];
+    seeds.forEach(s => {
+      out.push(
+        s,
+        s.replace(/\.png$/i, ".PNG"),
+        s.replace(/\.png$/i, ".jpg"),
+        s.replace(/\.png$/i, ".jpeg"),
+        s.replace(/\.png$/i, ".JPG"),
+        s.replace(/\.png$/i, ".webp")
+      );
+    });
+    if (b.fallbackImg) out.push(b.fallbackImg);
+    return Array.from(new Set(out.filter(Boolean)));
+  }
+
   function renderBackgroundPanelArtHtml(bgId) {
     const b = getBackgroundMeta(bgId);
-    if (!b || b.id === "default" || (!b.img && !b.fallbackImg)) return "";
-    const primary = b.img || b.fallbackImg;
-    const fallbacks = [
-      b.img ? b.img.replace(/\.png$/i, ".PNG") : "",
-      b.img ? b.img.replace(/\.png$/i, ".jpg") : "",
-      b.img ? b.img.replace(/\.png$/i, ".webp") : "",
-      b.fallbackImg || ""
-    ].filter(x => x && x !== primary).join("|");
-    return `<img src="${primary}" alt="" class="ach-bg-panel-art" onload="window._autoTrimBgImg&&window._autoTrimBgImg(this);" data-fallbacks="${fallbacks}" onerror="var l=(this.dataset.fallbacks||'').split('|').filter(Boolean);if(l.length){this.dataset.fallbacks=l.slice(1).join('|');this.src=l[0];}else{this.style.display='none';}" />`;
+    const cands = getBackgroundImageCandidates(b);
+    if (!cands.length) return "";
+    return `<img src="${cands[0]}" alt="" class="ach-bg-panel-art" onload="window._autoTrimBgImg&&window._autoTrimBgImg(this);" data-fallbacks="${cands.slice(1).join('|')}" onerror="var l=(this.dataset.fallbacks||'').split('|').filter(Boolean);if(l.length){this.dataset.fallbacks=l.slice(1).join('|');this.src=l[0];}else{this.style.display='none';}" />`;
   }
 
 
@@ -2388,7 +2424,7 @@
             <div class="ach-frame-strip">
               ${frames.map(f => `
                 <button type="button" class="ach-frame-swatch ${f.id !== "default" ? "has-custom-frame " : ""}${f.id === activeDraftFrame ? "active" : ""}" data-fpick="${escapeHtml(f.id)}" title="${escapeHtml(f.label)}: ${escapeHtml(f.passive.label)}" style="${f.id === "default" ? getFrameCardStyle(f.id) : "border-color:transparent;background:rgba(8,13,26,0.55);"}">
-                  ${f.img ? `<img src="${f.img}" alt="${escapeHtml(f.label)}" onload="window._autoTrimFrameImg&&window._autoTrimFrameImg(this);" onerror="this.style.display='none';" />` : ""}
+                  ${(() => { const fc = getFrameImageCandidates(f); return fc.length ? `<img src="${fc[0]}" data-fallbacks="${fc.slice(1).join('|')}" alt="${escapeHtml(f.label)}" onload="window._autoTrimFrameImg&&window._autoTrimFrameImg(this);" onerror="var l=(this.dataset.fallbacks||'').split('|').filter(Boolean);if(l.length){this.dataset.fallbacks=l.slice(1).join('|');this.src=l[0];}else{this.style.display='none';}" />` : ""; })()}
                   <span>${escapeHtml(f.label)}</span>
                 </button>
               `).join("")}
@@ -2404,11 +2440,10 @@
             </select>
             <div class="ach-frame-strip">
               ${backgrounds.map(bg => {
-                const thumbPrimary = bg.img || bg.fallbackImg || "";
-                const thumbFb = (bg.img && bg.fallbackImg) ? bg.fallbackImg : "";
+                const bgCands = getBackgroundImageCandidates(bg);
                 return `
                   <button type="button" class="ach-frame-swatch ach-bg-swatch ${bg.id === activeDraftBg ? "active" : ""}" data-bgpick="${escapeHtml(bg.id)}" title="${escapeHtml(bg.label)}: ${escapeHtml(bg.passive.label)}" style="${getBackgroundSwatchStyle(bg.id)}">
-                    ${thumbPrimary ? `<img src="${thumbPrimary}" data-fb="${thumbFb}" alt="${escapeHtml(bg.label)}" onload="window._autoTrimBgImg&&window._autoTrimBgImg(this);" onerror="if(this.dataset.fb){var f=this.dataset.fb;this.dataset.fb='';this.src=f;}else{this.style.display='none';}" />` : ""}
+                    ${bgCands.length ? `<img src="${bgCands[0]}" data-fallbacks="${bgCands.slice(1).join('|')}" alt="${escapeHtml(bg.label)}" onload="window._autoTrimBgImg&&window._autoTrimBgImg(this);" onerror="var l=(this.dataset.fallbacks||'').split('|').filter(Boolean);if(l.length){this.dataset.fallbacks=l.slice(1).join('|');this.src=l[0];}else{this.style.display='none';}" />` : ""}
                     <span>${escapeHtml(bg.label)}</span>
                   </button>
                 `;

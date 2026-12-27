@@ -612,11 +612,40 @@ window.getItemIconCandidates = function (itemRow, category = "") {
  return window.getEquipmentIconCandidates(itemRow);
  }
  if (cat === "relic" || cat === "relics" || lowId.startsWith("rel_")) {
+ const extraRelicCands = [];
+ if (lowId === "rel_orin_keystone" || lowId === "rel_38" || slug.includes("keystone")) {
+  extraRelicCands.push(
+   "assets/relics/rel_orin_keystone.png",
+   "assets/relics/rel_orin_keystone_keystone_of_the_first_sovereign.png",
+   "assets/relics/rel_38_keystone_of_the_first_sovereign.png",
+   "assets/relics/rel_38.png",
+   "assets/relics/keystone_of_the_first_sovereign.png",
+   "assets/relics/orin_keystone.png",
+   "assets/ui/icons/orin_keystone.png",
+   "assets/ui/trophies/badge_tenth_prism.png",
+   "assets/ui/trophies/badge_unbroken_halo.png"
+  );
+ }
+ if (lowId === "rel_37" || slug.includes("crown_of_the_purist")) {
+  extraRelicCands.push(
+   "assets/relics/rel_37_crown_of_the_purist.png",
+   "assets/relics/rel_37.png",
+   "assets/relics/crown_of_the_purist.png",
+   "assets/ui/trophies/badge_astral_crown.png",
+   "assets/ui/trophies/badge_eclipse_crown.png",
+   "assets/relics/rel_36_heart_of_the_tenth_eclipse.png"
+  );
+ }
  return Array.from(new Set([
- itemRow.icon_asset ? String(itemRow.icon_asset) : "",
- slug ? `assets/relics/${lowId}_${slug}.png` : "",
- `assets/relics/${lowId}.png`,
- `assets/relics/${id}.png`
+  ...(lowId === "rel_37" ? [] : [itemRow.icon_asset ? String(itemRow.icon_asset) : ""]),
+  ...extraRelicCands,
+  slug ? `assets/relics/${lowId}_${slug}.png` : "",
+  slug ? `assets/relics/${slug}.png` : "",
+  `assets/relics/${lowId}.png`,
+  `assets/relics/${id}.png`,
+  `assets/relics/${lowId}.jpg`,
+  `assets/relics/${lowId}.webp`,
+  itemRow.icon_asset ? String(itemRow.icon_asset) : ""
  ].filter(Boolean)));
  }
  return Array.from(new Set([
