@@ -1425,7 +1425,7 @@
   window._autoTrimFrameImg = function (imgEl) {
     if (!imgEl || imgEl.dataset.trimmed === "1") return;
     const srcKey = imgEl.currentSrc || imgEl.src;
-    if (!srcKey) return;
+    if (!srcKey || srcKey.startsWith("data:")) { imgEl.dataset.trimmed = "1"; return; }
     if (_trimmedFrameCache[srcKey]) {
       imgEl.dataset.trimmed = "1";
       if (imgEl.src !== _trimmedFrameCache[srcKey]) imgEl.src = _trimmedFrameCache[srcKey];
@@ -1443,8 +1443,10 @@
       for (let y = 0; y < h; y++) {
         for (let x = 0; x < w; x++) {
           const i = (y * w + x) * 4;
-          // Trim transparent dead-space & near-black outer padding around frame artwork
-          if (d[i + 3] > 24 && (d[i] > 18 || d[i + 1] > 18 || d[i + 2] > 26)) {
+          const r = d[i], g = d[i + 1], b = d[i + 2], a = d[i + 3];
+          const isNearBlack = (r <= 18 && g <= 18 && b <= 26);
+          const isPureWhiteMargin = (r >= 244 && g >= 244 && b >= 240 && Math.max(r, g, b) - Math.min(r, g, b) <= 10);
+          if (a > 24 && !isNearBlack && !isPureWhiteMargin) {
             if (x < minX) minX = x;
             if (x > maxX) maxX = x;
             if (y < minY) minY = y;
@@ -1456,7 +1458,7 @@
       imgEl.dataset.trimmed = "1";
       if (!found) return;
       const tw = Math.max(1, maxX - minX + 1), th = Math.max(1, maxY - minY + 1);
-      if (tw >= w - 4 && th >= h - 4) return;
+      if (tw >= w - 3 && th >= h - 3) return;
       const out = document.createElement("canvas");
       out.width = tw; out.height = th;
       out.getContext("2d").drawImage(c, minX, minY, tw, th, 0, 0, tw, th);
@@ -1465,6 +1467,74 @@
       imgEl.src = url;
     } catch (_) {
       imgEl.dataset.trimmed = "1";
+    }
+  };
+
+  const _trimmedBgCache = {};
+  window._autoTrimBgImg = function (imgEl) {
+    if (!imgEl || imgEl.dataset.bgTrimmed === "1") return;
+    const srcKey = imgEl.currentSrc || imgEl.src;
+    if (!srcKey || srcKey.startsWith("data:")) { imgEl.dataset.bgTrimmed = "1"; return; }
+    if (_trimmedBgCache[srcKey]) {
+      imgEl.dataset.bgTrimmed = "1";
+      if (imgEl.src !== _trimmedBgCache[srcKey]) imgEl.src = _trimmedBgCache[srcKey];
+      return;
+    }
+    try {
+      const w = imgEl.naturalWidth, h = imgEl.naturalHeight;
+      if (!w || !h) return;
+      const c = document.createElement("canvas");
+      c.width = w; c.height = h;
+      const ctx = c.getContext("2d");
+      ctx.drawImage(imgEl, 0, 0);
+      const d = ctx.getImageData(0, 0, w, h).data;
+
+      const isMarginPx = (x, y) => {
+        const i = (y * w + x) * 4;
+        const r = d[i], g = d[i + 1], b = d[i + 2], a = d[i + 3];
+        if (a < 36) return true;
+        if (r < 36 && g < 36 && b < 44) return true;
+        const sat = Math.max(r, g, b) - Math.min(r, g, b);
+        if (r > 218 && g > 210 && b > 195 && sat < 26) return true;
+        return false;
+      };
+
+      const maxCropX = Math.floor(w * 0.14);
+      const maxCropY = Math.floor(h * 0.14);
+      const rowIsMargin = (y) => {
+        let hits = 0, total = 0;
+        const step = Math.max(1, Math.floor(w / 80));
+        for (let x = 0; x < w; x += step) { total++; if (isMarginPx(x, y)) hits++; }
+        return (hits / Math.max(1, total)) >= 0.86;
+      };
+      const colIsMargin = (x, y0, y1) => {
+        let hits = 0, total = 0;
+        const step = Math.max(1, Math.floor((y1 - y0 + 1) / 80));
+        for (let y = y0; y <= y1; y += step) { total++; if (isMarginPx(x, y)) hits++; }
+        return (hits / Math.max(1, total)) >= 0.86;
+      };
+
+      let top = 0;
+      while (top < maxCropY && rowIsMargin(top)) top++;
+      let bottom = h - 1;
+      while (h - 1 - bottom < maxCropY && bottom > top && rowIsMargin(bottom)) bottom--;
+      let left = 0;
+      while (left < maxCropX && colIsMargin(left, top, bottom)) left++;
+      let right = w - 1;
+      while (w - 1 - right < maxCropX && right > left && colIsMargin(right, top, bottom)) right--;
+
+      imgEl.dataset.bgTrimmed = "1";
+      const tw = Math.max(1, right - left + 1);
+      const th = Math.max(1, bottom - top + 1);
+      if (tw >= w - 2 && th >= h - 2) return;
+      const out = document.createElement("canvas");
+      out.width = tw; out.height = th;
+      out.getContext("2d").drawImage(c, left, top, tw, th, 0, 0, tw, th);
+      const url = out.toDataURL("image/png");
+      _trimmedBgCache[srcKey] = url;
+      imgEl.src = url;
+    } catch (_) {
+      imgEl.dataset.bgTrimmed = "1";
     }
   };
 
@@ -1531,7 +1601,7 @@
     if (!b || b.id === "default") {
       return `border-color:#475569;background:linear-gradient(155deg,rgba(15,23,42,0.96),rgba(30,41,59,0.92));`;
     }
-    return `border-color:transparent;background:transparent;padding:18px 16px;`;
+    return `border-color:transparent;background:transparent;padding:20px 18px;`;
   }
 
   function renderBackgroundPanelArtHtml(bgId) {
@@ -1544,7 +1614,7 @@
       b.img ? b.img.replace(/\.png$/i, ".webp") : "",
       b.fallbackImg || ""
     ].filter(x => x && x !== primary).join("|");
-    return `<img src="${primary}" alt="" class="ach-bg-panel-art" data-fallbacks="${fallbacks}" onerror="var l=(this.dataset.fallbacks||'').split('|').filter(Boolean);if(l.length){this.dataset.fallbacks=l.slice(1).join('|');this.src=l[0];}else{this.style.display='none';}" />`;
+    return `<img src="${primary}" alt="" class="ach-bg-panel-art" onload="window._autoTrimBgImg&&window._autoTrimBgImg(this);" data-fallbacks="${fallbacks}" onerror="var l=(this.dataset.fallbacks||'').split('|').filter(Boolean);if(l.length){this.dataset.fallbacks=l.slice(1).join('|');this.src=l[0];}else{this.style.display='none';}" />`;
   }
 
 
@@ -2125,6 +2195,10 @@
     const frames = getUnlockedFrames(sd);
     const backgrounds = getUnlockedBackgrounds(sd);
     const user = getLoggedInUser();
+    if (!frames.some(f => f.id === a.profile.equippedFrame)) a.profile.equippedFrame = "default";
+    if (!backgrounds.some(b => b.id === a.profile.equippedBackground)) a.profile.equippedBackground = "default";
+    if (!badges.some(b => b.icon === a.profile.equippedBadge)) a.profile.equippedBadge = "🏆";
+    if (!titles.includes(a.profile.equippedTitle)) a.profile.equippedTitle = "Astral Traveler";
     if (!draftProfile) {
       draftProfile = {
         callsign: a.profile.callsign || sanitizeCallsign("", (user && user.email) || ""),
@@ -2319,7 +2393,7 @@
                 const thumbFb = (bg.img && bg.fallbackImg) ? bg.fallbackImg : "";
                 return `
                   <button type="button" class="ach-frame-swatch ach-bg-swatch ${bg.id === activeDraftBg ? "active" : ""}" data-bgpick="${escapeHtml(bg.id)}" title="${escapeHtml(bg.label)}: ${escapeHtml(bg.passive.label)}" style="${getBackgroundSwatchStyle(bg.id)}">
-                    ${thumbPrimary ? `<img src="${thumbPrimary}" data-fb="${thumbFb}" alt="${escapeHtml(bg.label)}" onerror="if(this.dataset.fb){var f=this.dataset.fb;this.dataset.fb='';this.src=f;}else{this.style.display='none';}" />` : ""}
+                    ${thumbPrimary ? `<img src="${thumbPrimary}" data-fb="${thumbFb}" alt="${escapeHtml(bg.label)}" onload="window._autoTrimBgImg&&window._autoTrimBgImg(this);" onerror="if(this.dataset.fb){var f=this.dataset.fb;this.dataset.fb='';this.src=f;}else{this.style.display='none';}" />` : ""}
                     <span>${escapeHtml(bg.label)}</span>
                   </button>
                 `;

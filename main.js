@@ -566,15 +566,27 @@ window.getEquipmentIconCandidates = function (eqRow) {
  const tNum = Number(eqRow.tier_num || (idMatch ? idMatch[1] : 1));
  const tPad = `t${String(Math.max(1, Math.min(13, tNum))).padStart(2, "0")}`;
  const normSlot = window.normalizeArmorSlotKey(eqRow.slot);
- const slotFileMap = { "Head": "head", "Chest": "chest", "Hands": "gloves", "Legs": "legs", "Feet": "boots", "Cloak": "cloak", "Neck": "neck", "Ring 1": "ring1", "Ring 2": "ring2" };
- const slotSuffix = slotFileMap[normSlot] || "chest";
- const fileName = `${heroKey}_${tPad}_${slotSuffix}.png`;
- return [
- `assets/equipment/${heroKey}/${heroKey}_${tPad}_sprites/${fileName}`,
- `assets/equipment/${capHero}/${heroKey}_${tPad}_sprites/${fileName}`,
- `assets/equipment/${heroKey}_${tPad}_sprites/${fileName}`,
- `assets/equipment/${fileName}`
- ];
+ const slotAliases = {
+  "Head": ["head", "helmet", "helm"],
+  "Chest": ["chest", "armor", "body"],
+  "Hands": ["gloves", "hands", "gauntlets"],
+  "Legs": ["legs", "greaves"],
+  "Feet": ["boots", "feet"],
+  "Cloak": ["cloak", "cape"],
+  "Neck": ["neck", "necklace", "pendant", "amulet"],
+  "Ring 1": ["ring1", "ring_1"],
+  "Ring 2": ["ring2", "ring_2"]
+ };
+ const suffixes = slotAliases[normSlot] || ["chest"];
+ const out = [];
+ suffixes.forEach(sfx => {
+  const fn = `${heroKey}_${tPad}_${sfx}.png`;
+  out.push(`assets/equipment/${heroKey}/${heroKey}_${tPad}_sprites/${fn}`);
+  out.push(`assets/equipment/${capHero}/${heroKey}_${tPad}_sprites/${fn}`);
+  out.push(`assets/equipment/${heroKey}_${tPad}_sprites/${fn}`);
+  out.push(`assets/equipment/${fn}`);
+ });
+ return Array.from(new Set(out));
 };
 
 window.isAccessorySlot = function (rawSlot) {
