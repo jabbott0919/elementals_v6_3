@@ -118,7 +118,8 @@
     "relics",
     "recipes",
     "cosmetics",
-    "denizens"
+    "denizens",
+    "summons"
   ];
 
   function getSave() {
@@ -480,6 +481,16 @@
       slug: "vol_08_denizens",
       grad: "linear-gradient(160deg,#2e2218 0%,#1a120d 65%,#0f0a07 100%)",
       border: "#d4a64a"
+    },
+    summons: {
+      roman: "VOLUME IX",
+      shortRoman: "Vol. IX",
+      title: "ASTRAL SUMMONS",
+      subtitle: "Ten Constellation Entities, Summoning Stones & Astral Calls",
+      crest: "🌟",
+      slug: "vol_09_summons",
+      grad: "linear-gradient(160deg,#2a0d47 0%,#150629 65%,#090214 100%)",
+      border: "#e879f9"
     }
   };
 
@@ -491,7 +502,8 @@
     vol_05_relics:    ["vol_05_relics", "vol_05_curio", "vol_05_curio_vault", "vol_5_relics", "vol_05"],
     vol_06_recipes:   ["vol_06_recipes", "vol_06_kitchen", "vol_06_hearth_kitchen", "vol_6_recipes", "vol_06"],
     vol_07_cosmetics: ["vol_07_cosmetics", "vol_07_prestige", "vol_07_prestige_honors", "vol_7_cosmetics", "vol_07"],
-    vol_08_denizens:  ["vol_08_denizens", "vol_08_realm_denizens", "vol_08_npcs", "vol_08_npc", "vol_8_denizens", "vol_08"]
+    vol_08_denizens:  ["vol_08_denizens", "vol_08_realm_denizens", "vol_08_npcs", "vol_08_npc", "vol_8_denizens", "vol_08"],
+    vol_09_summons:   ["vol_09_summons", "vol_09_astral_summons", "vol_9_summons", "vol_09"]
   };
 
   const _resolvedVolCoverCache = {};
@@ -2387,6 +2399,95 @@
     ];
   }
 
+
+  // 9. VOL IX CHAPTERS (2 Pages: The Ten Astral Summons | Summoning Stones & Passives)
+  function buildSummonsChapters(sd) {
+    const catalog = (window.SummonSystem && typeof window.SummonSystem.getCatalog === "function")
+      ? window.SummonSystem.getCatalog()
+      : (getTables().summons || []);
+    const isUnl = (row) => (window.SummonSystem && typeof window.SummonSystem.isSummonUnlocked === "function")
+      ? window.SummonSystem.isSummonUnlocked(row.summon_id, sd)
+      : isItemUnlockedInSave(row.stone_id, sd);
+
+    const unlockedCnt = catalog.filter(isUnl).length;
+
+    return [
+      {
+        tabLabel: `I. Entities (${unlockedCnt}/${catalog.length})`,
+        kicker: "CHAPTER I",
+        title: "The Ten Astral Summons",
+        subtitle: "Unsealed via Orin's Starchart across Boards 1–5. Tap any card to inspect & preview its 15s Cut-In!",
+        countBadge: `${unlockedCnt} / ${catalog.length}`,
+        bodyHtml: () => `
+          <div class="cx-grid-2">
+            ${catalog.map(s => {
+              const owned = isUnl(s);
+              const portCands = (window.SummonSystem && typeof window.SummonSystem.getPortraitCandidates === "function")
+                ? window.SummonSystem.getPortraitCandidates(s)
+                : [`assets/summons/portraits/${String(s.summon_id || "").toLowerCase()}.png`];
+              const stoneCands = (window.SummonSystem && typeof window.SummonSystem.getStoneIconCandidates === "function")
+                ? window.SummonSystem.getStoneIconCandidates(s)
+                : [`assets/summons/stones/${String(s.stone_id || "").toLowerCase()}.png`];
+              const iKey = registerInspectEntry({ kind: "summon", owned, portCands, stoneCands, row: s });
+              return `
+                <div class="cx-mini-card" data-cx-inspect="${iKey}" style="position:relative;align-items:center;text-align:center;padding:8px 6px;${owned ? "border-color:#a855f7;background:linear-gradient(165deg,rgba(250,245,255,0.78),rgba(254,243,199,0.68));" : "opacity:0.68;"}">
+                  <div style="position:relative;width:64px;height:64px;display:flex;align-items:center;justify-content:center;">
+                    ${renderSmartImgHtml(portCands, {
+                      alt: owned ? s.summon_name : "???",
+                      style: `width:62px;height:62px;border-radius:8px;object-fit:contain;${owned ? "" : "filter:brightness(0.06);"}`,
+                      fallbackGlyph: "🌟"
+                    })}
+                    ${owned ? `<div style="position:absolute;right:-6px;bottom:-4px;width:24px;height:24px;border-radius:50%;background:#0f172a;border:1.5px solid #fde047;padding:2px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,0.65);">${renderSmartImgHtml(stoneCands, { alt: s.stone_name, style: "width:18px;height:18px;object-fit:contain;", fallbackGlyph: "🔮" })}</div>` : ""}
+                  </div>
+                  <b style="margin-top:3px;color:#3b0764;">${owned ? escapeHtml(s.summon_name) : "???"}</b>
+                  <span style="font-size:0.56rem;color:#6b21a8;font-weight:800;">${escapeHtml(s.element)} • Board ${escapeHtml(s.board_gate)} (${escapeHtml(s.constellation_nodes)}★)</span>
+                  <span style="font-size:0.55rem;line-height:1.22;color:#3f2610;">${owned ? escapeHtml(`${s.call_name} (${s.mp_cost} MP)`) : `Unseal in Orin's Starchart (Board ${escapeHtml(s.board_gate)}+)`}</span>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        `
+      },
+      {
+        tabLabel: `II. Stones (${unlockedCnt}/${catalog.length})`,
+        kicker: "CHAPTER II",
+        title: "Summoning Stones &amp; Passives",
+        subtitle: "Each hero may attune one unique Summoning Stone in the Astral Armory for permanent passive traits.",
+        countBadge: `${unlockedCnt} / ${catalog.length}`,
+        bodyHtml: () => `
+          <div class="cx-grid-2">
+            ${catalog.map(s => {
+              const owned = isUnl(s);
+              const portCands = (window.SummonSystem && typeof window.SummonSystem.getPortraitCandidates === "function")
+                ? window.SummonSystem.getPortraitCandidates(s)
+                : [`assets/summons/portraits/${String(s.summon_id || "").toLowerCase()}.png`];
+              const stoneCands = (window.SummonSystem && typeof window.SummonSystem.getStoneIconCandidates === "function")
+                ? window.SummonSystem.getStoneIconCandidates(s)
+                : [`assets/summons/stones/${String(s.stone_id || "").toLowerCase()}.png`];
+              const wearer = (window.SummonSystem && typeof window.SummonSystem.findStoneWearer === "function")
+                ? window.SummonSystem.findStoneWearer(s.stone_id, sd)
+                : null;
+              const iKey = registerInspectEntry({ kind: "summon", owned, portCands, stoneCands, row: s });
+              return `
+                <div class="cx-mini-card" data-cx-inspect="${iKey}" style="align-items:center;text-align:center;padding:7px 6px;${owned ? "border-color:#b48a3e;background:rgba(255,255,255,0.66);" : "opacity:0.65;"}">
+                  ${renderSmartImgHtml(stoneCands, {
+                    alt: owned ? s.stone_name : "???",
+                    style: `width:46px;height:46px;object-fit:contain;${owned ? "" : "filter:brightness(0.06);"}`,
+                    fallbackGlyph: "🔮"
+                  })}
+                  <b>${owned ? escapeHtml(s.stone_name) : "???"}</b>
+                  <span style="font-size:0.55rem;color:#8a5a18;font-weight:800;">${owned ? escapeHtml(s.summon_name) : `${escapeHtml(s.element)} Stone • B${escapeHtml(s.board_gate)}`}</span>
+                  <span style="font-size:0.54rem;line-height:1.22;color:#3f2610;">${owned ? escapeHtml(s.passive_summary) : "Sealed Constellation"}</span>
+                  ${owned && wearer && wearer.hero ? `<span style="font-size:0.52rem;color:#15803d;font-weight:900;">✓ Attuned: ${escapeHtml(wearer.hero.name)}</span>` : ""}
+                </div>
+              `;
+            }).join("")}
+          </div>
+        `
+      }
+    ];
+  }
+
   function getVolumeChapters(shelfKey, sd = getSave()) {
     if (shelfKey === "bestiary") return buildBestiaryChapters(sd);
     if (shelfKey === "binder") return buildBinderChapters(sd);
@@ -2396,6 +2497,7 @@
     if (shelfKey === "recipes") return buildRecipesChapters(sd);
     if (shelfKey === "cosmetics") return buildCosmeticsChapters(sd);
     if (shelfKey === "denizens") return buildDenizensChapters(sd);
+    if (shelfKey === "summons") return buildSummonsChapters(sd);
     return buildBestiaryChapters(sd);
   }
 
@@ -2706,6 +2808,7 @@
             <button type="button" class="cx-shelf-btn" data-cx-shelf="recipes">🍳 Recipes</button>
             <button type="button" class="cx-shelf-btn" data-cx-shelf="cosmetics">👑 Cosmetics</button>
             <button type="button" class="cx-shelf-btn" data-cx-shelf="denizens">🤝 Denizens</button>
+            <button type="button" class="cx-shelf-btn" data-cx-shelf="summons">🌟 Summons</button>
           </div>
           <div class="cx-page-stage" id="cx-page-stage">
             <div class="cx-page-bg-layer" id="cx-page-bg-layer"></div>
@@ -3553,6 +3656,66 @@
       }
       const r = en.rawRow || {};
       const eff = r.effect_desc || r.summary || "";
+
+    // 9. VOL IX: ASTRAL SUMMONS & SUMMONING STONES (+ 15s Cut-In Preview Button!)
+    if (kind === "summon") {
+      const s = entry.row || {};
+      if (!entry.owned) {
+        return showInspectorDialog({
+          kicker: "VOLUME IX • ASTRAL SUMMONS",
+          artHtml: renderInspectorImgHtml(entry.portCands, { alt: "???", style: "filter:brightness(0.06) drop-shadow(0 0 10px rgba(192,132,252,0.42));", fallbackGlyph: "🌟" }),
+          title: "??? — Sealed Constellation Entity",
+          subtitle: `${s.element || "Astral"} Alignment • Board ${s.board_gate || 1}+ (${s.constellation_nodes || 6} Stars)`,
+          pills: ["Sealed in Orin's Starchart"],
+          bodyHtml: `<div class="cx-insp-locked-note">Reach <b>Board ${escapeHtml(s.board_gate || 1)}</b> and trace this ${escapeHtml(s.element || "elemental")} constellation inside <b>Orin's Study → Starchart</b> to unseal its Summoning Stone, sprite, and 15-second Astral Call!</div>`
+        });
+      }
+      const sdNow = getSave();
+      const wearer = (window.SummonSystem && typeof window.SummonSystem.findStoneWearer === "function")
+        ? window.SummonSystem.findStoneWearer(s.stone_id, sdNow)
+        : null;
+      const dualArtHtml = `
+        <div style="display:flex;align-items:center;justify-content:center;gap:14px;width:100%;">
+          ${renderInspectorImgHtml(entry.portCands, { alt: s.summon_name, style: "width:138px;height:138px;border-radius:10px;object-fit:contain;", fallbackGlyph: "🌟" })}
+          <div style="display:flex;flex-direction:column;align-items:center;gap:4px;background:rgba(15,23,42,0.82);border:1px solid rgba(250,204,21,0.45);border-radius:10px;padding:7px;">
+            ${renderInspectorImgHtml(entry.stoneCands, { alt: s.stone_name, style: "width:56px;height:56px;object-fit:contain;", fallbackGlyph: "🔮" })}
+            <span style="font-family:system-ui,sans-serif;font-size:0.52rem;font-weight:900;color:#fde047;text-align:center;max-width:74px;line-height:1.15;">${escapeHtml(s.stone_name)}</span>
+          </div>
+        </div>
+      `;
+      showInspectorDialog({
+        kicker: `VOLUME IX • ${String(s.element || "ASTRAL").toUpperCase()} SUMMON`,
+        artHtml: dualArtHtml,
+        title: s.summon_name,
+        subtitle: `Stone: ${s.stone_name} • ${s.form_gender || "Entity"}`,
+        pills: [
+          { text: "Astral Summon", style: getRarityBadgeStyle("Mythic") },
+          `Board ${s.board_gate || 1}`,
+          `${s.mp_cost || 30} MP (1×/Battle)`,
+          wearer && wearer.hero ? `On ${wearer.hero.name}` : "Unattuned"
+        ],
+        bodyHtml: `
+          <button type="button" id="btn-cxi-preview-summon-cutin" style="width:100%;padding:9px 12px;border-radius:9px;border:1.5px solid #fde047;background:linear-gradient(180deg,#7e22ce,#4c1d95);color:#fef08a;font-family:'Cinzel',Georgia,serif;font-size:0.74rem;font-weight:900;letter-spacing:0.8px;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,0.35);">▶ PREVIEW 15s ASTRAL CALL CUT-IN</button>
+          <div class="cx-insp-sec-label">Socket Passive Blessing</div>
+          <div class="cx-insp-effect-box"><b>${escapeHtml(s.passive_summary)}</b></div>
+          <div class="cx-insp-sec-label">Astral Call — ${escapeHtml(s.call_name)} (${escapeHtml(s.power_mult)}× • ${escapeHtml(s.hit_count || 1)}-Hit)</div>
+          <div class="cx-insp-effect-box">${escapeHtml(s.call_effect)}</div>
+          ${s.voice_bark ? `<div class="cx-insp-sec-label">Invocation Bark</div><div class="cx-insp-effect-box"><i>${String(s.voice_bark).startsWith("[") ? escapeHtml(s.voice_bark) : `"${escapeHtml(s.voice_bark)}"`}</i></div>` : ""}
+          <div class="cx-insp-sec-label">Star-Chart Chronicle</div>
+          <div class="cx-insp-effect-box">${escapeHtml(s.lore_blurb || "")}</div>
+        `
+      });
+      const prevCutBtn = document.getElementById("btn-cxi-preview-summon-cutin");
+      if (prevCutBtn) {
+        prevCutBtn.onclick = () => {
+          if (window.SummonSystem && typeof window.SummonSystem.playSummonCutin === "function") {
+            window.SummonSystem.playSummonCutin(s, { forcePlay: true, isPreview: true });
+          }
+        };
+      }
+      return;
+    }
+
       return showInspectorDialog({
         kicker: `VOLUME VIII • WAYFARER (${en.cid})`,
         stageClass: "tall-card",

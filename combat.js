@@ -1087,8 +1087,62 @@ const CombatEngine = (() => {
       else if (k === "water_ice_dmg_pct" && (el === "water" || el === "ice")) bonus += v;
       else if (k === "fire_holy_mythic_pct" && (el === "fire" || el === "holy")) bonus += v;
     });
-    return bonus;
+    return bonus + getHeroSummonElemDamageBonus(hero, atkElem);
   }
+  function getHeroEquippedSummonRow(hero) {
+    if (!hero || !hero.summonStoneId) return null;
+    if (window.SummonSystem && typeof window.SummonSystem.getHeroSummon === "function") {
+      return window.SummonSystem.getHeroSummon(hero, getSave());
+    }
+    return null;
+  }
+
+  function getHeroSummonElemDamageBonus(hero, atkElem) {
+    const s = getHeroEquippedSummonRow(hero);
+    if (!s || !atkElem) return 0;
+    const targetKey = `${String(atkElem).trim().toUpperCase()}_DMG_PCT`;
+    let b = 0;
+    if (String(s.passive_stat_1 || "").trim().toUpperCase() === targetKey) b += Number(s.passive_val_1 || 0);
+    if (String(s.passive_stat_2 || "").trim().toUpperCase() === targetKey) b += Number(s.passive_val_2 || 0);
+    return b;
+  }
+
+  function getHeroSummonTraitFlags(hero) {
+    const s = getHeroEquippedSummonRow(hero);
+    const out = {
+      burnImmune: false,
+      mpRegenPct: 0,
+      critChanceBonus: 0,
+      critDmgBonus: 0,
+      healingRecvPct: 0,
+      dotPotencyPct: 0,
+      defIgnorePct: 0,
+      lifestealPct: 0
+    };
+    if (!s) return out;
+    const k1 = String(s.passive_stat_1 || "").trim().toUpperCase();
+    const v1 = Number(s.passive_val_1 || 0);
+    const k2 = String(s.passive_stat_2 || "").trim().toUpperCase();
+    const v2 = Number(s.passive_val_2 || 0);
+    if (k1 === "CRIT_PCT") out.critChanceBonus += v1;
+    if (k2 === "CRIT_PCT") out.critChanceBonus += v2;
+    if (k1 === "DOT_POTENCY_PCT") out.dotPotencyPct += v1;
+    if (k2 === "DOT_POTENCY_PCT") out.dotPotencyPct += v2;
+    const tr = String(s.passive_trait || "");
+    if (/Immune to \[Burn\]/i.test(tr)) out.burnImmune = true;
+    const mpM = tr.match(/\+(\d+)%\s*Max MP Regen/i);
+    if (mpM) out.mpRegenPct += Number(mpM[1]) / 100;
+    const healM = tr.match(/\+(\d+)%\s*Healing Received/i);
+    if (healM) out.healingRecvPct += Number(healM[1]) / 100;
+    const ignM = tr.match(/Ignore\s+(\d+)%\s*Enemy/i);
+    if (ignM) out.defIgnorePct += Number(ignM[1]) / 100;
+    const lsM = tr.match(/\+(\d+)%\s*Lifesteal/i);
+    if (lsM) out.lifestealPct += Number(lsM[1]) / 100;
+    const cdM = tr.match(/\+(\d+)%\s*Crit DMG/i);
+    if (cdM) out.critDmgBonus += Number(cdM[1]) / 100;
+    return out;
+  }
+
 
   function getUnitElementalResistance(unit, element) {
     if (!unit || !element) return 0;
@@ -2498,6 +2552,14 @@ const CombatEngine = (() => {
         ? window.getWeaponSpriteCandidates(wpnId, wpnObj)
         : [`assets/weapons/${String(wpnId).toLowerCase()}.png`];
 
+      const eqSumRow = getHeroEquippedSummonRow(hero);
+      const sumStoneCands = (eqSumRow && window.SummonSystem && typeof window.SummonSystem.getStoneIconCandidates === "function")
+        ? window.SummonSystem.getStoneIconCandidates(eqSumRow)
+        : ["assets/ui/icons/slot_relic1.png"];
+      const sumCatalog = (window.SummonSystem && typeof window.SummonSystem.getCatalog === "function")
+        ? window.SummonSystem.getCatalog()
+        : (getTables().summons || []);
+
       const armoryBgCandidates = [
         `assets/armory/${shortId}_armory_bg.png`,
         `assets/heroes/armory/${shortId}_armory_bg.png`,
@@ -2553,7 +2615,28 @@ const CombatEngine = (() => {
 
       // Build inspector card for currently selected slot
       let detailHtml = "";
-      if (sheetSelectedSlot === "Weapon") {
+      if (sheetSelectedSlot === "Summon") {
+        detailHtml = eqSumRow
+          ? `
+            <div class="sheet-slot-inspector">
+              <div class="ssi-title" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                <span>🌟 ${eqSumRow.stone_name} — ${eqSumRow.summon_name} <span class="inspect-badge gold">${eqSumRow.element}</span></span>
+                <div style="display:flex;gap:4px;">
+                  <button type="button" class="hud-chip-btn btn-armory-preview-summon" data-psid="${eqSumRow.summon_id}" style="padding:3px 7px;font-size:0.60rem;border-color:#c084fc;color:#f3e8ff;">▶ CUT-IN</button>
+                  <button type="button" class="hud-chip-btn btn-armory-unequip-summon" data-usid="${eqSumRow.stone_id}" style="padding:3px 8px;font-size:0.62rem;">UNEQUIP</button>
+                </div>
+              </div>
+              <div class="ssi-meta">Passive: <strong>${eqSumRow.passive_summary}</strong></div>
+              <div class="ssi-meta">Astral Call (1×/Battle • ${eqSumRow.mp_cost} MP): <strong>${eqSumRow.call_name}</strong> — ${eqSumRow.call_effect}</div>
+            </div>
+          `
+          : `
+            <div class="sheet-slot-inspector">
+              <div class="ssi-title">${hero.name} — Summon Stone Socket Empty</div>
+              <div class="ssi-meta">Tap any unsealed Summoning Stone in the Collection Vault below (or open Bag → Summons / Orin's Starchart) to attune 1 unique Astral Summon to ${hero.name}.</div>
+            </div>
+          `;
+      } else if (sheetSelectedSlot === "Weapon") {
         detailHtml = `
           <div class="sheet-slot-inspector">
             <div class="ssi-title">⚔️ ${wpnName} ${wpnTemper > 0 ? `<span class="stat-bonus-pos">(Temper +${wpnTemper})</span>` : ""}</div>
@@ -2631,6 +2714,30 @@ const CombatEngine = (() => {
       const equippedRelicIds = new Set(heroRelicSlots.filter(Boolean).map(x => String(x).toUpperCase()));
 
       const collectionItems = [
+        ...sumCatalog.map(s => {
+          const stnId = s.stone_id;
+          const sOwned = (window.SummonSystem && typeof window.SummonSystem.isSummonUnlocked === "function")
+            ? window.SummonSystem.isSummonUnlocked(stnId, sd)
+            : Boolean(unlockedMap[stnId]);
+          if (sOwned) unlockedMap[stnId] = true;
+          const sWearer = (window.SummonSystem && typeof window.SummonSystem.findStoneWearer === "function")
+            ? window.SummonSystem.findStoneWearer(stnId, sd)
+            : null;
+          const onThisHero = Boolean(eqSumRow && String(eqSumRow.stone_id).toUpperCase() === String(stnId).toUpperCase());
+          const sIcons = (window.SummonSystem && typeof window.SummonSystem.getStoneIconCandidates === "function")
+            ? window.SummonSystem.getStoneIconCandidates(s)
+            : [`assets/summons/stones/${String(stnId).toLowerCase()}.png`];
+          return {
+            id: stnId,
+            name: `${s.stone_name} (${s.summon_name})`,
+            tag: (!onThisHero && sWearer && sWearer.hero) ? `🌟 On ${sWearer.hero.name}` : `Summon • ${s.element} (B${s.board_gate})`,
+            rarity: "Mythic",
+            icon: "🌟",
+            imgSrc: sIcons[0] || "",
+            imgFallbacks: sIcons.slice(1).join("|"),
+            isEquipped: onThisHero
+          };
+        }),
         ...heroWeapons.map(w => {
           const wid = w.item_id || w.weapon_id;
           const tNum = Number(w.tier_num ?? 0);
@@ -2712,6 +2819,19 @@ const CombatEngine = (() => {
                 <div class="awb-sub">${wpnSub}</div>
               </div>
             </div>
+
+            <button type="button" class="astral-weapon-banner astral-summon-socket-banner ${sheetSelectedSlot === "Summon" ? "selected" : ""}" data-bslot="Summon" style="margin-top:6px;width:100%;text-align:left;cursor:pointer;border-color:${eqSumRow ? "#e879f9" : "rgba(148,163,184,0.45)"};background:linear-gradient(90deg,rgba(46,16,101,0.82),rgba(15,23,42,0.86));">
+              <div class="awb-thumb-wrap" style="border-color:${eqSumRow ? "#f5d0fe" : "#475569"};">
+                ${eqSumRow
+                  ? `<img class="awb-wpn-img" src="${sumStoneCands[0]}" data-fallbacks="${sumStoneCands.slice(1).join("|")}" data-fidx="0" alt="${eqSumRow.stone_name}" onerror="if(window.stepImgFallback){window.stepImgFallback(this);}else{this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='block';}" /><div class="awb-icon" style="display:none;">🌟</div>`
+                  : `<div class="awb-icon" style="opacity:0.55;">🌟</div>`}
+              </div>
+              <div class="awb-meta" style="flex:1;">
+                <div class="awb-kicker" style="color:#f5d0fe;">ASTRAL SUMMON STONE SOCKET (1 UNIQUE PER HERO)</div>
+                <div class="awb-title">${eqSumRow ? `${eqSumRow.stone_name} • ${eqSumRow.summon_name}` : "Empty Summon Socket — Tap to Inspect"}</div>
+                <div class="awb-sub">${eqSumRow ? `${eqSumRow.element} • ${eqSumRow.passive_summary} • Call: ${eqSumRow.call_name} (${eqSumRow.mp_cost} MP)` : "Unseal Summoning Stones via Orin's Starchart or equip from Vault below"}</div>
+              </div>
+            </button>
 
             <div class="astral-6x6-grid">
               <div class="astral-rail left">
@@ -2894,7 +3014,7 @@ const CombatEngine = (() => {
       };
     });
 
-    bodyEl.querySelectorAll(".body-slot-node, .astral-slot-btn").forEach(btn => {
+    bodyEl.querySelectorAll(".body-slot-node, .astral-slot-btn, .astral-summon-socket-banner").forEach(btn => {
       btn.onclick = () => {
         sheetSelectedSlot = btn.dataset.bslot || "Chest";
         openHeroCharacterSheet(safeIdx);
@@ -2913,6 +3033,27 @@ const CombatEngine = (() => {
       attachSpriteFallbackChain(armoryBgImg, bgList, "🛡️");
     }
 
+    bodyEl.querySelectorAll(".btn-armory-unequip-summon").forEach(sbtn => {
+      sbtn.onclick = (ev) => {
+        ev.stopPropagation();
+        const usid = sbtn.dataset.usid;
+        if (!usid || typeof window.equipUnlockedItem !== "function") return;
+        const res = window.equipUnlockedItem(usid, safeIdx, "UNEQUIP");
+        if (res && res.label && typeof window.showToast === "function") window.showToast(`🌟 ${res.label}`);
+        if (typeof window.updateBoardHud === "function") window.updateBoardHud();
+        if (state.active) renderCombatScene();
+        openHeroCharacterSheet(safeIdx);
+      };
+    });
+    bodyEl.querySelectorAll(".btn-armory-preview-summon").forEach(pbtn => {
+      pbtn.onclick = (ev) => {
+        ev.stopPropagation();
+        const psid = pbtn.dataset.psid;
+        if (psid && window.SummonSystem && typeof window.SummonSystem.playSummonCutin === "function") {
+          window.SummonSystem.playSummonCutin(psid, { forcePlay: true, isPreview: true });
+        }
+      };
+    });
     bodyEl.querySelectorAll(".btn-armory-unequip-relic").forEach(ubtn => {
       ubtn.onclick = () => {
         const urid = ubtn.dataset.urid;
@@ -3164,6 +3305,7 @@ const CombatEngine = (() => {
       h._neonAutoResUsed = false;
       h._umbralShieldUsed = false;
       h._chronoBonusTurnUsedThisRound = false;
+      h._summonUsedThisBattle = false;
       const setP = getHeroSetProfile(h);
       const overclockLb = (window.AchievementSystem && typeof window.AchievementSystem.getStartingLbBonus === "function") ? Number(window.AchievementSystem.getStartingLbBonus(sd) || 0) : 0;
       if ((h.hp || 0) > 0 && overclockLb > 0) {
@@ -3358,8 +3500,10 @@ const CombatEngine = (() => {
         const rGain = Math.max(1, Math.round((unit.maxHp || 100) * (totalRegenPct / 100)));
         unit.hp = Math.min(unit.maxHp, unit.hp + rGain);
       }
-      if (setP.mpRegenTurnPct > 0 && typeof unit.maxMp === "number") {
-        const mpGain = Math.max(1, Math.round((unit.maxMp || 50) * setP.mpRegenTurnPct));
+      const sumTrStart = getHeroSummonTraitFlags(unit);
+      const totalMpRegenPct = Number(setP.mpRegenTurnPct || 0) + Number(sumTrStart.mpRegenPct || 0);
+      if (totalMpRegenPct > 0 && typeof unit.maxMp === "number") {
+        const mpGain = Math.max(1, Math.round((unit.maxMp || 50) * totalMpRegenPct));
         unit.mp = Math.min(unit.maxMp, (unit.mp || 0) + mpGain);
       }
       if (setP.cleansePartyEvery2Turns && state.round % 2 === 0) {
@@ -3463,6 +3607,10 @@ const CombatEngine = (() => {
         return;
       }
       if (unit.side === "HERO") {
+        if (statusId === "sts_burn" && getHeroSummonTraitFlags(unit).burnImmune) {
+          logCombat(`🔥 ${unit.name}'s Cinderheart Core nullified [Burn]!`);
+          return;
+        }
         if (getHeroRelicHookSum(unit, "mythic_tenth_eclipse") > 0) {
           logCombat(`🔮 ${unit.name}'s Heart of the Tenth Eclipse nullified [${meta ? meta.status_name : statusId}]!`);
           return;
@@ -3526,7 +3674,8 @@ const CombatEngine = (() => {
       }
       if (["sts_burn", "sts_irradiate", "sts_poison", "sts_bleed", "sts_void_hex"].includes(statusId)) {
         if (srcProf.dotExtraRounds > 0) duration += srcProf.dotExtraRounds;
-        if (srcProf.dotPotencyPct > 0) casterAtk = Math.round(casterAtk * (1 + srcProf.dotPotencyPct));
+        const totDotPot = Number(srcProf.dotPotencyPct || 0) + Number(getHeroSummonTraitFlags(sourceHero).dotPotencyPct || 0);
+        if (totDotPot > 0) casterAtk = Math.round(casterAtk * (1 + totDotPot));
       }
     }
 
@@ -3734,8 +3883,10 @@ const CombatEngine = (() => {
       if (!genNeverMiss && (d20 + effAcc) < targetEva) {
         return { dmg: 0, d20, isCrit: false, label: `EVADED! (${d20})` };
       }
+      const atkSumTr = attackerIsHero ? getHeroSummonTraitFlags(attackerUnit) : null;
       const extraHeroCritChance = attackerIsHero
         ? (Number((atkProf && atkProf.bonusCritChance) || 0)
+          + Number((atkSumTr && atkSumTr.critChanceBonus) || 0)
           + Number(getCosmeticPassives().critChancePct || 0) / 100
           + Number(getMealStats().crit_chance_pct || 0) / 100)
         : 0;
@@ -3760,7 +3911,7 @@ const CombatEngine = (() => {
         critMult += Number(mods.lambchopCritDmgPct || 0);
       }
       const wpnCrit = getHeroWeaponCritMods(attackerUnit);
-      critMult += wpnCrit.critDmgBonus;
+      critMult += wpnCrit.critDmgBonus + Number((attackerIsHero && getHeroSummonTraitFlags(attackerUnit).critDmgBonus) || 0);
       if (isSuperCritRoll) critMult += wpnCrit.superCritDmgBonus;
       if (atkProf) {
         critMult += Number(atkProf.critDmgBonus || 0);
@@ -3799,7 +3950,7 @@ const CombatEngine = (() => {
       }
     }
     if (attackerIsHero && !isMagical) {
-      const setPhysPen = atkProf ? (Number(atkProf.physDefIgnorePct || 0) + Number(atkProf.allDefIgnorePct || 0)) : 0;
+      const setPhysPen = (atkProf ? (Number(atkProf.physDefIgnorePct || 0) + Number(atkProf.allDefIgnorePct || 0)) : 0) + Number(getHeroSummonTraitFlags(attackerUnit).defIgnorePct || 0);
       const ignorePct = Math.min(0.75, getHeroRelicHookSum(attackerUnit, "phys_def_ignore_pct") + setPhysPen);
       if (ignorePct > 0) effDef *= (1 - ignorePct);
     }
@@ -3808,7 +3959,7 @@ const CombatEngine = (() => {
       const rampPen = (atkProf && atkProf.rampPerTurn && atkProf.rampPerTurn.kind === "LAM_ECLIPSE")
         ? Number(attackerUnit._setRampStacks || 0) * Number(atkProf.rampPerTurn.pct || 0)
         : 0;
-      const setMagPen = Math.min(0.75, (atkProf ? (Number(atkProf.magicPenPct || 0) + Number(atkProf.allDefIgnorePct || 0)) : 0) + partyMagPen + rampPen);
+      const setMagPen = Math.min(0.75, (atkProf ? (Number(atkProf.magicPenPct || 0) + Number(atkProf.allDefIgnorePct || 0)) : 0) + Number(getHeroSummonTraitFlags(attackerUnit).defIgnorePct || 0) + partyMagPen + rampPen);
       if (setMagPen > 0) effDef *= (1 - setMagPen);
     }
     if (targetIsHero && defProf) {
@@ -4098,7 +4249,8 @@ const CombatEngine = (() => {
           (getSave().party || []).forEach(ally => { if ((ally.hp || 0) > 0) ally.mp = Math.min(ally.maxMp, (ally.mp || 0) + 6); });
         }
         const mealLeechPct = Number(getMealStats().lifesteal_pct || 0) / 100;
-        const darkLeech = ((elLow === "dark" || elLow === "void") ? getHeroRelicHookSum(actHero, "dark_lifesteal_pct") : 0) + mealLeechPct;
+        const sumLeechPct = Number(getHeroSummonTraitFlags(actHero).lifestealPct || 0);
+        const darkLeech = ((elLow === "dark" || elLow === "void") ? getHeroRelicHookSum(actHero, "dark_lifesteal_pct") : 0) + mealLeechPct + sumLeechPct;
         if (darkLeech > 0) {
           const bHp = actHero.hp;
           const heal = Math.max(1, Math.round(result.dmg * darkLeech));
@@ -4483,7 +4635,7 @@ const CombatEngine = (() => {
     const buffedDetails = [];
 
     targets.filter(Boolean).forEach(ally => {
-      const allyRelicHealBonus = getHeroRelicHookSum(ally, "healing_received_pct");
+      const allyRelicHealBonus = getHeroRelicHookSum(ally, "healing_received_pct") + Number(getHeroSummonTraitFlags(ally).healingRecvPct || 0);
       const healMod = Math.max(0.2, baseHealMod + allyRelicHealBonus);
       const healAmt = sp.mult > 0 ? Math.max(10, Math.round(offStat * sp.mult * healMod)) : 0;
       const beforeHp = Math.max(0, Number(ally.hp || 0));
@@ -5023,6 +5175,219 @@ const CombatEngine = (() => {
         }
       }, delayMs(850));
     });
+  }
+
+
+  function getEffectiveSummonMpCost(hero, sumRow) {
+    if (!sumRow) return 0;
+    const sd = getSave();
+    const mods = (sd && sd.pendingModifiers) || {};
+    let cost = Math.max(0, Number(sumRow.mp_cost || 30));
+    if (cost > 0 && mods.mpCostEncounters > 0) {
+      cost = Math.max(1, Math.round(cost * (1 + Number(mods.mpCostModPct || 0) / 100)));
+    }
+    if (cost > 0 && hero && getHeroRelicHookSum(hero, "mythic_chronometer") > 0) {
+      cost = Math.max(1, Math.floor(cost * 0.5));
+    }
+    if (hero && hasNeonWeapon(hero, "WPN_LAMBCHOP_T13S")) {
+      cost = 0;
+    }
+    return cost;
+  }
+
+  function heroExecuteSummon(hero) {
+    const sumRow = getHeroEquippedSummonRow(hero);
+    if (!sumRow) {
+      if (typeof window.showToast === "function") window.showToast("No Summon Stone attuned to this hero!");
+      return;
+    }
+    if (hero._summonUsedThisBattle) {
+      if (typeof window.showToast === "function") window.showToast(`${sumRow.summon_name} has already answered your call this battle!`);
+      return;
+    }
+    const mpCost = getEffectiveSummonMpCost(hero, sumRow);
+    if (Number(hero.mp || 0) < mpCost) {
+      if (typeof window.showToast === "function") window.showToast(`Requires ${mpCost} MP to summon ${sumRow.summon_name}!`);
+      return;
+    }
+
+    closeAllMenus();
+    hero.mp = Math.max(0, Number(hero.mp || 0) - mpCost);
+    hero._summonUsedThisBattle = true;
+    const sumId = String(sumRow.summon_id || "").toUpperCase();
+    const elem = sumRow.element || "Void";
+    const callName = sumRow.call_name || "Astral Call";
+    const totalMult = Number(sumRow.power_mult || 3.4);
+    const hits = Math.max(1, Number(sumRow.hit_count || 1));
+    const perHitMult = totalMult / hits;
+    const primerElem = sumRow.primer_applied || elem;
+
+    const runCallMechanics = () => {
+      if (!state.active) return;
+      setHeroStance(hero, "cast", 850);
+      renderCombatScene();
+      triggerHeroFlash(hero);
+      playSpellCastSfx(elem);
+
+      const sd = getSave();
+      const party = (sd && sd.party) || [];
+      const baseOff = Math.max(Number(hero.atk || 20), Number(hero.matk || 20), Number(hero.wis || 18))
+        + (sumId === "SUM_04_TERRAMAW" ? Math.round(Number(hero.def || 20) * 0.65) : 0);
+
+      let totalDealtAllFoes = 0;
+      const foeSummaries = [];
+      const popQueue = [];
+
+      state.enemies.forEach(enm => {
+        if (enm.hp <= 0) return;
+        const hpBefore = enm.hp;
+        let enmTotalDmg = 0;
+        let detonated = false;
+
+        // Nebula Wrath (SUM_10): auto-Detonates any active Primer at 1.50x power on hit 1!
+        let nebulaBoost = 1.0;
+        if (sumId === "SUM_10_NEBULA_WRATH" && enm.primer) {
+          nebulaBoost = 1.50;
+          detonated = true;
+          enm.primer = null;
+          state.primerDetonationsThisBattle = (state.primerDetonationsThisBattle || 0) + 1;
+          if (window.AchievementSystem && typeof window.AchievementSystem.recordCombatEvent === "function") {
+            window.AchievementSystem.recordCombatEvent("PRIMER_COMBO");
+          }
+        }
+
+        for (let h = 0; h < hits; h++) {
+          if (enm.hp <= 0) break;
+          const res = calculateDamage({
+            mult: perHitMult * (h === 0 ? nebulaBoost : 1.0),
+            atkStat: baseOff,
+            defStat: Math.min(Number(enm.def || 8), Number(enm.mres || 8)),
+            atkElem: elem,
+            defElem: enm.element,
+            attackerUnit: hero,
+            targetUnit: enm,
+            isMagical: true,
+            isSkill: true,
+            synergyRole: "Detonate",
+            accBonus: sumId === "SUM_06_KAELEN" ? 35 : 25,
+            attackerAcc: Number(hero.acc || 4) + (sumId === "SUM_06_KAELEN" ? 15 : 0)
+          });
+          enmTotalDmg += res.dmg;
+          if (res.primerTriggered) detonated = true;
+          applyDamageToEnemy(enm, res, baseOff, hero, elem);
+        }
+
+        // Always leave the summon's signature Elemental Primer on surviving foes
+        if (enm.hp > 0 && primerElem) {
+          enm.primer = primerElem;
+        }
+
+        // Per-Summon enemy debuffs
+        if (enm.hp > 0) {
+          if (sumId === "SUM_01_VULCAN") applyStatus(enm, "sts_burn", 3, baseOff, hero);
+          else if (sumId === "SUM_03_SKADI") {
+            applyStatus(enm, "sts_freeze", 2, baseOff, hero);
+            applyStatus(enm, "sts_slow", 2, baseOff, hero);
+          } else if (sumId === "SUM_06_KAELEN") {
+            if (Math.random() < 0.50) applyStatus(enm, "sts_stun", 1, baseOff, hero);
+          } else if (sumId === "SUM_08_BIGBEARD") {
+            applyStatus(enm, "sts_irradiate", 3, baseOff, hero);
+            applyStatus(enm, "sts_void_hex", 2, baseOff, hero);
+          } else if (sumId === "SUM_09_NOCTURNE") {
+            applyStatus(enm, "sts_blind", 2, baseOff, hero);
+            applyStatus(enm, "sts_void_hex", 2, baseOff, hero);
+          }
+        }
+
+        const lost = Math.max(0, hpBefore - enm.hp);
+        totalDealtAllFoes += (lost || enmTotalDmg);
+        popQueue.push({ uid: enm.uid, lost: lost || enmTotalDmg, det: detonated });
+        foeSummaries.push(`${enm.name}: -${lost || enmTotalDmg} HP!${enm.hp <= 0 ? " 💀 KO" : ` (${enm.hp}/${enm.maxHp})`}`);
+      });
+
+      // Per-Summon Party Boons!
+      const boonNotes = [];
+      if (sumId === "SUM_01_VULCAN") {
+        party.forEach(a => { if ((a.hp || 0) > 0) applyStatus(a, "sts_empower", 2, baseOff, hero); });
+        boonNotes.push("Party +ATK/INT [Empower 2t]");
+      } else if (sumId === "SUM_02_PELAGIA") {
+        party.forEach(a => {
+          if ((a.hp || 0) <= 0) return;
+          if (Array.isArray(a.statuses)) {
+            let removed = 0;
+            for (let i = a.statuses.length - 1; i >= 0 && removed < 2; i--) {
+              if (!POSITIVE_STATUS_IDS.includes(a.statuses[i].id)) {
+                a.statuses.splice(i, 1);
+                removed++;
+              }
+            }
+          }
+          const hAmt = Math.max(1, Math.round((a.maxHp || 100) * 0.25));
+          a.hp = Math.min(a.maxHp, a.hp + hAmt);
+          spawnPopup(document.querySelector(`.hero-slot[data-hero-id="${a.id}"]`), `+${hAmt} HP!`, COMBAT_POPUP_COLORS.heal, 1);
+        });
+        boonNotes.push("Cleansed 2 debuffs & healed party +25% HP");
+      } else if (sumId === "SUM_04_TERRAMAW") {
+        const shMult = getPartyShieldBonusMult();
+        party.forEach(a => {
+          if ((a.hp || 0) > 0) {
+            applyStatus(a, "sts_stone_guard", 2, baseOff, hero);
+            a.shieldHp = Math.max(a.shieldHp || 0, Math.round((a.maxHp || 120) * 0.30 * shMult));
+          }
+        });
+        boonNotes.push("Party +30% Stone Guard Barrier");
+      } else if (sumId === "SUM_05_ZEPHYRA") {
+        party.forEach(a => { if ((a.hp || 0) > 0) applyStatus(a, "sts_haste", 2, baseOff, hero); });
+        boonNotes.push("Party +25% SPD [Haste 2t]");
+      } else if (sumId === "SUM_06_KAELEN") {
+        addLimitGauge(hero, 25);
+        boonNotes.push(`${hero.name} +25 LB`);
+      } else if (sumId === "SUM_07_AURELIA") {
+        let revivedCnt = 0;
+        party.forEach(a => {
+          if ((a.hp || 0) <= 0) {
+            a.hp = Math.max(1, Math.round((a.maxHp || 100) * 0.35));
+            a.stance = "idle";
+            revivedCnt++;
+          } else {
+            const hAmt = Math.max(1, Math.round((a.maxHp || 100) * 0.20));
+            a.hp = Math.min(a.maxHp, a.hp + hAmt);
+          }
+          applyStatus(a, "sts_null_ward", 2, baseOff, hero);
+        });
+        if (revivedCnt > 0 && window.AchievementSystem && typeof window.AchievementSystem.recordCombatEvent === "function") {
+          window.AchievementSystem.recordCombatEvent("REVIVE");
+        }
+        boonNotes.push(revivedCnt > 0 ? `Revived ${revivedCnt} KO'd ally & granted [Null Ward]` : "Healed party +20% HP & granted [Null Ward]");
+      } else if (sumId === "SUM_09_NOCTURNE") {
+        party.forEach(a => {
+          if ((a.hp || 0) > 0) {
+            a.hp = Math.min(a.maxHp, a.hp + Math.max(1, Math.round((a.maxHp || 100) * 0.15)));
+            a.mp = Math.min(a.maxMp, (a.mp || 0) + Math.max(1, Math.round((a.maxMp || 50) * 0.15)));
+          }
+        });
+        boonNotes.push("Siphoned +15% HP & +15% MP to party");
+      }
+
+      addLimitGauge(hero, 20);
+      renderCombatScene();
+      popQueue.forEach(p => {
+        const enmEl = document.querySelector(`.enemy-slot[data-uid="${p.uid}"]`);
+        spawnTargetVfx(enmEl, "spell", elem);
+        spawnPopup(enmEl, `-${p.lost} HP!${p.det ? " 💥" : ""}`, COMBAT_POPUP_COLORS.dmg);
+      });
+
+      const boonTxt = boonNotes.length ? ` • ${boonNotes.join(" • ")}` : "";
+      logCombat(`🌟 ${hero.name} summons ${sumRow.summon_name} — ${callName} (-${mpCost} MP, ${totalMult}x ${elem}) -> ${foeSummaries.join(", ")}${boonTxt}`);
+      showActionCallout(`🌟 ${sumRow.summon_name}: ${callName}!`);
+      setTimeout(() => nextActor(hero), delayMs(850));
+    };
+
+    if (window.SummonSystem && typeof window.SummonSystem.playSummonCutin === "function") {
+      window.SummonSystem.playSummonCutin(sumRow, { onDone: runCallMechanics });
+    } else {
+      runCallMechanics();
+    }
   }
 
   function heroDefend(hero) {
@@ -6170,6 +6535,20 @@ const CombatEngine = (() => {
     const silenced = hasStatus(hero, "sts_silence");
     const canLimit = Number(hero.lb || 0) >= 100;
     const canFlee = state.type !== "BOSS" && state.type !== "SUPERBOSS";
+    const eqSum = getHeroEquippedSummonRow(hero);
+    const sumCost = eqSum ? getEffectiveSummonMpCost(hero, eqSum) : 0;
+    const sumUsed = Boolean(hero._summonUsedThisBattle);
+    const sumEnoughMp = eqSum ? Number(hero.mp || 0) >= sumCost : false;
+    const canSummon = Boolean(eqSum && !silenced && !sumUsed && sumEnoughMp);
+    const sumDesc = !eqSum
+      ? "No Summon Stone attuned (equip in Armory or Bag)."
+      : (sumUsed
+          ? `${eqSum.summon_name} already answered your call this battle.`
+          : (silenced
+              ? "Silenced — cannot invoke Astral Call."
+              : (!sumEnoughMp
+                  ? `Requires ${sumCost} MP (${hero.mp}/${hero.maxMp} MP) • ${eqSum.call_name}.`
+                  : `${eqSum.summon_name}: ${eqSum.call_name} (${sumCost} MP • ${eqSum.element} AoE, 1×/battle).`)));
 
     win.innerHTML = `
       <div class="menu-sub-header">
@@ -6188,16 +6567,20 @@ const CombatEngine = (() => {
         <span class="mc-title">3. Limit</span>
         <span class="mc-desc">${canLimit ? `Unleash charged Limit tiers (${hero.lb}/300 gauge).` : `Requires 100+ Limit Gauge (${hero.lb}/300).`}</span>
       </button>
-      <button type="button" class="menu-choice-btn def" id="act-4-defend">
-        <span class="mc-title">4. Defend</span>
+      <button type="button" class="menu-choice-btn summon" id="act-4-summon" style="border-left:3px solid #e879f9;" ${!canSummon ? "disabled" : ""}>
+        <span class="mc-title">4. Summon ${eqSum ? `<em class="mc-meta">${sumUsed ? "SPENT" : `${sumCost} MP • ${eqSum.element}`}</em>` : ""}</span>
+        <span class="mc-desc">${sumDesc}</span>
+      </button>
+      <button type="button" class="menu-choice-btn def" id="act-5-defend">
+        <span class="mc-title">5. Defend</span>
         <span class="mc-desc">Halve incoming damage this round &amp; gain +10 LB / +4 MP.</span>
       </button>
-      <button type="button" class="menu-choice-btn item" id="act-5-items">
-        <span class="mc-title">5. Items</span>
+      <button type="button" class="menu-choice-btn item" id="act-6-items">
+        <span class="mc-title">6. Items</span>
         <span class="mc-desc">Use battle potions, elixirs, revives, or tactical items.</span>
       </button>
-      <button type="button" class="menu-choice-btn flee" id="act-6-flee" ${!canFlee ? "disabled" : ""}>
-        <span class="mc-title">6. Flee</span>
+      <button type="button" class="menu-choice-btn flee" id="act-7-flee" ${!canFlee ? "disabled" : ""}>
+        <span class="mc-title">7. Flee</span>
         <span class="mc-desc">${canFlee ? "Retreat from this encounter back to the board." : (state.type === "SUPERBOSS" ? "Cannot flee from an Other Realm Sovereign." : "Cannot flee from a Realm Boss.")}</span>
       </button>
     `;
@@ -6218,12 +6601,13 @@ const CombatEngine = (() => {
       state.menuMode = "LIMIT";
       showLimitSubMenu(hero);
     };
-    document.getElementById("act-4-defend").onclick = () => heroDefend(hero);
-    document.getElementById("act-5-items").onclick = () => {
+    document.getElementById("act-4-summon").onclick = () => heroExecuteSummon(hero);
+    document.getElementById("act-5-defend").onclick = () => heroDefend(hero);
+    document.getElementById("act-6-items").onclick = () => {
       state.menuMode = "ITEMS";
       showItemsSubMenu(hero);
     };
-    document.getElementById("act-6-flee").onclick = () => heroFlee(hero);
+    document.getElementById("act-7-flee").onclick = () => heroFlee(hero);
   }
 
   function showAttackSubMenu(hero) {

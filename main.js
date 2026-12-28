@@ -184,6 +184,7 @@ function createDefaultSave() {
  weaponId: "WPN_MAL_T00",
  armor: {},
  relics: [null, null],
+ summonStoneId: null,
  statuses: []
  },
  {
@@ -212,6 +213,7 @@ function createDefaultSave() {
  weaponId: "WPN_GEN_T00",
  armor: {},
  relics: [null, null],
+ summonStoneId: null,
  statuses: []
  },
  {
@@ -240,6 +242,7 @@ function createDefaultSave() {
  weaponId: "WPN_BEEFSTEW_T00",
  armor: {},
  relics: [null, null],
+ summonStoneId: null,
  statuses: []
  },
  {
@@ -268,6 +271,7 @@ function createDefaultSave() {
  weaponId: "WPN_LAMBCHOP_T00",
  armor: {},
  relics: [null, null],
+ summonStoneId: null,
  statuses: []
  }
  ],
@@ -276,8 +280,10 @@ function createDefaultSave() {
  cookedMeals: {},
  weapons: ["WPN_MAL_T00", "WPN_GEN_T00", "WPN_BEEFSTEW_T00", "WPN_LAMBCHOP_T00"],
  armor: [],
- relics: []
+ relics: [],
+ summons: []
  },
+ summonsUnlocked: {},
  equippedRelics: [],
  armoryUnlocked: {
  WPN_MAL_T00: true,
@@ -321,6 +327,7 @@ window.GameData = {
  economy: [],
  events: [],
  dialogue: [],
+ summons: [],
  tables: {}
 };
 
@@ -720,6 +727,9 @@ window.getItemIconCandidates = function (itemRow, category = "") {
  const cat = String(category || "").toLowerCase();
  const slug = window.slugifyAssetName(itemRow.relic_name || itemRow.item_name || itemRow.weapon_name || itemRow.armor_name || itemRow.name || "");
 
+ if (cat === "summon" || cat === "summons" || lowId.startsWith("stn_") || lowId.startsWith("sum_")) {
+  return (window.SummonSystem && typeof window.SummonSystem.getStoneIconCandidates === "function") ? window.SummonSystem.getStoneIconCandidates(itemRow.stone_id || itemRow.summon_id || id) : [`assets/summons/stones/${lowId}.png`];
+ }
  if (cat === "weapon" || cat === "weapons" || lowId.startsWith("wpn_")) {
  return typeof window.getWeaponSpriteCandidates === "function" ? window.getWeaponSpriteCandidates(id, itemRow) : [`assets/weapons/${lowId}.png`];
  }
@@ -1090,6 +1100,61 @@ window.equipUnlockedItem = function (itemId, targetHeroIdx = null, preferredSlot
  window.syncPartyMaxStats(false);
  writeLocalSave(saveData);
  return { equipped: true, label: `${hero.name} equipped ${relName} in Relic ${slotIdx + 1}${movedNote}!` };
+ }
+ const sumRow = (window.SummonSystem && typeof window.SummonSystem.findSummon === "function")
+  ? window.SummonSystem.findSummon(cleanUpper)
+  : ((tables.summons || []).find(s => String(s.stone_id || "").toUpperCase() === cleanUpper || String(s.summon_id || "").toUpperCase() === cleanUpper) || null);
+ if (sumRow) {
+  const stnId = sumRow.stone_id || itemId;
+  const stnName = `${sumRow.stone_name || stnId} (${sumRow.summon_name || "Summon"})`;
+  const curWearer = (window.SummonSystem && typeof window.SummonSystem.findStoneWearer === "function")
+   ? window.SummonSystem.findStoneWearer(stnId, saveData)
+   : null;
+
+  if (preferredSlot === "UNEQUIP" || (targetHeroIdx === null && curWearer)) {
+   if (curWearer && curWearer.hero) {
+    curWearer.hero.summonStoneId = null;
+    window.syncPartyMaxStats(false);
+    writeLocalSave(saveData);
+    return { equipped: false, label: `Unequipped ${stnName} from ${curWearer.hero.name}.` };
+   }
+   return false;
+  }
+
+  if (targetHeroIdx === null) {
+   const autoS = (window.SummonSystem && typeof window.SummonSystem.autoEquipStoneIfSlotOpen === "function")
+    ? window.SummonSystem.autoEquipStoneIfSlotOpen(stnId, null, saveData)
+    : false;
+   if (autoS && autoS.equipped) {
+    window.syncPartyMaxStats(false);
+    writeLocalSave(saveData);
+    return { equipped: true, label: `${autoS.heroName} attuned ${stnName}!` };
+   }
+   const firstH = (saveData.party || [])[0];
+   if (!firstH) return false;
+   firstH.summonStoneId = stnId;
+   window.syncPartyMaxStats(false);
+   writeLocalSave(saveData);
+   return { equipped: true, label: `${firstH.name} attuned ${stnName}!` };
+  }
+
+  const hero = (saveData.party || [])[Number(targetHeroIdx)];
+  if (!hero) return false;
+  if (curWearer && curWearer.heroIdx === Number(targetHeroIdx)) {
+   hero.summonStoneId = null;
+   window.syncPartyMaxStats(false);
+   writeLocalSave(saveData);
+   return { equipped: false, label: `Unequipped ${stnName} from ${hero.name}.` };
+  }
+  let movedNote = "";
+  if (curWearer && curWearer.hero && curWearer.heroIdx !== Number(targetHeroIdx)) {
+   curWearer.hero.summonStoneId = null;
+   movedNote = ` (moved from ${curWearer.hero.name})`;
+  }
+  hero.summonStoneId = stnId;
+  window.syncPartyMaxStats(false);
+  writeLocalSave(saveData);
+  return { equipped: true, label: `${hero.name} attuned ${stnName}${movedNote}!` };
  }
  return false;
 };
@@ -1562,7 +1627,7 @@ async function loadAllGameData() {
  heroes, weapons, armor, relics, consumables,
  heroSpells, combatRules, statusEffects, primers, enemyScaling,
  arenas, enemies, enemyAbilities, lootDrops, economy, events, difficultyModifiers, dialogueRows,
- recipesRows, ingredientsRows
+ recipesRows, ingredientsRows, summonsRows
  ] = await Promise.all([
  fetchCSV(["assets/data/heroes.csv"]),
  fetchCSV(["assets/data/weapons.csv", "assets/data/elementals_weapons_v6.5.csv"]),
@@ -1583,8 +1648,10 @@ async function loadAllGameData() {
  fetchCSV(["assets/data/difficulty_modifiers.csv", "assets/data/elementals_difficulty_modifiers.csv"]),
  fetchCSV(["assets/data/elementals_master_dialogue_final.csv", "elementals_master_dialogue_final.csv", "assets/data/elementals_master_dialogue_v7.3.csv", "elementals_master_dialogue_v7.3.csv", "assets/data/dialogue.csv"]),
  fetchCSV(["assets/data/recipes.csv", "recipes.csv", "assets/data/recipes_v7_3.csv", "recipes_v7_3.csv"]),
- fetchCSV(["assets/data/ingredients.csv", "ingredients.csv", "assets/data/ingredients_v7_3.csv", "ingredients_v7_3.csv"])
+ fetchCSV(["assets/data/ingredients.csv", "ingredients.csv", "assets/data/ingredients_v7_3.csv", "ingredients_v7_3.csv"]),
+ fetchCSV(["assets/data/summons.csv", "summons.csv"])
  ]);
+ const resolvedSummons = (Array.isArray(summonsRows) && summonsRows.length > 0) ? summonsRows : ((window.SummonSystem && window.SummonSystem.FALLBACK_SUMMONS) || []);
 
  const existingWpnIds = new Set((weapons || []).map(w => String(w.item_id || w.weapon_id || "").toUpperCase()));
  Object.values(STARTER_T00_WEAPONS).forEach(t00 => {
@@ -1606,14 +1673,15 @@ async function loadAllGameData() {
  difficulty_modifiers: difficultyModifiers,
  dialogue: dialogueRows,
  recipes: recipesRows,
- ingredients: ingredientsRows
+ ingredients: ingredientsRows,
+ summons: resolvedSummons
  };
 
  Object.assign(window.GameData, {
  ready: true,
  heroes, weapons, armor, relics, consumables,
  heroSpells, combatRules, statusEffects, primers, enemyScaling,
- arenas, enemies, enemyAbilities, lootDrops, economy, events, difficultyModifiers, dialogue: dialogueRows,
+ arenas, enemies, enemyAbilities, lootDrops, economy, events, difficultyModifiers, dialogue: dialogueRows, summons: resolvedSummons,
  tables: tablesMap
  });
 
@@ -1945,6 +2013,7 @@ function normalizeSave(raw) {
  if (!h.weaponId) h.weaponId = defHero.weaponId;
  if (!h.armor || typeof h.armor !== "object") h.armor = {};
  h.relics = Array.isArray(h.relics) ? [h.relics[0] || null, h.relics[1] || null] : [null, null];
+ h.summonStoneId = h.summonStoneId ? String(h.summonStoneId).trim() : null;
  if (!Array.isArray(h.statuses)) h.statuses = [];
  });
  }
@@ -1962,6 +2031,14 @@ function normalizeSave(raw) {
  }
  merged.equippedRelics = [];
  }
+ const seenSummonStones = new Set();
+ merged.party.forEach(h => {
+  if (h.summonStoneId) {
+   const sUp = String(h.summonStoneId).trim().toUpperCase();
+   if (seenSummonStones.has(sUp)) h.summonStoneId = null;
+   else seenSummonStones.add(sUp);
+  }
+ });
  const seenEquippedRelics = new Set();
  merged.party.forEach(h => {
  h.relics = [h.relics[0] || null, h.relics[1] || null].map(rid => {
@@ -1978,6 +2055,8 @@ function normalizeSave(raw) {
  if (!Array.isArray(merged.inventory.weapons)) merged.inventory.weapons = base.inventory.weapons.slice();
  if (!Array.isArray(merged.inventory.armor)) merged.inventory.armor = [];
  if (!Array.isArray(merged.inventory.relics)) merged.inventory.relics = [];
+ if (!Array.isArray(merged.inventory.summons)) merged.inventory.summons = [];
+ if (!merged.summonsUnlocked || typeof merged.summonsUnlocked !== "object") merged.summonsUnlocked = {};
  if (!merged.inventory.cookedMeals || typeof merged.inventory.cookedMeals !== "object") merged.inventory.cookedMeals = {};
 
  if (Array.isArray(merged.armoryUnlocked)) {
@@ -2905,6 +2984,37 @@ window.getHeroComputedStats = function (hero) {
   if (meal.eva_pct) stats.eva = Math.round(stats.eva + Number(meal.eva_pct || 0));
  }
 
+ // Equipped Summon Stone Passive Stats (v7.8.0)
+ const eqSummon = (window.SummonSystem && typeof window.SummonSystem.getHeroSummon === "function")
+  ? window.SummonSystem.getHeroSummon(hero, saveData)
+  : null;
+ if (eqSummon) {
+  const applySumStat = (kRaw, vRaw) => {
+   const k = String(kRaw || "").trim().toUpperCase();
+   const v = Number(vRaw || 0);
+   if (!k || !v) return;
+   if (k === "STR_PCT") stats.atk = Math.round(stats.atk * (1 + v));
+   else if (k === "INT_PCT") stats.matk = Math.round(stats.matk * (1 + v));
+   else if (k === "WIS_PCT") stats.wis = Math.round(stats.wis * (1 + v));
+   else if (k === "STR_INT_PCT") {
+    stats.atk = Math.round(stats.atk * (1 + v));
+    stats.matk = Math.round(stats.matk * (1 + v));
+   } else if (k === "HP_PCT") stats.maxHp = Math.round(stats.maxHp * (1 + v));
+   else if (k === "P_DEF_PCT") stats.def = Math.round(stats.def * (1 + v));
+   else if (k === "M_DEF_PCT") stats.mres = Math.round(stats.mres * (1 + v));
+   else if (k === "SPD_PCT") stats.spd = Math.round(stats.spd * (1 + v));
+  };
+  applySumStat(eqSummon.passive_stat_1, eqSummon.passive_val_1);
+  applySumStat(eqSummon.passive_stat_2, eqSummon.passive_val_2);
+  const traitTxt = String(eqSummon.passive_trait || "");
+  const evaMatch = traitTxt.match(/\+(\d+)%\s*EVA/i);
+  if (evaMatch) stats.eva += Number(evaMatch[1]);
+  const accMatch = traitTxt.match(/\+(\d+)\s*ACC/i);
+  if (accMatch) stats.acc += Number(accMatch[1]);
+  const tenMatch = traitTxt.match(/\+(\d+)\s*Tenacity/i);
+  if (tenMatch) stats.tenacity += Number(tenMatch[1]);
+ }
+
  return stats;
 };
 
@@ -3715,6 +3825,7 @@ document.addEventListener("DOMContentLoaded", async () => {
  if (prior) {
  fresh.achievements = prior.achievements ? JSON.parse(JSON.stringify(prior.achievements)) : null;
  fresh.armoryUnlocked = Object.assign({}, fresh.armoryUnlocked, prior.armoryUnlocked || {});
+ fresh.summonsUnlocked = Object.assign({}, prior.summonsUnlocked || {});
  fresh.slotTemper = Object.assign({}, prior.slotTemper || {});
  fresh.clearCount = Number(prior.clearCount || 0);
  fresh.otherRealmUnlocks = Object.assign({}, prior.otherRealmUnlocks || {});
@@ -3739,6 +3850,7 @@ document.addEventListener("DOMContentLoaded", async () => {
  fresh.inventory.weapons = Array.from(new Set([...(fresh.inventory.weapons || []), ...(prior.inventory.weapons || [])]));
  fresh.inventory.armor = Array.from(new Set([...(prior.inventory.armor || [])]));
  fresh.inventory.relics = Array.from(new Set([...(prior.inventory.relics || [])]));
+ fresh.inventory.summons = Array.from(new Set([...(prior.inventory.summons || [])]));
  }
  }
  bindSaveGlobals(fresh);
@@ -4196,7 +4308,9 @@ document.addEventListener("DOMContentLoaded", async () => {
  if (!Array.isArray(saveData.inventory.relics)) saveData.inventory.relics = [];
  if (!saveData.armoryUnlocked || typeof saveData.armoryUnlocked !== "object") saveData.armoryUnlocked = {};
  const tables = (window.GameData && window.GameData.tables) || {};
- let cCnt = 0, wCnt = 0, aCnt = 0, rCnt = 0;
+ let cCnt = 0, wCnt = 0, aCnt = 0, rCnt = 0, sCnt = 0;
+ if (!Array.isArray(saveData.inventory.summons)) saveData.inventory.summons = [];
+ if (!saveData.summonsUnlocked || typeof saveData.summonsUnlocked !== "object") saveData.summonsUnlocked = {};
  if (opts.consumables) {
  const cRows = Array.isArray(tables.consumables) && tables.consumables.length > 0 ? tables.consumables : FALLBACK_CONSUMABLE_IDS.map(cid => ({ item_id: cid, max_stack: 10 }));
  cRows.forEach(c => { const cid = String(c.item_id || c.consumable_id || c.id || "").trim(); if (!cid) return; saveData.inventory.consumables[cid] = Math.max(1, Number(c.max_stack || 10)); cCnt++; });
@@ -4223,7 +4337,19 @@ document.addEventListener("DOMContentLoaded", async () => {
  updateBoardHud();
  if (window.BagModal && typeof window.BagModal.render === "function") window.BagModal.render();
  if (window.CombatEngine && currentState === GAME_STATE.COMBAT) window.CombatEngine.renderCombatScene();
- return { cCnt, wCnt, aCnt, rCnt };
+ if (opts.summons) {
+  const sRows = (window.SummonSystem && typeof window.SummonSystem.getCatalog === "function") ? window.SummonSystem.getCatalog() : (tables.summons || []);
+  const sSet = new Set(saveData.inventory.summons);
+  sRows.forEach(s => {
+   const stnId = String(s.stone_id || "").trim();
+   const sumId = String(s.summon_id || "").trim();
+   if (stnId) { sSet.add(stnId); saveData.armoryUnlocked[stnId] = true; saveData.summonsUnlocked[stnId] = true; }
+   if (sumId) { saveData.armoryUnlocked[sumId] = true; saveData.summonsUnlocked[sumId] = true; }
+   sCnt++;
+  });
+  saveData.inventory.summons = Array.from(sSet);
+ }
+ return { cCnt, wCnt, aCnt, rCnt, sCnt };
  };
 
  bindDbg("dbg-battle", () => { if (typeof window.startCombatEncounter === "function") window.startCombatEncounter({ type: "BATTLE", boardId: Number(saveData.boardIndex || 1), tileId: Number(saveData.tileIndex || 1) }); });
@@ -4316,13 +4442,14 @@ document.addEventListener("DOMContentLoaded", async () => {
  ["mat_sb_extra_large_match", "mat_sb_shiny_rock", "mat_sb_fake_ice_cubes", "mat_sb_sleeping_mask"].forEach(mid => {
   saveData.superbossMaterials[mid] = Math.max(4, Number(saveData.superbossMaterials[mid] || 0));
  });
- const counts = debugGrantCategory({ consumables: true, weapons: true, armor: true, relics: true });
- if (counts) window.showToast(`🎒 Unlocked All + 4x Prime Effigies (${counts.wCnt} Weapons, ${counts.aCnt} Gear, ${counts.rCnt} Relics)!`);
+ const counts = debugGrantCategory({ consumables: true, weapons: true, armor: true, relics: true, summons: true });
+ if (counts) window.showToast(`🎒 Unlocked All + Effigies (${counts.wCnt} Wpn, ${counts.aCnt} Gear, ${counts.rCnt} Relics, ${counts.sCnt} Summons)!`);
  });
  bindDbg("dbg-all-consumables", () => { const counts = debugGrantCategory({ consumables: true }); if (counts) window.showToast(`🧪 Filled all ${counts.cCnt} Consumables to Max Stack!`); });
  bindDbg("dbg-all-weapons", () => { const counts = debugGrantCategory({ weapons: true }); if (counts) window.showToast(`⚔️ Unlocked all ${counts.wCnt} Hero Weapons!`); });
  bindDbg("dbg-all-armor", () => { const counts = debugGrantCategory({ armor: true }); if (counts) window.showToast(`🛡️ Unlocked all ${counts.aCnt} Armor & Accessories!`); });
  bindDbg("dbg-all-relics", () => { const counts = debugGrantCategory({ relics: true }); if (counts) window.showToast(`🔮 Unlocked all ${counts.rCnt} Mastery Relics!`); });
+ bindDbg("dbg-all-summons", () => { const cnt = (window.SummonSystem && typeof window.SummonSystem.debugUnlockAllSummons === "function") ? window.SummonSystem.debugUnlockAllSummons() : (debugGrantCategory({ summons: true }).sCnt || 10); if (window.BagModal && typeof window.BagModal.render === "function") window.BagModal.render(); window.showToast(`🌟 Unsealed all ${cnt} Astral Summon Stones!`); });
  bindDbg("dbg-all-recipes", () => {
  const recs = (window.CookingSystem && typeof window.CookingSystem.getRecipes === "function") ? window.CookingSystem.getRecipes() : ((window.GameData.tables && window.GameData.tables.recipes) || []);
  const ings = (window.CookingSystem && typeof window.CookingSystem.getIngredients === "function") ? window.CookingSystem.getIngredients() : ((window.GameData.tables && window.GameData.tables.ingredients) || []);
@@ -4340,8 +4467,9 @@ document.addEventListener("DOMContentLoaded", async () => {
  const def = createDefaultSave();
  saveData.inventory = JSON.parse(JSON.stringify(def.inventory));
  saveData.armoryUnlocked = Object.assign({}, def.armoryUnlocked);
+ saveData.summonsUnlocked = {};
  saveData.equippedRelics = [];
- (saveData.party || []).forEach((h, idx) => { const defHero = def.party[idx] || def.party[0]; h.weaponId = defHero.weaponId; h.armor = {}; h.relics = [null, null]; });
+ (saveData.party || []).forEach((h, idx) => { const defHero = def.party[idx] || def.party[0]; h.weaponId = defHero.weaponId; h.armor = {}; h.relics = [null, null]; h.summonStoneId = null; });
  window.syncPartyMaxStats(true); writeLocalSave(saveData); updateBoardHud();
  if (window.BagModal && typeof window.BagModal.render === "function") window.BagModal.render();
  if (window.CombatEngine && currentState === GAME_STATE.COMBAT) window.CombatEngine.renderCombatScene();

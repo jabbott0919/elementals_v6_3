@@ -1005,7 +1005,7 @@
             <div class="or-title-pill">🔮 ORIN'S STUDY</div>
             <button id="btn-or-hut-close" type="button" class="modal-close-btn">✕</button>
           </div>
-          <button type="button" id="btn-or-bookshelf-hotspot" class="or-bookshelf-hotspot" aria-label="Open The Aetherguard Encyclopedia"><span class="or-chart-sparkle sp1">✦</span><span class="or-chart-sparkle sp2">✧</span><span class="or-chart-sparkle sp3">✦</span></button>
+          <button type="button" id="btn-or-bookshelf-hotspot" class="or-bookshelf-hotspot" title="Orin's Astral Starchart — Unseal Summon Stones" aria-label="Open Orin's Astral Starchart"><span class="or-chart-sparkle sp1">✦</span><span class="or-chart-sparkle sp2">✧</span><span class="or-chart-sparkle sp3">✦</span></button>
           <button type="button" id="btn-or-owl-hotspot" class="or-owl-hotspot" aria-label="Play The Owl's Wager"></button>
           <div id="or-study-speech" class="or-study-speech-bubble">
             <div class="or-study-speaker">🔮 Archivist Orin</div>
@@ -1024,6 +1024,7 @@
               <button type="button" class="or-study-chip gold or-folder-tab" data-orin-folder="riddles">🧩 Orin's Riddles</button>
               <button type="button" class="or-study-chip or-folder-tab" data-orin-folder="rift">🌌 The Rift</button>
               <button type="button" class="or-study-chip or-folder-tab" data-orin-folder="banter">💬 Friendly Banter</button>
+              <button type="button" class="or-study-chip gold or-folder-tab full" data-orin-folder="starchart" style="grid-column:1 / -1;">✨ Orin's Starchart (Unseal Summons)</button>
             </div>
             <div id="or-folder-panel" class="or-folder-panel hidden">
               <div id="or-panel-lore" class="or-panel-group hidden">
@@ -1231,7 +1232,10 @@
     const shelfBtn = modal.querySelector("#btn-or-bookshelf-hotspot");
     if (shelfBtn) {
       shelfBtn.onclick = () => {
-        if (window.GameGuideModal && typeof window.GameGuideModal.open === "function") {
+        if (window.SummonSystem && typeof window.SummonSystem.openStarchartModal === "function") {
+          setOrinStudyText("Ah, checking the star-chart? Align the constellations corresponding to the realms you've reached, and their Summoning Stones will answer your call in battle.", "✨ Orin's Starchart");
+          window.SummonSystem.openStarchartModal();
+        } else if (window.GameGuideModal && typeof window.GameGuideModal.open === "function") {
           window.GameGuideModal.open(0);
         }
       };
@@ -1340,6 +1344,13 @@
       banter: modal.querySelector("#or-panel-banter")
     };
     const setActiveFolder = (key) => {
+      if (key === "starchart") {
+        if (window.SummonSystem && typeof window.SummonSystem.openStarchartModal === "function") {
+          setOrinStudyText("Trace each realm's constellation in numbered order to unseal its Summoning Stone!", "✨ Orin's Starchart");
+          window.SummonSystem.openStarchartModal();
+        }
+        return;
+      }
       if (key === "riddles") {
         openRiddlesModal();
         return;

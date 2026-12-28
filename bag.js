@@ -14,7 +14,8 @@
     armor: ["slot_chest", "🛡️"],
     accessories: ["slot_ring1", "💍"],
     consumables: ["slot_consumable", "🧪"],
-    relics: ["slot_relic1", "🔮"]
+    relics: ["slot_relic1", "🔮"],
+    summons: ["slot_relic2", "🌟"]
   };
   function bagFallbackHtml(tab) {
     const pair = FALLBACK_SLUGS[tab] || ["elem_neutral", "✦"];
@@ -272,6 +273,48 @@
           ["POTENCY", stars > 0 ? `${Math.round(Number(meal.multiplier || 1) * 100)}%` : "0%"]
         ],
         icons: [iconPath, "assets/ui/icons/icon_recipe_scroll.png"]
+      });
+    });
+
+
+    // 8. Astral Summon Stones (1 unique Summon Stone socket per hero)
+    const sumCat = (window.SummonSystem && typeof window.SummonSystem.getCatalog === "function")
+      ? window.SummonSystem.getCatalog()
+      : (t.summons || []);
+    sumCat.forEach(s => {
+      const stnId = String(s.stone_id || "").trim();
+      const owned = (window.SummonSystem && typeof window.SummonSystem.isSummonUnlocked === "function")
+        ? window.SummonSystem.isSummonUnlocked(stnId, sd)
+        : Boolean(unlocked[stnId] || unlocked[stnId.toUpperCase()]);
+      if (!owned) return;
+      const wearer = (window.SummonSystem && typeof window.SummonSystem.findStoneWearer === "function")
+        ? window.SummonSystem.findStoneWearer(stnId, sd)
+        : null;
+      const wearerLabel = wearer && wearer.hero ? wearer.hero.name : "";
+      const sIcons = (window.SummonSystem && typeof window.SummonSystem.getStoneIconCandidates === "function")
+        ? window.SummonSystem.getStoneIconCandidates(s)
+        : [`assets/summons/stones/${stnId.toLowerCase()}.png`];
+      items.push({
+        key: `summons:${stnId}`,
+        id: stnId,
+        tab: "summons",
+        raw: s,
+        name: `${s.stone_name} (${s.summon_name})`,
+        rarity: "Mythic",
+        tier: 13 + Number(s.board_gate || 1),
+        hero: wearer && wearer.hero ? String(wearer.hero.id || "party").toLowerCase() : "party",
+        wearerInfo: wearer,
+        qty: 1,
+        equipped: Boolean(wearer),
+        typeLabel: `ASTRAL SUMMON STONE (${String(s.element || "").toUpperCase()}) • BOARD ${s.board_gate || 1}${wearerLabel ? ` • ON ${wearerLabel.toUpperCase()}` : ""}`,
+        desc: `Passive: ${s.passive_summary} • Astral Call (${s.mp_cost} MP): ${s.call_name} — ${s.call_effect}`,
+        stats: [
+          ["SUMMON", s.summon_name || ""],
+          ["ELEMENT", `${s.element || "Astral"} (${s.mp_cost || 30} MP)`],
+          ["ASTRAL CALL", `${s.call_name} (${s.power_mult}x)`],
+          ["WEARER", wearerLabel || "Unattuned"]
+        ],
+        icons: sIcons
       });
     });
 
@@ -597,6 +640,33 @@
             subPickerMode = null;
             render();
           };
+        });      } else if (subPickerMode === "SUMMON_HERO" && sel.tab === "summons") {
+        subEl.classList.remove("hidden");
+        const curWearerIdx = sel.wearerInfo ? Number(sel.wearerInfo.heroIdx) : -1;
+        subEl.innerHTML = `
+          <div class="bag-sub-title">${sel.equipped ? `Move or Unattune ${sel.name}:` : `Attune ${sel.name} to Which Hero?`}</div>
+          <div class="bag-ally-row">
+            ${(sd.party || []).map((h, i) => {
+              const curStone = h.summonStoneId && window.SummonSystem ? window.SummonSystem.findSummon(h.summonStoneId) : null;
+              const isWearingThis = i === curWearerIdx;
+              const subTxt = isWearingThis
+                ? "✓ Attuned — Tap to Unequip"
+                : (curStone ? `Replaces: ${curStone.stone_name}` : "Summon Socket: Open");
+              return `<button type="button" class="bag-mini-choice" style="${isWearingThis ? "border-color:#fde047;color:#fef08a;" : ""}" data-shidx="${i}">${h.name}<br><small>${subTxt}</small></button>`;
+            }).join("")}
+          </div>
+        `;
+        subEl.querySelectorAll("[data-shidx]").forEach(btn => {
+          btn.onclick = () => {
+            const hIdx = Number(btn.dataset.shidx);
+            if (typeof window.equipUnlockedItem === "function") {
+              const res = window.equipUnlockedItem(sel.id, hIdx);
+              if (res && res.label && typeof window.showToast === "function") window.showToast(`🌟 ${res.label}`);
+              if (typeof window.updateBoardHud === "function") window.updateBoardHud();
+            }
+            subPickerMode = null;
+            render();
+          };
         });
       } else {
         subEl.classList.add("hidden");
@@ -622,6 +692,16 @@
             else activateBoardConsumable(sel, null);
           };
         }
+      } else if (sel.tab === "summons") {
+        const wName = sel.wearerInfo && sel.wearerInfo.hero ? sel.wearerInfo.hero.name.toUpperCase() : "";
+        actBtn.textContent = subPickerMode === "SUMMON_HERO"
+          ? "CANCEL SELECTION"
+          : (sel.equipped ? `CHANGE / UNEQUIP (${wName})` : "ATTUNE TO HERO...");
+        actBtn.disabled = false;
+        actBtn.onclick = () => {
+          subPickerMode = subPickerMode === "SUMMON_HERO" ? null : "SUMMON_HERO";
+          render();
+        };
       } else if (sel.tab === "relics") {
         const wName = sel.wearerInfo && sel.wearerInfo.hero ? sel.wearerInfo.hero.name.toUpperCase() : "";
         actBtn.textContent = subPickerMode === "RELIC_HERO"

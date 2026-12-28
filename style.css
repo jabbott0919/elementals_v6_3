@@ -5655,3 +5655,28 @@ h1, h2, h3,
     font-size: 0.74rem;
   }
 }
+
+
+/* ==========================================================================
+   v7.8.0 ASTRAL SUMMON SYSTEM (7-Tab Bag, Armory Summon Socket & Combat Command)
+   ========================================================================== */
+.bag-tabs.bag-tabs-7 {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.bag-tabs.bag-tabs-7 .bag-tab-btn {
+  font-size: 0.58rem;
+  padding: 8px 1px;
+}
+.astral-summon-socket-banner {
+  transition: transform 0.12s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+}
+.astral-summon-socket-banner.selected {
+  border-color: #fde047 !important;
+  box-shadow: 0 0 14px rgba(232, 121, 249, 0.55), inset 0 0 12px rgba(250, 204, 21, 0.22);
+}
+.astral-summon-socket-banner:active {
+  transform: scale(0.985);
+}
+.menu-choice-btn.summon {
+  border-left: 3px solid #e879f9;
+}
