@@ -1233,7 +1233,7 @@
     if (shelfBtn) {
       shelfBtn.onclick = () => {
         if (window.SummonSystem && typeof window.SummonSystem.openStarchartModal === "function") {
-          setOrinStudyText("Ah, checking the star-chart? Align the constellations corresponding to the realms you've reached, and their Summoning Stones will answer your call in battle.", "✨ Orin's Starchart");
+          setOrinStudyText("Ah, consulting the torn Star Manuscripts? Each Realm Boss guards a lost vellum scrap—match your chart's True North (✦N) to my rotated telescope lens and trace the stars in sequence to unseal their Summoning Stones.", "✨ Orin's Starchart");
           window.SummonSystem.openStarchartModal();
         } else if (window.GameGuideModal && typeof window.GameGuideModal.open === "function") {
           window.GameGuideModal.open(0);
@@ -1346,7 +1346,7 @@
     const setActiveFolder = (key) => {
       if (key === "starchart") {
         if (window.SummonSystem && typeof window.SummonSystem.openStarchartModal === "function") {
-          setOrinStudyText("Trace each realm's constellation in numbered order to unseal its Summoning Stone!", "✨ Orin's Starchart");
+          setOrinStudyText("Piece together Torn Star-Chart Scraps from Realm Bosses (or test your intuition early!) on Orin's rotated 28-star lens!", "✨ Orin's Starchart");
           window.SummonSystem.openStarchartModal();
         }
         return;

@@ -287,6 +287,7 @@ function createDefaultSave() {
  },
  summonsUnlocked: {},
  starchartMastery: {},
+ starManuscripts: null,
  equippedRelics: [],
  armoryUnlocked: {
  WPN_MAL_T00: true,
@@ -2061,6 +2062,7 @@ function normalizeSave(raw) {
  if (!Array.isArray(merged.inventory.summons)) merged.inventory.summons = [];
  if (!merged.summonsUnlocked || typeof merged.summonsUnlocked !== "object") merged.summonsUnlocked = {};
  if (!merged.starchartMastery || typeof merged.starchartMastery !== "object") merged.starchartMastery = {};
+ if (merged.starManuscripts && typeof merged.starManuscripts !== "object") merged.starManuscripts = null;
  if (!merged.inventory.cookedMeals || typeof merged.inventory.cookedMeals !== "object") merged.inventory.cookedMeals = {};
 
  if (Array.isArray(merged.armoryUnlocked)) {
@@ -3833,6 +3835,7 @@ document.addEventListener("DOMContentLoaded", async () => {
  fresh.armoryUnlocked = Object.assign({}, fresh.armoryUnlocked, prior.armoryUnlocked || {});
  fresh.summonsUnlocked = Object.assign({}, prior.summonsUnlocked || {});
  fresh.starchartMastery = Object.assign({}, prior.starchartMastery || {});
+ fresh.starManuscripts = prior.starManuscripts ? JSON.parse(JSON.stringify(prior.starManuscripts)) : null;
  fresh.slotTemper = Object.assign({}, prior.slotTemper || {});
  fresh.clearCount = Number(prior.clearCount || 0);
  fresh.otherRealmUnlocks = Object.assign({}, prior.otherRealmUnlocks || {});
@@ -4451,6 +4454,7 @@ document.addEventListener("DOMContentLoaded", async () => {
  ["mat_sb_extra_large_match", "mat_sb_shiny_rock", "mat_sb_fake_ice_cubes", "mat_sb_sleeping_mask"].forEach(mid => {
   saveData.superbossMaterials[mid] = Math.max(4, Number(saveData.superbossMaterials[mid] || 0));
  });
+ if (window.SummonSystem && typeof window.SummonSystem.debugGrantAllManuscriptPieces === "function") window.SummonSystem.debugGrantAllManuscriptPieces();
  const counts = debugGrantCategory({ consumables: true, weapons: true, armor: true, relics: true, summons: true });
  if (counts) window.showToast(`🎒 Unlocked All + Effigies (${counts.wCnt} Wpn, ${counts.aCnt} Gear, ${counts.rCnt} Relics, ${counts.sCnt} Summons)!`);
  });
@@ -4477,6 +4481,7 @@ document.addEventListener("DOMContentLoaded", async () => {
  saveData.inventory = JSON.parse(JSON.stringify(def.inventory));
  saveData.armoryUnlocked = Object.assign({}, def.armoryUnlocked);
  saveData.summonsUnlocked = {};
+ saveData.starManuscripts = null;
  saveData.equippedRelics = [];
  (saveData.party || []).forEach((h, idx) => { const defHero = def.party[idx] || def.party[0]; h.weaponId = defHero.weaponId; h.armor = {}; h.relics = [null, null]; h.summonStoneId = null; });
  window.syncPartyMaxStats(true); writeLocalSave(saveData); updateBoardHud();

@@ -363,6 +363,14 @@ const LootSystem = (() => {
       });
     }
 
+    // Torn Star-Chart Manuscript Drop: 1 guaranteed non-duplicate torn quadrant per Tile 100 Realm Boss from the <=3 active manuscript pool!
+    if (encType === "BOSS" && window.SummonSystem && typeof window.SummonSystem.rollBossManuscriptDrop === "function") {
+      const msDrop = window.SummonSystem.rollBossManuscriptDrop(sdIng);
+      if (msDrop && msDrop.lootItem) {
+        results.push(msDrop.lootItem);
+      }
+    }
+
     return { items: results, extraRubies, tableRow: row };
   }
 
@@ -428,7 +436,9 @@ const LootSystem = (() => {
           </div>
           ${canQuickEquip
             ? `<button type="button" class="hud-chip-btn loot-quick-equip-btn" data-eqid="${it.id}" style="border-color:#4ade80;color:#bbf7d0;">⚡ EQUIP</button>`
-            : `<span class="badge-tag">${it.id}</span>`}
+            : (it.category === "manuscript"
+                ? `<span class="badge-tag" style="border-color:#f59e0b;color:#fde047;">📜 SCRAP</span>`
+                : `<span class="badge-tag">${it.id}</span>`)}
         </div>
       `);
     }

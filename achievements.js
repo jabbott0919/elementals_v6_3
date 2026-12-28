@@ -1938,14 +1938,26 @@
   }
 
 
-  // ==================== 10 CALLSIGN DISPLAY FONTS & 8 PRIMARY INK COLORS (v7.8.2) ====================
+  // ==================== 10 HIGH-FLAIR CALLSIGN FONTS (BALLOON, PIXEL, MARQUEE, FANG, NEON & MORE) + 8 INK COLORS (v7.8.3) ====================
   function ensureCallsignGoogleFontsLoaded() {
     if (document.getElementById("ach-callsign-gfonts")) return;
     const lnk = document.createElement("link");
     lnk.id = "ach-callsign-gfonts";
     lnk.rel = "stylesheet";
-    lnk.href = "https://fonts.googleapis.com/css2?family=Almendra:wght@700&family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@600;700;800;900&family=Cormorant+SC:wght@700&family=MedievalSharp&family=Orbitron:wght@700;800&family=Philosopher:wght@700&family=Pirata+One&family=Rye&family=Uncial+Antiqua&display=swap";
+    lnk.href = "https://fonts.googleapis.com/css2?family=Bungee+Shade&family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@600;700;800;900&family=Creepster&family=Modak&family=Orbitron:wght@700;800;900&family=Pirata+One&family=Press+Start+2P&family=Rye&family=Uncial+Antiqua&display=swap";
     document.head.appendChild(lnk);
+  }
+
+  const LEGACY_FONT_ID_MAP = {
+    philosopher: "balloon",
+    almendra: "pixel",
+    medieval: "uncial",
+    cormorant: "creepster"
+  };
+
+  function normalizeFontId(rawId) {
+    const k = String(rawId || "default").trim();
+    return LEGACY_FONT_ID_MAP[k] || k;
   }
 
   const CALLSIGN_FONT_CATALOG = [
@@ -1955,31 +1967,34 @@
       family: "'Cinzel', Georgia, serif",
       weight: "900",
       sizeEm: "1.00",
-      letterSpacing: "0.35px",
+      letterSpacing: "0.4px",
+      flairCss: "",
       source: "Starter",
       unlockDesc: "Unlocked by default for all Astral Travelers.",
       isOwlPrize: false,
       checkUnlock: () => true
     },
     {
-      id: "philosopher",
-      label: "Parlor Scribe",
-      family: "'Philosopher', Georgia, serif",
-      weight: "700",
-      sizeEm: "1.05",
-      letterSpacing: "0.30px",
+      id: "balloon",
+      label: "Balloon Pop",
+      family: "'Modak', cursive, sans-serif",
+      weight: "400",
+      sizeEm: "1.22",
+      letterSpacing: "0.8px",
+      flairCss: "-webkit-text-stroke:1.1px rgba(15,23,42,0.92);paint-order:stroke fill;filter:drop-shadow(0 2px 0 rgba(0,0,0,0.92));",
       source: "Owl's Wager",
       unlockDesc: "Win 1 hand against Bubo Montgomery in The Owl's Wager.",
       isOwlPrize: true,
       checkUnlock: (sd) => Number((sd && sd.owlWins) || 0) >= 1
     },
     {
-      id: "almendra",
-      label: "Tavern Woodcut",
-      family: "'Almendra', Georgia, serif",
-      weight: "700",
-      sizeEm: "1.08",
-      letterSpacing: "0.35px",
+      id: "pixel",
+      label: "8-Bit Pixel",
+      family: "'Press Start 2P', monospace",
+      weight: "400",
+      sizeEm: "0.70",
+      letterSpacing: "0.6px",
+      flairCss: "text-transform:uppercase;image-rendering:pixelated;filter:drop-shadow(2px 2px 0 #020617);",
       source: "Owl's Wager",
       unlockDesc: "Win 5 cumulative hands in The Owl's Wager.",
       isOwlPrize: true,
@@ -1990,20 +2005,22 @@
       label: "Corsair Blackletter",
       family: "'Pirata One', Georgia, serif",
       weight: "400",
-      sizeEm: "1.14",
-      letterSpacing: "0.75px",
+      sizeEm: "1.20",
+      letterSpacing: "0.95px",
+      flairCss: "-webkit-text-stroke:0.5px rgba(0,0,0,0.85);paint-order:stroke fill;",
       source: "Owl's Wager",
       unlockDesc: "Reach a 3× consecutive Win Streak in The Owl's Wager.",
       isOwlPrize: true,
       checkUnlock: (sd) => Number((sd && sd.owlBestStreak) || 0) >= 3
     },
     {
-      id: "uncial",
-      label: "Celtic Runescript",
-      family: "'Uncial Antiqua', Georgia, serif",
+      id: "bungee",
+      label: "3D Parlor Marquee",
+      family: "'Bungee Shade', cursive, sans-serif",
       weight: "400",
-      sizeEm: "0.96",
-      letterSpacing: "0.45px",
+      sizeEm: "0.90",
+      letterSpacing: "0.65px",
+      flairCss: "filter:drop-shadow(0 2px 2px rgba(0,0,0,0.95));",
       source: "Owl's Wager",
       unlockDesc: "Call & win a Dead Tie (6.00×) or roll Boxcars / Snake Eyes in The Owl's Wager.",
       isOwlPrize: true,
@@ -2011,23 +2028,25 @@
     },
     {
       id: "rye",
-      label: "High-Roller Slab",
+      label: "High-Roller Spur",
       family: "'Rye', Georgia, serif",
       weight: "400",
-      sizeEm: "0.95",
-      letterSpacing: "0.45px",
+      sizeEm: "0.98",
+      letterSpacing: "0.65px",
+      flairCss: "text-transform:uppercase;-webkit-text-stroke:0.45px rgba(0,0,0,0.8);paint-order:stroke fill;",
       source: "Owl's Wager",
       unlockDesc: "Win a 1,500+ Ruby stake (or 15 cumulative hands) in The Owl's Wager.",
       isOwlPrize: true,
       checkUnlock: (sd) => Number((sd && sd.owlHighStakeWins) || 0) >= 1 || Number((sd && sd.owlWins) || 0) >= 15
     },
     {
-      id: "medieval",
-      label: "Archivist's Quill",
-      family: "'MedievalSharp', Georgia, serif",
-      weight: "700",
-      sizeEm: "1.04",
-      letterSpacing: "0.40px",
+      id: "uncial",
+      label: "Celtic Runescript",
+      family: "'Uncial Antiqua', Georgia, serif",
+      weight: "400",
+      sizeEm: "0.98",
+      letterSpacing: "0.6px",
+      flairCss: "",
       source: "Orin's Riddles",
       unlockDesc: "Solve 4 of Archivist Orin's Riddles in Orin's Study.",
       isOwlPrize: false,
@@ -2039,27 +2058,30 @@
       }
     },
     {
-      id: "cormorant",
-      label: "Royal Banquet",
-      family: "'Cormorant SC', Georgia, serif",
-      weight: "700",
-      sizeEm: "1.12",
-      letterSpacing: "0.55px",
-      source: "Hearth Kitchen",
-      unlockDesc: "Cook any 3★ Masterpiece Dish in the Hearth Kitchen.",
+      id: "creepster",
+      label: "Mimic Fang",
+      family: "'Creepster', cursive, serif",
+      weight: "400",
+      sizeEm: "1.16",
+      letterSpacing: "1.1px",
+      flairCss: "-webkit-text-stroke:0.75px rgba(0,0,0,0.9);paint-order:stroke fill;",
+      source: "Kitchen / Mimic",
+      unlockDesc: "Cook any 3★ Masterpiece Dish in the Hearth Kitchen or defeat a Gilded Mimic.",
       isOwlPrize: false,
-      checkUnlock: (sd) => {
+      checkUnlock: (sd, a) => {
         const dishes = (sd && sd.cookedDishes && typeof sd.cookedDishes === "object") ? Object.values(sd.cookedDishes) : [];
-        return dishes.some(d => Number((d && d.bestStars) || 0) >= 3);
+        if (dishes.some(d => Number((d && d.bestStars) || 0) >= 3)) return true;
+        return Number((a && a.stats && a.stats.mimicsSlain) || 0) >= 1;
       }
     },
     {
       id: "orbitron",
-      label: "Neon Protocol",
+      label: "Neon Cyber",
       family: "'Orbitron', sans-serif",
-      weight: "800",
-      sizeEm: "0.88",
-      letterSpacing: "0.85px",
+      weight: "900",
+      sizeEm: "0.86",
+      letterSpacing: "1.25px",
+      flairCss: "text-transform:uppercase;font-style:italic;",
       source: "Astral Forge",
       unlockDesc: "Forge a Neon Protocol (T13-S) weapon or unlock Sovereign Armorer (#84).",
       isOwlPrize: false,
@@ -2072,11 +2094,12 @@
     },
     {
       id: "cinzel_deco",
-      label: "Sovereign Crown",
+      label: "Sovereign Filigree",
       family: "'Cinzel Decorative', 'Cinzel', Georgia, serif",
       weight: "900",
-      sizeEm: "0.96",
-      letterSpacing: "0.50px",
+      sizeEm: "0.98",
+      letterSpacing: "0.8px",
+      flairCss: "font-variant:small-caps;",
       source: "Sovereign",
       unlockDesc: "Clear the Campaign once or vanquish any Other Realm Superboss.",
       isOwlPrize: false,
@@ -2091,18 +2114,19 @@
 
   // 8 Primary Callsign Colors (available immediately to mix & match with any unlocked Font & Frame!)
   const CALLSIGN_COLOR_CATALOG = [
-    { id: "ivory",    label: "Starlight Ivory", hex: "#f8fafc", glow: "rgba(248,250,252,0.28)" },
-    { id: "gold",     label: "Sovereign Gold",  hex: "#fde047", glow: "rgba(253,224,71,0.45)" },
-    { id: "crimson",  label: "Solar Crimson",   hex: "#ff6b6b", glow: "rgba(255,107,107,0.45)" },
-    { id: "azure",    label: "Glacial Azure",   hex: "#38bdf8", glow: "rgba(56,189,248,0.45)" },
-    { id: "emerald",  label: "Verdant Emerald", hex: "#4ade80", glow: "rgba(74,222,128,0.42)" },
-    { id: "amethyst", label: "Void Amethyst",   hex: "#d8b4fe", glow: "rgba(216,180,254,0.45)" },
-    { id: "amber",    label: "Caldera Orange",  hex: "#fb923c", glow: "rgba(251,146,60,0.45)" },
-    { id: "rose",     label: "Astral Rose",     hex: "#f472b6", glow: "rgba(244,114,182,0.45)" }
+    { id: "ivory",    label: "Starlight Ivory", hex: "#f8fafc", glow: "rgba(248,250,252,0.34)" },
+    { id: "gold",     label: "Sovereign Gold",  hex: "#fde047", glow: "rgba(253,224,71,0.52)" },
+    { id: "crimson",  label: "Solar Crimson",   hex: "#ff5c5c", glow: "rgba(255,92,92,0.52)" },
+    { id: "azure",    label: "Glacial Azure",   hex: "#38bdf8", glow: "rgba(56,189,248,0.52)" },
+    { id: "emerald",  label: "Verdant Emerald", hex: "#4ade80", glow: "rgba(74,222,128,0.50)" },
+    { id: "amethyst", label: "Void Amethyst",   hex: "#d8b4fe", glow: "rgba(216,180,254,0.52)" },
+    { id: "amber",    label: "Caldera Orange",  hex: "#fb923c", glow: "rgba(251,146,60,0.52)" },
+    { id: "rose",     label: "Astral Rose",     hex: "#f472b6", glow: "rgba(244,114,182,0.52)" }
   ];
 
   function getCallsignFontMeta(fontId) {
-    return CALLSIGN_FONT_CATALOG.find(f => f.id === fontId) || CALLSIGN_FONT_CATALOG[0];
+    const norm = normalizeFontId(fontId);
+    return CALLSIGN_FONT_CATALOG.find(f => f.id === norm) || CALLSIGN_FONT_CATALOG[0];
   }
 
   function getCallsignColorMeta(colorId) {
@@ -2112,6 +2136,15 @@
   function checkAndUnlockCallsignFonts(sd = getSave()) {
     const a = ensureAchievementState(sd);
     if (!sd || !a) return [];
+    // Migrate any legacy unlocked font keys
+    Object.keys(LEGACY_FONT_ID_MAP).forEach(oldKey => {
+      if (a.unlockedFonts && a.unlockedFonts[oldKey]) {
+        a.unlockedFonts[LEGACY_FONT_ID_MAP[oldKey]] = true;
+      }
+    });
+    if (a.profile && a.profile.equippedFont && LEGACY_FONT_ID_MAP[a.profile.equippedFont]) {
+      a.profile.equippedFont = LEGACY_FONT_ID_MAP[a.profile.equippedFont];
+    }
     const newlyUnlocked = [];
     CALLSIGN_FONT_CATALOG.forEach(f => {
       if (a.unlockedFonts[f.id]) return;
@@ -2124,11 +2157,12 @@
   }
 
   function isCallsignFontUnlocked(fontId, sd = getSave()) {
-    if (!fontId || fontId === "default") return true;
+    const norm = normalizeFontId(fontId);
+    if (!norm || norm === "default") return true;
     const a = ensureAchievementState(sd);
     if (!a) return false;
     checkAndUnlockCallsignFonts(sd);
-    return Boolean(a.unlockedFonts && a.unlockedFonts[fontId]);
+    return Boolean(a.unlockedFonts && a.unlockedFonts[norm]);
   }
 
   function getUnlockedCallsignFonts(sd = getSave()) {
@@ -2152,7 +2186,7 @@
 
   function resolveRowFontId(row) {
     if (!row) return "default";
-    const direct = row.equipped_font || (row.metrics && row.metrics.equipped_font) || "";
+    const direct = normalizeFontId(row.equipped_font || (row.metrics && row.metrics.equipped_font) || "");
     return CALLSIGN_FONT_CATALOG.some(f => f.id === direct) ? direct : "default";
   }
 
@@ -2167,7 +2201,32 @@
     const f = getCallsignFontMeta(fontId);
     const c = getCallsignColorMeta(colorId);
     const rem = (baseRem * Number(f.sizeEm || 1)).toFixed(3);
-    return `font-family:${f.family};font-weight:${f.weight};font-size:${rem}rem;letter-spacing:${f.letterSpacing};color:${c.hex};-webkit-text-fill-color:${c.hex};background:none;text-shadow:0 1.5px 4px rgba(0,0,0,0.96),0 0 10px ${c.glow};line-height:1.2;`;
+    const glowShadow = f.id === "orbitron"
+      ? `0 1.5px 3px rgba(0,0,0,0.98),0 0 8px ${c.hex},0 0 16px ${c.glow}`
+      : (f.id === "pixel"
+          ? `2px 2px 0 #020617,-1px -1px 0 #020617,0 0 8px ${c.glow}`
+          : `0 1.5px 4px rgba(0,0,0,0.96),0 0 11px ${c.glow}`);
+    return `font-family:${f.family};font-weight:${f.weight};font-size:${rem}rem;letter-spacing:${f.letterSpacing};color:${c.hex};-webkit-text-fill-color:${c.hex};background:none;text-shadow:${glowShadow};line-height:1.22;${f.flairCss || ""}`;
+  }
+
+  function debugUnlockAllFonts() {
+    ensureCallsignGoogleFontsLoaded();
+    const sd = getSave();
+    const a = ensureAchievementState(sd);
+    if (!sd || !a) return 0;
+    CALLSIGN_FONT_CATALOG.forEach(f => {
+      a.unlockedFonts[f.id] = true;
+    });
+    if (typeof window.writeLocalSave === "function") window.writeLocalSave(sd);
+    else persistAchievementSaveQuietly();
+    const modal = document.getElementById("modal-achievements");
+    if (modal && !modal.classList.contains("hidden") && modal.style.display !== "none") {
+      renderModal();
+    }
+    if (typeof window.showToast === "function") {
+      window.showToast(`✒️ Unlocked all ${CALLSIGN_FONT_CATALOG.length} Callsign Fonts (Balloon Pop, 8-Bit Pixel, 3D Marquee & more)!`);
+    }
+    return CALLSIGN_FONT_CATALOG.length;
   }
 
   function buildPublicProfilePayload(sd = getSave()) {
@@ -2461,6 +2520,30 @@
       else boardSide.appendChild(btn);
     }
 
+    // 3. Ensure Debug Menu always has "Unlock All 10 Callsign Fonts" button (even if index.html is cached!)
+    const modalDbg = document.getElementById("modal-debug");
+    if (modalDbg && !document.getElementById("dbg-grant-fonts")) {
+      const btn = document.createElement("button");
+      btn.id = "dbg-grant-fonts";
+      btn.type = "button";
+      btn.className = "debug-action-btn gold";
+      btn.style.gridColumn = "1 / -1";
+      btn.innerHTML = "✒️ Unlock All 10 Callsign Fonts";
+      btn.onclick = () => {
+        modalDbg.classList.add("hidden");
+        modalDbg.style.display = "none";
+        debugUnlockAllFonts();
+      };
+      const cosBtn = document.getElementById("dbg-grant-cosmetics");
+      if (cosBtn && cosBtn.parentElement) {
+        cosBtn.parentElement.insertBefore(btn, cosBtn);
+      } else {
+        const grids = modalDbg.querySelectorAll(".debug-btn-grid");
+        const targetGrid = grids.length ? grids[grids.length - 1] : modalDbg.querySelector(".debug-modal-body");
+        if (targetGrid) targetGrid.insertBefore(btn, targetGrid.firstChild);
+      }
+    }
+
     updateHudNotificationDots();
   }
 
@@ -2736,9 +2819,14 @@
             </div>
           </div>
           <div style="grid-column:1 / -1;">
-            <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.58rem;color:#cbd5e1;font-weight:800;margin-bottom:2px;text-shadow:0 1px 2px #000;">
-              <span>CALLSIGN FONT (${unlockedFonts.length}/${CALLSIGN_FONT_CATALOG.length} UNLOCKED • 5 AT OWL'S DICE!)</span>
-              <span style="color:#fde047;">${escapeHtml(getCallsignFontMeta(draftProfile.equippedFont).label)}</span>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;font-size:0.58rem;color:#cbd5e1;font-weight:800;margin-bottom:3px;text-shadow:0 1px 2px #000;">
+              <span>CALLSIGN FONT (${unlockedFonts.length}/${CALLSIGN_FONT_CATALOG.length} UNLOCKED)</span>
+              <div style="display:flex;align-items:center;gap:5px;">
+                ${(window.ENABLE_DEBUG_MENU !== false && unlockedFonts.length < CALLSIGN_FONT_CATALOG.length)
+                  ? `<button type="button" id="btn-ach-dbg-unlock-fonts" class="hud-chip-btn" style="padding:2px 7px;font-size:0.55rem;border-color:#fde047;color:#fef08a;">🛠️ UNLOCK ALL 10</button>`
+                  : ""}
+                <span style="color:#fde047;">${escapeHtml(getCallsignFontMeta(draftProfile.equippedFont).label)}</span>
+              </div>
             </div>
             <select id="ach-font-select" class="ach-select">
               ${unlockedFonts.map(f => `<option value="${escapeHtml(f.id)}" ${f.id === draftProfile.equippedFont ? "selected" : ""}>${escapeHtml(f.label)} (${escapeHtml(f.source)})</option>`).join("")}
@@ -2747,7 +2835,9 @@
               ${CALLSIGN_FONT_CATALOG.map(f => {
                 const isUnl = unlockedFonts.some(u => u.id === f.id);
                 const isAct = f.id === draftProfile.equippedFont;
-                const sampleStyle = `font-family:${f.family};font-weight:${f.weight};font-size:${(0.76 * Number(f.sizeEm || 1)).toFixed(2)}rem;letter-spacing:${f.letterSpacing};color:${isUnl ? getCallsignColorMeta(draftProfile.equippedColor).hex : "#94a3b8"};`;
+                const sampleStyle = isUnl
+                  ? getCallsignInlineStyle(f.id, draftProfile.equippedColor || "ivory", 0.78)
+                  : `font-family:${f.family};font-weight:${f.weight};font-size:${(0.74 * Number(f.sizeEm || 1)).toFixed(2)}rem;letter-spacing:${f.letterSpacing};color:#94a3b8;${f.flairCss || ""}`;
                 return `
                   <button type="button" class="ach-font-chip ${isAct ? "active" : ""} ${isUnl ? "" : "locked"}" data-fontpick="${escapeHtml(f.id)}" data-fontunl="${isUnl ? "1" : "0"}" title="${escapeHtml(f.label)}: ${escapeHtml(f.unlockDesc)}">
                     <span style="${sampleStyle}">${isUnl ? escapeHtml(shownCallsign.slice(0, 12) || "Traveler") : `🔒 ${escapeHtml(f.label)}`}</span>
@@ -2853,6 +2943,12 @@
         renderModal();
       };
     });
+    const dbgFontsInlineBtn = document.getElementById("btn-ach-dbg-unlock-fonts");
+    if (dbgFontsInlineBtn) {
+      dbgFontsInlineBtn.onclick = () => {
+        debugUnlockAllFonts();
+      };
+    }
     const fontSel = document.getElementById("ach-font-select");
     if (fontSel) {
       fontSel.onchange = () => {
@@ -3426,6 +3522,7 @@
     isCallsignFontUnlocked,
     getUnlockedCallsignFonts,
     getOwlWagerFontStatus,
-    getCallsignInlineStyle
+    getCallsignInlineStyle,
+    debugUnlockAllFonts
   };
 })();
