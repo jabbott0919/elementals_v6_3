@@ -1288,21 +1288,96 @@
   }
 
   const FRAME_VISUAL_THEMES = {
-    default:       { border: "#475569", bg: "linear-gradient(135deg,rgba(15,23,42,0.95),rgba(30,41,59,0.88))", glow: "none", avatarBorder: "#fbbf24" },
-    wildwood:      { border: "#4ade80", bg: "linear-gradient(135deg,rgba(6,78,59,0.62),rgba(15,23,42,0.94))", glow: "0 0 14px rgba(74,222,128,0.28)", avatarBorder: "#86efac" },
-    frost:         { border: "#38bdf8", bg: "linear-gradient(135deg,rgba(12,74,110,0.65),rgba(15,23,42,0.94))", glow: "0 0 14px rgba(56,189,248,0.32)", avatarBorder: "#7dd3fc" },
-    caldera:       { border: "#fb923c", bg: "linear-gradient(135deg,rgba(124,45,18,0.65),rgba(15,23,42,0.94))", glow: "0 0 15px rgba(251,146,60,0.34)", avatarBorder: "#fdba74" },
-    storm:         { border: "#a78bfa", bg: "linear-gradient(135deg,rgba(49,46,129,0.68),rgba(15,23,42,0.94))", glow: "0 0 15px rgba(167,139,250,0.35)", avatarBorder: "#c4b5fd" },
-    void:          { border: "#c084fc", bg: "linear-gradient(135deg,rgba(59,7,100,0.72),rgba(9,13,22,0.96))", glow: "0 0 16px rgba(192,132,252,0.38)", avatarBorder: "#e879f9" },
-    whimsy_cute:   { border: "#f472b6", bg: "linear-gradient(135deg,rgba(131,24,67,0.58),rgba(30,27,75,0.92))", glow: "0 0 15px rgba(244,114,182,0.35)", avatarBorder: "#fbcfe8" },
-    mimic:         { border: "#f59e0b", bg: "linear-gradient(135deg,rgba(120,53,15,0.68),rgba(69,10,10,0.90))", glow: "0 0 15px rgba(245,158,11,0.36)", avatarBorder: "#fde047" },
-    neon_protocol: { border: "#22d3ee", bg: "linear-gradient(135deg,rgba(8,51,68,0.76),rgba(74,4,78,0.82))", glow: "0 0 16px rgba(34,211,238,0.45)", avatarBorder: "#e879f9" },
-    gilded:        { border: "#fbbf24", bg: "linear-gradient(135deg,rgba(113,63,18,0.72),rgba(15,23,42,0.94))", glow: "0 0 16px rgba(251,191,36,0.42)", avatarBorder: "#fef08a" },
-    solar:         { border: "#fde047", bg: "linear-gradient(135deg,rgba(153,27,27,0.68),rgba(146,64,14,0.82))", glow: "0 0 18px rgba(250,204,21,0.45)", avatarBorder: "#fef08a" },
-    chrono:        { border: "#67e8f9", bg: "linear-gradient(135deg,rgba(23,37,84,0.78),rgba(8,47,73,0.92))", glow: "0 0 18px rgba(103,232,249,0.45)", avatarBorder: "#a5f3fc" },
-    sovereign:     { border: "#e879f9", bg: "linear-gradient(135deg,rgba(88,28,135,0.75),rgba(120,53,15,0.78))", glow: "0 0 18px rgba(232,121,249,0.45)", avatarBorder: "#fde047" },
-    gold:          { border: "#fde047", bg: "linear-gradient(135deg,rgba(120,53,15,0.82),rgba(30,24,10,0.95))", glow: "0 0 20px rgba(250,204,21,0.52)", avatarBorder: "#fffbeb" },
-    platinum:      { border: "#a5f3fc", bg: "linear-gradient(135deg,rgba(8,47,73,0.90),rgba(59,7,100,0.88),rgba(15,23,42,0.95))", glow: "0 0 22px rgba(165,243,252,0.58)", avatarBorder: "#f5d0fe" }
+    default: {
+      border: "#475569",
+      bg: "radial-gradient(circle at 18% 25%,rgba(56,189,248,0.14),transparent 58%),linear-gradient(135deg,#0f172a 0%,#1e293b 55%,#0b1120 100%)",
+      glow: "inset 0 0 16px rgba(15,23,42,0.85)",
+      avatarBorder: "#fbbf24"
+    },
+    wildwood: {
+      border: "#4ade80",
+      bg: "radial-gradient(circle at 16% 22%,rgba(163,230,53,0.26),transparent 48%),radial-gradient(circle at 84% 78%,rgba(16,185,129,0.28),transparent 52%),repeating-linear-gradient(125deg,rgba(255,255,255,0.03) 0 2px,transparent 2px 11px),linear-gradient(135deg,#07281c 0%,#0f3d28 48%,#1d2a16 100%)",
+      glow: "inset 0 0 18px rgba(74,222,128,0.28)",
+      avatarBorder: "#86efac"
+    },
+    frost: {
+      border: "#38bdf8",
+      bg: "radial-gradient(circle at 22% 18%,rgba(224,242,254,0.34),transparent 44%),radial-gradient(circle at 82% 80%,rgba(56,189,248,0.30),transparent 52%),repeating-linear-gradient(135deg,rgba(186,230,253,0.09) 0 2px,transparent 2px 14px),linear-gradient(135deg,#07263d 0%,#0c4a6e 50%,#081c30 100%)",
+      glow: "inset 0 0 20px rgba(125,211,252,0.32)",
+      avatarBorder: "#7dd3fc"
+    },
+    caldera: {
+      border: "#fb923c",
+      bg: "radial-gradient(circle at 50% 105%,rgba(251,146,60,0.46),transparent 58%),radial-gradient(circle at 15% 20%,rgba(239,68,68,0.28),transparent 46%),repeating-linear-gradient(-45deg,rgba(251,146,60,0.06) 0 2px,transparent 2px 12px),linear-gradient(145deg,#1c0b07 0%,#47150a 52%,#260c07 100%)",
+      glow: "inset 0 0 22px rgba(249,115,22,0.36)",
+      avatarBorder: "#fdba74"
+    },
+    storm: {
+      border: "#a78bfa",
+      bg: "radial-gradient(circle at 78% 18%,rgba(250,204,21,0.24),transparent 42%),radial-gradient(circle at 20% 78%,rgba(56,189,248,0.26),transparent 52%),repeating-linear-gradient(115deg,rgba(196,181,253,0.07) 0 1.5px,transparent 1.5px 13px),linear-gradient(135deg,#13163b 0%,#262366 52%,#0f172a 100%)",
+      glow: "inset 0 0 20px rgba(167,139,250,0.34)",
+      avatarBorder: "#c4b5fd"
+    },
+    void: {
+      border: "#c084fc",
+      bg: "radial-gradient(circle at 50% 50%,rgba(168,85,247,0.34),transparent 62%),radial-gradient(circle at 14% 25%,rgba(232,121,249,0.24),transparent 40%),linear-gradient(135deg,#070312 0%,#260947 50%,#090414 100%)",
+      glow: "inset 0 0 24px rgba(192,132,252,0.38)",
+      avatarBorder: "#e879f9"
+    },
+    whimsy_cute: {
+      border: "#f472b6",
+      bg: "radial-gradient(circle at 20% 24%,rgba(244,114,182,0.36),transparent 48%),radial-gradient(circle at 82% 76%,rgba(167,139,250,0.34),transparent 50%),radial-gradient(circle at 54% 30%,rgba(253,224,71,0.18),transparent 36%),linear-gradient(135deg,#3b1035 0%,#301b52 54%,#26102c 100%)",
+      glow: "inset 0 0 20px rgba(244,114,182,0.34)",
+      avatarBorder: "#fbcfe8"
+    },
+    mimic: {
+      border: "#f59e0b",
+      bg: "radial-gradient(circle at 50% 50%,rgba(185,28,28,0.36),transparent 60%),repeating-linear-gradient(90deg,rgba(251,191,36,0.06) 0 3px,transparent 3px 16px),linear-gradient(145deg,#2b090c 0%,#4c1118 48%,#2d1606 100%)",
+      glow: "inset 0 0 20px rgba(245,158,11,0.32)",
+      avatarBorder: "#fde047"
+    },
+    neon_protocol: {
+      border: "#22d3ee",
+      bg: "repeating-linear-gradient(0deg,rgba(34,211,238,0.10) 0 1px,transparent 1px 10px),repeating-linear-gradient(90deg,rgba(232,121,249,0.09) 0 1px,transparent 1px 14px),radial-gradient(circle at 82% 50%,rgba(217,70,239,0.32),transparent 55%),linear-gradient(135deg,#041d29 0%,#130f33 52%,#2e0736 100%)",
+      glow: "inset 0 0 22px rgba(34,211,238,0.40)",
+      avatarBorder: "#e879f9"
+    },
+    gilded: {
+      border: "#fbbf24",
+      bg: "radial-gradient(circle at 22% 30%,rgba(251,191,36,0.30),transparent 50%),radial-gradient(circle at 82% 72%,rgba(16,185,129,0.18),transparent 46%),radial-gradient(circle at 55% 85%,rgba(220,38,38,0.22),transparent 50%),linear-gradient(135deg,#2d1206 0%,#4a1d08 48%,#1f0d14 100%)",
+      glow: "inset 0 0 22px rgba(251,191,36,0.38)",
+      avatarBorder: "#fef08a"
+    },
+    solar: {
+      border: "#fde047",
+      bg: "radial-gradient(circle at 50% 15%,rgba(254,240,138,0.38),transparent 54%),repeating-conic-gradient(from 0deg at 50% 0%,rgba(251,191,36,0.07) 0deg 10deg,transparent 10deg 20deg),linear-gradient(145deg,#47100c 0%,#78290f 52%,#38120a 100%)",
+      glow: "inset 0 0 22px rgba(253,224,71,0.42)",
+      avatarBorder: "#fef08a"
+    },
+    chrono: {
+      border: "#67e8f9",
+      bg: "radial-gradient(circle at 50% 50%,rgba(103,232,249,0.22),transparent 58%),repeating-radial-gradient(circle at 50% 50%,rgba(251,191,36,0.09) 0 1px,transparent 1px 16px),linear-gradient(135deg,#07162e 0%,#0f294a 52%,#1c1632 100%)",
+      glow: "inset 0 0 22px rgba(103,232,249,0.36)",
+      avatarBorder: "#a5f3fc"
+    },
+    sovereign: {
+      border: "#e879f9",
+      bg: "radial-gradient(circle at 20% 25%,rgba(250,204,21,0.26),transparent 48%),radial-gradient(circle at 82% 75%,rgba(217,70,239,0.30),transparent 52%),repeating-linear-gradient(45deg,rgba(253,224,71,0.05) 0 2px,transparent 2px 12px),linear-gradient(135deg,#240a3d 0%,#3d1054 50%,#2e1909 100%)",
+      glow: "inset 0 0 22px rgba(232,121,249,0.38)",
+      avatarBorder: "#fde047"
+    },
+    gold: {
+      border: "#fde047",
+      bg: "radial-gradient(circle at 30% 25%,rgba(254,249,195,0.34),transparent 48%),repeating-linear-gradient(115deg,rgba(253,224,71,0.08) 0 2px,transparent 2px 10px),linear-gradient(135deg,#3b1d04 0%,#693608 48%,#291403 100%)",
+      glow: "inset 0 0 24px rgba(250,204,21,0.48)",
+      avatarBorder: "#fffbeb"
+    },
+    platinum: {
+      border: "#a5f3fc",
+      bg: "radial-gradient(circle at 18% 25%,rgba(165,243,252,0.36),transparent 46%),radial-gradient(circle at 82% 72%,rgba(240,171,252,0.34),transparent 48%),repeating-linear-gradient(125deg,rgba(255,255,255,0.07) 0 2px,transparent 2px 12px),linear-gradient(135deg,#09253a 0%,#2d124d 50%,#0c2e3d 100%)",
+      glow: "inset 0 0 26px rgba(165,243,252,0.52)",
+      avatarBorder: "#f5d0fe"
+    }
   };
 
   function resolveRowFrameId(row) {
@@ -1316,7 +1391,20 @@
 
   function getFrameCardStyle(frameId) {
     const t = FRAME_VISUAL_THEMES[frameId] || FRAME_VISUAL_THEMES.default;
+    if (frameId && frameId !== "default") {
+      return "border-color:transparent;background:transparent;";
+    }
     return `border-color:${t.border};background:${t.bg};${t.glow !== "none" ? `box-shadow:${t.glow};` : ""}`;
+  }
+
+  function getFrameBackdropInlineStyle(frameId) {
+    const t = FRAME_VISUAL_THEMES[frameId] || FRAME_VISUAL_THEMES.default;
+    return `background:${t.bg};${t.glow && t.glow !== "none" ? `box-shadow:${t.glow};` : ""}`;
+  }
+
+  function renderFrameInnerBackdropHtml(frameId) {
+    if (!frameId || frameId === "default") return "";
+    return `<div class="ach-frame-inner-bg frame-bg-${escapeHtml(frameId)}" style="${getFrameBackdropInlineStyle(frameId)}"></div>`;
   }
 
   function renderFramedAvatarHtml(badgeKey, frameId, boxPx = 46, iconPx = 32) {
@@ -1334,14 +1422,14 @@
     const host = imgEl.parentElement;
     if (!host || (!host.classList.contains("ach-player-banner-card") && !host.classList.contains("lb-row"))) return;
     const isLb = host.classList.contains("lb-row");
-    const contentH = isLb ? 46 : 48;
-    const openFrac = Math.max(0.42, 1 - padInfo.topRatio - padInfo.botRatio);
-    const targetH = Math.ceil((contentH + 14) / openFrac);
-    const pt = Math.max(isLb ? 27 : 26, Math.ceil(targetH * padInfo.topRatio) + 5);
-    const pb = Math.max(isLb ? 26 : 25, Math.ceil(targetH * padInfo.botRatio) + 5);
-    const plPct = Math.max(9.5, Math.round((padInfo.leftRatio + 0.03) * 1000) / 10);
-    const prPct = Math.max(9.5, Math.round((padInfo.rightRatio + 0.03) * 1000) / 10);
-    host.style.minHeight = `${Math.max(isLb ? 110 : 112, pt + pb + contentH)}px`;
+    const contentH = isLb ? 58 : 60;
+    const openFrac = Math.max(0.44, 1 - padInfo.topRatio - padInfo.botRatio);
+    const targetH = Math.ceil((contentH + 12) / openFrac);
+    const pt = Math.max(isLb ? 24 : 24, Math.ceil(targetH * padInfo.topRatio) + 3);
+    const pb = Math.max(isLb ? 24 : 24, Math.ceil(targetH * padInfo.botRatio) + 3);
+    const plPct = Math.max(9.2, Math.round((padInfo.leftRatio + 0.026) * 1000) / 10);
+    const prPct = Math.max(9.2, Math.round((padInfo.rightRatio + 0.026) * 1000) / 10);
+    host.style.minHeight = `${Math.max(isLb ? 116 : 118, pt + pb + contentH)}px`;
     host.style.padding = `${pt}px ${prPct}% ${pb}px ${plPct}%`;
   }
 
@@ -2000,9 +2088,17 @@
 
       /* Separated Framed Player Banner + Custom Background Panel (Full-Width Edge-to-Edge) */
       .ach-profile-card{position:relative;overflow:hidden;flex-shrink:0;width:100%;box-sizing:border-box;background:linear-gradient(135deg,rgba(15,23,42,0.95),rgba(30,41,59,0.85));border:1.5px solid #475569;border-radius:11px;padding:10px;display:flex;flex-direction:column;gap:8px}
-      .ach-player-banner-card{position:relative;overflow:hidden;flex-shrink:0;width:100%;min-height:102px;box-sizing:border-box;background:linear-gradient(135deg,rgba(15,23,42,0.92),rgba(30,41,59,0.86));border:2px solid #475569;border-radius:11px;padding:15px 16px;display:flex;align-items:center;gap:10px}
-      .ach-player-banner-card.has-custom-frame{min-height:114px;padding:27px 10%;border-color:transparent !important;background:rgba(8,13,26,0.48) !important;box-shadow:none !important}
-      .lb-row.has-custom-frame{min-height:110px;padding:27px 9.5%;border-color:transparent !important;background:rgba(8,13,26,0.48) !important;box-shadow:none !important}
+      .ach-player-banner-card{position:relative;overflow:hidden;flex-shrink:0;width:100%;min-height:104px;box-sizing:border-box;background:linear-gradient(135deg,rgba(15,23,42,0.92),rgba(30,41,59,0.86));border:2px solid #475569;border-radius:11px;padding:13px 15px;display:flex;flex-direction:column;justify-content:center;gap:6px}
+      .ach-player-banner-card.has-custom-frame{min-height:118px;padding:24px 9.5%;border-color:transparent !important;background:transparent !important;box-shadow:none !important}
+      .lb-row.has-custom-frame{min-height:116px;padding:24px 9.2%;border-color:transparent !important;background:transparent !important;box-shadow:none !important}
+      .ach-frame-inner-bg{position:absolute;inset:7% 3.2%;border-radius:10px;z-index:1;pointer-events:none;border:1px solid rgba(255,255,255,0.08)}
+      .ach-frame-inner-bg.frame-bg-platinum{background-size:180% 180%;animation:achPlatBgShift 6s ease-in-out infinite}
+      @keyframes achPlatBgShift{0%,100%{filter:hue-rotate(0deg) brightness(1)}50%{filter:hue-rotate(14deg) brightness(1.1)}}
+      .np-top-line{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;min-width:0}
+      .np-name-group{display:flex;align-items:center;gap:6px;min-width:0;flex:1}
+      .np-meta-right{display:flex;align-items:center;gap:5px;flex-shrink:0}
+      .np-bottom-line{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-width:0}
+      .np-avatar-title{display:flex;align-items:center;gap:7px;min-width:0;flex:1}
       .ach-player-banner-card.gold-plate{border-color:#fbbf24;box-shadow:0 0 18px rgba(251,191,36,0.28) inset}
       .ach-player-banner-card.plat-plate{border-color:#a5f3fc;box-shadow:0 0 22px rgba(165,243,252,0.34) inset}
       .ach-customize-bg-card{position:relative;overflow:hidden;flex-shrink:0;width:100%;box-sizing:border-box;background:transparent;border:1.5px solid #475569;border-radius:12px;padding:14px 12px;display:flex;flex-direction:column;gap:8px}
@@ -2011,7 +2107,7 @@
       .ach-framed-avatar{position:relative;border-radius:10px;background:#020617;border:2px solid #fbbf24;display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden}
       .ach-avatar-frame-overlay{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none;z-index:2}
       .ach-card-frame-art{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none;z-index:3;opacity:1}
-      .ach-player-banner-card > *:not(.ach-card-frame-art),.ach-profile-card > *:not(.ach-card-frame-art),.lb-row > *:not(.ach-card-frame-art){position:relative;z-index:2}
+      .ach-player-banner-card > *:not(.ach-card-frame-art):not(.ach-frame-inner-bg),.ach-profile-card > *:not(.ach-card-frame-art):not(.ach-frame-inner-bg),.lb-row > *:not(.ach-card-frame-art):not(.ach-frame-inner-bg){position:relative;z-index:2}
       .ach-frame-strip{display:flex;align-items:center;gap:7px;overflow-x:auto;padding:6px 3px;-webkit-overflow-scrolling:touch}
       .ach-frame-swatch{position:relative;min-width:98px;height:58px;box-sizing:border-box;border-radius:9px;padding:4px 7px;border:1.5px solid #334155;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;overflow:hidden;text-align:center}
       .ach-frame-swatch.active{border-color:#fde047 !important;box-shadow:0 0 0 1.5px #fde047 inset,0 0 10px rgba(250,204,21,0.45)}
@@ -2066,14 +2162,14 @@
       .ach-claimed-pill{font-size:0.6rem;font-weight:900;color:#4ade80;padding:3px 7px;border-radius:6px;border:1px solid rgba(74,222,128,0.4);background:rgba(20,83,45,0.35);align-self:center;flex-shrink:0}
 
       /* Leaderboard Rows & Dossier */
-      .lb-row{position:relative;overflow:hidden;flex-shrink:0;min-height:96px;box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:15px 17px;border-radius:11px;background:rgba(15,23,42,0.92);border:2px solid #334155;cursor:pointer;transition:border-color 0.15s ease,transform 0.12s ease}
+      .lb-row{position:relative;overflow:hidden;flex-shrink:0;min-height:102px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;gap:5px;padding:13px 15px;border-radius:11px;background:rgba(15,23,42,0.92);border:2px solid #334155;cursor:pointer;transition:border-color 0.15s ease,transform 0.12s ease}
       .lb-row:hover{border-color:#fbbf24}
       .lb-row.plat-row{border-color:#a5f3fc;background:linear-gradient(135deg,rgba(8,47,73,0.92),rgba(30,27,75,0.94))}
-      .lb-rank{width:28px;font-size:0.8rem;font-weight:900;color:#fde047;text-align:center;flex-shrink:0}
+      .lb-rank{min-width:24px;font-size:0.86rem;font-weight:900;color:#fde047;text-align:left;flex-shrink:0;text-shadow:0 1px 4px rgba(0,0,0,0.9)}
       .lb-badge{width:34px;height:34px;border-radius:8px;background:#020617;border:1px solid #475569;display:flex;align-items:center;justify-content:center;font-size:1.15rem;flex-shrink:0}
       .lb-main{flex:1;min-width:0}
       .lb-name-line{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
-      .lb-name{font-size:0.8rem;font-weight:900;color:#f8fafc}
+      .lb-name{font-size:0.88rem;font-weight:900;color:#f8fafc;letter-spacing:0.2px;text-shadow:0 1px 4px rgba(0,0,0,0.95);line-height:1.2;word-break:break-word}
       .lb-plat-chip{font-size:0.54rem;font-weight:900;padding:1px 5px;border-radius:999px;background:linear-gradient(90deg,#a5f3fc,#f5d0fe);color:#090d16}
       .lb-sub{font-size:0.65rem;color:#94a3b8;margin-top:1px}
       .lb-score{text-align:right;flex-shrink:0}
@@ -2334,23 +2430,28 @@
     const activeDraftBg = draftProfile.equippedBackground || "default";
     const activeBgMeta = getBackgroundMeta(activeDraftBg);
     bodyEl.innerHTML = `
-      <!-- 1. Standalone Framed Player Banner (Matches Leaderboard Card) -->
+      <!-- 1. Standalone Framed Player Banner (Matches 2-Row Leaderboard Card + Frame-Matched CSS Backdrop) -->
       <div class="ach-player-banner-card ${activeDraftFrame !== "default" ? "has-custom-frame " : ""}${hasPlatSeal ? "plat-plate" : (hasGoldPlate ? "gold-plate" : "")}" style="${getFrameCardStyle(activeDraftFrame)}">
+        ${renderFrameInnerBackdropHtml(activeDraftFrame)}
         ${renderFrameBannerOverlayHtml(activeDraftFrame)}
-        ${renderFramedAvatarHtml(draftProfile.equippedBadge || "🏆", "default", 42, 29)}
-        <div class="ach-prof-meta">
-          <div style="display:flex;align-items:baseline;gap:5px;flex-wrap:nowrap;min-width:0;">
-            <span class="ach-callsign-text ${hasGoldPlate ? "gold-shimmer" : ""}" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(shownCallsign)}</span>
-            <span style="font-size:0.61rem;color:#cbd5e1;font-weight:800;flex-shrink:0;">• Lv.${Number(sd.level || 1)}</span>
-            ${hasPlatSeal ? `<span class="lb-plat-chip" style="flex-shrink:0;">💠 100%</span>` : ""}
+        <div class="np-top-line">
+          <div class="np-name-group">
+            <span class="ach-callsign-text ${hasGoldPlate ? "gold-shimmer" : ""}" style="font-size:0.92rem;text-shadow:0 1px 4px rgba(0,0,0,0.95);line-height:1.2;">${escapeHtml(shownCallsign)}</span>
           </div>
-          <div style="display:flex;align-items:center;margin-top:3px;min-width:0;">
-            ${renderTitlePillHtml(draftProfile.equippedTitle || "Astral Traveler", true)}
+          <div class="np-meta-right">
+            <span style="font-size:0.63rem;color:#e2e8f0;font-weight:800;text-shadow:0 1px 3px #000;">Lv.${Number(sd.level || 1)}</span>
+            ${hasPlatSeal ? `<span class="lb-plat-chip">💠 100%</span>` : ""}
           </div>
         </div>
-        ${unclaimedCnt > 0
-          ? `<button type="button" id="btn-ach-claim-all" class="ach-claim-btn" style="z-index:4;padding:6px 9px;font-size:0.62rem;white-space:nowrap;">CLAIM ALL (${unclaimedCnt})</button>`
-          : `<div class="lb-score"><div class="lb-score-top">🏆 ${unlockedTotal}/${ACHIEVEMENTS.length}</div><div class="lb-score-sub">★ ${Number(sd.clearCount || 0)} Clear${Number(sd.clearCount || 0) === 1 ? "" : "s"}</div></div>`}
+        <div class="np-bottom-line">
+          <div class="np-avatar-title">
+            ${renderFramedAvatarHtml(draftProfile.equippedBadge || "🏆", "default", 34, 24)}
+            <div style="min-width:0;display:flex;align-items:center;">${renderTitlePillHtml(draftProfile.equippedTitle || "Astral Traveler", true)}</div>
+          </div>
+          ${unclaimedCnt > 0
+            ? `<button type="button" id="btn-ach-claim-all" class="ach-claim-btn" style="z-index:4;padding:6px 9px;font-size:0.62rem;white-space:nowrap;">CLAIM ALL (${unclaimedCnt})</button>`
+            : `<div class="lb-score"><div class="lb-score-top">🏆 ${unlockedTotal}/${ACHIEVEMENTS.length}</div><div class="lb-score-sub">★ ${Number(sd.clearCount || 0)} Clear${Number(sd.clearCount || 0) === 1 ? "" : "s"}</div></div>`}
+        </div>
       </div>
 
       <!-- 2. Visually Separated Customization Panel (Wrapped by Custom Artwork Background) -->
@@ -2389,7 +2490,7 @@
             </select>
             <div class="ach-frame-strip">
               ${frames.map(f => `
-                <button type="button" class="ach-frame-swatch ${f.id !== "default" ? "has-custom-frame " : ""}${f.id === activeDraftFrame ? "active" : ""}" data-fpick="${escapeHtml(f.id)}" title="${escapeHtml(f.label)}: ${escapeHtml(f.passive.label)}" style="${f.id === "default" ? getFrameCardStyle(f.id) : "border-color:transparent;background:rgba(8,13,26,0.55);"}">
+                <button type="button" class="ach-frame-swatch ${f.id !== "default" ? "has-custom-frame " : ""}${f.id === activeDraftFrame ? "active" : ""}" data-fpick="${escapeHtml(f.id)}" title="${escapeHtml(f.label)}: ${escapeHtml(f.passive.label)}" style="${f.id === "default" ? getFrameCardStyle(f.id) : `border-color:transparent;${getFrameBackdropInlineStyle(f.id)}`}">
                   ${(() => { const fc = getFrameImageCandidates(f); return fc.length ? `<img src="${fc[0]}" data-fallbacks="${fc.slice(1).join('|')}" alt="${escapeHtml(f.label)}" onload="window._autoTrimFrameImg&&window._autoTrimFrameImg(this);" onerror="var l=(this.dataset.fallbacks||'').split('|').filter(Boolean);if(l.length){this.dataset.fallbacks=l.slice(1).join('|');this.src=l[0];}else{this.style.display='none';}" />` : ""; })()}
                   <span>${escapeHtml(f.label)}</span>
                 </button>
@@ -2670,20 +2771,26 @@
         const pBg = resolveRowBackgroundId(prof);
         return `
       <div class="ach-player-banner-card ${pFrame !== "default" ? "has-custom-frame " : ""}${prof.has_platinum_seal ? "plat-plate" : (prof.has_gold_nameplate ? "gold-plate" : "")}" style="${getFrameCardStyle(pFrame)}">
+        ${renderFrameInnerBackdropHtml(pFrame)}
         ${renderFrameBannerOverlayHtml(pFrame)}
-        ${renderFramedAvatarHtml(prof.equipped_badge || "🏆", "default", 40, 28)}
-        <div class="ach-prof-meta">
-          <div style="display:flex;align-items:baseline;gap:5px;flex-wrap:nowrap;min-width:0;">
-            <span class="ach-callsign-text ${prof.has_gold_nameplate ? "gold-shimmer" : ""}" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(prof.callsign || "Traveler")}</span>
-            ${prof.has_platinum_seal ? `<span class="lb-plat-chip" style="flex-shrink:0;">💠 100%</span>` : ""}
+        <div class="np-top-line">
+          <div class="np-name-group">
+            <span class="ach-callsign-text ${prof.has_gold_nameplate || pFrame === "gold" ? "gold-shimmer" : ""}" style="font-size:0.92rem;text-shadow:0 1px 4px rgba(0,0,0,0.95);line-height:1.2;">${escapeHtml(prof.callsign || "Traveler")}</span>
           </div>
-          <div style="display:flex;align-items:center;margin-top:3px;min-width:0;">
-            ${renderTitlePillHtml(prof.equipped_title || "Astral Traveler", true)}
+          <div class="np-meta-right">
+            <span style="font-size:0.63rem;color:#e2e8f0;font-weight:800;text-shadow:0 1px 3px #000;">Lv.${Number(prof.party_level || 1)}</span>
+            ${prof.has_platinum_seal || pFrame === "platinum" ? `<span class="lb-plat-chip">💠 100%</span>` : ""}
           </div>
         </div>
-        <div class="lb-score">
-          <div class="lb-score-top">🏆 ${Number(prof.achievement_count || theirIds.length)}/${ACHIEVEMENTS.length}</div>
-          <div class="lb-score-sub">Lv.${Number(prof.party_level || 1)} • ${escapeHtml(prof.highest_difficulty || "Standard")}</div>
+        <div class="np-bottom-line">
+          <div class="np-avatar-title">
+            ${renderFramedAvatarHtml(prof.equipped_badge || "🏆", "default", 34, 24)}
+            <div style="min-width:0;display:flex;align-items:center;">${renderTitlePillHtml(prof.equipped_title || "Astral Traveler", true)}</div>
+          </div>
+          <div class="lb-score">
+            <div class="lb-score-top">🏆 ${Number(prof.achievement_count || theirIds.length)}/${ACHIEVEMENTS.length}</div>
+            <div class="lb-score-sub">${escapeHtml(prof.highest_difficulty || "Standard")}</div>
+          </div>
         </div>
       </div>
 
@@ -2780,20 +2887,27 @@
         const rowFrameMeta = getFrameMeta(rowFrameId);
         return `
           <div class="lb-row ${rowFrameId !== "default" ? "has-custom-frame " : ""}${row.has_platinum_seal ? "plat-row" : ""}" data-lb-idx="${idx}" style="${getFrameCardStyle(rowFrameId)}${isMe && rowFrameId === "default" ? "outline:1.5px solid #38bdf8;" : ""}">
+            ${renderFrameInnerBackdropHtml(rowFrameId)}
             ${renderFrameBannerOverlayHtml(rowFrameId)}
-            <div class="lb-rank">${medal}</div>
-            ${renderFramedAvatarHtml(row.equipped_badge || "🏆", "default", 36, 25)}
-            <div class="lb-main">
-              <div class="lb-name-line" style="flex-wrap:nowrap;min-width:0;">
-                <span class="lb-name ${row.has_gold_nameplate || rowFrameId === "gold" ? "gold-shimmer" : ""}" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(row.callsign || "Traveler")}${isMe ? " (You)" : ""}</span>
-                <span style="font-size:0.59rem;color:#cbd5e1;font-weight:800;flex-shrink:0;">• Lv.${Number(row.party_level || 1)}</span>
-                ${row.has_platinum_seal || rowFrameId === "platinum" ? `<span class="lb-plat-chip" style="flex-shrink:0;">💠 100%</span>` : ""}
+            <div class="np-top-line">
+              <div class="np-name-group">
+                <div class="lb-rank">${medal}</div>
+                <span class="lb-name ${row.has_gold_nameplate || rowFrameId === "gold" ? "gold-shimmer" : ""}">${escapeHtml(row.callsign || "Traveler")}${isMe ? " (You)" : ""}</span>
               </div>
-              <div class="lb-sub" style="display:flex;align-items:center;margin-top:3px;min-width:0;">${renderTitlePillHtml(row.equipped_title || "Astral Traveler", true)}</div>
+              <div class="np-meta-right">
+                <span style="font-size:0.61rem;color:#e2e8f0;font-weight:800;text-shadow:0 1px 3px #000;">Lv.${Number(row.party_level || 1)}</span>
+                ${row.has_platinum_seal || rowFrameId === "platinum" ? `<span class="lb-plat-chip">💠 100%</span>` : ""}
+              </div>
             </div>
-            <div class="lb-score">
-              <div class="lb-score-top">🏆 ${Number(row.achievement_count || 0)}/${ACHIEVEMENTS.length}</div>
-              <div class="lb-score-sub">★ ${Number(row.clear_count || 0)} Clear${Number(row.clear_count || 0) === 1 ? "" : "s"}</div>
+            <div class="np-bottom-line">
+              <div class="np-avatar-title">
+                ${renderFramedAvatarHtml(row.equipped_badge || "🏆", "default", 32, 22)}
+                <div class="lb-sub" style="display:flex;align-items:center;min-width:0;">${renderTitlePillHtml(row.equipped_title || "Astral Traveler", true)}</div>
+              </div>
+              <div class="lb-score">
+                <div class="lb-score-top">🏆 ${Number(row.achievement_count || 0)}/${ACHIEVEMENTS.length}</div>
+                <div class="lb-score-sub">★ ${Number(row.clear_count || 0)} Clear${Number(row.clear_count || 0) === 1 ? "" : "s"}</div>
+              </div>
             </div>
           </div>
         `;
@@ -2973,6 +3087,7 @@
     FRAME_CATALOG,
     getFramePassive,
     getFrameMeta,
+    getFrameBackdropInlineStyle,
     BACKGROUND_CATALOG,
     getBackgroundPassive,
     getBackgroundMeta,
