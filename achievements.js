@@ -1428,14 +1428,14 @@
     const host = imgEl.parentElement;
     if (!host || (!host.classList.contains("ach-player-banner-card") && !host.classList.contains("lb-row"))) return;
     const isLb = host.classList.contains("lb-row");
-    const contentH = isLb ? 58 : 60;
-    const openFrac = Math.max(0.44, 1 - padInfo.topRatio - padInfo.botRatio);
-    const targetH = Math.ceil((contentH + 12) / openFrac);
-    const pt = Math.max(isLb ? 24 : 24, Math.ceil(targetH * padInfo.topRatio) + 3);
-    const pb = Math.max(isLb ? 24 : 24, Math.ceil(targetH * padInfo.botRatio) + 3);
-    const plPct = Math.max(9.2, Math.round((padInfo.leftRatio + 0.026) * 1000) / 10);
-    const prPct = Math.max(9.2, Math.round((padInfo.rightRatio + 0.026) * 1000) / 10);
-    host.style.minHeight = `${Math.max(isLb ? 116 : 118, pt + pb + contentH)}px`;
+    const contentH = isLb ? 60 : 62;
+    const openFrac = Math.max(0.42, 1 - padInfo.topRatio - padInfo.botRatio);
+    const targetH = Math.ceil((contentH + 20) / openFrac);
+    const pt = Math.max(isLb ? 30 : 32, Math.ceil(targetH * padInfo.topRatio) + 7);
+    const pb = Math.max(isLb ? 30 : 32, Math.ceil(targetH * padInfo.botRatio) + 7);
+    const plPct = Math.max(11.5, Math.round((padInfo.leftRatio + 0.042) * 1000) / 10);
+    const prPct = Math.max(11.5, Math.round((padInfo.rightRatio + 0.042) * 1000) / 10);
+    host.style.minHeight = `${Math.max(isLb ? 128 : 132, pt + pb + contentH)}px`;
     host.style.padding = `${pt}px ${prPct}% ${pb}px ${plPct}%`;
   }
 
@@ -1697,7 +1697,7 @@
     if (!b || b.id === "default") {
       return `border-color:#475569;background:linear-gradient(155deg,rgba(15,23,42,0.96),rgba(30,41,59,0.92));padding:14px 12px;`;
     }
-    return `border-color:transparent;background:transparent;padding:38px 8.8% 36px 8.8%;`;
+    return `border-color:transparent;background:transparent;padding:96px 11.5% 98px 11.5%;`;
   }
 
   function getBackgroundImageCandidates(b) {
@@ -2389,8 +2389,8 @@
       /* Separated Framed Player Banner + Custom Background Panel (Full-Width Edge-to-Edge) */
       .ach-profile-card{position:relative;overflow:hidden;flex-shrink:0;width:100%;box-sizing:border-box;background:linear-gradient(135deg,rgba(15,23,42,0.95),rgba(30,41,59,0.85));border:1.5px solid #475569;border-radius:11px;padding:10px;display:flex;flex-direction:column;gap:8px}
       .ach-player-banner-card{position:relative;overflow:hidden;flex-shrink:0;width:100%;min-height:104px;box-sizing:border-box;background:linear-gradient(135deg,rgba(15,23,42,0.92),rgba(30,41,59,0.86));border:2px solid #475569;border-radius:11px;padding:13px 15px;display:flex;flex-direction:column;justify-content:center;gap:6px}
-      .ach-player-banner-card.has-custom-frame{min-height:118px;padding:24px 9.5%;border-color:transparent !important;background:transparent !important;box-shadow:none !important}
-      .lb-row.has-custom-frame{min-height:116px;padding:24px 9.2%;border-color:transparent !important;background:transparent !important;box-shadow:none !important}
+      .ach-player-banner-card.has-custom-frame{min-height:132px;padding:32px 11.8%;border-color:transparent !important;background:transparent !important;box-shadow:none !important}
+      .lb-row.has-custom-frame{min-height:128px;padding:30px 11.5%;border-color:transparent !important;background:transparent !important;box-shadow:none !important}
       .ach-frame-inner-bg{position:absolute;inset:7% 3.2%;border-radius:10px;z-index:1;pointer-events:none;border:1px solid rgba(255,255,255,0.08)}
       .ach-frame-inner-bg.frame-bg-platinum{background-size:180% 180%;animation:achPlatBgShift 6s ease-in-out infinite}
       @keyframes achPlatBgShift{0%,100%{filter:hue-rotate(0deg) brightness(1)}50%{filter:hue-rotate(14deg) brightness(1.1)}}
@@ -2402,6 +2402,7 @@
       .ach-player-banner-card.gold-plate{border-color:#fbbf24;box-shadow:0 0 18px rgba(251,191,36,0.28) inset}
       .ach-player-banner-card.plat-plate{border-color:#a5f3fc;box-shadow:0 0 22px rgba(165,243,252,0.34) inset}
       .ach-customize-bg-card{position:relative;overflow:hidden;flex-shrink:0;width:100%;box-sizing:border-box;background:transparent;border:1.5px solid #475569;border-radius:12px;padding:14px 12px;display:flex;flex-direction:column;gap:8px}
+      .ach-customize-bg-card.has-custom-bg::before{content:"";position:absolute;inset:84px 9.5% 86px 9.5%;border-radius:12px;background:rgba(8,12,24,0.46);box-shadow:0 0 18px rgba(8,12,24,0.45);pointer-events:none;z-index:1}
       .ach-bg-panel-art{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none;z-index:0;opacity:1}
       .ach-customize-bg-card > *:not(.ach-bg-panel-art){position:relative;z-index:2}
       .ach-framed-avatar{position:relative;border-radius:10px;background:#020617;border:2px solid #fbbf24;display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden}
@@ -2794,7 +2795,7 @@
       </div>
 
       <!-- 2. Visually Separated Customization Panel (Wrapped by Custom Artwork Background) -->
-      <div class="ach-customize-bg-card" style="margin-top:2px;${getBackgroundPanelStyle(activeDraftBg)}">
+      <div class="ach-customize-bg-card ${activeDraftBg !== "default" ? "has-custom-bg" : ""}" style="margin-top:2px;${getBackgroundPanelStyle(activeDraftBg)}">
         ${renderBackgroundPanelArtHtml(activeDraftBg)}
         <div class="ach-prof-controls">
           <div>
@@ -3210,7 +3211,7 @@
         </div>
       </div>
 
-      <div class="ach-customize-bg-card" style="margin-top:2px;${getBackgroundPanelStyle(pBg)}">
+      <div class="ach-customize-bg-card ${pBg !== "default" ? "has-custom-bg" : ""}" style="margin-top:2px;${getBackgroundPanelStyle(pBg)}">
         ${renderBackgroundPanelArtHtml(pBg)}
         <div class="dossier-metrics-grid">`;
       })()}
