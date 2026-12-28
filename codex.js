@@ -2089,7 +2089,7 @@
               return `
                 <div class="cx-mini-card" data-cx-inspect="${iKey}" style="position:relative;overflow:hidden;${owned ? "border-color:#b48a3e;background:rgba(255,255,255,0.65);" : "opacity:0.62;"}">
                   ${owned
-                    ? `<div class="cx-frame-preview-box">${
+                    ? `<div class="cx-frame-preview-box" style="${typeof achSys.getFrameBackdropInlineStyle === "function" ? achSys.getFrameBackdropInlineStyle(f.id) : ""}">${
                         frameCands.length
                           ? renderSmartImgHtml(frameCands, { alt: f.label, trimMode: "frame", fallbackGlyph: "🖼️" })
                           : `<span style="font-size:0.55rem;color:#94a3b8;font-family:system-ui,sans-serif;font-weight:800;">DEFAULT SLATE</span>`
@@ -2199,7 +2199,42 @@
             }).join("")}
           </div>
         `
-      }
+      },
+      (() => {
+        const fontCatalog = Array.isArray(achSys.CALLSIGN_FONT_CATALOG) ? achSys.CALLSIGN_FONT_CATALOG : [];
+        const colorCatalog = Array.isArray(achSys.CALLSIGN_COLOR_CATALOG) ? achSys.CALLSIGN_COLOR_CATALOG : [];
+        const isFontOwned = (fid) => typeof achSys.isCallsignFontUnlocked === "function" ? achSys.isCallsignFontUnlocked(fid, sd) : (fid === "default");
+        const fontsOwnedCnt = fontCatalog.filter(f => isFontOwned(f.id)).length;
+        const previewCallsign = (sd && sd.achievements && sd.achievements.profile && sd.achievements.profile.callsign) || "Astral Hero";
+        const previewColor = (sd && sd.achievements && sd.achievements.profile && sd.achievements.profile.equippedColor) || "gold";
+        return {
+          tabLabel: `V. Fonts (${fontsOwnedCnt}/${fontCatalog.length})`,
+          kicker: "CHAPTER V",
+          title: "Callsign Fonts &amp; 8 Ink Colors",
+          subtitle: "Stylized display typefaces (5 won at Bubo's Owl's Wager!) paired with 8 primary ink colors.",
+          countBadge: `${fontsOwnedCnt} / ${fontCatalog.length}`,
+          bodyHtml: () => `
+            <div style="display:flex;justify-content:center;gap:6px;margin-bottom:8px;padding:6px;border-radius:8px;background:rgba(15,23,42,0.88);border:1px solid #8a5a18;">
+              ${colorCatalog.map(c => `<span title="${escapeHtml(c.label)}" style="width:18px;height:18px;border-radius:50%;background:${c.hex};border:1.5px solid rgba(255,255,255,0.6);box-shadow:0 0 6px ${c.glow};display:inline-block;"></span>`).join("")}
+            </div>
+            <div class="cx-grid-2">
+              ${fontCatalog.map(f => {
+                const owned = isFontOwned(f.id);
+                const iKey = registerInspectEntry({ kind: "cosmetic_font", owned, font: f, previewCallsign, previewColor });
+                return `
+                  <div class="cx-mini-card" data-cx-inspect="${iKey}" style="align-items:center;text-align:center;${owned ? "border-color:#b48a3e;background:rgba(255,255,255,0.68);" : "opacity:0.62;"}">
+                    <div style="width:100%;padding:6px 5px;border-radius:6px;background:rgba(15,23,42,0.92);border:1px solid #475569;margin-bottom:2px;">
+                      <span style="${owned && typeof achSys.getCallsignInlineStyle === "function" ? achSys.getCallsignInlineStyle(f.id, previewColor, 0.78) : "font-size:0.70rem;color:#94a3b8;font-weight:800;"}">${owned ? escapeHtml(previewCallsign) : "🔒 ???"}</span>
+                    </div>
+                    <b>${owned ? escapeHtml(f.label) : `🔒 ${escapeHtml(f.source)}`}</b>
+                    <span style="font-size:0.54rem;color:#3f2610;">${escapeHtml(f.unlockDesc)}</span>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          `
+        };
+      })()
     ];
   }
 
@@ -2329,16 +2364,14 @@
       }
     ];
 
-    const eventNpcs = extractEventDeckNpcs(sd);
     const metCoreCnt = coreDenizens.filter(d => d.isMet).length;
-    const metEventCnt = eventNpcs.filter(d => d.isMet).length;
 
     return [
       {
-        tabLabel: `I. Key Denizens (${metCoreCnt}/${coreDenizens.length})`,
+        tabLabel: `I. Realm Denizens (${metCoreCnt}/${coreDenizens.length})`,
         kicker: "CHAPTER I",
-        title: "Key Realm Denizens",
-        subtitle: "Recurring allies, merchants, smiths, and tricksters across the five realms.",
+        title: "Denizens of Aetherguard",
+        subtitle: "Recurring allies, companions, merchants, smiths, and tricksters met across the five realms.",
         countBadge: `${metCoreCnt} / ${coreDenizens.length}`,
         bodyHtml: () => `
           <div class="cx-hero-list" style="gap:6px;">
@@ -2357,40 +2390,6 @@
                   <p>${escapeHtml(d.desc)}</p>
                 </div>
               </div>
-              `;
-            }).join("")}
-          </div>
-        `
-      },
-      {
-        tabLabel: `II. Wayfarers (${metEventCnt}/${eventNpcs.length})`,
-        kicker: "CHAPTER II",
-        title: "Event Deck Wayfarers",
-        subtitle: "Wandering spirits, scholars, and strangers recorded from the Astral Event Deck.",
-        countBadge: `${metEventCnt} / ${eventNpcs.length}`,
-        bodyHtml: () => `
-          <div class="cx-binder-grid">
-            ${eventNpcs.map(en => {
-              const iKey = registerInspectEntry({ kind: "wayfarer", data: en });
-              if (!en.isMet) {
-                return `
-                  <div class="cx-binder-slot unowned-outline" data-cx-inspect="${iKey}">
-                    <span class="cx-binder-outline-num">${escapeHtml(en.cid)}</span>
-                  </div>
-                `;
-              }
-              return `
-                <div class="cx-binder-slot owned" data-cx-inspect="${iKey}">
-                  ${renderSmartImgHtml(en.cands, {
-                    className: "cx-binder-full-art",
-                    alt: en.name,
-                    fallbackGlyph: "🃏"
-                  })}
-                  <div class="cx-binder-caption">
-                    <div class="cx-binder-name">${escapeHtml(en.name)}</div>
-                    <div class="cx-binder-id">${escapeHtml(en.cid)}</div>
-                  </div>
-                </div>
               `;
             }).join("")}
           </div>
@@ -3591,6 +3590,33 @@
       });
     }
 
+    if (kind === "cosmetic_font") {
+      const f = entry.font || {};
+      const achSys = window.AchievementSystem || {};
+      if (!entry.owned) {
+        return showInspectorDialog({
+          kicker: "VOLUME VII • CALLSIGN FONTS",
+          artHtml: `<span class="cxi-glyph-fb" style="opacity:0.45;">✒️</span>`,
+          title: `??? — Locked Callsign Font (${f.source || "Challenge"})`,
+          subtitle: "Stylized Nameplate & Leaderboard Typeface",
+          pills: [f.source || "Locked"],
+          bodyHtml: `<div class="cx-insp-locked-note"><b>How to Win:</b> ${escapeHtml(f.unlockDesc || "Complete special parlor or realm challenges to unlock this typeface.")}</div>`
+        });
+      }
+      const sampleHtml = `<div style="padding:12px 16px;border-radius:10px;background:rgba(15,23,42,0.94);border:1.5px solid #d4a64a;"><span style="${typeof achSys.getCallsignInlineStyle === "function" ? achSys.getCallsignInlineStyle(f.id, entry.previewColor || "gold", 1.15) : ""}">${escapeHtml(entry.previewCallsign || "Astral Traveler")}</span></div>`;
+      return showInspectorDialog({
+        kicker: "VOLUME VII • CALLSIGN FONT",
+        artHtml: sampleHtml,
+        title: f.label || "Callsign Font",
+        subtitle: `Source: ${f.source || "Aetherguard"}`,
+        pills: ["Unlocked", "8 Ink Colors Supported"],
+        bodyHtml: `
+          <div class="cx-insp-sec-label">How It Was Earned</div>
+          <div class="cx-insp-effect-box">${escapeHtml(f.unlockDesc || "")}</div>
+        `
+      });
+    }
+
     if (kind === "cosmetic_badge") {
       if (!entry.owned) {
         return showInspectorDialog({
@@ -3640,22 +3666,6 @@
         `
       });
     }
-
-    if (kind === "wayfarer") {
-      const en = entry.data || {};
-      if (!en.isMet) {
-        return showInspectorDialog({
-          kicker: "VOLUME VIII • EVENT WAYFARERS",
-          stageClass: "tall-card",
-          artHtml: `<span class="cxi-glyph-fb" style="opacity:0.4;">🃏</span>`,
-          title: `${en.cid} — Unmet Wayfarer`,
-          subtitle: "Astral Event Encounter",
-          pills: ["Unmet"],
-          bodyHtml: `<div class="cx-insp-locked-note">Encounter Event Card <b>${escapeHtml(en.cid)}</b> on the board to record this wayfarer's portrait and tale.</div>`
-        });
-      }
-      const r = en.rawRow || {};
-      const eff = r.effect_desc || r.summary || "";
 
     // 9. VOL IX: ASTRAL SUMMONS & SUMMONING STONES (+ 15s Cut-In Preview Button!)
     if (kind === "summon") {
@@ -3714,21 +3724,6 @@
         };
       }
       return;
-    }
-
-      return showInspectorDialog({
-        kicker: `VOLUME VIII • WAYFARER (${en.cid})`,
-        stageClass: "tall-card",
-        artHtml: renderInspectorImgHtml(en.cands, { alt: en.name, fallbackGlyph: "🃏" }),
-        title: en.name,
-        subtitle: en.role || `Event Card ${en.cid}`,
-        pills: [en.cid],
-        bodyHtml: `
-          <div class="cx-insp-sec-label">Encounter Chronicle</div>
-          <div class="cx-insp-effect-box">${escapeHtml(en.fullDesc || en.desc)}</div>
-          ${eff ? `<div class="cx-insp-sec-label">Road Outcome</div><div class="cx-insp-effect-box">${escapeHtml(eff)}</div>` : ""}
-        `
-      });
     }
   }
 

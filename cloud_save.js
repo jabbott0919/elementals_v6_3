@@ -34,6 +34,8 @@
         if (ov.equippedTitle) prof.equippedTitle = ov.equippedTitle;
         if (ov.equippedFrame) prof.equippedFrame = ov.equippedFrame;
         if (ov.equippedBackground) prof.equippedBackground = ov.equippedBackground;
+        if (ov.equippedFont) prof.equippedFont = ov.equippedFont;
+        if (ov.equippedColor) prof.equippedColor = ov.equippedColor;
         prof._profileUpdatedAt = Number(ov.updatedAt);
       }
     } catch (_) {}

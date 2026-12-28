@@ -336,10 +336,16 @@
         equippedBadge: "🏆",
         equippedTitle: "Astral Traveler",
         equippedFrame: "default",
-        equippedBackground: "default"
+        equippedBackground: "default",
+        equippedFont: "default",
+        equippedColor: "ivory"
       };
     }
     if (!a.profile.equippedBackground) a.profile.equippedBackground = "default";
+    if (!a.profile.equippedFont) a.profile.equippedFont = "default";
+    if (!a.profile.equippedColor) a.profile.equippedColor = "ivory";
+    if (!a.unlockedFonts || typeof a.unlockedFonts !== "object") a.unlockedFonts = { default: true };
+    a.unlockedFonts.default = true;
     if (!a.ascendantSbDefeated || typeof a.ascendantSbDefeated !== "object") {
       a.ascendantSbDefeated = {};
     }
@@ -1931,6 +1937,239 @@
     };
   }
 
+
+  // ==================== 10 CALLSIGN DISPLAY FONTS & 8 PRIMARY INK COLORS (v7.8.2) ====================
+  function ensureCallsignGoogleFontsLoaded() {
+    if (document.getElementById("ach-callsign-gfonts")) return;
+    const lnk = document.createElement("link");
+    lnk.id = "ach-callsign-gfonts";
+    lnk.rel = "stylesheet";
+    lnk.href = "https://fonts.googleapis.com/css2?family=Almendra:wght@700&family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@600;700;800;900&family=Cormorant+SC:wght@700&family=MedievalSharp&family=Orbitron:wght@700;800&family=Philosopher:wght@700&family=Pirata+One&family=Rye&family=Uncial+Antiqua&display=swap";
+    document.head.appendChild(lnk);
+  }
+
+  const CALLSIGN_FONT_CATALOG = [
+    {
+      id: "default",
+      label: "Aetherguard Serif",
+      family: "'Cinzel', Georgia, serif",
+      weight: "900",
+      sizeEm: "1.00",
+      letterSpacing: "0.35px",
+      source: "Starter",
+      unlockDesc: "Unlocked by default for all Astral Travelers.",
+      isOwlPrize: false,
+      checkUnlock: () => true
+    },
+    {
+      id: "philosopher",
+      label: "Parlor Scribe",
+      family: "'Philosopher', Georgia, serif",
+      weight: "700",
+      sizeEm: "1.05",
+      letterSpacing: "0.30px",
+      source: "Owl's Wager",
+      unlockDesc: "Win 1 hand against Bubo Montgomery in The Owl's Wager.",
+      isOwlPrize: true,
+      checkUnlock: (sd) => Number((sd && sd.owlWins) || 0) >= 1
+    },
+    {
+      id: "almendra",
+      label: "Tavern Woodcut",
+      family: "'Almendra', Georgia, serif",
+      weight: "700",
+      sizeEm: "1.08",
+      letterSpacing: "0.35px",
+      source: "Owl's Wager",
+      unlockDesc: "Win 5 cumulative hands in The Owl's Wager.",
+      isOwlPrize: true,
+      checkUnlock: (sd) => Number((sd && sd.owlWins) || 0) >= 5
+    },
+    {
+      id: "pirata",
+      label: "Corsair Blackletter",
+      family: "'Pirata One', Georgia, serif",
+      weight: "400",
+      sizeEm: "1.14",
+      letterSpacing: "0.75px",
+      source: "Owl's Wager",
+      unlockDesc: "Reach a 3× consecutive Win Streak in The Owl's Wager.",
+      isOwlPrize: true,
+      checkUnlock: (sd) => Number((sd && sd.owlBestStreak) || 0) >= 3
+    },
+    {
+      id: "uncial",
+      label: "Celtic Runescript",
+      family: "'Uncial Antiqua', Georgia, serif",
+      weight: "400",
+      sizeEm: "0.96",
+      letterSpacing: "0.45px",
+      source: "Owl's Wager",
+      unlockDesc: "Call & win a Dead Tie (6.00×) or roll Boxcars / Snake Eyes in The Owl's Wager.",
+      isOwlPrize: true,
+      checkUnlock: (sd) => Number((sd && sd.owlTieWins) || 0) >= 1 || Number((sd && sd.owlWins) || 0) >= 10
+    },
+    {
+      id: "rye",
+      label: "High-Roller Slab",
+      family: "'Rye', Georgia, serif",
+      weight: "400",
+      sizeEm: "0.95",
+      letterSpacing: "0.45px",
+      source: "Owl's Wager",
+      unlockDesc: "Win a 1,500+ Ruby stake (or 15 cumulative hands) in The Owl's Wager.",
+      isOwlPrize: true,
+      checkUnlock: (sd) => Number((sd && sd.owlHighStakeWins) || 0) >= 1 || Number((sd && sd.owlWins) || 0) >= 15
+    },
+    {
+      id: "medieval",
+      label: "Archivist's Quill",
+      family: "'MedievalSharp', Georgia, serif",
+      weight: "700",
+      sizeEm: "1.04",
+      letterSpacing: "0.40px",
+      source: "Orin's Riddles",
+      unlockDesc: "Solve 4 of Archivist Orin's Riddles in Orin's Study.",
+      isOwlPrize: false,
+      checkUnlock: (sd) => {
+        const solved = (sd && sd.orinRiddlesSolved && typeof sd.orinRiddlesSolved === "object")
+          ? Object.values(sd.orinRiddlesSolved).filter(Boolean).length
+          : 0;
+        return solved >= 4;
+      }
+    },
+    {
+      id: "cormorant",
+      label: "Royal Banquet",
+      family: "'Cormorant SC', Georgia, serif",
+      weight: "700",
+      sizeEm: "1.12",
+      letterSpacing: "0.55px",
+      source: "Hearth Kitchen",
+      unlockDesc: "Cook any 3★ Masterpiece Dish in the Hearth Kitchen.",
+      isOwlPrize: false,
+      checkUnlock: (sd) => {
+        const dishes = (sd && sd.cookedDishes && typeof sd.cookedDishes === "object") ? Object.values(sd.cookedDishes) : [];
+        return dishes.some(d => Number((d && d.bestStars) || 0) >= 3);
+      }
+    },
+    {
+      id: "orbitron",
+      label: "Neon Protocol",
+      family: "'Orbitron', sans-serif",
+      weight: "800",
+      sizeEm: "0.88",
+      letterSpacing: "0.85px",
+      source: "Astral Forge",
+      unlockDesc: "Forge a Neon Protocol (T13-S) weapon or unlock Sovereign Armorer (#84).",
+      isOwlPrize: false,
+      checkUnlock: (sd, a) => {
+        if (Number((sd && sd.neonProtocolForgedCount) || 0) >= 1) return true;
+        if (a && a.unlocked && a.unlocked.ach_084) return true;
+        const unl = (sd && sd.armoryUnlocked) || {};
+        return ["WPN_MAL_T13S", "WPN_GEN_T13S", "WPN_BEEFSTEW_T13S", "WPN_LAMBCHOP_T13S"].some(k => Boolean(unl[k] || unl[k.toLowerCase()]));
+      }
+    },
+    {
+      id: "cinzel_deco",
+      label: "Sovereign Crown",
+      family: "'Cinzel Decorative', 'Cinzel', Georgia, serif",
+      weight: "900",
+      sizeEm: "0.96",
+      letterSpacing: "0.50px",
+      source: "Sovereign",
+      unlockDesc: "Clear the Campaign once or vanquish any Other Realm Superboss.",
+      isOwlPrize: false,
+      checkUnlock: (sd, a) => {
+        if (Number((sd && sd.clearCount) || 0) >= 1) return true;
+        if (a && a.unlocked && (a.unlocked.ach_045 || a.unlocked.ach_091 || a.unlocked.ach_092 || a.unlocked.ach_093 || a.unlocked.ach_094)) return true;
+        const def = (sd && sd.otherRealmDefeated && typeof sd.otherRealmDefeated === "object") ? Object.values(sd.otherRealmDefeated) : [];
+        return def.some(Boolean);
+      }
+    }
+  ];
+
+  // 8 Primary Callsign Colors (available immediately to mix & match with any unlocked Font & Frame!)
+  const CALLSIGN_COLOR_CATALOG = [
+    { id: "ivory",    label: "Starlight Ivory", hex: "#f8fafc", glow: "rgba(248,250,252,0.28)" },
+    { id: "gold",     label: "Sovereign Gold",  hex: "#fde047", glow: "rgba(253,224,71,0.45)" },
+    { id: "crimson",  label: "Solar Crimson",   hex: "#ff6b6b", glow: "rgba(255,107,107,0.45)" },
+    { id: "azure",    label: "Glacial Azure",   hex: "#38bdf8", glow: "rgba(56,189,248,0.45)" },
+    { id: "emerald",  label: "Verdant Emerald", hex: "#4ade80", glow: "rgba(74,222,128,0.42)" },
+    { id: "amethyst", label: "Void Amethyst",   hex: "#d8b4fe", glow: "rgba(216,180,254,0.45)" },
+    { id: "amber",    label: "Caldera Orange",  hex: "#fb923c", glow: "rgba(251,146,60,0.45)" },
+    { id: "rose",     label: "Astral Rose",     hex: "#f472b6", glow: "rgba(244,114,182,0.45)" }
+  ];
+
+  function getCallsignFontMeta(fontId) {
+    return CALLSIGN_FONT_CATALOG.find(f => f.id === fontId) || CALLSIGN_FONT_CATALOG[0];
+  }
+
+  function getCallsignColorMeta(colorId) {
+    return CALLSIGN_COLOR_CATALOG.find(c => c.id === colorId) || CALLSIGN_COLOR_CATALOG[0];
+  }
+
+  function checkAndUnlockCallsignFonts(sd = getSave()) {
+    const a = ensureAchievementState(sd);
+    if (!sd || !a) return [];
+    const newlyUnlocked = [];
+    CALLSIGN_FONT_CATALOG.forEach(f => {
+      if (a.unlockedFonts[f.id]) return;
+      if (typeof f.checkUnlock === "function" && f.checkUnlock(sd, a)) {
+        a.unlockedFonts[f.id] = true;
+        if (f.id !== "default") newlyUnlocked.push(f);
+      }
+    });
+    return newlyUnlocked;
+  }
+
+  function isCallsignFontUnlocked(fontId, sd = getSave()) {
+    if (!fontId || fontId === "default") return true;
+    const a = ensureAchievementState(sd);
+    if (!a) return false;
+    checkAndUnlockCallsignFonts(sd);
+    return Boolean(a.unlockedFonts && a.unlockedFonts[fontId]);
+  }
+
+  function getUnlockedCallsignFonts(sd = getSave()) {
+    checkAndUnlockCallsignFonts(sd);
+    const a = ensureAchievementState(sd);
+    return CALLSIGN_FONT_CATALOG.filter(f => f.id === "default" || Boolean(a && a.unlockedFonts && a.unlockedFonts[f.id]));
+  }
+
+  function getOwlWagerFontStatus(sd = getSave()) {
+    checkAndUnlockCallsignFonts(sd);
+    const a = ensureAchievementState(sd);
+    const owlList = CALLSIGN_FONT_CATALOG.filter(f => f.isOwlPrize);
+    const unlockedOwl = owlList.filter(f => Boolean(a && a.unlockedFonts && a.unlockedFonts[f.id]));
+    const nextLocked = owlList.find(f => !(a && a.unlockedFonts && a.unlockedFonts[f.id])) || null;
+    return {
+      unlockedCount: unlockedOwl.length,
+      totalCount: owlList.length,
+      nextHint: nextLocked ? `"${nextLocked.label}" — ${nextLocked.unlockDesc}` : ""
+    };
+  }
+
+  function resolveRowFontId(row) {
+    if (!row) return "default";
+    const direct = row.equipped_font || (row.metrics && row.metrics.equipped_font) || "";
+    return CALLSIGN_FONT_CATALOG.some(f => f.id === direct) ? direct : "default";
+  }
+
+  function resolveRowColorId(row) {
+    if (!row) return "ivory";
+    const direct = row.equipped_color || (row.metrics && row.metrics.equipped_color) || "";
+    return CALLSIGN_COLOR_CATALOG.some(c => c.id === direct) ? direct : "ivory";
+  }
+
+  function getCallsignInlineStyle(fontId, colorId, baseRem = 0.90) {
+    ensureCallsignGoogleFontsLoaded();
+    const f = getCallsignFontMeta(fontId);
+    const c = getCallsignColorMeta(colorId);
+    const rem = (baseRem * Number(f.sizeEm || 1)).toFixed(3);
+    return `font-family:${f.family};font-weight:${f.weight};font-size:${rem}rem;letter-spacing:${f.letterSpacing};color:${c.hex};-webkit-text-fill-color:${c.hex};background:none;text-shadow:0 1.5px 4px rgba(0,0,0,0.96),0 0 10px ${c.glow};line-height:1.2;`;
+  }
+
   function buildPublicProfilePayload(sd = getSave()) {
     const user = getLoggedInUser();
     const a = ensureAchievementState(sd);
@@ -1976,7 +2215,9 @@
         primerCombos: Number(a.stats.primerCombos || 0),
         mimicsSlain: Number(a.stats.mimicsSlain || 0),
         equipped_frame: a.profile.equippedFrame || (a.unlocked.ach_106 ? "platinum" : (a.unlocked.ach_105 ? "gold" : "default")),
-        equipped_background: a.profile.equippedBackground || "default"
+        equipped_background: a.profile.equippedBackground || "default",
+        equipped_font: a.profile.equippedFont || "default",
+        equipped_color: a.profile.equippedColor || "ivory"
       },
       updated_at: new Date().toISOString()
     };
@@ -2128,6 +2369,13 @@
       .ach-prof-controls > div{min-width:0}
       .ach-input,.ach-select{width:100%;max-width:100%;box-sizing:border-box;padding:5px 7px;border-radius:7px;border:1px solid rgba(148,163,184,0.45);background:rgba(2,6,23,0.82);color:#f8fafc;font-size:0.68rem;font-weight:700;text-overflow:ellipsis}
       .ach-badge-grid-24{grid-column:1 / -1;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;justify-items:center;padding:4px 0 2px}
+      .ach-color-strip-8{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;padding:4px 1px 2px}
+      .ach-color-dot{width:100%;aspect-ratio:1 / 1;max-width:34px;margin:0 auto;border-radius:999px;border:2px solid rgba(255,255,255,0.32);cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,0.75);transition:transform 0.12s ease,border-color 0.12s ease}
+      .ach-color-dot.active{border-color:#ffffff;transform:scale(1.15);box-shadow:0 0 0 2px rgba(2,6,23,0.92),0 0 12px currentColor}
+      .ach-font-strip{display:flex;gap:6px;overflow-x:auto;padding:5px 2px;-webkit-overflow-scrolling:touch}
+      .ach-font-chip{flex-shrink:0;min-width:108px;padding:6px 9px;border-radius:8px;border:1.5px solid #334155;background:rgba(2,6,23,0.86);color:#f8fafc;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
+      .ach-font-chip.active{border-color:#fde047;background:rgba(120,53,15,0.52);box-shadow:0 0 10px rgba(250,204,21,0.38)}
+      .ach-font-chip.locked{opacity:0.46;border-style:dashed;cursor:pointer}
       .ach-master-bar-wrap{display:flex;flex-direction:column;gap:4px;min-width:0}
       .ach-master-bar-labels{display:flex;justify-content:space-between;align-items:baseline;gap:6px;flex-wrap:wrap;font-size:0.64rem;font-weight:800;color:#cbd5e1}
       .ach-bar-track{width:100%;height:8px;border-radius:999px;background:#020617;border:1px solid #334155;overflow:hidden}
@@ -2305,11 +2553,15 @@
     const unclaimedCnt = getUnclaimedCount(sd);
     const pct = Math.min(100, Math.round((unlockedTotal / ACHIEVEMENTS.length) * 100));
     const { badges, titles } = getUnlockedBadgesAndTitles(sd);
+    ensureCallsignGoogleFontsLoaded();
     const frames = getUnlockedFrames(sd);
     const backgrounds = getUnlockedBackgrounds(sd);
+    const unlockedFonts = getUnlockedCallsignFonts(sd);
     const user = getLoggedInUser();
     if (!frames.some(f => f.id === a.profile.equippedFrame)) a.profile.equippedFrame = "default";
     if (!backgrounds.some(b => b.id === a.profile.equippedBackground)) a.profile.equippedBackground = "default";
+    if (!unlockedFonts.some(f => f.id === a.profile.equippedFont)) a.profile.equippedFont = "default";
+    if (!CALLSIGN_COLOR_CATALOG.some(c => c.id === a.profile.equippedColor)) a.profile.equippedColor = "ivory";
     if (!badges.some(b => b.icon === a.profile.equippedBadge)) a.profile.equippedBadge = "🏆";
     if (!titles.includes(a.profile.equippedTitle)) a.profile.equippedTitle = "Astral Traveler";
     if (!draftProfile) {
@@ -2318,7 +2570,9 @@
         equippedBadge: a.profile.equippedBadge || "🏆",
         equippedTitle: a.profile.equippedTitle || "Astral Traveler",
         equippedFrame: a.profile.equippedFrame || "default",
-        equippedBackground: a.profile.equippedBackground || "default"
+        equippedBackground: a.profile.equippedBackground || "default",
+        equippedFont: a.profile.equippedFont || "default",
+        equippedColor: a.profile.equippedColor || "ivory"
       };
     }
     const isDirty = (
@@ -2326,7 +2580,9 @@
       draftProfile.equippedBadge !== (a.profile.equippedBadge || "🏆") ||
       draftProfile.equippedTitle !== (a.profile.equippedTitle || "Astral Traveler") ||
       draftProfile.equippedFrame !== (a.profile.equippedFrame || "default") ||
-      draftProfile.equippedBackground !== (a.profile.equippedBackground || "default")
+      draftProfile.equippedBackground !== (a.profile.equippedBackground || "default") ||
+      draftProfile.equippedFont !== (a.profile.equippedFont || "default") ||
+      draftProfile.equippedColor !== (a.profile.equippedColor || "ivory")
     );
     const shownCallsign = sanitizeCallsign(draftProfile.callsign, (user && user.email) || "");
     const hasGoldPlate = draftProfile.equippedFrame === "gold" || (draftProfile.equippedFrame === "default" && Boolean(a.unlocked.ach_105));
@@ -2436,7 +2692,7 @@
         ${renderFrameBannerOverlayHtml(activeDraftFrame)}
         <div class="np-top-line">
           <div class="np-name-group">
-            <span class="ach-callsign-text ${hasGoldPlate ? "gold-shimmer" : ""}" style="font-size:0.92rem;text-shadow:0 1px 4px rgba(0,0,0,0.95);line-height:1.2;">${escapeHtml(shownCallsign)}</span>
+            <span class="ach-callsign-text" style="${getCallsignInlineStyle(draftProfile.equippedFont || "default", draftProfile.equippedColor || "ivory", 0.94)}">${escapeHtml(shownCallsign)}</span>
           </div>
           <div class="np-meta-right">
             <span style="font-size:0.63rem;color:#e2e8f0;font-weight:800;text-shadow:0 1px 3px #000;">Lv.${Number(sd.level || 1)}</span>
@@ -2467,6 +2723,39 @@
             <select id="ach-badge-select" class="ach-select">
               ${badges.map(b => `<option value="${escapeHtml(b.icon)}" ${b.icon === draftProfile.equippedBadge ? "selected" : ""}>${escapeHtml(b.label)} — ${escapeHtml(getBadgePassive(b.icon).label)}</option>`).join("")}
             </select>
+          </div>
+          <div style="grid-column:1 / -1;">
+            <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.58rem;color:#cbd5e1;font-weight:800;margin-bottom:2px;text-shadow:0 1px 2px #000;">
+              <span>CALLSIGN INK COLOR (8 PRIMARY COLORS)</span>
+              <span style="color:${getCallsignColorMeta(draftProfile.equippedColor).hex};">${escapeHtml(getCallsignColorMeta(draftProfile.equippedColor).label)}</span>
+            </div>
+            <div class="ach-color-strip-8">
+              ${CALLSIGN_COLOR_CATALOG.map(c => `
+                <button type="button" class="ach-color-dot ${c.id === draftProfile.equippedColor ? "active" : ""}" data-cpick="${escapeHtml(c.id)}" title="${escapeHtml(c.label)}" style="background:${c.hex};color:${c.hex};"></button>
+              `).join("")}
+            </div>
+          </div>
+          <div style="grid-column:1 / -1;">
+            <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.58rem;color:#cbd5e1;font-weight:800;margin-bottom:2px;text-shadow:0 1px 2px #000;">
+              <span>CALLSIGN FONT (${unlockedFonts.length}/${CALLSIGN_FONT_CATALOG.length} UNLOCKED • 5 AT OWL'S DICE!)</span>
+              <span style="color:#fde047;">${escapeHtml(getCallsignFontMeta(draftProfile.equippedFont).label)}</span>
+            </div>
+            <select id="ach-font-select" class="ach-select">
+              ${unlockedFonts.map(f => `<option value="${escapeHtml(f.id)}" ${f.id === draftProfile.equippedFont ? "selected" : ""}>${escapeHtml(f.label)} (${escapeHtml(f.source)})</option>`).join("")}
+            </select>
+            <div class="ach-font-strip">
+              ${CALLSIGN_FONT_CATALOG.map(f => {
+                const isUnl = unlockedFonts.some(u => u.id === f.id);
+                const isAct = f.id === draftProfile.equippedFont;
+                const sampleStyle = `font-family:${f.family};font-weight:${f.weight};font-size:${(0.76 * Number(f.sizeEm || 1)).toFixed(2)}rem;letter-spacing:${f.letterSpacing};color:${isUnl ? getCallsignColorMeta(draftProfile.equippedColor).hex : "#94a3b8"};`;
+                return `
+                  <button type="button" class="ach-font-chip ${isAct ? "active" : ""} ${isUnl ? "" : "locked"}" data-fontpick="${escapeHtml(f.id)}" data-fontunl="${isUnl ? "1" : "0"}" title="${escapeHtml(f.label)}: ${escapeHtml(f.unlockDesc)}">
+                    <span style="${sampleStyle}">${isUnl ? escapeHtml(shownCallsign.slice(0, 12) || "Traveler") : `🔒 ${escapeHtml(f.label)}`}</span>
+                    <span style="font-size:0.50rem;font-weight:800;color:${isUnl ? "#cbd5e1" : "#fbbf24"};">${escapeHtml(isUnl ? f.label : f.source)}</span>
+                  </button>
+                `;
+              }).join("")}
+            </div>
           </div>
           <div class="ach-badge-grid-24">
             ${badges.map(b => `<button type="button" class="ach-badge-png-pick" data-bpick="${escapeHtml(b.icon)}" title="${escapeHtml(b.label)}: ${escapeHtml(getBadgePassive(b.icon).label)}" style="width:36px;height:36px;border-radius:8px;padding:3px;background:rgba(2,6,23,0.88);border:1.5px solid ${b.icon === draftProfile.equippedBadge ? "#fde047" : "#334155"};box-shadow:${b.icon === draftProfile.equippedBadge ? "0 0 10px rgba(250,204,21,0.45)" : "none"};display:flex;align-items:center;justify-content:center;cursor:pointer;">${renderBadgeIconHtml(b.icon, 25)}</button>`).join("")}
@@ -2558,6 +2847,31 @@
         }
       };
     }
+    bodyEl.querySelectorAll(".ach-color-dot[data-cpick]").forEach(btn => {
+      btn.onclick = () => {
+        draftProfile.equippedColor = btn.dataset.cpick || "ivory";
+        renderModal();
+      };
+    });
+    const fontSel = document.getElementById("ach-font-select");
+    if (fontSel) {
+      fontSel.onchange = () => {
+        draftProfile.equippedFont = fontSel.value || "default";
+        renderModal();
+      };
+    }
+    bodyEl.querySelectorAll(".ach-font-chip[data-fontpick]").forEach(btn => {
+      btn.onclick = () => {
+        const fid = btn.dataset.fontpick || "default";
+        if (btn.dataset.fontunl !== "1") {
+          const fm = getCallsignFontMeta(fid);
+          if (typeof window.showToast === "function") window.showToast(`🔒 "${fm.label}" (${fm.source}): ${fm.unlockDesc}`);
+          return;
+        }
+        draftProfile.equippedFont = fid;
+        renderModal();
+      };
+    });
     const badgeSel = document.getElementById("ach-badge-select");
     if (badgeSel) {
       badgeSel.onchange = () => {
@@ -2622,6 +2936,8 @@
         a.profile.equippedTitle = draftProfile.equippedTitle || "Astral Traveler";
         a.profile.equippedFrame = draftProfile.equippedFrame || "default";
         a.profile.equippedBackground = draftProfile.equippedBackground || "default";
+        a.profile.equippedFont = draftProfile.equippedFont || "default";
+        a.profile.equippedColor = draftProfile.equippedColor || "ivory";
         a.profile._profileUpdatedAt = nowTs;
         try {
           const ovKey = (window.CloudSave && window.CloudSave.PROFILE_OVERRIDE_KEY) || "elementals_profile_override_v1";
@@ -2632,6 +2948,8 @@
             equippedTitle: a.profile.equippedTitle,
             equippedFrame: a.profile.equippedFrame,
             equippedBackground: a.profile.equippedBackground,
+            equippedFont: a.profile.equippedFont,
+            equippedColor: a.profile.equippedColor,
             updatedAt: nowTs
           }));
         } catch (_) {}
@@ -2769,13 +3087,15 @@
       ${(() => {
         const pFrame = resolveRowFrameId(prof);
         const pBg = resolveRowBackgroundId(prof);
+        const pFont = resolveRowFontId(prof);
+        const pColor = resolveRowColorId(prof);
         return `
       <div class="ach-player-banner-card ${pFrame !== "default" ? "has-custom-frame " : ""}${prof.has_platinum_seal ? "plat-plate" : (prof.has_gold_nameplate ? "gold-plate" : "")}" style="${getFrameCardStyle(pFrame)}">
         ${renderFrameInnerBackdropHtml(pFrame)}
         ${renderFrameBannerOverlayHtml(pFrame)}
         <div class="np-top-line">
           <div class="np-name-group">
-            <span class="ach-callsign-text ${prof.has_gold_nameplate || pFrame === "gold" ? "gold-shimmer" : ""}" style="font-size:0.92rem;text-shadow:0 1px 4px rgba(0,0,0,0.95);line-height:1.2;">${escapeHtml(prof.callsign || "Traveler")}</span>
+            <span class="ach-callsign-text" style="${getCallsignInlineStyle(pFont, pColor, 0.94)}">${escapeHtml(prof.callsign || "Traveler")}</span>
           </div>
           <div class="np-meta-right">
             <span style="font-size:0.63rem;color:#e2e8f0;font-weight:800;text-shadow:0 1px 3px #000;">Lv.${Number(prof.party_level || 1)}</span>
@@ -2881,10 +3201,10 @@
         const rank = idx + 1;
         const medal = rank === 1 ? "🥇" : (rank === 2 ? "🥈" : (rank === 3 ? "🥉" : `#${rank}`));
         const isMe = user && row.user_id === user.id;
-        const rowFrameId = isMe
-          ? ((ensureAchievementState(getSave()) && ensureAchievementState(getSave()).profile.equippedFrame) || resolveRowFrameId(row))
-          : resolveRowFrameId(row);
-        const rowFrameMeta = getFrameMeta(rowFrameId);
+        const localProf = isMe && ensureAchievementState(getSave()) ? ensureAchievementState(getSave()).profile : null;
+        const rowFrameId = localProf ? (localProf.equippedFrame || resolveRowFrameId(row)) : resolveRowFrameId(row);
+        const rowFontId = localProf ? (localProf.equippedFont || resolveRowFontId(row)) : resolveRowFontId(row);
+        const rowColorId = localProf ? (localProf.equippedColor || resolveRowColorId(row)) : resolveRowColorId(row);
         return `
           <div class="lb-row ${rowFrameId !== "default" ? "has-custom-frame " : ""}${row.has_platinum_seal ? "plat-row" : ""}" data-lb-idx="${idx}" style="${getFrameCardStyle(rowFrameId)}${isMe && rowFrameId === "default" ? "outline:1.5px solid #38bdf8;" : ""}">
             ${renderFrameInnerBackdropHtml(rowFrameId)}
@@ -2892,7 +3212,7 @@
             <div class="np-top-line">
               <div class="np-name-group">
                 <div class="lb-rank">${medal}</div>
-                <span class="lb-name ${row.has_gold_nameplate || rowFrameId === "gold" ? "gold-shimmer" : ""}">${escapeHtml(row.callsign || "Traveler")}${isMe ? " (You)" : ""}</span>
+                <span class="lb-name" style="${getCallsignInlineStyle(rowFontId, rowColorId, 0.90)}">${escapeHtml(row.callsign || "Traveler")}${isMe ? " (You)" : ""}</span>
               </div>
               <div class="np-meta-right">
                 <span style="font-size:0.61rem;color:#e2e8f0;font-weight:800;text-shadow:0 1px 3px #000;">Lv.${Number(row.party_level || 1)}</span>
@@ -3042,6 +3362,7 @@
         count++;
       }
     });
+    CALLSIGN_FONT_CATALOG.forEach(f => { a.unlockedFonts[f.id] = true; });
     syncMythicRewardCatalog(sd);
     persistAchievementSaveQuietly();
     updateHudNotificationDots();
@@ -3096,6 +3417,15 @@
     renderBadgeIconHtml,
     TITLE_VISUAL_STYLES,
     getTitleVisualStyle,
-    renderTitlePillHtml
+    renderTitlePillHtml,
+    CALLSIGN_FONT_CATALOG,
+    CALLSIGN_COLOR_CATALOG,
+    getCallsignFontMeta,
+    getCallsignColorMeta,
+    checkAndUnlockCallsignFonts,
+    isCallsignFontUnlocked,
+    getUnlockedCallsignFonts,
+    getOwlWagerFontStatus,
+    getCallsignInlineStyle
   };
 })();
