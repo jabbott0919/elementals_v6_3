@@ -5680,3 +5680,135 @@ h1, h2, h3,
 .menu-choice-btn.summon {
   border-left: 3px solid #e879f9;
 }
+
+
+/* ================= v7.8.5 ASTRAL GEMSTONES & 3-TO-1 GEMCUTTING ================= */
+.shop-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.shop-tabs .shop-tab-btn {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-left: 5px;
+  padding-right: 5px;
+  font-size: 0.66rem;
+}
+.bag-tabs.bag-tabs-8 {
+  display: grid !important;
+  grid-template-columns: repeat(8, minmax(0, 1fr)) !important;
+  gap: 2px !important;
+}
+.bag-tabs.bag-tabs-8 .bag-tab-btn {
+  padding: 6px 1px !important;
+  font-size: 0.58rem !important;
+  letter-spacing: 0 !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.armory-gem-sockets-bar {
+  margin-top: 6px;
+  padding: 7px 9px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(56, 189, 248, 0.55);
+  background: linear-gradient(90deg, rgba(8, 47, 73, 0.84), rgba(15, 23, 42, 0.9));
+}
+.ags-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 5px;
+}
+.ags-kicker {
+  font-size: 0.60rem;
+  font-weight: 900;
+  letter-spacing: 0.6px;
+  color: #7dd3fc;
+}
+.ags-temper-pill {
+  font-size: 0.58rem;
+  font-weight: 800;
+  color: #fde047;
+  background: rgba(15, 23, 42, 0.8);
+  border: 1px solid rgba(250, 204, 21, 0.45);
+  border-radius: 999px;
+  padding: 1px 7px;
+}
+.ags-row {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+}
+.ags-slot-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 54px;
+  padding: 4px 3px;
+  border-radius: 8px;
+  border: 1.5px solid rgba(148, 163, 184, 0.45);
+  background: rgba(15, 23, 42, 0.86);
+  color: #e2e8f0;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+.ags-slot-btn.filled {
+  border-color: #38bdf8;
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.28);
+}
+.ags-slot-btn.tier-3 {
+  border-color: #facc15;
+  box-shadow: 0 0 12px rgba(250, 204, 21, 0.35);
+}
+.ags-slot-btn.locked {
+  opacity: 0.55;
+  border-style: dashed;
+  border-color: #475569;
+  background: rgba(9, 13, 22, 0.72);
+}
+.ags-slot-btn.selected {
+  outline: 2px solid #fde047;
+  transform: translateY(-1px);
+}
+.ags-slot-img {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+}
+.ags-slot-lbl {
+  font-size: 0.52rem;
+  font-weight: 800;
+  line-height: 1.1;
+  text-align: center;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bs-mode-tabs {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+.bs-mode-btn {
+  flex: 1;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid #334155;
+  background: rgba(15, 23, 42, 0.85);
+  color: #94a3b8;
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 0.68rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.bs-mode-btn.active {
+  border-color: #38bdf8;
+  background: linear-gradient(180deg, rgba(14, 116, 144, 0.55), rgba(15, 23, 42, 0.95));
+  color: #f0f9ff;
+}

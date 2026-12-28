@@ -363,6 +363,14 @@ const LootSystem = (() => {
       });
     }
 
+    // Astral Gemstone Drop Roll (Chests, Battles, Elites, Mimics, Bosses & Superbosses)
+    if (window.GemSystem && typeof window.GemSystem.rollEncounterGemDrop === "function") {
+      const gemDrop = window.GemSystem.rollEncounterGemDrop(boardIndex, encType, sdIng);
+      if (gemDrop) {
+        results.push(gemDrop);
+      }
+    }
+
     // Torn Star-Chart Manuscript Drop: 1 guaranteed non-duplicate torn quadrant per Tile 100 Realm Boss from the <=3 active manuscript pool!
     if (encType === "BOSS" && window.SummonSystem && typeof window.SummonSystem.rollBossManuscriptDrop === "function") {
       const msDrop = window.SummonSystem.rollBossManuscriptDrop(sdIng);

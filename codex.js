@@ -119,7 +119,8 @@
     "recipes",
     "cosmetics",
     "denizens",
-    "summons"
+    "summons",
+    "gemstones"
   ];
 
   function getSave() {
@@ -491,6 +492,16 @@
       slug: "vol_09_summons",
       grad: "linear-gradient(160deg,#2a0d47 0%,#150629 65%,#090214 100%)",
       border: "#e879f9"
+    },
+    gemstones: {
+      roman: "VOLUME X",
+      shortRoman: "Vol. X",
+      title: "ASTRAL GEMSTONES",
+      subtitle: "Thirty Faceted Jewels, Forge Sockets & 3-to-1 Lapidary Cuts",
+      crest: "💎",
+      slug: "vol_10_gemstones",
+      grad: "linear-gradient(160deg,#082f49 0%,#0f172a 65%,#050811 100%)",
+      border: "#38bdf8"
     }
   };
 
@@ -503,7 +514,8 @@
     vol_06_recipes:   ["vol_06_recipes", "vol_06_kitchen", "vol_06_hearth_kitchen", "vol_6_recipes", "vol_06"],
     vol_07_cosmetics: ["vol_07_cosmetics", "vol_07_prestige", "vol_07_prestige_honors", "vol_7_cosmetics", "vol_07"],
     vol_08_denizens:  ["vol_08_denizens", "vol_08_realm_denizens", "vol_08_npcs", "vol_08_npc", "vol_8_denizens", "vol_08"],
-    vol_09_summons:   ["vol_09_summons", "vol_09_astral_summons", "vol_9_summons", "vol_09"]
+    vol_09_summons:   ["vol_09_summons", "vol_09_astral_summons", "vol_9_summons", "vol_09"],
+    vol_10_gemstones: ["vol_10_gemstones", "vol_10_gems", "vol_10_astral_gemstones", "vol_10"]
   };
 
   const _resolvedVolCoverCache = {};
@@ -2487,6 +2499,59 @@
     ];
   }
 
+
+  // 10. VOL X CHAPTERS (3 Pages: Fractured T1 | Rough-Cut T2 | Master-Cut Sovereign T3 + Socket Rules)
+  function buildGemstonesChapters(sd) {
+    const catalog = (window.GemSystem && typeof window.GemSystem.getCatalog === "function")
+      ? window.GemSystem.getCatalog()
+      : (getTables().gemstones || []);
+    const isDisc = (g) => (window.GemSystem && typeof window.GemSystem.isGemDiscovered === "function")
+      ? window.GemSystem.isGemDiscovered(g.gem_id, sd)
+      : false;
+    const discTotal = catalog.filter(isDisc).length;
+
+    const renderTierPage = (tierNum, title, subtitle) => {
+      const rows = catalog.filter(g => Number(g.tier_num) === tierNum);
+      return {
+        kicker: "Volume X • Astral Gemstones",
+        title,
+        body: `
+          <div class="cx-sub">${subtitle} (${discTotal}/${catalog.length} Discovered) • Heroes awaken 5 Gem Sockets at <b>10 / 20 / 30 / 40 / 50</b> Forge Tempers.</div>
+          <div class="cx-grid-2">
+            ${rows.map(g => {
+              const owned = isDisc(g);
+              const cands = (window.GemSystem && typeof window.GemSystem.getGemIconCandidates === "function")
+                ? window.GemSystem.getGemIconCandidates(g)
+                : [];
+              const totalCnt = (window.GemSystem && typeof window.GemSystem.getTotalOwnedGemCount === "function")
+                ? window.GemSystem.getTotalOwnedGemCount(g.gem_id, sd)
+                : 0;
+              const inspId = registerInspectable("gemstone", { row: g, owned, cands });
+              return `
+                <div class="cx-card cx-inspect-card" data-cx-inspect="${inspId}" style="display:flex;align-items:center;gap:8px;padding:7px;cursor:pointer;${owned ? "" : "opacity:0.62;"}">
+                  <div style="width:44px;height:44px;flex-shrink:0;border-radius:8px;background:rgba(15,23,42,0.85);display:flex;align-items:center;justify-content:center;border:1px solid ${tierNum === 3 ? "#facc15" : (tierNum === 2 ? "#38bdf8" : "#64748b")};">
+                    ${renderSmartImgHtml(cands, { alt: owned ? g.gem_name : "???", style: `width:38px;height:38px;object-fit:contain;${owned ? "" : "filter:brightness(0.08);"}`, fallbackGlyph: "💎" })}
+                  </div>
+                  <div style="min-width:0;flex:1;">
+                    <div class="cx-card-name" style="text-align:left;">${owned ? escapeHtml(g.gem_name) : `??? (${escapeHtml(g.gem_family)})`}</div>
+                    <div class="cx-card-meta" style="text-align:left;color:${owned ? "#15803d" : "#64748b"};">${owned ? escapeHtml(g.stat_summary) : `Tier ${tierNum} ${escapeHtml(g.tier_label)}`}</div>
+                    <div class="cx-card-meta" style="text-align:left;">${owned ? `Owned: ${totalCnt}` : "Undiscovered"}</div>
+                  </div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        `
+      };
+    };
+
+    return [
+      renderTierPage(1, "Fractured Shards (Tier I)", "Found in Chests, Mimics, Elites & Barnaby's Emporium"),
+      renderTierPage(2, "Rough-Cut Jewels (Tier II)", "Cut 3 Fractured → 1 Rough-Cut (◆ 75) or Board 3+ Boss Drops"),
+      renderTierPage(3, "Master-Cut Sovereigns (Tier III)", "Cut 3 Rough-Cut → 1 Master-Cut (◆ 225) or Board 5 / Superboss Drops")
+    ];
+  }
+
   function getVolumeChapters(shelfKey, sd = getSave()) {
     if (shelfKey === "bestiary") return buildBestiaryChapters(sd);
     if (shelfKey === "binder") return buildBinderChapters(sd);
@@ -2497,6 +2562,7 @@
     if (shelfKey === "cosmetics") return buildCosmeticsChapters(sd);
     if (shelfKey === "denizens") return buildDenizensChapters(sd);
     if (shelfKey === "summons") return buildSummonsChapters(sd);
+    if (shelfKey === "gemstones") return buildGemstonesChapters(sd);
     return buildBestiaryChapters(sd);
   }
 
@@ -2808,6 +2874,7 @@
             <button type="button" class="cx-shelf-btn" data-cx-shelf="cosmetics">👑 Cosmetics</button>
             <button type="button" class="cx-shelf-btn" data-cx-shelf="denizens">🤝 Denizens</button>
             <button type="button" class="cx-shelf-btn" data-cx-shelf="summons">🌟 Summons</button>
+            <button type="button" class="cx-shelf-btn" data-cx-shelf="gemstones">💎 Gems</button>
           </div>
           <div class="cx-page-stage" id="cx-page-stage">
             <div class="cx-page-bg-layer" id="cx-page-bg-layer"></div>
@@ -3663,6 +3730,43 @@
         bodyHtml: `
           <div class="cx-insp-sec-label">Archivist's Dossier</div>
           <div class="cx-insp-effect-box">${escapeHtml(d.desc)}</div>
+        `
+      });
+    }
+
+    // 10. VOL X: ASTRAL GEMSTONES INSPECTOR
+    if (kind === "gemstone") {
+      const g = entry.row || {};
+      if (!entry.owned) {
+        return showInspectorDialog({
+          kicker: "VOLUME X • ASTRAL GEMSTONES",
+          artHtml: renderInspectorImgHtml(entry.cands, { alt: "???", style: "width:96px;height:96px;filter:brightness(0.08);", fallbackGlyph: "💎" }),
+          title: `??? — Undiscovered ${g.tier_label || ""} ${g.gem_family || "Gem"}`,
+          subtitle: `Tier ${g.tier_num || 1} Lapidary Entry`,
+          pills: ["Undiscovered"],
+          bodyHtml: `<div class="cx-insp-locked-note">Acquire this gemstone via <b>${escapeHtml(g.drop_sources || "Chests, Bosses, Barnaby's Emporium, or 3-to-1 Gemcutting")}</b> to record its facets and passive blessing!</div>`
+        });
+      }
+      const sdNow = getSave();
+      const bagCnt = window.GemSystem ? window.GemSystem.getBagGemQty(g.gem_id, sdNow) : 0;
+      const totCnt = window.GemSystem ? window.GemSystem.getTotalOwnedGemCount(g.gem_id, sdNow) : bagCnt;
+      return showInspectorDialog({
+        kicker: `VOLUME X • ${String(g.gem_family || "ASTRAL").toUpperCase()} GEMSTONE`,
+        artHtml: renderInspectorImgHtml(entry.cands, { alt: g.gem_name, style: "width:108px;height:108px;object-fit:contain;", fallbackGlyph: "💎" }),
+        title: g.gem_name,
+        subtitle: `${g.tier_label} (Tier ${g.tier_num}) • ${g.rarity || "Gemstone"}`,
+        pills: [
+          { text: g.rarity || "Rare", style: getRarityBadgeStyle(g.rarity || "Rare") },
+          `In Bag: ${bagCnt}`,
+          `Total Owned: ${totCnt}`
+        ],
+        bodyHtml: `
+          <div class="cx-insp-sec-label">Socket Stat Blessing (Stackable)</div>
+          <div class="cx-insp-effect-box"><b>${escapeHtml(g.stat_summary)}</b></div>
+          <div class="cx-insp-sec-label">Acquisition &amp; 3-to-1 Lapidary Formula</div>
+          <div class="cx-insp-effect-box">${escapeHtml(g.drop_sources || "")}${g.cut_from_id ? ` • Cut from <b>3× ${escapeHtml((window.GemSystem && window.GemSystem.findGem(g.cut_from_id) || {}).gem_name || g.cut_from_id)}</b> (◆ ${escapeHtml(g.cut_cost_rubies || 0)} Rubies).` : ""}</div>
+          <div class="cx-insp-sec-label">Lapidary Chronicle</div>
+          <div class="cx-insp-effect-box"><i>"${escapeHtml(g.lore_blurb || "")}"</i></div>
         `
       });
     }

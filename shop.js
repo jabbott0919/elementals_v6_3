@@ -1,10 +1,10 @@
-// shop.js — Elementals v7.0.100 Curated Rotating 4-Tab Shop Engine (2 Distinct-Hero Weapons, 6 Armor [1 Per Hero + 2 Wildcards], 1 Luxury Relic & Auto-Equip)
+// shop.js — Elementals v7.8.5 Curated Rotating 7-Tab Shop Engine (Weapons, Armor, Relics, Items, Pantry, Recipes, & Gems + Inline 3-to-1 Gemcutting)
 
 const ShopModal = (() => {
   let activeTab = "weapons";
   let currentBoardIndex = 1;
   let onCloseCallback = null;
-  let visitStockCache = { key: "", weapons: [], armor: [], relics: [], recipes: [] };
+  let visitStockCache = { key: "", weapons: [], armor: [], relics: [], recipes: [], gems: [] };
 
   function getTables() {
     return (window.GameData && window.GameData.tables) || {};
@@ -29,15 +29,15 @@ const ShopModal = (() => {
   }
 
   function getItemId(row) {
-    return row.item_id || row.weapon_id || row.armor_id || row.relic_id || row.consumable_id || row.recipe_id || row.ingredient_id || "";
+    return row.gem_id || row.item_id || row.weapon_id || row.armor_id || row.relic_id || row.consumable_id || row.recipe_id || row.ingredient_id || "";
   }
 
   function getItemName(row) {
-    return row.item_name || row.weapon_name || row.armor_name || row.relic_name || row.name || getItemId(row);
+    return row.gem_name || row.item_name || row.weapon_name || row.armor_name || row.relic_name || row.name || getItemId(row);
   }
 
   function isOwned(itemId, tab) {
-    if (tab === "consumables" || tab === "pantry") return false;
+    if (tab === "consumables" || tab === "pantry" || tab === "gems") return false;
     if (tab === "recipes") {
       const sd = getSave();
       return Boolean(sd && Array.isArray(sd.unlockedRecipes) && sd.unlockedRecipes.includes(itemId));
@@ -78,7 +78,7 @@ const ShopModal = (() => {
         const pDisc = Number(cp.pantryDiscountPct || 0);
         if (pDisc > 0) pantryMult = Math.max(0.25, 1 - pDisc / 100);
       }
-      if (tab === "consumables" || tab === "armor" || tab === "weapons") {
+      if (tab === "consumables" || tab === "armor" || tab === "weapons" || tab === "gems") {
         const gDisc = Number(cp.shopGearConsDiscountPct || 0);
         if (gDisc > 0) bgShopMult = Math.max(0.25, 1 - gDisc / 100);
       }
@@ -101,7 +101,7 @@ const ShopModal = (() => {
     const r = String(row.rarity || "Uncommon").toLowerCase();
     if (bIdx <= 1) return r.includes("uncommon") || r.includes("rare");
     if (bIdx === 2) return r.includes("uncommon") || r.includes("rare") || r.includes("epic");
-    return true; // Boards 3-5 can roll up to Legendary (5,000 Rubies!)
+    return true;
   }
 
   function buildVisitStock() {
@@ -120,8 +120,6 @@ const ShopModal = (() => {
       ? window.getUnlockedBoardTierBand(currentBoardIndex, sd, { forShopWeapon: false })
       : [wpnMin, wpnMax];
 
-    // Never sell T00 starter weapons or T13 Blacksmith Sovereign weapons in Barnaby's Emporium.
-    // Curate strictly 2 rotating weapon options per stop from distinct heroes (preferring unowned weapons).
     const eligibleWeapons = (t.weapons || []).filter(row => {
       const tier = getTierNum(row);
       return tier >= Math.max(1, wpnMin) && tier <= Math.min(12, wpnMax);
@@ -131,7 +129,6 @@ const ShopModal = (() => {
     const selectedWeaponIds = new Set();
     const usedWeaponHeroes = new Set();
 
-    // Pass 1: Pick up to 2 unowned weapons from 2 different heroes
     pickRandomSample(unownedWeapons, unownedWeapons.length).forEach(w => {
       if (selectedWeapons.length >= 2) return;
       const wid = getItemId(w);
@@ -142,7 +139,6 @@ const ShopModal = (() => {
         usedWeaponHeroes.add(hKey);
       }
     });
-    // Pass 2: If only 1 hero still needs an unowned weapon in this tier band, fill slot 2 from remaining unowned weapons
     if (selectedWeapons.length < 2) {
       pickRandomSample(unownedWeapons, unownedWeapons.length).forEach(w => {
         if (selectedWeapons.length >= 2) return;
@@ -153,7 +149,6 @@ const ShopModal = (() => {
         }
       });
     }
-    // Pass 3: If all weapons in this tier band are already owned, show 2 distinct-hero shelf weapons (shown as OWNED)
     if (selectedWeapons.length < 2) {
       pickRandomSample(eligibleWeapons, eligibleWeapons.length).forEach(w => {
         if (selectedWeapons.length >= 2) return;
@@ -168,9 +163,7 @@ const ShopModal = (() => {
     }
     visitStockCache.weapons = selectedWeapons;
 
-    // Curate 6 armor pieces per stop from the unlocked World Tier band:
-    // Guarantee at least 1 piece per hero (Mal, Gen, Beefstew, Lambchop = 4 slots) + 2 random wildcard slots!
-    const shopArmMax = Math.min(12, armMax); // T13 Divine armor is drop-only on Board 5 Run 2+
+    const shopArmMax = Math.min(12, armMax);
     const eligibleArmor = (t.armor || []).filter(row => {
       const tier = getTierNum(row);
       return tier >= Math.max(1, armMin) && tier <= shopArmMax;
@@ -179,7 +172,6 @@ const ShopModal = (() => {
     const selectedArmor = [];
     const selectedArmorIds = new Set();
 
-    // Pass 1: 1 piece per party hero (unowned first; fallback to eligible if that hero mastered the tier band)
     pickRandomSample(PARTY_HERO_KEYS, PARTY_HERO_KEYS.length).forEach(hKey => {
       const heroUnowned = unownedArmor.filter(r => getHeroKey(r) === hKey && !selectedArmorIds.has(getItemId(r)));
       const heroPool = heroUnowned.length > 0
@@ -192,14 +184,12 @@ const ShopModal = (() => {
       }
     });
 
-    // Pass 2: Fill remaining slots up to 6 with random unowned pieces across the party
     const remUnownedArmor = unownedArmor.filter(r => !selectedArmorIds.has(getItemId(r)));
     pickRandomSample(remUnownedArmor, 6 - selectedArmor.length).forEach(r => {
       selectedArmor.push(r);
       selectedArmorIds.add(getItemId(r));
     });
 
-    // Pass 3: Fallback to any remaining eligible armor if fewer than 6 unowned pieces exist in the band
     if (selectedArmor.length < 6) {
       const remEligibleArmor = eligibleArmor.filter(r => !selectedArmorIds.has(getItemId(r)));
       pickRandomSample(remEligibleArmor, 6 - selectedArmor.length).forEach(r => {
@@ -209,19 +199,36 @@ const ShopModal = (() => {
     }
     visitStockCache.armor = selectedArmor;
 
-    // Strictly 1 Featured Unowned Mastery Relic per Barnaby visit!
     const allRelics = (t.relics || []).filter(r => !(window.OtherRealm && window.OtherRealm.isMythicSuperbossRelic(r)));
     const boardRelics = allRelics.filter(r => !isOwned(getItemId(r), "relics") && isRelicEligibleForBoard(r, currentBoardIndex));
     const fallbackUnowned = allRelics.filter(r => !isOwned(getItemId(r), "relics"));
     const relicPool = boardRelics.length > 0 ? boardRelics : (fallbackUnowned.length > 0 ? fallbackUnowned : allRelics);
     visitStockCache.relics = pickRandomSample(relicPool, 1);
 
-    // Curate up to 3 random unowned recipes gated to current board tier or lower
     const allRecipes = (window.CookingSystem && typeof window.CookingSystem.getRecipes === "function")
       ? window.CookingSystem.getRecipes()
       : (t.recipes || []);
     const unownedRecipes = allRecipes.filter(r => Number(r.board_tier || 1) <= currentBoardIndex && !isOwned(r.recipe_id, "recipes"));
     visitStockCache.recipes = pickRandomSample(unownedRecipes, 3);
+
+    // Curate Barnaby's Gem Case per visit:
+    // - 4 Fractured (T1) gemstones eligible for current board
+    // - Board 3+: +2 Rough-Cut (T2) gemstones
+    // - Board 5 (or Clear 1+ on Board 4+): +1 Featured Master-Cut (T3) luxury gemstone
+    const gemCatalog = (window.GemSystem && typeof window.GemSystem.getCatalog === "function")
+      ? window.GemSystem.getCatalog()
+      : (t.gemstones || []);
+    const t1Pool = gemCatalog.filter(g => Number(g.tier_num) === 1 && Number(g.board_min || 1) <= Math.max(2, currentBoardIndex));
+    const t2Pool = gemCatalog.filter(g => Number(g.tier_num) === 2);
+    const t3Pool = gemCatalog.filter(g => Number(g.tier_num) === 3);
+    const curatedGems = [...pickRandomSample(t1Pool.length ? t1Pool : gemCatalog.filter(g => Number(g.tier_num) === 1), 4)];
+    if (currentBoardIndex >= 3) {
+      curatedGems.push(...pickRandomSample(t2Pool, 2));
+    }
+    if (currentBoardIndex >= 5 || (clears >= 1 && currentBoardIndex >= 4)) {
+      curatedGems.push(...pickRandomSample(t3Pool, 1));
+    }
+    visitStockCache.gems = curatedGems;
 
     visitStockCache.key = visitKey;
   }
@@ -232,18 +239,15 @@ const ShopModal = (() => {
     if (tab === "weapons") return visitStockCache.weapons;
     if (tab === "armor") return visitStockCache.armor;
     if (tab === "relics") return visitStockCache.relics;
-    if (tab === "consumables") {
-      return t.consumables || [];
-    }
+    if (tab === "consumables") return t.consumables || [];
     if (tab === "pantry") {
       const allIng = (window.CookingSystem && typeof window.CookingSystem.getIngredients === "function")
         ? window.CookingSystem.getIngredients()
         : (t.ingredients || []);
       return allIng.filter(i => String(i.source_type || "") === "barnaby_shop" || String(i.category || "") === "barnaby_pantry");
     }
-    if (tab === "recipes") {
-      return visitStockCache.recipes || [];
-    }
+    if (tab === "recipes") return visitStockCache.recipes || [];
+    if (tab === "gems") return visitStockCache.gems || [];
     return [];
   }
 
@@ -272,6 +276,9 @@ const ShopModal = (() => {
     }
     if (tab === "recipes") {
       return `📜 Board ${row.board_tier || 1} (${row.difficulty || "Easy"}) — ${row.buff_2star_label || ""}`;
+    }
+    if (tab === "gems") {
+      return `💎 ${row.tier_label || "Fractured"} (${row.rarity || "Gemstone"}) • ${row.stat_summary || ""}`;
     }
     const inBattle = String(row.usable_in_battle || "").toLowerCase() === "true";
     const onBoard = String(row.usable_on_board || "").toLowerCase() === "true";
@@ -307,12 +314,20 @@ const ShopModal = (() => {
     sd.rubies -= price;
     if (window.AchievementSystem && typeof window.AchievementSystem.recordShopSpend === "function") window.AchievementSystem.recordShopSpend(price);
 
-    if (!sd.inventory) sd.inventory = { consumables: {}, weapons: [], armor: [], relics: [] };
+    if (!sd.inventory) sd.inventory = { consumables: {}, weapons: [], armor: [], relics: [], gems: {} };
     if (!sd.armoryUnlocked || typeof sd.armoryUnlocked !== "object") sd.armoryUnlocked = {};
 
     let autoEquipMsg = "";
 
-    if (tab === "pantry") {
+    if (tab === "gems") {
+      if (window.GemSystem && typeof window.GemSystem.grantGem === "function") {
+        window.GemSystem.grantGem(id, 1, sd);
+      } else {
+        if (!sd.inventory.gems || typeof sd.inventory.gems !== "object") sd.inventory.gems = {};
+        const gKey = String(id).toLowerCase();
+        sd.inventory.gems[gKey] = (Number(sd.inventory.gems[gKey]) || 0) + 1;
+      }
+    } else if (tab === "pantry") {
       if (!sd.ingredients || typeof sd.ingredients !== "object") sd.ingredients = {};
       sd.ingredients[id] = (Number(sd.ingredients[id]) || 0) + 1;
     } else if (tab === "recipes") {
@@ -391,13 +406,34 @@ const ShopModal = (() => {
       ? window.getUnlockedBoardTierBand(currentBoardIndex, sd, { forShopWeapon: activeTab === "weapons" })
       : [1, 12];
 
-    const headerNote = activeTab === "relics"
-      ? `<div class="modal-desc" style="font-size:0.72rem;color:#fde047;margin-bottom:4px;">🔮 Barnaby carries only <strong>1 rare Mastery Relic</strong> per stop. Save your Rubies or seek the Mysterious Peddler!</div>`
-      : (activeTab === "weapons"
-        ? `<div class="modal-desc" style="font-size:0.7rem;color:#94a3b8;margin-bottom:4px;">⚔️ Rare Weapon Rack (2 per stop) • World Tier T${bMin}${bMax > bMin ? `–T${bMax}` : ""}${clears === 0 ? " (Clear campaign to awaken higher tiers!)" : ""}</div>`
-        : (activeTab === "armor"
-          ? `<div class="modal-desc" style="font-size:0.7rem;color:#94a3b8;margin-bottom:4px;">🛡️ Party Outfitter (1+ per hero) • World Tier T${bMin}${bMax > bMin ? `–T${bMax}` : ""}${clears === 0 ? " (Clear campaign to awaken higher tiers!)" : ""}</div>`
-          : ""));
+    let headerNote = "";
+    if (activeTab === "relics") {
+      headerNote = `<div class="modal-desc" style="font-size:0.72rem;color:#fde047;margin-bottom:4px;">🔮 Barnaby carries only <strong>1 rare Mastery Relic</strong> per stop. Save your Rubies or seek the Mysterious Peddler!</div>`;
+    } else if (activeTab === "weapons") {
+      headerNote = `<div class="modal-desc" style="font-size:0.7rem;color:#94a3b8;margin-bottom:4px;">⚔️ Rare Weapon Rack (2 per stop) • World Tier T${bMin}${bMax > bMin ? `–T${bMax}` : ""}${clears === 0 ? " (Clear campaign to awaken higher tiers!)" : ""}</div>`;
+    } else if (activeTab === "armor") {
+      headerNote = `<div class="modal-desc" style="font-size:0.7rem;color:#94a3b8;margin-bottom:4px;">🛡️ Party Outfitter (1+ per hero) • World Tier T${bMin}${bMax > bMin ? `–T${bMax}` : ""}${clears === 0 ? " (Clear campaign to awaken higher tiers!)" : ""}</div>`;
+    } else if (activeTab === "gems") {
+      const cutReady = (window.GemSystem && typeof window.GemSystem.getCuttableRecipes === "function")
+        ? window.GemSystem.getCuttableRecipes(sd).filter(r => r.maxByGems >= 1)
+        : [];
+      const cutBenchHtml = cutReady.length > 0
+        ? `<div style="margin-bottom:8px;padding:8px 9px;border-radius:10px;border:1px solid #38bdf8;background:linear-gradient(135deg,rgba(8,47,73,0.55),rgba(15,23,42,0.88));">
+            <div style="font-size:0.7rem;font-weight:900;color:#7dd3fc;margin-bottom:4px;">💎 BARNABY'S JEWELER BENCH — 3-TO-1 GEMCUTTING READY</div>
+            ${cutReady.map(r => `
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px 0;border-top:1px solid rgba(148,163,184,0.16);">
+                <div style="font-size:0.66rem;color:#e2e8f0;min-width:0;flex:1;">
+                  <strong>3× ${r.source.gem_name}</strong> <span style="color:#94a3b8;">(Bag: ${r.haveBag})</span> → <strong style="color:#fde047;">${r.target.gem_name}</strong> <span style="color:#86efac;">(${r.target.stat_summary})</span>
+                </div>
+                <button type="button" class="hud-chip-btn shop-cut-gem-btn" data-cut-target="${r.target.gem_id}" ${!r.canCraftOne ? "disabled" : ""} style="white-space:nowrap;border-color:#38bdf8;color:#e0f2fe;">
+                  ✂️ CUT ◆ ${r.unitCost}
+                </button>
+              </div>
+            `).join("")}
+          </div>`
+        : "";
+      headerNote = `<div class="modal-desc" style="font-size:0.7rem;color:#bae6fd;margin-bottom:6px;">💎 Rotating Astral Gem Case • Combine <strong>3 Fractured → 1 Rough-Cut</strong> &amp; <strong>3 Rough-Cut → 1 Master-Cut</strong> (here, in Bag → Gems, or at the Blacksmith!). Heroes unlock 5 Gem Sockets at <strong>10/20/30/40/50</strong> Forge Tempers.</div>${cutBenchHtml}`;
+    }
 
     listEl.innerHTML = headerNote + rows.map((row, idx) => {
       const id = getItemId(row);
@@ -408,13 +444,19 @@ const ShopModal = (() => {
       const canAfford = sd && (sd.rubies || 0) >= price;
       const ownedQty = activeTab === "consumables" && sd && sd.inventory && sd.inventory.consumables
         ? (sd.inventory.consumables[id] || 0)
-        : (activeTab === "pantry" && sd && sd.ingredients ? (sd.ingredients[id] || 0) : 0);
+        : (activeTab === "pantry" && sd && sd.ingredients
+          ? (sd.ingredients[id] || 0)
+          : (activeTab === "gems" && window.GemSystem
+            ? window.GemSystem.getBagGemQty(id, sd)
+            : 0));
 
       const iconList = activeTab === "recipes"
         ? ["assets/ui/icons/icon_recipe_scroll.png"]
-        : (typeof window.getItemIconCandidates === "function"
-          ? window.getItemIconCandidates(row, activeTab)
-          : (activeTab === "weapons" ? [`assets/weapons/${String(id).toLowerCase()}.png`] : []));
+        : (activeTab === "gems" && window.GemSystem && typeof window.GemSystem.getGemIconCandidates === "function"
+          ? window.GemSystem.getGemIconCandidates(row)
+          : (typeof window.getItemIconCandidates === "function"
+            ? window.getItemIconCandidates(row, activeTab)
+            : (activeTab === "weapons" ? [`assets/weapons/${String(id).toLowerCase()}.png`] : [])));
       const wpnThumb = iconList.length > 0
         ? `<img class="shop-wpn-thumb" data-widx="${idx}" src="${iconList[0]}" data-fallbacks="${iconList.slice(1).join("|")}" data-fidx="0" alt="${name}" onerror="if(window.stepImgFallback){const l=(this.dataset.fallbacks||'').split('|').filter(Boolean);const fi=Number(this.dataset.fidx||0);if(fi<l.length){this.dataset.fidx=String(fi+1);this.src=l[fi];}else{this.style.display='none';}}else{this.style.display='none';}" />`
         : "";
@@ -424,7 +466,7 @@ const ShopModal = (() => {
           <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">
             ${wpnThumb}
             <div style="min-width:0;">
-              <div class="shop-item-title">${name}${ownedQty > 0 ? ` (Owned: ${ownedQty})` : ""}</div>
+              <div class="shop-item-title">${name}${ownedQty > 0 ? ` (In Bag: ${ownedQty})` : ""}</div>
               <div class="shop-item-sub">${sub}</div>
             </div>
           </div>
@@ -441,13 +483,25 @@ const ShopModal = (() => {
         if (row) buyItem(row, activeTab);
       };
     });
+
+    listEl.querySelectorAll(".shop-cut-gem-btn").forEach(btn => {
+      btn.onclick = () => {
+        const targetId = btn.dataset.cutTarget;
+        if (!targetId || !window.GemSystem) return;
+        const res = window.GemSystem.cutGem(targetId, 1, sd);
+        if (typeof window.showToast === "function") {
+          window.showToast(res.ok ? res.label : res.reason);
+        }
+        render();
+      };
+    });
   }
 
   function open(opts = {}) {
     const sd = getSave();
     currentBoardIndex = Number(opts.boardIndex || (sd && sd.boardIndex) || 1);
     onCloseCallback = typeof opts.onClose === "function" ? opts.onClose : null;
-    activeTab = "weapons";
+    activeTab = opts.initialTab || "weapons";
     if (opts.forceRefreshStock) visitStockCache.key = "";
 
     const modal = document.getElementById("modal-shop");
@@ -472,7 +526,7 @@ const ShopModal = (() => {
     if (quoteEl) {
       const bark = opts.keepCutinBark && window.lastBarnabyBark
         ? window.lastBarnabyBark
-        : (typeof window.getNextBarnabyBark === "function" ? window.getNextBarnabyBark(currentBoardIndex) : '"Fresh astral steel and curios—spend your Rubies wisely!"');
+        : (typeof window.getNextBarnabyBark === "function" ? window.getNextBarnabyBark(currentBoardIndex) : '"Fresh astral steel, gemstones, and curios—spend your Rubies wisely!"');
       quoteEl.textContent = bark;
     }
     const avatarEl = document.getElementById("shop-barnaby-avatar");

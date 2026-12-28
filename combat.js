@@ -1089,6 +1089,13 @@ const CombatEngine = (() => {
     });
     return bonus + getHeroSummonElemDamageBonus(hero, atkElem);
   }
+  function getHeroGemProfile(hero) {
+    if (!hero || !window.GemSystem || typeof window.GemSystem.getHeroGemStatProfile !== "function") {
+      return { atk_pct: 0, phys_pen_pct: 0, int_pct: 0, mag_pen_pct: 0, spd_pct: 0, eva_flat: 0, def_pct: 0, mdef_pct: 0, hp_pct: 0, wis_pct: 0, crit_chance_pct: 0, crit_dmg_pct: 0, hp_lifesteal_pct: 0, mp_lifesteal_pct: 0, mp_pct: 0, mp_cost_red_pct: 0, all_ele_dmg_pct: 0, all_ele_res_pct: 0, lb_charge_pct: 0, start_lb_flat: 0 };
+    }
+    return window.GemSystem.getHeroGemStatProfile(hero, getSave());
+  }
+
   function getHeroEquippedSummonRow(hero) {
     if (!hero || !hero.summonStoneId) return null;
     if (window.SummonSystem && typeof window.SummonSystem.getHeroSummon === "function") {
@@ -1168,6 +1175,8 @@ const CombatEngine = (() => {
       const cpRes = getCosmeticPassives();
       const mealRes = getMealStats();
       if (cpRes.allEleResPct) res += Number(cpRes.allEleResPct) / 100;
+      const gemRes = getHeroGemProfile(unit);
+      if (gemRes.all_ele_res_pct) res += Number(gemRes.all_ele_res_pct) / 100;
       if (mealRes.all_resist_pct) res += Number(mealRes.all_resist_pct) / 100;
       if (el === "void" && cpRes.voidResPct) res += Number(cpRes.voidResPct) / 100;
       if (el === "fire" && cpRes.fireResPct) res += Number(cpRes.fireResPct) / 100;
@@ -2615,7 +2624,47 @@ const CombatEngine = (() => {
 
       // Build inspector card for currently selected slot
       let detailHtml = "";
-      if (sheetSelectedSlot === "Summon") {
+      const heroGemMile = (window.GemSystem && typeof window.GemSystem.getNextSocketMilestoneInfo === "function")
+        ? window.GemSystem.getNextSocketMilestoneInfo(hero, sd)
+        : { totalTemper: 0, unlockedSockets: 0, maxSockets: 5, nextMilestone: 10 };
+      const heroGemSockets = (window.GemSystem && typeof window.GemSystem.ensureHeroGemSockets === "function")
+        ? window.GemSystem.ensureHeroGemSockets(hero)
+        : [null, null, null, null, null];
+
+      if (/^Gem\s*[1-5]$/.test(String(sheetSelectedSlot || "")) && window.GemSystem) {
+        const gSlotIdx = Number(String(sheetSelectedSlot).replace(/\D+/g, "")) - 1;
+        const reqT = (gSlotIdx + 1) * 10;
+        const isSockUnlocked = heroGemMile.unlockedSockets > gSlotIdx;
+        const curGemId = isSockUnlocked ? heroGemSockets[gSlotIdx] : null;
+        const curGemObj = curGemId ? window.GemSystem.findGem(curGemId) : null;
+        const availBagGems = window.GemSystem.getCatalog().filter(g => window.GemSystem.getBagGemQty(g.gem_id, sd) > 0);
+        const quickPickHtml = isSockUnlocked
+          ? (availBagGems.length > 0
+              ? `<div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:5px;">
+                  ${availBagGems.map(bg => `<button type="button" class="hud-chip-btn btn-armory-socket-gem" data-sgid="${bg.gem_id}" data-sgsidx="${gSlotIdx}" style="padding:3px 7px;font-size:0.60rem;border-color:${Number(bg.tier_num) === 3 ? "#facc15" : "#38bdf8"};">${window.GemSystem.getFamilyGlyph(bg)} ${bg.gem_name} (×${window.GemSystem.getBagGemQty(bg.gem_id, sd)})</button>`).join("")}
+                </div>`
+              : `<div class="ssi-meta" style="margin-top:4px;color:#94a3b8;">No spare Gemstones in Bag — find Gems in Chests, Mimics, Bosses, or Barnaby's Gems Tab!</div>`)
+          : "";
+        detailHtml = !isSockUnlocked
+          ? `<div class="sheet-slot-inspector">
+              <div class="ssi-title">🔒 Gem Socket ${gSlotIdx + 1}/5 — Locked (${heroGemMile.totalTemper}/${reqT} Forge Tempers)</div>
+              <div class="ssi-meta">Temper ${hero.name}'s weapon &amp; armor slots at the Astral Blacksmith to reach <strong>${reqT} cumulative Temper ranks</strong> and permanently awaken Socket ${gSlotIdx + 1}.</div>
+            </div>`
+          : (curGemObj
+              ? `<div class="sheet-slot-inspector">
+                  <div class="ssi-title" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                    <span>💎 ${curGemObj.gem_name} <span class="inspect-badge gold">${curGemObj.tier_label}</span></span>
+                    <button type="button" class="hud-chip-btn btn-armory-unsocket-gem" data-ugsidx="${gSlotIdx}" style="padding:3px 8px;font-size:0.62rem;">UNSOCKET (FREE)</button>
+                  </div>
+                  <div class="ssi-meta">Socket ${gSlotIdx + 1}/5 • Bonus: <strong style="color:#86efac;">${curGemObj.stat_summary}</strong></div>
+                  ${quickPickHtml}
+                </div>`
+              : `<div class="sheet-slot-inspector">
+                  <div class="ssi-title">💎 ${hero.name} — Gem Socket ${gSlotIdx + 1}/5 Empty</div>
+                  <div class="ssi-meta">Tap any Gemstone from your Bag below (stacking multiple of the same Gem is allowed!):</div>
+                  ${quickPickHtml}
+                </div>`);
+      } else if (sheetSelectedSlot === "Summon") {
         detailHtml = eqSumRow
           ? `
             <div class="sheet-slot-inspector">
@@ -2833,6 +2882,32 @@ const CombatEngine = (() => {
               </div>
             </button>
 
+            ${window.GemSystem ? `
+              <div class="armory-gem-sockets-bar">
+                <div class="ags-header">
+                  <span class="ags-kicker">💎 ASTRAL GEM SOCKETS (${heroGemMile.unlockedSockets}/5 UNLOCKED)</span>
+                  <span class="ags-temper-pill">🔨 ${heroGemMile.totalTemper}/50 Tempers</span>
+                </div>
+                <div class="ags-row">
+                  ${[0, 1, 2, 3, 4].map(sIdx => {
+                    const reqT = (sIdx + 1) * 10;
+                    const unl = heroGemMile.unlockedSockets > sIdx;
+                    const gid = unl ? heroGemSockets[sIdx] : null;
+                    const gObj = gid ? window.GemSystem.findGem(gid) : null;
+                    const gCands = gObj ? window.GemSystem.getGemIconCandidates(gObj) : [];
+                    const slotName = `Gem ${sIdx + 1}`;
+                    return `<button type="button" class="ags-slot-btn ${unl ? (gObj ? `filled tier-${gObj.tier_num}` : "open") : "locked"} ${sheetSelectedSlot === slotName ? "selected" : ""}" data-bslot="${slotName}">
+                      ${!unl
+                        ? `<span style="font-size:0.86rem;">🔒</span><span class="ags-slot-lbl">${reqT}T</span>`
+                        : (gObj
+                            ? `<img class="ags-slot-img" src="${gCands[0]}" data-fallbacks="${gCands.slice(1).join("|")}" data-fidx="0" alt="${gObj.gem_name}" onerror="if(window.stepImgFallback){window.stepImgFallback(this);}else{this.style.display='none';}" /><span class="ags-slot-lbl">${gObj.gem_family} T${gObj.tier_num}</span>`
+                            : `<span style="font-size:0.86rem;opacity:0.5;">◇</span><span class="ags-slot-lbl">Socket ${sIdx + 1}</span>`)}
+                    </button>`;
+                  }).join("")}
+                </div>
+              </div>
+            ` : ""}
+
             <div class="astral-6x6-grid">
               <div class="astral-rail left">
                 ${leftSlots.map(renderRailSlot).join("")}
@@ -3033,6 +3108,29 @@ const CombatEngine = (() => {
       attachSpriteFallbackChain(armoryBgImg, bgList, "🛡️");
     }
 
+    bodyEl.querySelectorAll(".btn-armory-socket-gem").forEach(gbtn => {
+      gbtn.onclick = (ev) => {
+        ev.stopPropagation();
+        if (!window.GemSystem) return;
+        const sgid = gbtn.dataset.sgid;
+        const sIdx = Number(gbtn.dataset.sgsidx || 0);
+        const res = window.GemSystem.socketGemOnHero(sgid, safeIdx, sIdx, sd);
+        if (typeof window.showToast === "function") window.showToast(res.ok ? `💎 ${res.label}` : res.reason);
+        if (state.active) renderCombatScene();
+        openHeroCharacterSheet(safeIdx);
+      };
+    });
+    bodyEl.querySelectorAll(".btn-armory-unsocket-gem").forEach(ugbtn => {
+      ugbtn.onclick = (ev) => {
+        ev.stopPropagation();
+        if (!window.GemSystem) return;
+        const sIdx = Number(ugbtn.dataset.ugsidx || 0);
+        const res = window.GemSystem.unsocketGemFromHero(safeIdx, sIdx, sd);
+        if (typeof window.showToast === "function") window.showToast(res.ok ? `💎 ${res.label}` : res.reason);
+        if (state.active) renderCombatScene();
+        openHeroCharacterSheet(safeIdx);
+      };
+    });
     bodyEl.querySelectorAll(".btn-armory-unequip-summon").forEach(sbtn => {
       sbtn.onclick = (ev) => {
         ev.stopPropagation();
@@ -3311,8 +3409,9 @@ const CombatEngine = (() => {
       if ((h.hp || 0) > 0 && overclockLb > 0) {
         h.lb = Math.min(300, Math.max(Number(h.lb || 0), overclockLb));
       }
-      if ((h.hp || 0) > 0 && setP.startLbFlat > 0) {
-        h.lb = Math.min(300, Number(h.lb || 0) + Math.round(setP.startLbFlat));
+      const gemStartLb = Number(getHeroGemProfile(h).start_lb_flat || 0);
+      if ((h.hp || 0) > 0 && (setP.startLbFlat > 0 || gemStartLb > 0)) {
+        h.lb = Math.min(300, Number(h.lb || 0) + Math.round(Number(setP.startLbFlat || 0) + gemStartLb));
       }
       if ((h.hp || 0) > 0 && getHeroRelicHookSum(h, "mythic_chronometer") > 0) {
         h.lb = Math.min(300, Math.max(Number(h.lb || 0), 200 + overclockLb));
@@ -3888,7 +3987,8 @@ const CombatEngine = (() => {
         ? (Number((atkProf && atkProf.bonusCritChance) || 0)
           + Number((atkSumTr && atkSumTr.critChanceBonus) || 0)
           + Number(getCosmeticPassives().critChancePct || 0) / 100
-          + Number(getMealStats().crit_chance_pct || 0) / 100)
+          + Number(getMealStats().crit_chance_pct || 0) / 100
+          + Number(getHeroGemProfile(attackerUnit).crit_chance_pct || 0) / 100)
         : 0;
       if (attackerIsHero && extraHeroCritChance > 0 && Math.random() < extraHeroCritChance) {
         critMult = 1.5;
@@ -3911,7 +4011,7 @@ const CombatEngine = (() => {
         critMult += Number(mods.lambchopCritDmgPct || 0);
       }
       const wpnCrit = getHeroWeaponCritMods(attackerUnit);
-      critMult += wpnCrit.critDmgBonus + Number((attackerIsHero && getHeroSummonTraitFlags(attackerUnit).critDmgBonus) || 0);
+      critMult += wpnCrit.critDmgBonus + Number((attackerIsHero && getHeroSummonTraitFlags(attackerUnit).critDmgBonus) || 0) + (attackerIsHero ? Number(getHeroGemProfile(attackerUnit).crit_dmg_pct || 0) / 100 : 0);
       if (isSuperCritRoll) critMult += wpnCrit.superCritDmgBonus;
       if (atkProf) {
         critMult += Number(atkProf.critDmgBonus || 0);
@@ -3950,7 +4050,7 @@ const CombatEngine = (() => {
       }
     }
     if (attackerIsHero && !isMagical) {
-      const setPhysPen = (atkProf ? (Number(atkProf.physDefIgnorePct || 0) + Number(atkProf.allDefIgnorePct || 0)) : 0) + Number(getHeroSummonTraitFlags(attackerUnit).defIgnorePct || 0);
+      const setPhysPen = (atkProf ? (Number(atkProf.physDefIgnorePct || 0) + Number(atkProf.allDefIgnorePct || 0)) : 0) + Number(getHeroSummonTraitFlags(attackerUnit).defIgnorePct || 0) + Number(getHeroGemProfile(attackerUnit).phys_pen_pct || 0) / 100;
       const ignorePct = Math.min(0.75, getHeroRelicHookSum(attackerUnit, "phys_def_ignore_pct") + setPhysPen);
       if (ignorePct > 0) effDef *= (1 - ignorePct);
     }
@@ -3959,7 +4059,7 @@ const CombatEngine = (() => {
       const rampPen = (atkProf && atkProf.rampPerTurn && atkProf.rampPerTurn.kind === "LAM_ECLIPSE")
         ? Number(attackerUnit._setRampStacks || 0) * Number(atkProf.rampPerTurn.pct || 0)
         : 0;
-      const setMagPen = Math.min(0.75, (atkProf ? (Number(atkProf.magicPenPct || 0) + Number(atkProf.allDefIgnorePct || 0)) : 0) + Number(getHeroSummonTraitFlags(attackerUnit).defIgnorePct || 0) + partyMagPen + rampPen);
+      const setMagPen = Math.min(0.75, (atkProf ? (Number(atkProf.magicPenPct || 0) + Number(atkProf.allDefIgnorePct || 0)) : 0) + Number(getHeroSummonTraitFlags(attackerUnit).defIgnorePct || 0) + Number(getHeroGemProfile(attackerUnit).mag_pen_pct || 0) / 100 + partyMagPen + rampPen);
       if (setMagPen > 0) effDef *= (1 - setMagPen);
     }
     if (targetIsHero && defProf) {
@@ -4136,6 +4236,8 @@ const CombatEngine = (() => {
       if (cpDmg.allDmgPct) eventElemMult += Number(cpDmg.allDmgPct) / 100;
       if (mealDmg.all_dmg_pct) eventElemMult += Number(mealDmg.all_dmg_pct) / 100;
       if (cpDmg.allEleDmgPct && atkElem && atkElem !== "Physical" && atkElem !== "Neutral") eventElemMult += Number(cpDmg.allEleDmgPct) / 100;
+      const atkGemProf = getHeroGemProfile(attackerUnit);
+      if (atkGemProf.all_ele_dmg_pct && atkElem && atkElem !== "Physical" && atkElem !== "Neutral") eventElemMult += Number(atkGemProf.all_ele_dmg_pct) / 100;
       if (cpDmg.fireDmgPct && String(atkElem).toLowerCase() === "fire") eventElemMult += Number(cpDmg.fireDmgPct) / 100;
       if (cpDmg.holyDmgPct && String(atkElem).toLowerCase() === "holy") eventElemMult += Number(cpDmg.holyDmgPct) / 100;
       if (cpDmg.voidDmgPct && String(atkElem).toLowerCase() === "void") eventElemMult += Number(cpDmg.voidDmgPct) / 100;
@@ -4248,9 +4350,20 @@ const CombatEngine = (() => {
         if (String(actHero.weaponId || "").toUpperCase() === "WPN_LAMBCHOP_T14" && (elLow === "dark" || elLow === "void")) {
           (getSave().party || []).forEach(ally => { if ((ally.hp || 0) > 0) ally.mp = Math.min(ally.maxMp, (ally.mp || 0) + 6); });
         }
+        const actGemLeech = getHeroGemProfile(actHero);
+        if (actGemLeech.mp_lifesteal_pct > 0 && result.dmg > 0) {
+          const prevMp = Number(actHero.mp || 0);
+          const mpGain = Math.max(1, Math.round(result.dmg * (actGemLeech.mp_lifesteal_pct / 100)));
+          actHero.mp = Math.min(actHero.maxMp, prevMp + mpGain);
+          const gotMp = Math.max(0, actHero.mp - prevMp);
+          if (gotMp > 0) {
+            spawnPopup(document.querySelector(`.hero-slot[data-hero-id="${actHero.id}"]`), `+${gotMp} MP!`, COMBAT_POPUP_COLORS.mp, 1);
+          }
+        }
         const mealLeechPct = Number(getMealStats().lifesteal_pct || 0) / 100;
         const sumLeechPct = Number(getHeroSummonTraitFlags(actHero).lifestealPct || 0);
-        const darkLeech = ((elLow === "dark" || elLow === "void") ? getHeroRelicHookSum(actHero, "dark_lifesteal_pct") : 0) + mealLeechPct + sumLeechPct;
+        const gemLeechPct = Number(actGemLeech.hp_lifesteal_pct || 0) / 100;
+        const darkLeech = ((elLow === "dark" || elLow === "void") ? getHeroRelicHookSum(actHero, "dark_lifesteal_pct") : 0) + mealLeechPct + sumLeechPct + gemLeechPct;
         if (darkLeech > 0) {
           const bHp = actHero.hp;
           const heal = Math.max(1, Math.round(result.dmg * darkLeech));
@@ -4418,7 +4531,7 @@ const CombatEngine = (() => {
     if (!hero || !amount) return 0;
     const cpLb = getCosmeticPassives();
     const mealLb = getMealStats();
-    const totalLbBonusPct = Number(cpLb.limitChargePct || 0) + Number(mealLb.limit_charge_pct || 0);
+    const totalLbBonusPct = Number(cpLb.limitChargePct || 0) + Number(mealLb.limit_charge_pct || 0) + Number(getHeroGemProfile(hero).lb_charge_pct || 0);
     const lbMult = totalLbBonusPct ? (1 + totalLbBonusPct / 100) : 1.0;
     const prev = Math.max(0, Math.min(300, Number(hero.lb || 0)));
     const next = Math.max(0, Math.min(300, prev + Math.round(amount * lbMult)));
@@ -4582,6 +4695,10 @@ const CombatEngine = (() => {
     let cost = Number(s.mp_cost ?? 0);
     if (cost > 0 && mods.mpCostEncounters > 0) {
       cost = Math.max(1, Math.round(cost * (1 + Number(mods.mpCostModPct || 0) / 100)));
+    }
+    if (cost > 0 && casterHero) {
+      const gemMpRed = Math.min(75, Number(getHeroGemProfile(casterHero).mp_cost_red_pct || 0));
+      if (gemMpRed > 0) cost = Math.max(1, Math.round(cost * (1 - gemMpRed / 100)));
     }
     if (cost > 0 && casterHero && getHeroRelicHookSum(casterHero, "mythic_chronometer") > 0) {
       cost = Math.max(1, Math.floor(cost * 0.5));
@@ -5185,6 +5302,10 @@ const CombatEngine = (() => {
     let cost = Math.max(0, Number(sumRow.mp_cost || 30));
     if (cost > 0 && mods.mpCostEncounters > 0) {
       cost = Math.max(1, Math.round(cost * (1 + Number(mods.mpCostModPct || 0) / 100)));
+    }
+    if (cost > 0 && hero) {
+      const gemMpRed = Math.min(75, Number(getHeroGemProfile(hero).mp_cost_red_pct || 0));
+      if (gemMpRed > 0) cost = Math.max(1, Math.round(cost * (1 - gemMpRed / 100)));
     }
     if (cost > 0 && hero && getHeroRelicHookSum(hero, "mythic_chronometer") > 0) {
       cost = Math.max(1, Math.floor(cost * 0.5));

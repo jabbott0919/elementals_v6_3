@@ -606,11 +606,19 @@
   }
 
   // ==================== TORN 4-QUADRANT STAR MANUSCRIPTS & 3-SLOT TIERED BOSS DROP SHOE (v7.8.4) ====================
+  // - 10 Summon Manuscripts x 4 Torn Quadrants (0: NW, 1: NE, 2: SW, 3: SE) = 40 total non-duplicate scraps!
+  // - Tier-Shuffled Shoe: Shuffles the 2 summons within each Board tier (B1 -> B2 -> B3 -> B4 -> B5) per account.
+  // - Sliding 3-Slot Active Pool: At most 3 incomplete manuscripts (<= 12 scraps) are active in the drop pool at once.
+  //   Each Tile 100 Realm Boss drops 1 random unowned scrap from those active <=3 manuscripts; completing 4/4 graduates it and slides in the next!
+  // - Ghost Summon Line-Art Etching: Hidden while 0/4..3/4 so early scraps don't spoil the silhouette; automatically etched onto the vellum once 4/4 pieces are restored, and flares in glowing starlight inside Orin's telescope upon unsealing!
+  // - Open Telescope Challenge: Attempt ANY summon anytime (even at 0/4..3/4!) on a circular sky filled with 26-28 identical unlabeled stars rotated to a random compass bearing, with Blind Submit grading ("X of N stars resonated in true sequence") & 3 Free Lens Charges!
+
   const QUADRANT_NAMES = ["Top-Left (NW)", "Top-Right (NE)", "Bottom-Left (SW)", "Bottom-Right (SE)"];
   const QUADRANT_SHORT = ["NW", "NE", "SW", "SE"];
   const ROTATION_BEARINGS = [0, 45, 90, 135, 180, 225, 270, 315];
   const RECALIBRATE_RUBY_COST = 150;
 
+  // Jagged torn-vellum clip-paths for each of the 4 quadrants (slight overlap along 50% seams so 4/4 locks together like real torn parchment)
   const TORN_QUAD_CLIPS = [
     "polygon(0% 0%, 51.5% 0%, 49% 14%, 52% 28%, 48.5% 41%, 51% 51%, 39% 49%, 26% 52%, 13% 48.5%, 0% 51%)",
     "polygon(49.5% 0%, 100% 0%, 100% 51%, 86% 49%, 73% 52%, 60% 48.5%, 49% 51%, 51.5% 39%, 48.5% 26%, 51% 13%)",
@@ -618,6 +626,7 @@
     "polygon(49% 49%, 60% 51.5%, 73% 48.5%, 86% 51%, 100% 49.5%, 100% 100%, 49.5% 100%, 51.5% 87%, 48.5% 74%, 51% 61%)"
   ];
 
+  // Golden-angle spiral candidate pool for identical unlabeled background stars inside circular lens radius <= 0.415
   const GOLDEN_STAR_POOL = Array.from({ length: 95 }, (_, idx) => {
     const i = idx + 1;
     const r = 0.415 * Math.sqrt(i / 96.0);
@@ -628,6 +637,7 @@
     ];
   });
 
+  // Ambient faint dust specks (non-interactive background atmosphere)
   const AMBIENT_DUST = Array.from({ length: 24 }, (_, i) => ({
     x: ((i * 37 + 17) % 80) + 10,
     y: ((i * 53 + 23) % 80) + 10,
@@ -666,6 +676,7 @@
 
     const isComplete = (sid) => sm.pieces[sid] && sm.pieces[sid].every(Boolean);
 
+    // Initialize or repair the Tier-Shuffled Shoe + 3-Slot Active Pool
     if (!Array.isArray(sm.activePool) || !Array.isArray(sm.reserveShoe)) {
       const byTier = {};
       catalog.forEach(row => {
@@ -681,6 +692,7 @@
       sm.activePool = incomplete.slice(0, 3);
       sm.reserveShoe = incomplete.slice(3);
     } else {
+      // Filter any completed or invalid IDs out of activePool & reserveShoe, and ensure all incomplete manuscripts are accounted for
       sm.activePool = sm.activePool.filter(sid => validIds.includes(sid) && !isComplete(sid));
       sm.reserveShoe = sm.reserveShoe.filter(sid => validIds.includes(sid) && !isComplete(sid) && !sm.activePool.includes(sid));
       validIds.forEach(sid => {
@@ -728,10 +740,12 @@
     };
   }
 
+  // Rolls 1 non-duplicate torn quadrant strictly from the <= 3 active manuscripts (max 12 pieces in pool at once!)
   function rollBossManuscriptDrop(sd = getSave()) {
     const sm = ensureStarManuscriptState(sd);
     if (!sd || !sm) return null;
 
+    // Top up activePool to 3 if slots are open
     while (sm.activePool.length < 3 && sm.reserveShoe.length > 0) {
       sm.activePool.push(sm.reserveShoe.shift());
     }
@@ -744,7 +758,7 @@
       }
     });
 
-    if (candidatePool.length === 0) return null;
+    if (candidatePool.length === 0) return null; // All 40 scraps already collected!
 
     const picked = candidatePool[Math.floor(Math.random() * candidatePool.length)];
     sm.pieces[picked.summonId][picked.quadIdx] = true;
@@ -796,6 +810,10 @@
     return cat.length * 4;
   }
 
+  // ==================== CANVAS SOBEL EDGE-DETECTION GHOST OUTLINE CACHE ====================
+  // Automatically converts each summon portrait PNG/JPG into:
+  //  - "sepia": warm inked astronomer's line-art etching for restored 4/4 vellum manuscripts
+  //  - "starlight": glowing elemental constellation line-art etching for unsealed night-sky displays
   const _ghostOutlineCache = {};
 
   function hexToRgb(hex) {
@@ -876,14 +894,16 @@
     return "";
   }
 
+  // ==================== ORIN'S TELESCOPE & TORN MANUSCRIPT MINI-GAME ====================
   let _activeStarchartIdx = 0;
+
   let _scSession = {
     summonId: "",
     rotationDeg: 0,
-    skyNodes: [],
-    selectedIds: [],
-    lastFeedback: "",
-    lastFeedbackKind: "info",
+    skyNodes: [],      // [{ id, x, y, trueIdx (-1 for decoy) }] rotated for current bearing
+    selectedIds: [],   // ordered list of skyNode.id chosen by player
+    lastFeedback: "",  // Mastermind blind-submit result text
+    lastFeedbackKind: "info", // "info" | "warn" | "win"
     zoomManuscript: false
   };
 
@@ -904,6 +924,7 @@
     const choices = ROTATION_BEARINGS.filter(d => d !== avoidDeg);
     const deg = choices[Math.floor(Math.random() * choices.length)] ?? 90;
 
+    // Build 26-28 total stars in unrotated space first (so decoy spacing from true constellation is consistent across rotations)
     const decoys = [];
     const targetTotal = 28;
     for (let gi = 0; gi < GOLDEN_STAR_POOL.length && (trueCoords.length + decoys.length) < targetTotal; gi++) {
@@ -925,6 +946,7 @@
       rawNodes.push({ trueIdx: -1, x: rot[0], y: rot[1] });
     });
 
+    // Shuffle DOM order so DOM inspection or tab-order never leaks which buttons are the true constellation!
     shuffleInPlace(rawNodes);
     rawNodes.forEach((n, i) => { n.id = i; });
 
@@ -984,11 +1006,12 @@
     }).join("");
 
     const nodesHtml = coords.map((pt, idx) => {
-      const rPx = boxSizePx >= 190 ? 18 : 13;
-      const fs = boxSizePx >= 190 ? "0.62rem" : "0.48rem";
+      const rPx = boxSizePx >= 210 ? 18 : 13;
+      const fs = boxSizePx >= 210 ? "0.62rem" : "0.48rem";
       return `<div style="position:absolute;left:${(pt[0] * 100).toFixed(1)}%;top:${(pt[1] * 100).toFixed(1)}%;transform:translate(-50%,-50%);width:${rPx}px;height:${rPx}px;border-radius:50%;background:#fef3c7;border:1.5px solid #451a03;color:#291002;font-size:${fs};font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 2px rgba(0,0,0,0.45);">${idx + 1}</div>`;
     }).join("");
 
+    // Render each of the 4 torn vellum quadrants independently clipped!
     const quadsHtml = [0, 1, 2, 3].map(qIdx => {
       if (!piecesArr[qIdx] && !unlocked) {
         const posStyles = [
@@ -1001,6 +1024,7 @@
       }
       return `
         <div style="position:absolute;inset:0;clip-path:${TORN_QUAD_CLIPS[qIdx]};-webkit-clip-path:${TORN_QUAD_CLIPS[qIdx]};background:radial-gradient(circle at 45% 40%,#f5deb3 0%,#e2be84 62%,#c6995b 100%);box-shadow:inset 0 0 18px rgba(92,45,12,0.45);">
+          <!-- Faint Astrolabe Reference Rings & North Mark on Parchment -->
           <div style="position:absolute;inset:7%;border-radius:50%;border:1px dashed rgba(92,45,12,0.34);pointer-events:none;"></div>
           <div style="position:absolute;inset:25%;border-radius:50%;border:1px dotted rgba(92,45,12,0.24);pointer-events:none;"></div>
           <div style="position:absolute;left:50%;top:2%;transform:translateX(-50%);font-size:0.52rem;font-weight:900;color:#7c2d12;letter-spacing:0.5px;">✦N</div>
@@ -1067,6 +1091,7 @@
       const foundIdx = catalog.findIndex(s => s.summon_id === startSummonId || s.stone_id === startSummonId);
       if (foundIdx >= 0) _activeStarchartIdx = foundIdx;
     } else {
+      // Default to the unsealed summon with the most manuscript pieces collected so far!
       let bestIdx = -1;
       let bestPieces = -1;
       catalog.forEach((s, idx) => {
@@ -1132,8 +1157,12 @@
       const portCands = getPortraitCandidates(row);
       const wearer = findStoneWearer(row.stone_id, sd);
 
+      // Ghost starlight outline (only rendered in the sky AFTER unsealing!)
       const starlightGhostUrl = unlocked ? generateGhostOutlineUrl(row, "starlight", () => renderChart()) : "";
 
+      // Build sky lines & stars:
+      // - If UNLOCKED: display upright canonical constellation + glowing ghost summon etching + portrait aura!
+      // - If SEALED: display circular rotated 28-star dense field with brass bezel & rotated ✦N bearing marker!
       let skyInnerHtml = "";
       if (unlocked) {
         const unlLines = trueCoords.map((pt, i) => {
@@ -1163,9 +1192,11 @@
         }).join("");
         const dustSvg = AMBIENT_DUST.map(d => `<circle cx="${d.x}%" cy="${d.y}%" r="${d.r}" fill="#e2e8f0" opacity="${d.op}" />`).join("");
 
+        // Rotated True-North marker on the brass telescope bezel so players can mentally rotate their parchment!
         const northPt = rotatePointAroundCenter([0.50, 0.045], _scSession.rotationDeg);
 
         skyInnerHtml = `
+          <!-- Brass Astrolabe Reticle Rings -->
           <div style="position:absolute;inset:6%;border-radius:50%;border:1px dashed rgba(253,224,71,0.22);pointer-events:none;"></div>
           <div style="position:absolute;inset:25%;border-radius:50%;border:1px dotted rgba(148,163,184,0.18);pointer-events:none;"></div>
           <div style="position:absolute;left:${(northPt[0] * 100).toFixed(1)}%;top:${(northPt[1] * 100).toFixed(1)}%;transform:translate(-50%,-50%);padding:1px 6px;border-radius:999px;background:rgba(120,53,15,0.92);border:1px solid #fde047;color:#fef08a;font-size:0.54rem;font-weight:900;z-index:6;pointer-events:none;box-shadow:0 0 8px rgba(253,224,71,0.45);">✦N</div>
@@ -1187,6 +1218,7 @@
       const chargesPips = "🔭".repeat(chargesVal) + "⚫".repeat(Math.max(0, 3 - chargesVal));
 
       body.innerHTML = `
+        <!-- 10-Summon Selector Strip -->
         <div style="display:flex;gap:4px;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch;">
           ${catalog.map((s, idx) => {
             const sUnl = isSummonUnlocked(s.summon_id, sd);
@@ -1208,6 +1240,7 @@
           </div>
         ` : ""}
 
+        <!-- Torn 4-Piece Manuscript Reference Card -->
         <div style="background:rgba(15,23,42,0.92);border:1px solid ${ownedPieces >= 4 || unlocked ? "#d97706" : "#334155"};border-radius:10px;padding:7px 9px;display:flex;gap:9px;align-items:center;">
           <div id="sc-manuscript-thumb-wrap" style="cursor:pointer;" title="Tap to zoom Manuscript">
             ${renderTornManuscriptSvgAndQuads(row, piecesArr, unlocked, _scSession.zoomManuscript ? 196 : 96, renderChart)}
@@ -1230,11 +1263,13 @@
           </div>
         </div>
 
+        <!-- Telescope Status Strip -->
         <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.66rem;font-weight:800;color:#cbd5e1;">
           <span style="color:${elemClr};">${unlocked ? `✅ ${row.summon_name.toUpperCase()}` : `TELESCOPE BEARING: ${_scSession.rotationDeg}° (WATCH ✦N)`}</span>
           <span>${unlocked ? `${reqCount} Stars Aligned` : `Lens: ${chargesPips} • ${_scSession.selectedIds.length}/${reqCount}`}</span>
         </div>
 
+        <!-- Circular Brass Telescope Sky Box (28 Identical Stars, Rotated) -->
         <div style="display:flex;justify-content:center;">
           <div id="starchart-sky-box" style="position:relative;width:268px;height:268px;border-radius:50%;overflow:hidden;border:3px solid ${unlocked ? "#fde047" : "#b45309"};background:radial-gradient(circle at 50% 45%,#1e1b4b 0%,#090d16 70%,#020617 100%);box-shadow:inset 0 0 32px rgba(0,0,0,0.92), 0 0 18px rgba(168,85,247,0.26);">
             ${skyInnerHtml}
@@ -1247,6 +1282,7 @@
           </div>
         ` : ""}
 
+        <!-- Blind-Submit / Undo / Recalibrate Action Row -->
         ${!unlocked ? (
           chargesVal <= 0 ? `
             <button type="button" id="btn-sc-recalibrate" class="title-btn gold" style="min-height:40px;font-size:0.76rem;">
@@ -1263,6 +1299,7 @@
           `
         ) : ""}
 
+        <!-- Summon Stone Info & Equip Card -->
         <div style="background:rgba(15,23,42,0.88);border:1px solid #334155;border-radius:10px;padding:8px 10px;display:flex;gap:10px;align-items:center;">
           <img src="${stoneCands[0] || ""}" alt="${row.stone_name}" style="width:48px;height:48px;border-radius:10px;object-fit:contain;background:#020617;border:1.5px solid ${unlocked ? "#fde047" : "#475569"};padding:3px;flex-shrink:0;${unlocked ? "" : "filter:brightness(0.12);"}" onerror="this.style.display='none';" />
           <div style="min-width:0;flex:1;">
@@ -1282,6 +1319,7 @@
         ` : ""}
       `;
 
+      // Bindings
       body.querySelectorAll("[data-sc-pick]").forEach(b => {
         b.onclick = () => {
           _activeStarchartIdx = Number(b.dataset.scPick || 0);
@@ -1334,12 +1372,13 @@
           const nid = Number(b.dataset.skyId);
           const existingPos = _scSession.selectedIds.indexOf(nid);
           if (existingPos === _scSession.selectedIds.length - 1 && existingPos >= 0) {
+            // Tapping the most recently placed star undoes it conveniently
             _scSession.selectedIds.pop();
             playStarChime(0, "undo");
             renderChart();
             return;
           }
-          if (existingPos >= 0) return;
+          if (existingPos >= 0) return; // already in chain
           if (_scSession.selectedIds.length >= reqCount) {
             if (typeof window.showToast === "function") window.showToast(`🔮 ${reqCount}/${reqCount} stars plotted — tap SUBMIT or UNDO!`);
             return;

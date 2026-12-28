@@ -15,7 +15,8 @@
     accessories: ["slot_ring1", "💍"],
     consumables: ["slot_consumable", "🧪"],
     relics: ["slot_relic1", "🔮"],
-    summons: ["slot_relic2", "🌟"]
+    summons: ["slot_relic2", "🌟"],
+    gems: ["slot_ring2", "💎"]
   };
   function bagFallbackHtml(tab) {
     const pair = FALLBACK_SLUGS[tab] || ["elem_neutral", "✦"];
@@ -317,6 +318,58 @@
         icons: sIcons
       });
     });
+
+    // 9. Astral Gemstones (Bag stacks + Socketed count + inline 3-to-1 Gemcutting & Hero Socketing)
+    if (window.GemSystem && typeof window.GemSystem.getCatalog === "function") {
+      const gemCat = window.GemSystem.getCatalog();
+      const nextTierMap = {};
+      gemCat.forEach(g => { if (g.cut_from_id) nextTierMap[String(g.cut_from_id).toLowerCase()] = g; });
+      gemCat.forEach(g => {
+        const gid = String(g.gem_id || "").trim().toLowerCase();
+        const bagQty = window.GemSystem.getBagGemQty(gid, sd);
+        let socketedList = [];
+        (sd.party || []).forEach((h, hIdx) => {
+          const unlockedSocks = window.GemSystem.getHeroUnlockedSocketCount(h, sd);
+          const socks = window.GemSystem.ensureHeroGemSockets(h);
+          for (let sIdx = 0; sIdx < unlockedSocks; sIdx++) {
+            if (socks[sIdx] && String(socks[sIdx]).toLowerCase() === gid) {
+              socketedList.push({ hero: h, heroIdx: hIdx, socketIdx: sIdx });
+            }
+          }
+        });
+        if (bagQty <= 0 && socketedList.length <= 0) return;
+        const nextGem = nextTierMap[gid] || null;
+        const cutCost = nextGem ? window.GemSystem.getEffectiveCutCost(nextGem, sd) : 0;
+        const wearerSummary = socketedList.length
+          ? socketedList.map(x => `${x.hero.name} #${x.socketIdx + 1}`).join(", ")
+          : "Unsocketed";
+        items.push({
+          key: `gems:${gid}`,
+          id: gid,
+          tab: "gems",
+          raw: g,
+          name: g.gem_name,
+          rarity: g.rarity || "Uncommon",
+          tier: Number(g.tier_num || 1) * 4,
+          hero: "party",
+          qty: bagQty,
+          bagQty,
+          socketedList,
+          nextGem,
+          cutCost,
+          equipped: socketedList.length > 0 && bagQty === 0,
+          typeLabel: `${String(g.tier_label || "GEM").toUpperCase()} GEMSTONE • IN BAG: ${bagQty}${socketedList.length ? ` • SOCKETED: ${socketedList.length}` : ""}`,
+          desc: `${g.stat_summary} — ${g.lore_blurb || ""}${nextGem ? ` (Combine 3× → 1× ${nextGem.gem_name} for ◆ ${cutCost})` : " (Master-Cut Sovereign Gem!)"}`,
+          stats: [
+            ["FAMILY", `${g.gem_family} (${g.tier_label})`],
+            ["BONUS", g.stat_summary],
+            ["IN BAG", String(bagQty)],
+            ["SOCKETED", wearerSummary]
+          ],
+          icons: window.GemSystem.getGemIconCandidates(g)
+        });
+      });
+    }
 
     return items;
   }
@@ -668,6 +721,65 @@
             render();
           };
         });
+      } else if (subPickerMode === "GEM_HERO" && sel.tab === "gems" && window.GemSystem) {
+        subEl.classList.remove("hidden");
+        const canCutOne = Boolean(sel.nextGem && sel.bagQty >= 3 && Number(sd.rubies || 0) >= sel.cutCost);
+        const cutBarHtml = sel.nextGem
+          ? `<div style="margin-bottom:6px;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 7px;border-radius:8px;background:rgba(8,47,73,0.45);border:1px solid #38bdf8;">
+              <span style="font-size:0.65rem;color:#e0f2fe;">✂️ <strong>3× ${sel.name}</strong> → <strong style="color:#fde047;">1× ${sel.nextGem.gem_name}</strong></span>
+              <button type="button" class="hud-chip-btn" id="btn-bag-cut-gem-now" ${!canCutOne ? "disabled" : ""} style="font-size:0.62rem;padding:3px 8px;border-color:#fde047;color:#fef08a;">CUT (◆ ${sel.cutCost})</button>
+            </div>`
+          : "";
+        const unsockHtml = (sel.socketedList && sel.socketedList.length)
+          ? `<div style="margin-bottom:6px;display:flex;flex-wrap:wrap;gap:4px;">
+              ${sel.socketedList.map(ent => `<button type="button" class="bag-mini-choice" data-gunsock-h="${ent.heroIdx}" data-gunsock-s="${ent.socketIdx}" style="border-color:#f87171;color:#fecaca;">Unsocket ${ent.hero.name} #${ent.socketIdx + 1}</button>`).join("")}
+            </div>`
+          : "";
+        subEl.innerHTML = `
+          ${cutBarHtml}
+          ${unsockHtml}
+          <div class="bag-sub-title">${sel.bagQty > 0 ? `Socket ${sel.name} on Which Hero? (Bag: ${sel.bagQty})` : `No ${sel.name} left in Bag (Unsocket above to move or cut)`}</div>
+          <div class="bag-ally-row">
+            ${(sd.party || []).map((h, i) => {
+              const mInfo = window.GemSystem.getNextSocketMilestoneInfo(h, sd);
+              const socks = window.GemSystem.ensureHeroGemSockets(h);
+              const filled = socks.slice(0, mInfo.unlockedSockets).filter(Boolean).length;
+              const locked = mInfo.unlockedSockets <= 0;
+              const subTxt = locked
+                ? `🔒 ${mInfo.totalTemper}/10 Tempers`
+                : `Sockets: ${filled}/${mInfo.unlockedSockets} Used`;
+              return `<button type="button" class="bag-mini-choice" data-ghidx="${i}" ${locked || sel.bagQty <= 0 ? "disabled" : ""}>${h.name}<br><small>${subTxt}</small></button>`;
+            }).join("")}
+          </div>
+        `;
+        const cutNowBtn = subEl.querySelector("#btn-bag-cut-gem-now");
+        if (cutNowBtn && sel.nextGem) {
+          cutNowBtn.onclick = () => {
+            const res = window.GemSystem.cutGem(sel.nextGem.gem_id, 1, sd);
+            if (typeof window.showToast === "function") window.showToast(res.ok ? res.label : res.reason);
+            if (res.ok && window.GemSystem.getBagGemQty(sel.id, sd) <= 0) {
+              selectedKey = `gems:${sel.nextGem.gem_id}`;
+              subPickerMode = null;
+            }
+            render();
+          };
+        }
+        subEl.querySelectorAll("[data-gunsock-h]").forEach(uBtn => {
+          uBtn.onclick = () => {
+            const res = window.GemSystem.unsocketGemFromHero(Number(uBtn.dataset.gunsockH), Number(uBtn.dataset.gunsockS), sd);
+            if (typeof window.showToast === "function") window.showToast(res.ok ? `💎 ${res.label}` : res.reason);
+            render();
+          };
+        });
+        subEl.querySelectorAll("[data-ghidx]").forEach(btn => {
+          btn.onclick = () => {
+            const hIdx = Number(btn.dataset.ghidx);
+            const res = window.GemSystem.socketGemOnHero(sel.id, hIdx, null, sd);
+            if (typeof window.showToast === "function") window.showToast(res.ok ? `💎 ${res.label}` : res.reason);
+            if (window.GemSystem.getBagGemQty(sel.id, sd) <= 0) subPickerMode = null;
+            render();
+          };
+        });
       } else {
         subEl.classList.add("hidden");
         subEl.innerHTML = "";
@@ -692,6 +804,16 @@
             else activateBoardConsumable(sel, null);
           };
         }
+      } else if (sel.tab === "gems") {
+        const canCutTag = sel.nextGem && sel.bagQty >= 3 ? " / CUT 3→1" : "";
+        actBtn.textContent = subPickerMode === "GEM_HERO"
+          ? "CLOSE GEM OPTIONS"
+          : (sel.bagQty > 0 ? `SOCKET ON HERO${canCutTag}...` : "MANAGE SOCKETED GEM...");
+        actBtn.disabled = false;
+        actBtn.onclick = () => {
+          subPickerMode = subPickerMode === "GEM_HERO" ? null : "GEM_HERO";
+          render();
+        };
       } else if (sel.tab === "summons") {
         const wName = sel.wearerInfo && sel.wearerInfo.hero ? sel.wearerInfo.hero.name.toUpperCase() : "";
         actBtn.textContent = subPickerMode === "SUMMON_HERO"

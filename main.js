@@ -77,7 +77,7 @@ window.getHeroStanceFallbackPaths = function (hero, stance = "idle") {
 
 function createDefaultSave() {
  return {
- version: "7.7.26",
+ version: "7.8.5",
  achievements: null,
  otherRealmUnlocks: {},
  otherRealmDefeated: {},
@@ -187,6 +187,7 @@ function createDefaultSave() {
  armor: {},
  relics: [null, null],
  summonStoneId: null,
+ gemSockets: [null, null, null, null, null],
  statuses: []
  },
  {
@@ -216,6 +217,7 @@ function createDefaultSave() {
  armor: {},
  relics: [null, null],
  summonStoneId: null,
+ gemSockets: [null, null, null, null, null],
  statuses: []
  },
  {
@@ -245,6 +247,7 @@ function createDefaultSave() {
  armor: {},
  relics: [null, null],
  summonStoneId: null,
+ gemSockets: [null, null, null, null, null],
  statuses: []
  },
  {
@@ -274,6 +277,7 @@ function createDefaultSave() {
  armor: {},
  relics: [null, null],
  summonStoneId: null,
+ gemSockets: [null, null, null, null, null],
  statuses: []
  }
  ],
@@ -983,6 +987,19 @@ window.equipUnlockedItem = function (itemId, targetHeroIdx = null, preferredSlot
  if (!saveData || !itemId) return false;
  const tables = (window.GameData && window.GameData.tables) || {};
  const cleanUpper = String(itemId).trim().toUpperCase();
+ if (cleanUpper.startsWith("GEM_") && window.GemSystem && typeof window.GemSystem.socketGemOnHero === "function") {
+  const hIdx = targetHeroIdx !== null ? Number(targetHeroIdx) : 0;
+  let prefSock = null;
+  if (typeof preferredSlot === "string" && /^Gem\s*(\d)$/i.test(preferredSlot)) {
+   prefSock = Number(preferredSlot.match(/^Gem\s*(\d)$/i)[1]) - 1;
+  }
+  const gRes = window.GemSystem.socketGemOnHero(itemId, hIdx, prefSock, saveData);
+  if (!gRes.ok) {
+   if (typeof window.showToast === "function") window.showToast(`💎 ${gRes.reason}`);
+   return false;
+  }
+  return { equipped: true, label: gRes.label };
+ }
 
  const wpnRow = (tables.weapons || []).find(w => String(w.item_id || w.weapon_id || "").toUpperCase() === cleanUpper)
  || window.getStarterWeaponMeta(cleanUpper);
@@ -1284,6 +1301,7 @@ window.openBlacksmithModal = function (opts = {}) {
  if (!modal || !listEl || !saveData) { if (onClose) onClose(); return; }
  const bIdx = Math.min(5, Math.max(1, Number(opts.boardIndex || saveData.boardIndex || 1)));
  let selectedHeroIdx = 0;
+ let forgeViewMode = opts.initialView === "gemcutting" ? "gemcutting" : "temper";
 
  if (quoteEl) {
  const csvOpen = typeof window.getDialogueLine === "function"
@@ -1418,8 +1436,54 @@ window.openBlacksmithModal = function (opts = {}) {
   : 1.0;
  const getEffectiveTemperCost = (rawCost) => Math.max(1, Math.round(Number(rawCost || 0) * bsDiscMult));
 
+ const sockInfo = (window.GemSystem && typeof window.GemSystem.getNextSocketMilestoneInfo === "function")
+  ? window.GemSystem.getNextSocketMilestoneInfo(hero, saveData)
+  : { totalTemper: 0, unlockedSockets: 0, maxSockets: 5, nextMilestone: 10, tempersNeeded: 10 };
+ const modeSwitchHtml = `
+  <div style="margin-bottom:10px;padding:8px 10px;border-radius:10px;border:1px solid #334155;background:rgba(15,23,42,0.9);">
+   <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+    <span style="font-size:0.70rem;font-weight:900;color:#7dd3fc;">💎 ${hero.name}'s Gem Sockets: ${sockInfo.unlockedSockets}/5 Unlocked</span>
+    <span style="font-size:0.64rem;font-weight:800;color:#fde047;">Total Tempers: ${sockInfo.totalTemper}/50${sockInfo.nextMilestone ? ` (Next Socket @ ${sockInfo.nextMilestone})` : " (ALL 5 UNLOCKED!)"}</span>
+   </div>
+   <div class="bs-mode-tabs">
+    <button type="button" class="bs-mode-btn ${forgeViewMode === "temper" ? "active" : ""}" data-bsmode="temper">🔨 Slot Tempering</button>
+    <button type="button" class="bs-mode-btn ${forgeViewMode === "gemcutting" ? "active" : ""}" data-bsmode="gemcutting">💎 3-to-1 Gemcutting</button>
+   </div>
+  </div>
+ `;
+
+ let gemcuttingBenchHtml = "";
+ if (forgeViewMode === "gemcutting" && window.GemSystem) {
+  const recipes = window.GemSystem.getCuttableRecipes(saveData);
+  gemcuttingBenchHtml = `
+   <div style="margin-bottom:8px;padding:8px 10px;border-radius:10px;border:1px solid rgba(56,189,248,0.45);background:rgba(8,47,73,0.28);font-size:0.68rem;color:#bae6fd;">
+    Combine <strong>3 Fractured Gems → 1 Rough-Cut Gem</strong> (◆ 75) and <strong>3 Rough-Cut Gems → 1 Master-Cut Gem</strong> (◆ 225). Socketed gems can be unsocketed for free in Armory or Bag!
+   </div>
+  ` + recipes.map(r => {
+   const icons = window.GemSystem.getGemIconCandidates(r.target);
+   return `
+    <div class="shop-item-row" style="border-color:${r.canCraftOne ? (Number(r.target.tier_num) === 3 ? "#facc15" : "#38bdf8") : "#334155"};">
+     <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">
+      <img class="shop-wpn-thumb" src="${icons[0]}" data-fallbacks="${icons.slice(1).join("|")}" data-fidx="0" alt="${r.target.gem_name}" onerror="if(window.stepImgFallback){window.stepImgFallback(this);}else{this.style.display='none';}" />
+      <div style="min-width:0;">
+       <div class="shop-item-title" style="color:${Number(r.target.tier_num) === 3 ? "#fef08a" : "#e0f2fe"};">${r.target.gem_name} <span style="font-size:0.64rem;color:#94a3b8;">(In Bag: ${window.GemSystem.getBagGemQty(r.target.gem_id, saveData)})</span></div>
+       <div class="shop-item-sub" style="color:#86efac;">${r.target.stat_summary}</div>
+       <div class="shop-item-sub">Requires: <strong>3× ${r.source.gem_name}</strong> (Have: <strong style="color:${r.haveBag >= 3 ? "#fde047" : "#94a3b8"};">${r.haveBag}</strong>)</div>
+      </div>
+     </div>
+     <div style="display:flex;flex-direction:column;gap:4px;align-items:flex-end;">
+      <button type="button" class="hud-chip-btn bs-cut-gem-btn" data-cut-id="${r.target.gem_id}" data-cut-qty="1" ${!r.canCraftOne ? "disabled" : ""}>
+       ✂️ CUT 1 (◆ ${r.unitCost})
+      </button>
+      ${r.craftableBatches >= 2 ? `<button type="button" class="hud-chip-btn bs-cut-gem-btn" data-cut-id="${r.target.gem_id}" data-cut-qty="${r.craftableBatches}" style="font-size:0.60rem;padding:2px 6px;border-color:#fde047;color:#fef08a;">✂️ CUT ALL ×${r.craftableBatches} (◆ ${r.unitCost * r.craftableBatches})</button>` : ""}
+     </div>
+    </div>
+   `;
+  }).join("");
+ }
+
  const pipRange = Array.from({ length: maxCap }, (_, idx) => idx + 1);
- listEl.innerHTML = neonForgePanelHtml + BLACKSMITH_SLOTS.map((slotDef, sIdx) => {
+ listEl.innerHTML = modeSwitchHtml + (forgeViewMode === "gemcutting" ? gemcuttingBenchHtml : (neonForgePanelHtml + BLACKSMITH_SLOTS.map((slotDef, sIdx) => {
  const curRank = window.getSlotTemperRank(hero, slotDef.key, saveData);
  const isMax = curRank >= maxCap;
  const nextMeta = !isMax ? window.getTemperStepMeta(curRank + 1) : window.getTemperStepMeta(maxCap);
@@ -1456,7 +1520,25 @@ window.openBlacksmithModal = function (opts = {}) {
  </button>
  </div>
  `;
- }).join("");
+ }).join("")));
+
+ listEl.querySelectorAll(".bs-mode-btn").forEach(mBtn => {
+  mBtn.onclick = () => {
+   forgeViewMode = mBtn.dataset.bsmode === "gemcutting" ? "gemcutting" : "temper";
+   renderForge();
+  };
+ });
+
+ listEl.querySelectorAll(".bs-cut-gem-btn").forEach(cBtn => {
+  cBtn.onclick = () => {
+   if (!window.GemSystem) return;
+   const gid = cBtn.dataset.cutId;
+   const qty = Math.max(1, Number(cBtn.dataset.cutQty || 1));
+   const res = window.GemSystem.cutGem(gid, qty, saveData);
+   window.showToast(res.ok ? res.label : res.reason);
+   renderForge();
+  };
+ });
 
  listEl.querySelectorAll(".bs-temper-btn").forEach(btn => {
  btn.onclick = () => {
@@ -1481,7 +1563,9 @@ window.openBlacksmithModal = function (opts = {}) {
  window.syncPartyMaxStats(false);
  writeLocalSave(saveData);
  updateBoardHud();
- window.showToast(`🔨 ${hero.name}'s ${slotDef.label} tempered to +${curRank + 1}!`);
+ const newTotalT = (window.GemSystem && typeof window.GemSystem.getHeroTotalTemperRanks === "function") ? window.GemSystem.getHeroTotalTemperRanks(hero, saveData) : 0;
+ const unlockedSockMilestone = [10, 20, 30, 40, 50].includes(newTotalT);
+ window.showToast(unlockedSockMilestone ? `💎 ${hero.name} reached ${newTotalT} Tempers — Astral Gem Socket ${newTotalT / 10}/5 UNLOCKED!` : `🔨 ${hero.name}'s ${slotDef.label} tempered to +${curRank + 1}!`);
  renderForge();
  };
  });
@@ -1631,7 +1715,7 @@ async function loadAllGameData() {
  heroes, weapons, armor, relics, consumables,
  heroSpells, combatRules, statusEffects, primers, enemyScaling,
  arenas, enemies, enemyAbilities, lootDrops, economy, events, difficultyModifiers, dialogueRows,
- recipesRows, ingredientsRows, summonsRows
+ recipesRows, ingredientsRows, summonsRows, gemstonesRows
  ] = await Promise.all([
  fetchCSV(["assets/data/heroes.csv"]),
  fetchCSV(["assets/data/weapons.csv", "assets/data/elementals_weapons_v6.5.csv"]),
@@ -1653,8 +1737,10 @@ async function loadAllGameData() {
  fetchCSV(["assets/data/elementals_master_dialogue_final.csv", "elementals_master_dialogue_final.csv", "assets/data/elementals_master_dialogue_v7.3.csv", "elementals_master_dialogue_v7.3.csv", "assets/data/dialogue.csv"]),
  fetchCSV(["assets/data/recipes.csv", "recipes.csv", "assets/data/recipes_v7_3.csv", "recipes_v7_3.csv"]),
  fetchCSV(["assets/data/ingredients.csv", "ingredients.csv", "assets/data/ingredients_v7_3.csv", "ingredients_v7_3.csv"]),
- fetchCSV(["assets/data/summons.csv", "summons.csv"])
+ fetchCSV(["assets/data/summons.csv", "summons.csv"]),
+ fetchCSV(["assets/data/gemstones.csv", "gemstones.csv"])
  ]);
+ const resolvedGemstones = (Array.isArray(gemstonesRows) && gemstonesRows.length > 0) ? gemstonesRows : ((window.GemSystem && window.GemSystem.FALLBACK_GEMSTONES) || []);
  const resolvedSummons = (Array.isArray(summonsRows) && summonsRows.length > 0) ? summonsRows : ((window.SummonSystem && window.SummonSystem.FALLBACK_SUMMONS) || []);
 
  const existingWpnIds = new Set((weapons || []).map(w => String(w.item_id || w.weapon_id || "").toUpperCase()));
@@ -1678,14 +1764,15 @@ async function loadAllGameData() {
  dialogue: dialogueRows,
  recipes: recipesRows,
  ingredients: ingredientsRows,
- summons: resolvedSummons
+ summons: resolvedSummons,
+ gemstones: resolvedGemstones
  };
 
  Object.assign(window.GameData, {
  ready: true,
  heroes, weapons, armor, relics, consumables,
  heroSpells, combatRules, statusEffects, primers, enemyScaling,
- arenas, enemies, enemyAbilities, lootDrops, economy, events, difficultyModifiers, dialogue: dialogueRows, summons: resolvedSummons,
+ arenas, enemies, enemyAbilities, lootDrops, economy, events, difficultyModifiers, dialogue: dialogueRows, summons: resolvedSummons, gemstones: resolvedGemstones,
  tables: tablesMap
  });
 
@@ -3021,6 +3108,20 @@ window.getHeroComputedStats = function (hero) {
   if (accMatch) stats.acc += Number(accMatch[1]);
   const tenMatch = traitTxt.match(/\+(\d+)\s*Tenacity/i);
   if (tenMatch) stats.tenacity += Number(tenMatch[1]);
+ }
+
+ // Socketed Astral Gemstone Stats (v7.8.5 — up to 5 sockets per hero at 10/20/30/40/50 Forge Tempers)
+ if (window.GemSystem && typeof window.GemSystem.getHeroGemStatProfile === "function") {
+  const gp = window.GemSystem.getHeroGemStatProfile(hero, saveData);
+  if (gp.hp_pct > 0) stats.maxHp = Math.round(stats.maxHp * (1 + gp.hp_pct / 100));
+  if (gp.mp_pct > 0) stats.maxMp = Math.round(stats.maxMp * (1 + gp.mp_pct / 100));
+  if (gp.atk_pct > 0) stats.atk = Math.round(stats.atk * (1 + gp.atk_pct / 100));
+  if (gp.int_pct > 0) stats.matk = Math.round(stats.matk * (1 + gp.int_pct / 100));
+  if (gp.wis_pct > 0) stats.wis = Math.round(stats.wis * (1 + gp.wis_pct / 100));
+  if (gp.def_pct > 0) stats.def = Math.round(stats.def * (1 + gp.def_pct / 100));
+  if (gp.mdef_pct > 0) stats.mres = Math.round(stats.mres * (1 + gp.mdef_pct / 100));
+  if (gp.spd_pct > 0) stats.spd = Math.round(stats.spd * (1 + gp.spd_pct / 100));
+  if (gp.eva_flat > 0) stats.eva = Math.round(stats.eva + gp.eva_flat);
  }
 
  return stats;
@@ -4455,6 +4556,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   saveData.superbossMaterials[mid] = Math.max(4, Number(saveData.superbossMaterials[mid] || 0));
  });
  if (window.SummonSystem && typeof window.SummonSystem.debugGrantAllManuscriptPieces === "function") window.SummonSystem.debugGrantAllManuscriptPieces();
+ if (window.GemSystem && typeof window.GemSystem.debugGrantAllGems === "function") window.GemSystem.debugGrantAllGems(5, saveData);
  const counts = debugGrantCategory({ consumables: true, weapons: true, armor: true, relics: true, summons: true });
  if (counts) window.showToast(`🎒 Unlocked All + Effigies (${counts.wCnt} Wpn, ${counts.aCnt} Gear, ${counts.rCnt} Relics, ${counts.sCnt} Summons)!`);
  });
@@ -4482,8 +4584,10 @@ document.addEventListener("DOMContentLoaded", async () => {
  saveData.armoryUnlocked = Object.assign({}, def.armoryUnlocked);
  saveData.summonsUnlocked = {};
  saveData.starManuscripts = null;
+ saveData.gemsDiscovered = {};
+ if (saveData.inventory) saveData.inventory.gems = {};
  saveData.equippedRelics = [];
- (saveData.party || []).forEach((h, idx) => { const defHero = def.party[idx] || def.party[0]; h.weaponId = defHero.weaponId; h.armor = {}; h.relics = [null, null]; h.summonStoneId = null; });
+ (saveData.party || []).forEach((h, idx) => { const defHero = def.party[idx] || def.party[0]; h.weaponId = defHero.weaponId; h.armor = {}; h.relics = [null, null]; h.summonStoneId = null; h.gemSockets = [null, null, null, null, null]; });
  window.syncPartyMaxStats(true); writeLocalSave(saveData); updateBoardHud();
  if (window.BagModal && typeof window.BagModal.render === "function") window.BagModal.render();
  if (window.CombatEngine && currentState === GAME_STATE.COMBAT) window.CombatEngine.renderCombatScene();
