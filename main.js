@@ -85,6 +85,8 @@ function createDefaultSave() {
  orinRiddlesSolved: {},
  owlWins: 0,
  owlBestStreak: 0,
+ owlTieWins: 0,
+ owlHighStakeWins: 0,
  enemiesEncountered: {},
  runFlags: { bloodPactSigned: false, orinHintsShown: {} },
  boardIndex: 1,
@@ -284,6 +286,7 @@ function createDefaultSave() {
  summons: []
  },
  summonsUnlocked: {},
+ starchartMastery: {},
  equippedRelics: [],
  armoryUnlocked: {
  WPN_MAL_T00: true,
@@ -2057,6 +2060,7 @@ function normalizeSave(raw) {
  if (!Array.isArray(merged.inventory.relics)) merged.inventory.relics = [];
  if (!Array.isArray(merged.inventory.summons)) merged.inventory.summons = [];
  if (!merged.summonsUnlocked || typeof merged.summonsUnlocked !== "object") merged.summonsUnlocked = {};
+ if (!merged.starchartMastery || typeof merged.starchartMastery !== "object") merged.starchartMastery = {};
  if (!merged.inventory.cookedMeals || typeof merged.inventory.cookedMeals !== "object") merged.inventory.cookedMeals = {};
 
  if (Array.isArray(merged.armoryUnlocked)) {
@@ -2082,6 +2086,8 @@ function normalizeSave(raw) {
  if (!merged.orinRiddlesSolved || typeof merged.orinRiddlesSolved !== "object") merged.orinRiddlesSolved = {};
  merged.owlWins = Math.max(0, Number(merged.owlWins || 0));
  merged.owlBestStreak = Math.max(0, Number(merged.owlBestStreak || 0));
+ merged.owlTieWins = Math.max(0, Number(merged.owlTieWins || 0));
+ merged.owlHighStakeWins = Math.max(0, Number(merged.owlHighStakeWins || 0));
  if (!merged.enemiesEncountered || typeof merged.enemiesEncountered !== "object") merged.enemiesEncountered = {};
  if (!merged.runFlags || typeof merged.runFlags !== "object") merged.runFlags = { bloodPactSigned: false, orinHintsShown: {} };
  if (!merged.runFlags.orinHintsShown || typeof merged.runFlags.orinHintsShown !== "object") merged.runFlags.orinHintsShown = {};
@@ -3826,6 +3832,7 @@ document.addEventListener("DOMContentLoaded", async () => {
  fresh.achievements = prior.achievements ? JSON.parse(JSON.stringify(prior.achievements)) : null;
  fresh.armoryUnlocked = Object.assign({}, fresh.armoryUnlocked, prior.armoryUnlocked || {});
  fresh.summonsUnlocked = Object.assign({}, prior.summonsUnlocked || {});
+ fresh.starchartMastery = Object.assign({}, prior.starchartMastery || {});
  fresh.slotTemper = Object.assign({}, prior.slotTemper || {});
  fresh.clearCount = Number(prior.clearCount || 0);
  fresh.otherRealmUnlocks = Object.assign({}, prior.otherRealmUnlocks || {});
@@ -3838,6 +3845,8 @@ document.addEventListener("DOMContentLoaded", async () => {
  fresh.orinRiddlesSolved = Object.assign({}, prior.orinRiddlesSolved || {});
  fresh.owlWins = Number(prior.owlWins || 0);
  fresh.owlBestStreak = Number(prior.owlBestStreak || 0);
+ fresh.owlTieWins = Number(prior.owlTieWins || 0);
+ fresh.owlHighStakeWins = Number(prior.owlHighStakeWins || 0);
  fresh.enemiesEncountered = Object.assign({}, prior.enemiesEncountered || {});
  fresh.audioMuted = Boolean(prior.audioMuted);
  fresh.musicVolume = Number(prior.musicVolume ?? prior.masterVolume ?? 100);

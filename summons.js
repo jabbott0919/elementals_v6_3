@@ -603,9 +603,42 @@
     tryNextVideo();
   }
 
-  // ==================== ORIN'S STARCHART CONSTELLATION MINI-GAME ====================
+  // ==================== ORIN'S STARCHART CONSTELLATION MINI-GAME ("ASTRAL TELESCOPE", v7.8.3) ====================
+  // Real 3-Stage Skill & Memory Puzzle Mini-Game:
+  // 1. OBSERVE: Orin flashes the numbered elemental path across the sky, then the numbers fade into unlabeled stars + 3-5 flickering Decoy Drift-Stars!
+  // 2. FOCUS & TRACE: Only the next true star pulses slightly brighter; tapping it triggers an expanding Brass Astrolabe Timing Ring!
+  //    - Tap inside the gold Sweet-Spot band -> PERFECT ALIGNMENT (+1★ Focus)
+  //    - Tap outside -> Good Alignment (still connects!)
+  //    - Tap a wrong star or decoy -> Rift Static! Lose 1 Lens Stability Heart (3 Hearts per attempt; 0 Ruby penalty to retry!)
+  // 3. REWARD & REPLAY: Unseals the Summoning Stone on completion (+150/300/500 Ruby Astronomer's Bounty for 1★/2★/3★ Master Chart), and lets you Replay any unsealed constellation to chase 3★ Mastery!
+
   let _activeStarchartIdx = 0;
-  let _tappedNodeCount = 0;
+
+  // Background ambient twinkle starfield (deterministic so renders stay smooth)
+  const AMBIENT_STARS = Array.from({ length: 28 }, (_, i) => ({
+    x: ((i * 37 + 13) % 92) + 4,
+    y: ((i * 53 + 19) % 88) + 6,
+    r: (i % 3 === 0) ? 2.2 : 1.3,
+    op: (0.22 + (i % 5) * 0.12).toFixed(2)
+  }));
+
+  // Decoy star offsets per constellation (filtered dynamically so decoys never overlap real stars!)
+  function buildDecoyCoords(realCoords, count = 4, seed = 1) {
+    const candidates = [
+      [0.15, 0.20], [0.85, 0.18], [0.16, 0.84], [0.84, 0.82],
+      [0.50, 0.12], [0.50, 0.88], [0.14, 0.50], [0.86, 0.48],
+      [0.36, 0.24], [0.66, 0.26], [0.34, 0.68], [0.68, 0.68],
+      [0.52, 0.36], [0.46, 0.64], [0.26, 0.42], [0.74, 0.42]
+    ];
+    const out = [];
+    for (let i = 0; i < candidates.length && out.length < count; i++) {
+      const pt = candidates[(i + seed * 3) % candidates.length];
+      const tooClose = realCoords.some(rc => Math.hypot(rc[0] - pt[0], rc[1] - pt[1]) < 0.135)
+        || out.some(oc => Math.hypot(oc[0] - pt[0], oc[1] - pt[1]) < 0.14);
+      if (!tooClose) out.push(pt);
+    }
+    return out;
+  }
 
   function getMaxBoardReached(sd) {
     if (!sd) return 1;
@@ -614,7 +647,13 @@
     return Math.max(1, Number(sd.boardIndex || 1), Number(achMax || 1));
   }
 
-  function playStarChime(stepIdx, isComplete = false) {
+  function ensureStarchartRecords(sd) {
+    if (!sd) return {};
+    if (!sd.starchartMastery || typeof sd.starchartMastery !== "object") sd.starchartMastery = {};
+    return sd.starchartMastery;
+  }
+
+  function playStarChime(stepIdx, kind = "note") {
     const sd = getSave();
     if (sd && (sd.audioMuted || sd.sfxMuted)) return;
     const sfxMult = typeof window.getSfxVolumeGain === "function" ? window.getSfxVolumeGain() : 1;
@@ -625,10 +664,10 @@
       if (ctx.state === "suspended" || ctx.state === "interrupted") ctx.resume().catch(() => {});
       const scale = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50, 1174.66, 1318.51, 1567.98, 1760.00, 2093.00];
       const now = ctx.currentTime;
-      const playTone = (freq, delay, dur, gainVal) => {
+      const playTone = (freq, delay, dur, gainVal, type = "sine") => {
         const osc = ctx.createOscillator();
         const g = ctx.createGain();
-        osc.type = isComplete ? "triangle" : "sine";
+        osc.type = type;
         osc.frequency.setValueAtTime(freq, now + delay);
         g.gain.setValueAtTime(0.001, now + delay);
         g.gain.linearRampToValueAtTime(gainVal * sfxMult, now + delay + 0.015);
@@ -638,17 +677,53 @@
         osc.start(now + delay);
         osc.stop(now + delay + dur + 0.02);
       };
-      if (isComplete) {
-        [523.25, 659.25, 783.99, 1046.50, 1318.51].forEach((f, i) => playTone(f, i * 0.065, 0.55, 0.16));
+      if (kind === "complete") {
+        [523.25, 659.25, 783.99, 1046.50, 1318.51, 1567.98].forEach((f, i) => playTone(f, i * 0.06, 0.55, 0.16, "triangle"));
+      } else if (kind === "perfect") {
+        const base = scale[stepIdx % scale.length];
+        playTone(base, 0, 0.26, 0.15, "triangle");
+        playTone(base * 1.5, 0.045, 0.24, 0.11, "sine");
+      } else if (kind === "miss") {
+        playTone(185, 0, 0.20, 0.14, "sawtooth");
+        playTone(138, 0.07, 0.22, 0.12, "sawtooth");
       } else {
-        playTone(scale[stepIdx % scale.length], 0, 0.24, 0.14);
+        playTone(scale[stepIdx % scale.length], 0, 0.22, 0.13, "sine");
       }
     } catch (_) {}
+  }
+
+  let _scGame = {
+    phase: "IDLE", // "IDLE" | "PREVIEW" | "PLAY" | "RING" | "FAIL" | "WIN"
+    previewHighlightIdx: -1,
+    litCount: 0,
+    perfectCount: 0,
+    hearts: 3,
+    maxHearts: 3,
+    hintsLeft: 2,
+    hintRevealUntil: 0,
+    decoys: [],
+    wrongFlashKey: "",
+    ringRadiusPct: 10, // animates 18 -> 96 and bounces
+    ringDir: 1,
+    ringRaf: null,
+    previewTimers: [],
+    lastResultStars: 0,
+    lastRubyAward: 0
+  };
+
+  function clearStarchartTimers() {
+    if (_scGame.ringRaf) {
+      cancelAnimationFrame(_scGame.ringRaf);
+      _scGame.ringRaf = null;
+    }
+    (_scGame.previewTimers || []).forEach(t => clearTimeout(t));
+    _scGame.previewTimers = [];
   }
 
   function openStarchartModal(startSummonId = null) {
     const sd = getSave();
     if (!sd) return;
+    ensureStarchartRecords(sd);
     const catalog = getCatalog();
     if (startSummonId) {
       const foundIdx = catalog.findIndex(s => s.summon_id === startSummonId || s.stone_id === startSummonId);
@@ -658,16 +733,33 @@
       const nextReady = catalog.findIndex(s => !isSummonUnlocked(s.summon_id, sd) && Number(s.board_gate || 1) <= maxB);
       if (nextReady >= 0) _activeStarchartIdx = nextReady;
     }
-    _tappedNodeCount = 0;
+
+    clearStarchartTimers();
+    _scGame.phase = "IDLE";
+    _scGame.litCount = 0;
 
     let modal = document.getElementById("modal-orin-starchart");
     if (!modal) {
       modal = document.createElement("div");
       modal.id = "modal-orin-starchart";
       modal.className = "modal-backdrop";
-      modal.style.cssText = "display:none;z-index:132;background:rgba(3,6,16,0.90);align-items:center;justify-content:center;padding:10px;backdrop-filter:blur(5px);";
+      modal.style.cssText = "display:none;z-index:132;background:rgba(3,6,16,0.92);align-items:center;justify-content:center;padding:10px;backdrop-filter:blur(5px);";
       modal.innerHTML = `
-        <div class="modal-card" style="max-width:440px;width:100%;max-height:90dvh;display:flex;flex-direction:column;border-color:#a855f7;box-shadow:0 0 32px rgba(168,85,247,0.38);">
+        <style id="orin-starchart-styles">
+          @keyframes scNextPulse {
+            0%, 100% { transform: translate(-50%,-50%) scale(1); box-shadow: 0 0 10px rgba(254,240,138,0.55); }
+            50% { transform: translate(-50%,-50%) scale(1.18); box-shadow: 0 0 20px rgba(254,240,138,0.95); }
+          }
+          @keyframes scDecoyFlicker {
+            0%, 100% { opacity: 0.72; }
+            45% { opacity: 0.34; }
+            70% { opacity: 0.85; }
+          }
+          .sc-node-btn { position:absolute; transform:translate(-50%,-50%); border-radius:50%; padding:0; display:flex; align-items:center; justify-content:center; font-weight:900; transition:transform 0.12s ease, background 0.15s ease; -webkit-tap-highlight-color:transparent; }
+          .sc-node-btn.is-next-beacon { animation: scNextPulse 1.5s ease-in-out infinite; }
+          .sc-node-btn.is-decoy { animation: scDecoyFlicker 2.3s ease-in-out infinite; }
+        </style>
+        <div class="modal-card" style="max-width:445px;width:100%;max-height:91dvh;display:flex;flex-direction:column;border-color:#a855f7;box-shadow:0 0 34px rgba(168,85,247,0.42);">
           <div class="modal-header" style="background:linear-gradient(90deg,#0f172a,#2e1065,#0f172a);">
             <span id="starchart-modal-title">✨ ORIN'S ASTRAL STARCHART</span>
             <button type="button" id="btn-close-starchart" class="modal-close-btn">✕</button>
@@ -676,9 +768,170 @@
         </div>
       `;
       document.body.appendChild(modal);
-      modal.querySelector("#btn-close-starchart").onclick = () => { modal.style.display = "none"; };
-      modal.addEventListener("click", (ev) => { if (ev.target === modal) modal.style.display = "none"; });
+      modal.querySelector("#btn-close-starchart").onclick = () => {
+        clearStarchartTimers();
+        modal.style.display = "none";
+      };
+      modal.addEventListener("click", (ev) => {
+        if (ev.target === modal) {
+          clearStarchartTimers();
+          modal.style.display = "none";
+        }
+      });
     }
+
+    const startAlignmentRun = () => {
+      clearStarchartTimers();
+      const row = catalog[_activeStarchartIdx] || catalog[0];
+      const reqBoard = Number(row.board_gate || 1);
+      const coords = CONSTELLATION_PATTERNS[row.summon_id] || CONSTELLATION_PATTERNS.SUM_01_VULCAN;
+      const decoyCnt = Math.min(5, 2 + reqBoard); // 3 decoys on B1 up to 5 decoys on B3-B5
+      _scGame.phase = "PREVIEW";
+      _scGame.previewHighlightIdx = -1;
+      _scGame.litCount = 0;
+      _scGame.perfectCount = 0;
+      _scGame.hearts = 3;
+      _scGame.maxHearts = 3;
+      _scGame.hintsLeft = 2;
+      _scGame.hintRevealUntil = 0;
+      _scGame.wrongFlashKey = "";
+      _scGame.decoys = buildDecoyCoords(coords, decoyCnt, _activeStarchartIdx + 1);
+      renderChart();
+
+      // Step-by-step Constellation Flash Sequence before hiding the numbers!
+      const stepMs = Math.max(250, 410 - reqBoard * 22);
+      coords.forEach((_, idx) => {
+        const t = setTimeout(() => {
+          _scGame.previewHighlightIdx = idx;
+          playStarChime(idx, "note");
+          renderChart();
+        }, 220 + idx * stepMs);
+        _scGame.previewTimers.push(t);
+      });
+      const finishPreviewT = setTimeout(() => {
+        _scGame.phase = "PLAY";
+        _scGame.previewHighlightIdx = -1;
+        renderChart();
+      }, 220 + coords.length * stepMs + 580);
+      _scGame.previewTimers.push(finishPreviewT);
+    };
+
+    const startAstrolabeRingLoop = (row) => {
+      clearStarchartTimers();
+      _scGame.phase = "RING";
+      _scGame.ringRadiusPct = 16;
+      _scGame.ringDir = 1;
+      const reqBoard = Number(row.board_gate || 1);
+      const speedPerSec = 88 + reqBoard * 13; // faster astrolabe pulse on higher boards!
+      let lastTs = performance.now();
+      renderChart();
+
+      const stepRing = (now) => {
+        if (_scGame.phase !== "RING") return;
+        const dt = Math.min(0.06, Math.max(0.001, (now - lastTs) / 1000));
+        lastTs = now;
+        _scGame.ringRadiusPct += _scGame.ringDir * speedPerSec * dt;
+        if (_scGame.ringRadiusPct >= 96) {
+          _scGame.ringRadiusPct = 96;
+          _scGame.ringDir = -1;
+        } else if (_scGame.ringRadiusPct <= 16) {
+          _scGame.ringRadiusPct = 16;
+          _scGame.ringDir = 1;
+        }
+        const liveRing = modal.querySelector("#sc-live-astrolabe-ring");
+        const liveReadout = modal.querySelector("#sc-ring-zone-readout");
+        const inSweet = _scGame.ringRadiusPct >= 62 && _scGame.ringRadiusPct <= 84;
+        if (liveRing) {
+          const px = Math.round((_scGame.ringRadiusPct / 100) * 108);
+          liveRing.style.width = `${px}px`;
+          liveRing.style.height = `${px}px`;
+          liveRing.style.borderColor = inSweet ? "#4ade80" : "#fde047";
+          liveRing.style.boxShadow = inSweet ? "0 0 18px #4ade80" : "0 0 10px rgba(253,224,71,0.6)";
+        }
+        if (liveReadout) {
+          liveReadout.textContent = inSweet ? "✦ SWEET SPOT — LOCK NOW! ✦" : "Wait for Gold Ring...";
+          liveReadout.style.color = inSweet ? "#4ade80" : "#fde047";
+        }
+        _scGame.ringRaf = requestAnimationFrame(stepRing);
+      };
+      _scGame.ringRaf = requestAnimationFrame(stepRing);
+    };
+
+    const lockAstrolabeRing = () => {
+      if (_scGame.phase !== "RING") return;
+      clearStarchartTimers();
+      const row = catalog[_activeStarchartIdx] || catalog[0];
+      const coords = CONSTELLATION_PATTERNS[row.summon_id] || CONSTELLATION_PATTERNS.SUM_01_VULCAN;
+      const nodeTotal = coords.length;
+      const inSweet = _scGame.ringRadiusPct >= 60 && _scGame.ringRadiusPct <= 86;
+
+      if (inSweet) {
+        _scGame.perfectCount++;
+        playStarChime(_scGame.litCount, "perfect");
+      } else {
+        playStarChime(_scGame.litCount, "note");
+      }
+
+      _scGame.litCount++;
+      if (_scGame.litCount >= nodeTotal) {
+        // Compute 1★ - 3★ Mastery Rating!
+        const perfRatio = _scGame.perfectCount / Math.max(1, nodeTotal);
+        const starsEarned = (_scGame.hearts >= 3 && perfRatio >= 0.65) ? 3 : ((_scGame.hearts >= 2 && perfRatio >= 0.35) ? 2 : 1);
+        const records = ensureStarchartRecords(sd);
+        const prevBest = Number(records[row.summon_id] || 0);
+        const wasUnlocked = isSummonUnlocked(row.summon_id, sd);
+
+        // Award Ruby Astronomer's Bounty for new star milestones!
+        const tierBounty = [0, 150, 300, 500];
+        const rubyDiff = Math.max(0, (tierBounty[starsEarned] || 0) - (tierBounty[prevBest] || 0));
+        if (rubyDiff > 0) {
+          sd.rubies = Math.min(9999999, Number(sd.rubies || 0) + rubyDiff);
+        }
+        records[row.summon_id] = Math.max(prevBest, starsEarned);
+
+        playStarChime(nodeTotal, "complete");
+        unlockSummon(row.summon_id, sd);
+        const eqRes = !wasUnlocked ? autoEquipStoneIfSlotOpen(row.stone_id, null, sd) : null;
+        if (typeof window.syncPartyMaxStats === "function") window.syncPartyMaxStats(false);
+        if (typeof window.writeLocalSave === "function") window.writeLocalSave(sd);
+        if (typeof window.updateBoardHud === "function") window.updateBoardHud();
+
+        _scGame.lastResultStars = starsEarned;
+        _scGame.lastRubyAward = rubyDiff;
+        _scGame.phase = "WIN";
+
+        const eqMsg = eqRes && eqRes.equipped ? ` • Equipped on ${eqRes.heroName}!` : "";
+        const rbMsg = rubyDiff > 0 ? ` • +◆ ${rubyDiff} Rubies!` : "";
+        if (typeof window.showToast === "function") {
+          window.showToast(`🌟 ${"★".repeat(starsEarned)} ${row.summon_name} Aligned${rbMsg}${eqMsg}`);
+        }
+      } else {
+        _scGame.phase = "PLAY";
+      }
+      renderChart();
+    };
+
+    const handleWrongStarTap = (flashKey, msg) => {
+      playStarChime(0, "miss");
+      _scGame.hearts = Math.max(0, _scGame.hearts - 1);
+      _scGame.wrongFlashKey = flashKey;
+      if (_scGame.hearts <= 0) {
+        clearStarchartTimers();
+        _scGame.phase = "FAIL";
+        if (typeof window.showToast === "function") {
+          window.showToast("🔭 Lens destabilized by Rift static! Tap Re-Focus to try again.");
+        }
+        renderChart();
+        return;
+      }
+      if (typeof window.showToast === "function") window.showToast(msg);
+      renderChart();
+      const t = setTimeout(() => {
+        _scGame.wrongFlashKey = "";
+        if (_scGame.phase === "PLAY") renderChart();
+      }, 460);
+      _scGame.previewTimers.push(t);
+    };
 
     const renderChart = () => {
       const row = catalog[_activeStarchartIdx] || catalog[0];
@@ -690,7 +943,15 @@
       const elemClr = ELEMENT_COLORS[row.element] || "#fde047";
       const coords = CONSTELLATION_PATTERNS[row.summon_id] || CONSTELLATION_PATTERNS.SUM_01_VULCAN;
       const nodeTotal = coords.length;
-      const litCount = unlocked ? nodeTotal : _tappedNodeCount;
+      const records = ensureStarchartRecords(sd);
+      const bestStars = Number(records[row.summon_id] || (unlocked ? 1 : 0));
+
+      const inActiveGame = _scGame.phase === "PREVIEW" || _scGame.phase === "PLAY" || _scGame.phase === "RING";
+      const showCompletedView = (unlocked && _scGame.phase === "IDLE") || _scGame.phase === "WIN";
+      const litCount = showCompletedView
+        ? nodeTotal
+        : (_scGame.phase === "PREVIEW" ? (_scGame.previewHighlightIdx + 1) : _scGame.litCount);
+      const hintActive = Date.now() < _scGame.hintRevealUntil;
 
       const titleEl = modal.querySelector("#starchart-modal-title");
       if (titleEl) titleEl.textContent = `✨ ORIN'S STARCHART (${totalUnlocked}/${catalog.length} UNSEALED)`;
@@ -698,62 +959,170 @@
       const body = modal.querySelector("#starchart-modal-body");
       if (!body) return;
 
-      // Build SVG constellation lines
+      // Ambient background starfield + constellation lines SVG
+      const ambientSvg = AMBIENT_STARS.map(s =>
+        `<circle cx="${s.x}%" cy="${s.y}%" r="${s.r}" fill="#e2e8f0" opacity="${s.op}" />`
+      ).join("");
+
       const linesSvg = coords.map((pt, idx) => {
         if (idx === 0) return "";
         const prev = coords[idx - 1];
-        const isLit = idx < litCount;
-        return `<line x1="${(prev[0]*100).toFixed(1)}%" y1="${(prev[1]*100).toFixed(1)}%" x2="${(pt[0]*100).toFixed(1)}%" y2="${(pt[1]*100).toFixed(1)}%" stroke="${isLit ? elemClr : "rgba(148,163,184,0.24)"}" stroke-width="${isLit ? "2.8" : "1.4"}" stroke-dasharray="${isLit ? "none" : "4 4"}" />`;
+        const isSegLit = idx < litCount;
+        const showGhost = _scGame.phase === "PREVIEW" || showCompletedView || hintActive;
+        if (!isSegLit && !showGhost) return "";
+        return `<line x1="${(prev[0]*100).toFixed(1)}%" y1="${(prev[1]*100).toFixed(1)}%" x2="${(pt[0]*100).toFixed(1)}%" y2="${(pt[1]*100).toFixed(1)}%" stroke="${isSegLit ? elemClr : "rgba(253,224,71,0.30)"}" stroke-width="${isSegLit ? "2.8" : "1.4"}" stroke-dasharray="${isSegLit ? "none" : "4 4"}" />`;
       }).join("");
 
       const stoneCands = getStoneIconCandidates(row);
       const portCands = getPortraitCandidates(row);
       const wearer = findStoneWearer(row.stone_id, sd);
+      const heartsStr = "❤️".repeat(_scGame.hearts) + "🖤".repeat(Math.max(0, _scGame.maxHearts - _scGame.hearts));
+      const masteryBadge = bestStars > 0 ? `${"★".repeat(bestStars)}${"☆".repeat(3 - bestStars)}` : "☆☆☆";
+
+      // Active Astrolabe Timing Ring Overlay (shown when player taps the next star!)
+      let ringOverlayHtml = "";
+      if (_scGame.phase === "RING") {
+        const targetPt = coords[_scGame.litCount] || [0.5, 0.5];
+        const initPx = Math.round((_scGame.ringRadiusPct / 100) * 108);
+        ringOverlayHtml = `
+          <div id="sc-ring-tap-zone" style="position:absolute;inset:0;z-index:12;background:rgba(2,6,23,0.48);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:10px;">
+            <div style="position:absolute;left:${(targetPt[0]*100).toFixed(1)}%;top:${(targetPt[1]*100).toFixed(1)}%;transform:translate(-50%,-50%);width:108px;height:108px;pointer-events:none;display:flex;align-items:center;justify-content:center;">
+              <!-- Outer & Inner Gold Sweet-Spot Band (62%..84% of 108px = 67px..91px) -->
+              <div style="position:absolute;width:90px;height:90px;border-radius:50%;border:2px dashed rgba(253,224,71,0.85);background:rgba(250,204,21,0.08);box-shadow:inset 0 0 12px rgba(253,224,71,0.28);"></div>
+              <div style="position:absolute;width:66px;height:66px;border-radius:50%;border:1.5px dashed rgba(253,224,71,0.65);"></div>
+              <!-- Expanding/Contracting Live Brass Ring -->
+              <div id="sc-live-astrolabe-ring" style="position:absolute;width:${initPx}px;height:${initPx}px;border-radius:50%;border:3px solid #fde047;box-shadow:0 0 12px rgba(253,224,71,0.7);"></div>
+              <!-- Center Star Core -->
+              <div style="width:22px;height:22px;border-radius:50%;background:${elemClr};border:2px solid #fff;box-shadow:0 0 14px ${elemClr};display:flex;align-items:center;justify-content:center;font-size:0.62rem;font-weight:900;color:#090d16;">${_scGame.litCount + 1}</div>
+            </div>
+            <div style="background:rgba(9,13,22,0.92);border:1.5px solid #fde047;border-radius:999px;padding:5px 14px;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,0.85);">
+              <div id="sc-ring-zone-readout" style="font-size:0.68rem;font-weight:900;color:#fde047;letter-spacing:0.5px;">TAP ANYWHERE IN SKY TO LOCK RING!</div>
+            </div>
+          </div>
+        `;
+      }
+
+      // Status header bar above telescope sky
+      let statusRightHtml = "";
+      if (inActiveGame) {
+        statusRightHtml = `<span>${heartsStr} • Focus: ${_scGame.perfectCount}/${nodeTotal}✦</span>`;
+      } else if (unlocked) {
+        statusRightHtml = `<span style="color:#fde047;">Mastery: ${masteryBadge}</span>`;
+      } else {
+        statusRightHtml = `<span>${boardReached ? `${nodeTotal} Stars + Decoys` : `🔒 Reach Board ${reqBoard}`}</span>`;
+      }
 
       body.innerHTML = `
         <div style="display:flex;gap:4px;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch;">
           ${catalog.map((s, idx) => {
             const sUnl = isSummonUnlocked(s.summon_id, sd);
+            const sStars = Number(records[s.summon_id] || (sUnl ? 1 : 0));
             const sReady = !sUnl && maxB >= Number(s.board_gate || 1);
             const isCur = idx === _activeStarchartIdx;
             const c = ELEMENT_COLORS[s.element] || "#fde047";
-            return `<button type="button" class="hud-chip-btn" data-sc-pick="${idx}" style="flex-shrink:0;padding:4px 8px;font-size:0.62rem;border-color:${isCur ? "#fde047" : (sUnl ? "#4ade80" : (sReady ? c : "#334155"))};background:${isCur ? "rgba(120,53,15,0.75)" : "rgba(15,23,42,0.9)"};color:${sUnl ? "#bbf7d0" : (sReady ? "#fef08a" : "#94a3b8")};">${sUnl ? "★" : (sReady ? "✦" : "🔒")} ${idx + 1}. ${s.element}</button>`;
+            const prefix = sUnl ? (sStars >= 3 ? "★★★" : "★") : (sReady ? "✦" : "🔒");
+            return `<button type="button" class="hud-chip-btn" data-sc-pick="${idx}" style="flex-shrink:0;padding:4px 8px;font-size:0.61rem;border-color:${isCur ? "#fde047" : (sUnl ? "#4ade80" : (sReady ? c : "#334155"))};background:${isCur ? "rgba(120,53,15,0.78)" : "rgba(15,23,42,0.9)"};color:${sUnl ? "#bbf7d0" : (sReady ? "#fef08a" : "#94a3b8")};">${prefix} ${idx + 1}. ${s.element}</button>`;
           }).join("")}
         </div>
 
-        <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.70rem;font-weight:800;color:#cbd5e1;">
-          <span style="color:${elemClr};">${row.element.toUpperCase()} CONSTELLATION • BOARD ${reqBoard}+</span>
-          <span>${unlocked ? "✅ UNSEALED" : (boardReached ? `Trace Stars: ${litCount}/${nodeTotal}` : `🔒 Reach Board ${reqBoard}`)}</span>
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.69rem;font-weight:800;color:#cbd5e1;">
+          <span style="color:${elemClr};">${row.element.toUpperCase()} • BOARD ${reqBoard}+</span>
+          ${statusRightHtml}
         </div>
 
-        <div id="starchart-sky-box" style="position:relative;width:100%;height:236px;border-radius:12px;overflow:hidden;border:1.5px solid ${unlocked ? "#fde047" : elemClr};background:radial-gradient(circle at 50% 45%,#1e1b4b 0%,#090d16 70%,#020617 100%);box-shadow:inset 0 0 28px rgba(0,0,0,0.85);">
-          ${unlocked ? `<img src="${portCands[0] || ""}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0.32;pointer-events:none;filter:drop-shadow(0 0 16px ${elemClr});" onerror="this.style.display='none';" />` : ""}
-          <svg style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;">${linesSvg}</svg>
+        <div id="starchart-sky-box" style="position:relative;width:100%;height:248px;border-radius:12px;overflow:hidden;border:1.5px solid ${showCompletedView ? "#fde047" : elemClr};background:radial-gradient(circle at 50% 45%,#1e1b4b 0%,#090d16 70%,#020617 100%);box-shadow:inset 0 0 32px rgba(0,0,0,0.9);">
+          <!-- Brass Telescope Reticle Crosshairs -->
+          <div style="position:absolute;inset:8px;border-radius:50%;border:1px dashed rgba(253,224,71,0.14);pointer-events:none;"></div>
+          ${showCompletedView ? `<img src="${portCands[0] || ""}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0.34;pointer-events:none;filter:drop-shadow(0 0 16px ${elemClr});" onerror="this.style.display='none';" />` : ""}
+          <svg style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;">${ambientSvg}${linesSvg}</svg>
+
+          <!-- Real Constellation Stars -->
           ${coords.map((pt, idx) => {
             const isLit = idx < litCount;
-            const isNext = !unlocked && boardReached && idx === litCount;
-            const size = isNext ? 34 : (isLit ? 26 : 22);
+            const isNext = (_scGame.phase === "PLAY") && idx === _scGame.litCount;
+            const showNumber = showCompletedView || isLit || _scGame.phase === "PREVIEW" || hintActive || _scGame.phase === "IDLE";
+            const isWrongFlash = _scGame.wrongFlashKey === `real_${idx}`;
+            const size = isNext ? 30 : (isLit ? 26 : 23);
+            const borderClr = isWrongFlash ? "#ef4444" : (isLit ? "#ffffff" : (isNext ? "#fef08a" : "rgba(148,163,184,0.55)"));
+            const bgClr = isWrongFlash ? "rgba(239,68,68,0.8)" : (isLit ? elemClr : (isNext ? "rgba(250,204,21,0.26)" : "rgba(15,23,42,0.86)"));
             return `
-              <button type="button" data-star-node="${idx}" style="position:absolute;left:${(pt[0]*100).toFixed(1)}%;top:${(pt[1]*100).toFixed(1)}%;transform:translate(-50%,-50%);width:${size}px;height:${size}px;border-radius:50%;border:2px solid ${isLit ? "#fff" : (isNext ? "#fde047" : "rgba(148,163,184,0.45)")};background:${isLit ? elemClr : (isNext ? "rgba(250,204,21,0.28)" : "rgba(15,23,42,0.82)")};color:${isLit ? "#090d16" : "#f8fafc"};font-size:0.64rem;font-weight:900;cursor:${isNext ? "pointer" : "default"};box-shadow:${isLit ? `0 0 14px ${elemClr}` : (isNext ? "0 0 16px #fde047" : "none")};display:flex;align-items:center;justify-content:center;padding:0;transition:transform 0.14s ease;">
-                ${idx + 1}
+              <button type="button" class="sc-node-btn ${isNext ? "is-next-beacon" : ""}" data-star-node="${idx}" style="left:${(pt[0]*100).toFixed(1)}%;top:${(pt[1]*100).toFixed(1)}%;width:${size}px;height:${size}px;border:2px solid ${borderClr};background:${bgClr};color:${isLit ? "#090d16" : "#f8fafc"};font-size:0.62rem;cursor:${_scGame.phase === "PLAY" ? "pointer" : "default"};box-shadow:${isLit ? `0 0 14px ${elemClr}` : "none"};z-index:4;">
+                ${showNumber ? (idx + 1) : "✦"}
               </button>
             `;
           }).join("")}
+
+          <!-- Flickering Decoy Drift-Stars (active during PLAY / PREVIEW!) -->
+          ${inActiveGame ? _scGame.decoys.map((pt, dIdx) => {
+            const isWrongFlash = _scGame.wrongFlashKey === `decoy_${dIdx}`;
+            return `
+              <button type="button" class="sc-node-btn is-decoy" data-decoy-node="${dIdx}" style="left:${(pt[0]*100).toFixed(1)}%;top:${(pt[1]*100).toFixed(1)}%;width:21px;height:21px;border:1.5px dashed ${isWrongFlash ? "#ef4444" : "rgba(248,113,113,0.52)"};background:${isWrongFlash ? "rgba(239,68,68,0.85)" : "rgba(30,27,75,0.78)"};color:#cbd5e1;font-size:0.56rem;cursor:${_scGame.phase === "PLAY" ? "pointer" : "default"};z-index:3;">
+                ${hintActive ? "✕" : "✧"}
+              </button>
+            `;
+          }).join("") : ""}
+
+          ${_scGame.phase === "PREVIEW" ? `
+            <div style="position:absolute;left:50%;bottom:8px;transform:translateX(-50%);z-index:8;background:rgba(9,13,22,0.9);border:1px solid #fde047;border-radius:999px;padding:4px 12px;font-size:0.64rem;font-weight:900;color:#fde047;white-space:nowrap;">
+              🔭 MEMORIZE THE STAR ORDER (${Math.max(1, _scGame.previewHighlightIdx + 1)}/${nodeTotal})...
+            </div>
+          ` : ""}
+
+          ${_scGame.phase === "FAIL" ? `
+            <div style="position:absolute;inset:0;z-index:11;background:rgba(9,13,22,0.84);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:16px;text-align:center;">
+              <div style="font-size:0.92rem;font-weight:900;color:#f87171;">🔭 TELESCOPE OUT OF FOCUS!</div>
+              <div style="font-size:0.70rem;color:#cbd5e1;max-width:290px;">Rift static scrambled the lens. Avoid the flickering Decoy Stars and follow Orin's pulsing beacon!</div>
+              <button type="button" id="btn-sc-start-game" class="title-btn gold" style="min-height:38px;padding:6px 18px;font-size:0.76rem;">🔄 RE-FOCUS TELESCOPE</button>
+            </div>
+          ` : ""}
+
+          ${ringOverlayHtml}
         </div>
+
+        <!-- Gameplay Control Strip (Start / Peek Hint / Mastery Results) -->
+        ${(() => {
+          if (_scGame.phase === "PLAY" || _scGame.phase === "RING") {
+            return `
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;background:rgba(15,23,42,0.9);border:1px solid #475569;border-radius:9px;padding:6px 9px;">
+                <span style="font-size:0.64rem;color:#e2e8f0;font-weight:700;">Aligned: <strong style="color:${elemClr};">${_scGame.litCount}/${nodeTotal}</strong> • Tap pulsing star &amp; lock gold ring!</span>
+                <button type="button" id="btn-sc-hint" class="hud-chip-btn" style="white-space:nowrap;font-size:0.60rem;padding:4px 8px;" ${_scGame.hintsLeft <= 0 || _scGame.phase === "RING" ? "disabled" : ""}>🔭 PEEK (${_scGame.hintsLeft})</button>
+              </div>
+            `;
+          }
+          if (!unlocked && boardReached && _scGame.phase === "IDLE") {
+            return `
+              <button type="button" id="btn-sc-start-game" class="title-btn gold" style="min-height:42px;font-size:0.80rem;">
+                🔭 ALIGN CONSTELLATION (MEMORY + TIMING RING)
+              </button>
+            `;
+          }
+          if (_scGame.phase === "WIN") {
+            return `
+              <div style="background:rgba(20,83,45,0.45);border:1.5px solid #4ade80;border-radius:10px;padding:7px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                <div style="font-size:0.68rem;color:#ecfdf5;font-weight:800;">
+                  🌟 Alignment Complete: <span style="color:#fde047;">${"★".repeat(_scGame.lastResultStars)}${"☆".repeat(3 - _scGame.lastResultStars)}</span> (${_scGame.perfectCount}/${nodeTotal} Perfect)${_scGame.lastRubyAward > 0 ? ` • <span style="color:#fde047;">+◆ ${_scGame.lastRubyAward}</span>` : ""}
+                </div>
+                ${bestStars < 3 ? `<button type="button" id="btn-sc-start-game" class="hud-chip-btn" style="font-size:0.60rem;white-space:nowrap;">↻ TRY FOR 3★</button>` : ""}
+              </div>
+            `;
+          }
+          return "";
+        })()}
 
         <div style="background:rgba(15,23,42,0.88);border:1px solid #334155;border-radius:10px;padding:9px 10px;display:flex;gap:10px;align-items:center;">
           <img src="${stoneCands[0] || ""}" alt="${row.stone_name}" style="width:52px;height:52px;border-radius:10px;object-fit:contain;background:#020617;border:1.5px solid ${unlocked ? "#fde047" : "#475569"};padding:3px;flex-shrink:0;${unlocked ? "" : "filter:brightness(0.12);"}" onerror="this.style.display='none';" />
           <div style="min-width:0;flex:1;">
             <div style="font-size:0.84rem;font-weight:900;color:#fde047;">${unlocked ? row.summon_name : (boardReached ? `Constellation of ${row.stone_name}` : "??? — Sealed Constellation")}</div>
-            <div style="font-size:0.68rem;color:#7dd3fc;font-weight:800;margin-top:1px;">${unlocked ? `Stone: ${row.stone_name} • ${row.call_name} (${row.mp_cost} MP)` : (boardReached ? "Tap the glowing numbered stars in order (1 → " + nodeTotal + ") to unseal!" : `Reach Board ${reqBoard} to align these stars in Orin's telescope.`)}</div>
-            ${unlocked ? `<div style="font-size:0.65rem;color:#cbd5e1;margin-top:2px;">Passive: ${row.passive_summary}</div>` : ""}
+            <div style="font-size:0.67rem;color:#7dd3fc;font-weight:800;margin-top:1px;">${unlocked ? `Stone: ${row.stone_name} • ${row.call_name} (${row.mp_cost} MP)` : (boardReached ? `Memorize ${nodeTotal} stars, avoid decoys & hit the gold ring! (Up to ◆ 500 Bonus)` : `Reach Board ${reqBoard} to align these stars in Orin's telescope.`)}</div>
+            ${unlocked ? `<div style="font-size:0.64rem;color:#cbd5e1;margin-top:2px;">Passive: ${row.passive_summary}</div>` : ""}
           </div>
         </div>
 
-        ${unlocked ? `
+        ${unlocked && !inActiveGame ? `
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button type="button" id="btn-sc-preview-cutin" class="hud-chip-btn" style="flex:1;border-color:#c084fc;color:#f3e8ff;padding:8px;">▶ PREVIEW CUT-IN</button>
-            <button type="button" id="btn-sc-quick-equip" class="title-btn gold" style="flex:1.3;min-height:36px;padding:6px 10px;font-size:0.74rem;">
+            <button type="button" id="btn-sc-preview-cutin" class="hud-chip-btn" style="flex:1;border-color:#c084fc;color:#f3e8ff;padding:8px;font-size:0.66rem;">▶ CUT-IN</button>
+            <button type="button" id="btn-sc-replay-challenge" class="hud-chip-btn" style="flex:1;border-color:#38bdf8;color:#e0f2fe;padding:8px;font-size:0.66rem;">🔭 ${bestStars < 3 ? `REPLAY (${bestStars}/3★)` : "REPLAY 3★"}</button>
+            <button type="button" id="btn-sc-quick-equip" class="title-btn gold" style="flex:1.25;min-height:36px;padding:6px 10px;font-size:0.72rem;">
               ${wearer && wearer.hero ? `✓ ON ${wearer.hero.name.toUpperCase()}` : "⚡ EQUIP STONE"}
             </button>
           </div>
@@ -762,42 +1131,69 @@
 
       body.querySelectorAll("[data-sc-pick]").forEach(b => {
         b.onclick = () => {
+          clearStarchartTimers();
           _activeStarchartIdx = Number(b.dataset.scPick || 0);
-          _tappedNodeCount = 0;
+          _scGame.phase = "IDLE";
+          _scGame.litCount = 0;
           renderChart();
         };
       });
 
+      const startBtn = body.querySelector("#btn-sc-start-game");
+      if (startBtn) startBtn.onclick = () => startAlignmentRun();
+
+      const replayBtn = body.querySelector("#btn-sc-replay-challenge");
+      if (replayBtn) replayBtn.onclick = () => startAlignmentRun();
+
+      const hintBtn = body.querySelector("#btn-sc-hint");
+      if (hintBtn) {
+        hintBtn.onclick = () => {
+          if (_scGame.phase !== "PLAY" || _scGame.hintsLeft <= 0) return;
+          _scGame.hintsLeft--;
+          _scGame.hintRevealUntil = Date.now() + 1700;
+          renderChart();
+          const t = setTimeout(() => {
+            if (_scGame.phase === "PLAY") renderChart();
+          }, 1750);
+          _scGame.previewTimers.push(t);
+        };
+      }
+
+      const ringTapZone = body.querySelector("#sc-ring-tap-zone");
+      if (ringTapZone) {
+        ringTapZone.onpointerdown = (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          lockAstrolabeRing();
+        };
+      }
+
       body.querySelectorAll("[data-star-node]").forEach(b => {
         b.onclick = () => {
-          if (unlocked) return;
           if (!boardReached) {
             if (typeof window.showToast === "function") window.showToast(`🔒 Reach Board ${reqBoard} first to align this constellation!`);
             return;
           }
-          const idx = Number(b.dataset.starNode);
-          if (idx === _tappedNodeCount) {
-            _tappedNodeCount++;
-            if (_tappedNodeCount >= nodeTotal) {
-              playStarChime(idx, true);
-              unlockSummon(row.summon_id, sd);
-              const eqRes = autoEquipStoneIfSlotOpen(row.stone_id, null, sd);
-              if (typeof window.syncPartyMaxStats === "function") window.syncPartyMaxStats(false);
-              if (typeof window.writeLocalSave === "function") window.writeLocalSave(sd);
-              if (typeof window.updateBoardHud === "function") window.updateBoardHud();
-              const eqMsg = eqRes && eqRes.equipped ? ` (Auto-equipped on ${eqRes.heroName}!)` : " (Ready in Armory & Bag!)";
-              if (typeof window.showToast === "function") {
-                window.showToast(`🌟 Unsealed ${row.summon_name} — ${row.stone_name}${eqMsg}`);
-              }
-            } else {
-              playStarChime(idx, false);
-            }
-            renderChart();
-          } else if (idx > _tappedNodeCount) {
-            _tappedNodeCount = 0;
-            if (typeof window.showToast === "function") window.showToast(`✨ Trace the stars in order (tap Star #1)!`);
-            renderChart();
+          if (_scGame.phase === "IDLE" && !unlocked) {
+            startAlignmentRun();
+            return;
           }
+          if (_scGame.phase !== "PLAY") return;
+          const idx = Number(b.dataset.starNode);
+          if (idx < _scGame.litCount) return; // already aligned
+          if (idx === _scGame.litCount) {
+            startAstrolabeRingLoop(row);
+          } else {
+            handleWrongStarTap(`real_${idx}`, `⚡ Out of sequence! Aim for Star #${_scGame.litCount + 1} (-1 ❤️)`);
+          }
+        };
+      });
+
+      body.querySelectorAll("[data-decoy-node]").forEach(b => {
+        b.onclick = () => {
+          if (_scGame.phase !== "PLAY") return;
+          const dIdx = Number(b.dataset.decoyNode);
+          handleWrongStarTap(`decoy_${dIdx}`, "☄️ Decoy Drift-Star! Rift static shook the lens (-1 ❤️)");
         };
       });
 

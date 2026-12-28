@@ -1918,8 +1918,25 @@
       body.innerHTML = `
         <div style="display:flex;justify-content:space-between;font-size:0.72rem;color:#cbd5e1;font-weight:800;">
           <span>◆ ${rubies} Rubies</span>
-          <span>Streak: ${_owlStreak} (Best: ${sd.owlBestStreak || 0})</span>
+          <span>Wins: ${sd.owlWins || 0} • Streak: ${_owlStreak} (Best: ${sd.owlBestStreak || 0})</span>
         </div>
+        ${(() => {
+          const owlFonts = (window.AchievementSystem && typeof window.AchievementSystem.getOwlWagerFontStatus === "function")
+            ? window.AchievementSystem.getOwlWagerFontStatus(sd)
+            : null;
+          if (!owlFonts) return "";
+          return `
+            <div style="background:rgba(15,23,42,0.86);border:1px solid rgba(251,191,36,0.35);border-radius:9px;padding:6px 8px;text-align:left;">
+              <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.62rem;font-weight:900;color:#fde047;margin-bottom:3px;">
+                <span>✒️ BUBO'S CALLSIGN FONTS</span>
+                <span style="color:#4ade80;">${owlFonts.unlockedCount} / ${owlFonts.totalCount} WON</span>
+              </div>
+              <div style="font-size:0.61rem;color:#cbd5e1;line-height:1.28;">
+                ${owlFonts.nextHint ? `Next Prize: <strong style="color:#fef08a;">${owlFonts.nextHint}</strong>` : `<strong style="color:#86efac;">✓ All 5 Parlor Callsign Fonts won! Equip in Trophy Hall.</strong>`}
+              </div>
+            </div>
+          `;
+        })()}
 
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0;">
           <div style="background:rgba(15,23,42,0.85);border:1px solid rgba(56,189,248,0.4);border-radius:10px;padding:8px;">
@@ -1988,6 +2005,12 @@
               sd.owlWins = Number(sd.owlWins || 0) + 1;
               _owlStreak++;
               if (_owlStreak > Number(sd.owlBestStreak || 0)) sd.owlBestStreak = _owlStreak;
+              if (call === "tie" || (call === "higher" && pTotal === 12) || (call === "lower" && pTotal === 2)) {
+                sd.owlTieWins = Number(sd.owlTieWins || 0) + 1;
+              }
+              if (stake >= 1500) {
+                sd.owlHighStakeWins = Number(sd.owlHighStakeWins || 0) + 1;
+              }
 
               let bonusNote = "";
               if (call === "higher" && pTotal === 12) {
@@ -1999,8 +2022,19 @@
                 sd.rubies += 100;
                 bonusNote = " + 100 Rubies (Snake Eyes! Orin: 'Even the abyss pays its debts.')";
               }
+              let fontWonNote = "";
+              if (window.AchievementSystem && typeof window.AchievementSystem.checkAndUnlockCallsignFonts === "function") {
+                const newlyWon = window.AchievementSystem.checkAndUnlockCallsignFonts(sd);
+                if (newlyWon && newlyWon.length > 0) {
+                  const names = newlyWon.map(f => f.label).join(", ");
+                  fontWonNote = ` • ✒️ NEW CALLSIGN FONT: ${names}!`;
+                  if (typeof window.showToast === "function") {
+                    window.showToast(`✒️ Bubo awards Callsign Font: "${names}"! (Equip in Trophy Hall)`);
+                  }
+                }
+              }
               lastColor = "#4ade80";
-              lastMsg = `🦉 You called ${call.toUpperCase()} and nailed it! +${profit} Rubies (${mult.toFixed(2)}×)${bonusNote}`;
+              lastMsg = `🦉 You called ${call.toUpperCase()} and nailed it! +${profit} Rubies (${mult.toFixed(2)}×)${bonusNote}${fontWonNote}`;
             } else if (outcome === "tie" && call !== "tie") {
               lastColor = "#fde047";
               lastMsg = `⚖️ Dead Tie (${pTotal} vs ${oTotal})! Push — your ◆ ${stake} stake is returned.`;
