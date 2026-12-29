@@ -517,6 +517,7 @@
         dlgCard.style.display = "flex";
         if (speakerEl) speakerEl.textContent = `ASTRAL CALL • ${String(row.summon_name || "").toUpperCase()}`;
         if (barkEl) barkEl.textContent = `🔮 ${row.call_name}! ${row.voice_bark ? `"${row.voice_bark}"` : ""}`;
+        if (typeof window.syncCutinScrollArrows === "function") window.syncCutinScrollArrows();
       }
       fallbackTimer = setTimeout(cleanup, 2200);
     };
@@ -529,6 +530,7 @@
         dlgCard.style.display = "flex";
         if (speakerEl) speakerEl.textContent = `${String(row.summon_name || "").toUpperCase()} — ${String(row.call_name || "").toUpperCase()}`;
         if (barkEl) barkEl.textContent = String(row.voice_bark).startsWith("[") ? row.voice_bark : `"${row.voice_bark}"`;
+        if (typeof window.syncCutinScrollArrows === "function") window.syncCutinScrollArrows();
       } else {
         dlgCard.classList.add("hidden");
         dlgCard.style.display = "none";

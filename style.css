@@ -5812,3 +5812,107 @@ h1, h2, h3,
   background: linear-gradient(180deg, rgba(14, 116, 144, 0.55), rgba(15, 23, 42, 0.95));
   color: #f0f9ff;
 }
+
+
+/* ==========================================================================
+   v7.8.6 PARCHMENT DIALOGUE SCROLL ALIGNMENT & SUMMON CHATBOX FIX
+   - Uses auto-trimmed --dialogue-scroll-bg so outer PNG dead space never shifts layout
+   - Pins .cutin-speaker-badge to top border (position: absolute) so 2-line summon names
+     (e.g. "CAPTAIN BIGBEARD — ATOMIC BROADSIDE") never push dialogue off the bottom
+   - Widens horizontal safe-zone padding to 18.5% left / 18.5% right so quote text
+     sits cleanly inside the flat cream parchment, never bleeding onto wooden rollers
+   ========================================================================== */
+.cutin-dialogue-card {
+  position: fixed !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  width: 95% !important;
+  max-width: 472px !important;
+  min-height: 112px !important;
+  padding: 24px 18.5% 22px 18.5% !important;
+  box-sizing: border-box !important;
+  background-image: var(--dialogue-scroll-bg, url("assets/ui/dialogue_scroll_bg.png?v=7.8.6")) !important;
+  background-repeat: no-repeat !important;
+  background-position: center center !important;
+  background-size: 100% 100% !important;
+  display: flex;
+  flex-direction: column !important;
+  justify-content: center !important;
+  overflow: visible !important;
+}
+
+.cutin-dialogue-card.hidden {
+  display: none !important;
+}
+
+.cutin-dialogue-card.dock-bottom {
+  top: auto !important;
+  bottom: calc(54px + env(safe-area-inset-bottom)) !important;
+}
+
+.cutin-speaker-badge {
+  position: absolute !important;
+  top: -8px !important;
+  left: 17.5% !important;
+  max-width: 65% !important;
+  margin: 0 !important;
+  padding: 3px 10px !important;
+  border-radius: 5px !important;
+  background: linear-gradient(180deg, #3d2a1c 0%, #1e130a 100%) !important;
+  border: 1.5px solid #d4af37 !important;
+  color: #f7e6b8 !important;
+  font-size: 0.60rem !important;
+  font-weight: 800 !important;
+  line-height: 1.18 !important;
+  letter-spacing: 0.5px !important;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.72) !important;
+  z-index: 4 !important;
+  box-sizing: border-box !important;
+}
+
+.cutin-text-row {
+  width: 100% !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  margin-top: 4px !important;
+}
+
+.cutin-bark-text {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 0 2px !important;
+  height: auto !important;
+  max-height: calc(0.80rem * 1.32 * 3) !important;
+  overflow-y: auto !important;
+  overflow-wrap: break-word !important;
+  word-break: break-word !important;
+  font-size: 0.80rem !important;
+  line-height: 1.32 !important;
+  color: #2b1d12 !important;
+  font-weight: 700 !important;
+  font-style: italic !important;
+  text-shadow: 0 1px 0 rgba(255, 248, 224, 0.5) !important;
+}
+
+.cutin-scroll-btns {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  flex-shrink: 0;
+}
+
+.cutin-scroll-arrow {
+  width: 22px !important;
+  height: 20px !important;
+  min-height: 20px !important;
+  flex: 0 0 auto !important;
+  border-radius: 5px !important;
+  border: 1px solid #7c5c32 !important;
+  background: rgba(58, 39, 22, 0.88) !important;
+  color: #f7e6b8 !important;
+  font-size: 0.56rem !important;
+}
+

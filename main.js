@@ -3627,6 +3627,64 @@ window.autoTrimDockButtonBg = function () {
 };
 window.autoTrimDockButtonBg();
 
+window.autoTrimDialogueScrollBg = function () {
+ if (window._dialogueScrollTrimmed) return;
+ const img = new Image();
+ img.onload = function () {
+  try {
+   const nw = img.naturalWidth || 0;
+   const nh = img.naturalHeight || 0;
+   if (nw < 32 || nh < 32) return;
+   const c = document.createElement("canvas");
+   c.width = nw;
+   c.height = nh;
+   const ctx = c.getContext("2d");
+   if (!ctx) return;
+   ctx.drawImage(img, 0, 0);
+   const data = ctx.getImageData(0, 0, nw, nh).data;
+   let minX = nw, minY = nh, maxX = -1, maxY = -1;
+   for (let y = 0; y < nh; y++) {
+    const rowOff = y * nw * 4;
+    for (let x = 0; x < nw; x++) {
+     if (data[rowOff + x * 4 + 3] > 24) {
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
+     }
+    }
+   }
+   if (maxX <= minX || maxY <= minY) return;
+   const tw = maxX - minX + 1;
+   const th = maxY - minY + 1;
+   const out = document.createElement("canvas");
+   out.width = tw;
+   out.height = th;
+   out.getContext("2d").drawImage(c, minX, minY, tw, th, 0, 0, tw, th);
+   const trimmedUrl = out.toDataURL("image/png");
+   document.documentElement.style.setProperty("--dialogue-scroll-bg", `url("${trimmedUrl}")`);
+   document.documentElement.style.setProperty("--dialogue-scroll-aspect", `${tw} / ${th}`);
+   window._dialogueScrollTrimmed = true;
+  } catch (_) {}
+ };
+ img.src = "assets/ui/dialogue_scroll_bg.png?v=7.8.6";
+};
+window.autoTrimDialogueScrollBg();
+
+window.syncCutinScrollArrows = function () {
+ const barkEl = document.getElementById("cutin-bark-text");
+ const btnsEl = document.querySelector("#cutin-dialogue-card .cutin-scroll-btns");
+ if (!barkEl || !btnsEl) return;
+ barkEl.scrollTop = 0;
+ const checkOverflow = () => {
+  const needsScroll = (barkEl.scrollHeight - barkEl.clientHeight) > 4;
+  btnsEl.style.display = needsScroll ? "flex" : "none";
+ };
+ checkOverflow();
+ requestAnimationFrame(checkOverflow);
+ setTimeout(checkOverflow, 60);
+};
+
 const MAX_RUBIES = 9999999;
 window.formatHudRubies = function (val) {
  const clamped = Math.min(MAX_RUBIES, Math.max(0, Math.floor(Number(val) || 0)));
@@ -4706,6 +4764,10 @@ document.addEventListener("DOMContentLoaded", async () => {
  }
  if (cutinDn && cutinTxt) {
   cutinDn.addEventListener("click", (ev) => { ev.stopPropagation(); cutinTxt.scrollBy({ top: 48, behavior: "smooth" }); });
+ }
+ if (cutinTxt && typeof MutationObserver !== "undefined" && typeof window.syncCutinScrollArrows === "function") {
+  const barkObs = new MutationObserver(() => window.syncCutinScrollArrows());
+  barkObs.observe(cutinTxt, { childList: true, characterData: true, subtree: true });
  }
 
  const elVer = document.getElementById("credits-version");

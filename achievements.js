@@ -1543,13 +1543,95 @@
   };
 
   const _trimmedBgCache = {};
+  let _bgSliceResizeObs = null;
+
+  function ensureBgSliceResizeObserver() {
+    if (_bgSliceResizeObs || typeof ResizeObserver === "undefined") return _bgSliceResizeObs;
+    _bgSliceResizeObs = new ResizeObserver((entries) => {
+      entries.forEach((en) => {
+        const host = en.target;
+        if (host && typeof window._paintBgPanelNineSlice === "function") {
+          window._paintBgPanelNineSlice(host);
+        }
+      });
+    });
+    return _bgSliceResizeObs;
+  }
+
+  // Draws the trimmed background artwork onto a 3-slice canvas inside .ach-customize-bg-card so top crystal arches
+  // & bottom roots/pedestals ALWAYS render at 1:1 unstretched proportions while only the middle pillars scale!
+  window._paintBgPanelNineSlice = function (host) {
+    if (!host) return;
+    const cvs = host.querySelector(".ach-bg-slice-canvas");
+    const imgEl = host.querySelector(".ach-bg-panel-art");
+    if (!cvs || !imgEl) return;
+    const srcKey = imgEl.dataset.origSrc || imgEl.currentSrc || imgEl.src;
+    const cached = srcKey ? _trimmedBgCache[srcKey] : null;
+    const srcCanvas = cached && cached.canvas ? cached.canvas : null;
+    const sw = srcCanvas ? srcCanvas.width : (imgEl.naturalWidth || 0);
+    const sh = srcCanvas ? srcCanvas.height : (imgEl.naturalHeight || 0);
+    const drawSource = srcCanvas || imgEl;
+    if (!sw || !sh) return;
+
+    const rect = host.getBoundingClientRect();
+    const cw = Math.max(120, Math.round(rect.width || host.clientWidth || 400));
+    const ch = Math.max(160, Math.round(rect.height || host.clientHeight || 480));
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const pw = Math.round(cw * dpr);
+    const ph = Math.round(ch * dpr);
+    if (cvs.width !== pw || cvs.height !== ph) {
+      cvs.width = pw;
+      cvs.height = ph;
+    }
+    const ctx = cvs.getContext("2d");
+    if (!ctx) return;
+    ctx.clearRect(0, 0, pw, ph);
+
+    // Top decorative arch = top 24% of source art; Bottom decorative base = bottom 22% of source art
+    const sTopH = Math.round(sh * 0.24);
+    const sBotH = Math.round(sh * 0.22);
+    const sMidH = Math.max(4, sh - sTopH - sBotH);
+
+    // Render top & bottom caps at exact 1:1 horizontal scale (clamped to max 38% each on ultra-short dossier boxes)
+    const naturalScale = pw / sw;
+    const maxCapPx = Math.floor(ph * 0.38);
+    const dTopH = Math.min(maxCapPx, Math.round(sTopH * naturalScale));
+    const dBotH = Math.min(maxCapPx, Math.round(sBotH * naturalScale));
+    const dMidH = Math.max(2, ph - dTopH - dBotH);
+
+    // 1. Top Cap (1:1 proportions — zero vertical spear-stretching!)
+    ctx.drawImage(drawSource, 0, 0, sw, sTopH, 0, 0, pw, dTopH);
+    // 2. Middle Side Pillars & Backdrop (seamless stretch/compress to match active tab height)
+    ctx.drawImage(drawSource, 0, sTopH, sw, sMidH, 0, dTopH, pw, dMidH);
+    // 3. Bottom Base / Roots / Pedestal (1:1 proportions)
+    ctx.drawImage(drawSource, 0, sh - sBotH, sw, sBotH, 0, ph - dBotH, pw, dBotH);
+
+    cvs.style.opacity = "1";
+    imgEl.style.opacity = "0";
+  };
+
   window._autoTrimBgImg = function (imgEl) {
     if (!imgEl || imgEl.dataset.bgTrimmed === "1") return;
     const srcKey = imgEl.currentSrc || imgEl.src;
     if (!srcKey || srcKey.startsWith("data:")) { imgEl.dataset.bgTrimmed = "1"; return; }
+    imgEl.dataset.origSrc = srcKey;
+    const isPanelArt = imgEl.classList.contains("ach-bg-panel-art");
+    const attachPanelSlice = () => {
+      if (!isPanelArt) return;
+      const host = imgEl.closest(".ach-customize-bg-card");
+      if (host) {
+        const obs = ensureBgSliceResizeObserver();
+        if (obs) obs.observe(host);
+        window._paintBgPanelNineSlice(host);
+        requestAnimationFrame(() => window._paintBgPanelNineSlice(host));
+      }
+    };
     if (_trimmedBgCache[srcKey]) {
       imgEl.dataset.bgTrimmed = "1";
-      if (imgEl.src !== _trimmedBgCache[srcKey]) imgEl.src = _trimmedBgCache[srcKey];
+      if (!isPanelArt && imgEl.src !== _trimmedBgCache[srcKey].url) {
+        imgEl.src = _trimmedBgCache[srcKey].url;
+      }
+      attachPanelSlice();
       return;
     }
     try {
@@ -1598,13 +1680,13 @@
       imgEl.dataset.bgTrimmed = "1";
       const tw = Math.max(1, right - left + 1);
       const th = Math.max(1, bottom - top + 1);
-      if (tw >= w - 2 && th >= h - 2) return;
       const out = document.createElement("canvas");
       out.width = tw; out.height = th;
       out.getContext("2d").drawImage(c, left, top, tw, th, 0, 0, tw, th);
-      const url = out.toDataURL("image/png");
-      _trimmedBgCache[srcKey] = url;
-      imgEl.src = url;
+      const url = (tw < w - 2 || th < h - 2) ? out.toDataURL("image/png") : srcKey;
+      _trimmedBgCache[srcKey] = { url, canvas: out };
+      if (!isPanelArt && url !== srcKey) imgEl.src = url;
+      attachPanelSlice();
     } catch (_) {
       imgEl.dataset.bgTrimmed = "1";
     }
@@ -1697,7 +1779,7 @@
     if (!b || b.id === "default") {
       return `border-color:#475569;background:linear-gradient(155deg,rgba(15,23,42,0.96),rgba(30,41,59,0.92));padding:14px 12px;`;
     }
-    return `border-color:transparent;background:transparent;padding:96px 11.5% 98px 11.5%;`;
+    return `border-color:transparent;background:transparent;padding:118px 13.5% 118px 13.5%;`;
   }
 
   function getBackgroundImageCandidates(b) {
@@ -1722,7 +1804,7 @@
     const b = getBackgroundMeta(bgId);
     const cands = getBackgroundImageCandidates(b);
     if (!cands.length) return "";
-    return `<img src="${cands[0]}" alt="" class="ach-bg-panel-art" onload="window._autoTrimBgImg&&window._autoTrimBgImg(this);" data-fallbacks="${cands.slice(1).join('|')}" onerror="var l=(this.dataset.fallbacks||'').split('|').filter(Boolean);if(l.length){this.dataset.fallbacks=l.slice(1).join('|');this.src=l[0];}else{this.style.display='none';}" />`;
+    return `<canvas class="ach-bg-slice-canvas" aria-hidden="true"></canvas><img src="${cands[0]}" alt="" class="ach-bg-panel-art" onload="window._autoTrimBgImg&&window._autoTrimBgImg(this);" data-fallbacks="${cands.slice(1).join('|')}" onerror="var l=(this.dataset.fallbacks||'').split('|').filter(Boolean);if(l.length){this.dataset.fallbacks=l.slice(1).join('|');this.src=l[0];}else{this.style.display='none';if(this.previousElementSibling)this.previousElementSibling.style.display='none';}" />`;
   }
 
 
@@ -2344,6 +2426,7 @@
 
   // ==================== TROPHY HALL & LEADERBOARD MODAL UI ====================
   let activeMainTab = "trophies"; // "trophies" | "leaderboard"
+  let activeCosmeticSubTab = "callsign"; // "callsign" | "honors" | "scenery"
   let draftProfile = null;
   let activeTierFilter = "all";   // "all" | "regular" | "intermediate" | "hard" | "impossible" | "myth" | "unclaimed"
   let leaderboardLoading = false;
@@ -2402,9 +2485,13 @@
       .ach-player-banner-card.gold-plate{border-color:#fbbf24;box-shadow:0 0 18px rgba(251,191,36,0.28) inset}
       .ach-player-banner-card.plat-plate{border-color:#a5f3fc;box-shadow:0 0 22px rgba(165,243,252,0.34) inset}
       .ach-customize-bg-card{position:relative;overflow:hidden;flex-shrink:0;width:100%;box-sizing:border-box;background:transparent;border:1.5px solid #475569;border-radius:12px;padding:14px 12px;display:flex;flex-direction:column;gap:8px}
-      .ach-customize-bg-card.has-custom-bg::before{content:"";position:absolute;inset:84px 9.5% 86px 9.5%;border-radius:12px;background:rgba(8,12,24,0.46);box-shadow:0 0 18px rgba(8,12,24,0.45);pointer-events:none;z-index:1}
+      .ach-customize-bg-card.has-custom-bg::before{content:"";position:absolute;inset:108px 11.8% 108px 11.8%;border-radius:12px;background:rgba(8,12,24,0.56);border:1px solid rgba(148,163,184,0.18);box-shadow:0 0 18px rgba(8,12,24,0.55);pointer-events:none;z-index:1}
+      .ach-bg-slice-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;opacity:0;transition:opacity 0.12s ease}
       .ach-bg-panel-art{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none;z-index:0;opacity:1}
-      .ach-customize-bg-card > *:not(.ach-bg-panel-art){position:relative;z-index:2}
+      .ach-customize-bg-card > *:not(.ach-bg-panel-art):not(.ach-bg-slice-canvas){position:relative;z-index:2}
+      .ach-cosmetic-subtabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;width:100%;margin-bottom:2px}
+      .ach-cosmetic-subtab-btn{padding:6px 4px;border-radius:8px;border:1.5px solid rgba(100,116,139,0.55);background:rgba(9,13,22,0.86);color:#cbd5e1;font-size:0.60rem;font-weight:900;letter-spacing:0.35px;cursor:pointer;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:border-color 0.14s ease,background 0.14s ease,color 0.14s ease}
+      .ach-cosmetic-subtab-btn.active{border-color:#fbbf24;background:linear-gradient(180deg,#92400e 0%,#451a03 100%);color:#fef08a;box-shadow:0 0 10px rgba(251,191,36,0.32)}
       .ach-framed-avatar{position:relative;border-radius:10px;background:#020617;border:2px solid #fbbf24;display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden}
       .ach-avatar-frame-overlay{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none;z-index:2}
       .ach-card-frame-art{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none;z-index:3;opacity:1}
@@ -2794,109 +2881,134 @@
         </div>
       </div>
 
-      <!-- 2. Visually Separated Customization Panel (Wrapped by Custom Artwork Background) -->
+      <!-- 2. Visually Separated 3-Sub-Tab Customization Panel (3-Slice Unstretched Background + Deep Corner Safe Zones) -->
       <div class="ach-customize-bg-card ${activeDraftBg !== "default" ? "has-custom-bg" : ""}" style="margin-top:2px;${getBackgroundPanelStyle(activeDraftBg)}">
         ${renderBackgroundPanelArtHtml(activeDraftBg)}
+
+        <div class="ach-cosmetic-subtabs">
+          <button type="button" class="ach-cosmetic-subtab-btn ${activeCosmeticSubTab === "callsign" ? "active" : ""}" data-cos-subtab="callsign">✒️ CALLSIGN</button>
+          <button type="button" class="ach-cosmetic-subtab-btn ${activeCosmeticSubTab === "honors" ? "active" : ""}" data-cos-subtab="honors">🏅 BADGE &amp; TITLE</button>
+          <button type="button" class="ach-cosmetic-subtab-btn ${activeCosmeticSubTab === "scenery" ? "active" : ""}" data-cos-subtab="scenery">🖼️ FRAME &amp; SCENE</button>
+        </div>
+
         <div class="ach-prof-controls">
-          <div>
-            <div style="font-size:0.58rem;color:#cbd5e1;font-weight:800;margin-bottom:2px;text-shadow:0 1px 2px #000;">PUBLIC CALLSIGN</div>
-            <input id="ach-callsign-input" class="ach-input" maxlength="18" value="${escapeHtml(shownCallsign)}" placeholder="Enter callsign..." />
-          </div>
-          <div>
-            <div style="font-size:0.58rem;color:#cbd5e1;font-weight:800;margin-bottom:2px;text-shadow:0 1px 2px #000;">EQUIPPED BADGE (${badges.length})</div>
-            <select id="ach-badge-select" class="ach-select">
-              ${badges.map(b => `<option value="${escapeHtml(b.icon)}" ${b.icon === draftProfile.equippedBadge ? "selected" : ""}>${escapeHtml(b.label)} — ${escapeHtml(getBadgePassive(b.icon).label)}</option>`).join("")}
-            </select>
-          </div>
-          <div style="grid-column:1 / -1;">
-            <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.58rem;color:#cbd5e1;font-weight:800;margin-bottom:2px;text-shadow:0 1px 2px #000;">
-              <span>CALLSIGN INK COLOR (8 PRIMARY COLORS)</span>
-              <span style="color:${getCallsignColorMeta(draftProfile.equippedColor).hex};">${escapeHtml(getCallsignColorMeta(draftProfile.equippedColor).label)}</span>
+          ${activeCosmeticSubTab === "callsign" ? `
+            <div style="grid-column:1 / -1;">
+              <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.58rem;color:#cbd5e1;font-weight:800;margin-bottom:2px;text-shadow:0 1px 2px #000;">
+                <span>PUBLIC CALLSIGN</span>
+                <span style="color:#94a3b8;">Max 18 Chars</span>
+              </div>
+              <input id="ach-callsign-input" class="ach-input" maxlength="18" value="${escapeHtml(shownCallsign)}" placeholder="Enter callsign..." />
             </div>
-            <div class="ach-color-strip-8">
-              ${CALLSIGN_COLOR_CATALOG.map(c => `
-                <button type="button" class="ach-color-dot ${c.id === draftProfile.equippedColor ? "active" : ""}" data-cpick="${escapeHtml(c.id)}" title="${escapeHtml(c.label)}" style="background:${c.hex};color:${c.hex};"></button>
-              `).join("")}
-            </div>
-          </div>
-          <div style="grid-column:1 / -1;">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;font-size:0.58rem;color:#cbd5e1;font-weight:800;margin-bottom:3px;text-shadow:0 1px 2px #000;">
-              <span>CALLSIGN FONT (${unlockedFonts.length}/${CALLSIGN_FONT_CATALOG.length} UNLOCKED)</span>
-              <div style="display:flex;align-items:center;gap:5px;">
-                ${(window.ENABLE_DEBUG_MENU !== false && unlockedFonts.length < CALLSIGN_FONT_CATALOG.length)
-                  ? `<button type="button" id="btn-ach-dbg-unlock-fonts" class="hud-chip-btn" style="padding:2px 7px;font-size:0.55rem;border-color:#fde047;color:#fef08a;">🛠️ UNLOCK ALL 10</button>`
-                  : ""}
-                <span style="color:#fde047;">${escapeHtml(getCallsignFontMeta(draftProfile.equippedFont).label)}</span>
+            <div style="grid-column:1 / -1;">
+              <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.58rem;color:#cbd5e1;font-weight:800;margin-bottom:2px;text-shadow:0 1px 2px #000;">
+                <span>INK COLOR (8 PRIMARY)</span>
+                <span style="color:${getCallsignColorMeta(draftProfile.equippedColor).hex};">${escapeHtml(getCallsignColorMeta(draftProfile.equippedColor).label)}</span>
+              </div>
+              <div class="ach-color-strip-8">
+                ${CALLSIGN_COLOR_CATALOG.map(c => `
+                  <button type="button" class="ach-color-dot ${c.id === draftProfile.equippedColor ? "active" : ""}" data-cpick="${escapeHtml(c.id)}" title="${escapeHtml(c.label)}" style="background:${c.hex};color:${c.hex};"></button>
+                `).join("")}
               </div>
             </div>
-            <select id="ach-font-select" class="ach-select">
-              ${unlockedFonts.map(f => `<option value="${escapeHtml(f.id)}" ${f.id === draftProfile.equippedFont ? "selected" : ""}>${escapeHtml(f.label)} (${escapeHtml(f.source)})</option>`).join("")}
-            </select>
-            <div class="ach-font-strip">
-              ${CALLSIGN_FONT_CATALOG.map(f => {
-                const isUnl = unlockedFonts.some(u => u.id === f.id);
-                const isAct = f.id === draftProfile.equippedFont;
-                const sampleStyle = isUnl
-                  ? getCallsignInlineStyle(f.id, draftProfile.equippedColor || "ivory", 0.78)
-                  : `font-family:${f.family};font-weight:${f.weight};font-size:${(0.74 * Number(f.sizeEm || 1)).toFixed(2)}rem;letter-spacing:${f.letterSpacing};color:#94a3b8;${f.flairCss || ""}`;
-                return `
-                  <button type="button" class="ach-font-chip ${isAct ? "active" : ""} ${isUnl ? "" : "locked"}" data-fontpick="${escapeHtml(f.id)}" data-fontunl="${isUnl ? "1" : "0"}" title="${escapeHtml(f.label)}: ${escapeHtml(f.unlockDesc)}">
-                    <span style="${sampleStyle}">${isUnl ? escapeHtml(shownCallsign.slice(0, 12) || "Traveler") : `🔒 ${escapeHtml(f.label)}`}</span>
-                    <span style="font-size:0.50rem;font-weight:800;color:${isUnl ? "#cbd5e1" : "#fbbf24"};">${escapeHtml(isUnl ? f.label : f.source)}</span>
+            <div style="grid-column:1 / -1;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;font-size:0.58rem;color:#cbd5e1;font-weight:800;margin-bottom:3px;text-shadow:0 1px 2px #000;">
+                <span>FONT (${unlockedFonts.length}/${CALLSIGN_FONT_CATALOG.length})</span>
+                <div style="display:flex;align-items:center;gap:5px;">
+                  ${(window.ENABLE_DEBUG_MENU !== false && unlockedFonts.length < CALLSIGN_FONT_CATALOG.length)
+                    ? `<button type="button" id="btn-ach-dbg-unlock-fonts" class="hud-chip-btn" style="padding:2px 7px;font-size:0.55rem;border-color:#fde047;color:#fef08a;">🛠️ UNLOCK ALL 10</button>`
+                    : ""}
+                  <span style="color:#fde047;">${escapeHtml(getCallsignFontMeta(draftProfile.equippedFont).label)}</span>
+                </div>
+              </div>
+              <select id="ach-font-select" class="ach-select">
+                ${unlockedFonts.map(f => `<option value="${escapeHtml(f.id)}" ${f.id === draftProfile.equippedFont ? "selected" : ""}>${escapeHtml(f.label)} (${escapeHtml(f.source)})</option>`).join("")}
+              </select>
+              <div class="ach-font-strip">
+                ${CALLSIGN_FONT_CATALOG.map(f => {
+                  const isUnl = unlockedFonts.some(u => u.id === f.id);
+                  const isAct = f.id === draftProfile.equippedFont;
+                  const sampleStyle = isUnl
+                    ? getCallsignInlineStyle(f.id, draftProfile.equippedColor || "ivory", 0.78)
+                    : `font-family:${f.family};font-weight:${f.weight};font-size:${(0.74 * Number(f.sizeEm || 1)).toFixed(2)}rem;letter-spacing:${f.letterSpacing};color:#94a3b8;${f.flairCss || ""}`;
+                  return `
+                    <button type="button" class="ach-font-chip ${isAct ? "active" : ""} ${isUnl ? "" : "locked"}" data-fontpick="${escapeHtml(f.id)}" data-fontunl="${isUnl ? "1" : "0"}" title="${escapeHtml(f.label)}: ${escapeHtml(f.unlockDesc)}">
+                      <span style="${sampleStyle}">${isUnl ? escapeHtml(shownCallsign.slice(0, 12) || "Traveler") : `🔒 ${escapeHtml(f.label)}`}</span>
+                      <span style="font-size:0.50rem;font-weight:800;color:${isUnl ? "#cbd5e1" : "#fbbf24"};">${escapeHtml(isUnl ? f.label : f.source)}</span>
+                    </button>
+                  `;
+                }).join("")}
+              </div>
+            </div>
+          ` : ""}
+
+          ${activeCosmeticSubTab === "honors" ? `
+            <div style="grid-column:1 / -1;">
+              <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.58rem;color:#cbd5e1;font-weight:800;margin-bottom:2px;text-shadow:0 1px 2px #000;">
+                <span>EQUIPPED BADGE (${badges.length})</span>
+                <span style="color:#fde047;">${escapeHtml(getBadgePassive(draftProfile.equippedBadge).label)}</span>
+              </div>
+              <select id="ach-badge-select" class="ach-select">
+                ${badges.map(b => `<option value="${escapeHtml(b.icon)}" ${b.icon === draftProfile.equippedBadge ? "selected" : ""}>${escapeHtml(b.label)} — ${escapeHtml(getBadgePassive(b.icon).label)}</option>`).join("")}
+              </select>
+            </div>
+            <div class="ach-badge-grid-24">
+              ${badges.map(b => `<button type="button" class="ach-badge-png-pick" data-bpick="${escapeHtml(b.icon)}" title="${escapeHtml(b.label)}: ${escapeHtml(getBadgePassive(b.icon).label)}" style="width:36px;height:36px;border-radius:8px;padding:3px;background:rgba(2,6,23,0.88);border:1.5px solid ${b.icon === draftProfile.equippedBadge ? "#fde047" : "#334155"};box-shadow:${b.icon === draftProfile.equippedBadge ? "0 0 10px rgba(250,204,21,0.45)" : "none"};display:flex;align-items:center;justify-content:center;cursor:pointer;">${renderBadgeIconHtml(b.icon, 25)}</button>`).join("")}
+            </div>
+            <div style="grid-column:1 / -1;">
+              <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.58rem;color:#cbd5e1;font-weight:800;margin-bottom:2px;text-shadow:0 1px 2px #000;">
+                <span>TITLE (${titles.length} UNLOCKED)</span>
+                <span style="color:#38bdf8;">${escapeHtml(getTitlePassive(draftProfile.equippedTitle).label)}</span>
+              </div>
+              <select id="ach-title-select" class="ach-select">
+                ${titles.map(t => `<option value="${escapeHtml(t)}" ${t === draftProfile.equippedTitle ? "selected" : ""}>« ${escapeHtml(t)} » — ${escapeHtml(getTitlePassive(t).label)}</option>`).join("")}
+              </select>
+              <div style="display:flex;gap:5px;overflow-x:auto;padding:5px 1px 2px;-webkit-overflow-scrolling:touch;">
+                ${titles.map(t => `<button type="button" class="ach-title-pill-pick" data-tpick="${escapeHtml(t)}" title="${escapeHtml(getTitlePassive(t).label)}" style="background:none;border:none;padding:0;cursor:pointer;flex-shrink:0;opacity:${t === draftProfile.equippedTitle ? "1" : "0.68"};transform:${t === draftProfile.equippedTitle ? "scale(1.03)" : "none"};">${renderTitlePillHtml(t, true)}</button>`).join("")}
+              </div>
+            </div>
+          ` : ""}
+
+          ${activeCosmeticSubTab === "scenery" ? `
+            <div style="grid-column:1 / -1;">
+              <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.58rem;color:#cbd5e1;font-weight:800;margin-bottom:2px;text-shadow:0 1px 2px #000;">
+                <span>NAMEPLATE FRAME (${frames.length}/${FRAME_CATALOG.length})</span>
+                <span style="color:#fde047;">${escapeHtml(activeFrameMeta.label)}</span>
+              </div>
+              <select id="ach-frame-select" class="ach-select">
+                ${frames.map(f => `<option value="${escapeHtml(f.id)}" ${f.id === draftProfile.equippedFrame ? "selected" : ""}>${escapeHtml(f.label)} — ${escapeHtml(f.passive.label)}</option>`).join("")}
+              </select>
+              <div class="ach-frame-strip">
+                ${frames.map(f => `
+                  <button type="button" class="ach-frame-swatch ${f.id !== "default" ? "has-custom-frame " : ""}${f.id === activeDraftFrame ? "active" : ""}" data-fpick="${escapeHtml(f.id)}" title="${escapeHtml(f.label)}: ${escapeHtml(f.passive.label)}" style="${f.id === "default" ? getFrameCardStyle(f.id) : `border-color:transparent;${getFrameBackdropInlineStyle(f.id)}`}">
+                    ${(() => { const fc = getFrameImageCandidates(f); return fc.length ? `<img src="${fc[0]}" data-fallbacks="${fc.slice(1).join('|')}" alt="${escapeHtml(f.label)}" onload="window._autoTrimFrameImg&&window._autoTrimFrameImg(this);" onerror="var l=(this.dataset.fallbacks||'').split('|').filter(Boolean);if(l.length){this.dataset.fallbacks=l.slice(1).join('|');this.src=l[0];}else{this.style.display='none';}" />` : ""; })()}
+                    <span>${escapeHtml(f.label)}</span>
                   </button>
-                `;
-              }).join("")}
+                `).join("")}
+              </div>
             </div>
-          </div>
-          <div class="ach-badge-grid-24">
-            ${badges.map(b => `<button type="button" class="ach-badge-png-pick" data-bpick="${escapeHtml(b.icon)}" title="${escapeHtml(b.label)}: ${escapeHtml(getBadgePassive(b.icon).label)}" style="width:36px;height:36px;border-radius:8px;padding:3px;background:rgba(2,6,23,0.88);border:1.5px solid ${b.icon === draftProfile.equippedBadge ? "#fde047" : "#334155"};box-shadow:${b.icon === draftProfile.equippedBadge ? "0 0 10px rgba(250,204,21,0.45)" : "none"};display:flex;align-items:center;justify-content:center;cursor:pointer;">${renderBadgeIconHtml(b.icon, 25)}</button>`).join("")}
-          </div>
-          <div style="grid-column:1 / -1;">
-            <div style="font-size:0.58rem;color:#cbd5e1;font-weight:800;margin-bottom:2px;text-shadow:0 1px 2px #000;">EQUIPPED TITLE (${titles.length} UNLOCKED)</div>
-            <select id="ach-title-select" class="ach-select">
-              ${titles.map(t => `<option value="${escapeHtml(t)}" ${t === draftProfile.equippedTitle ? "selected" : ""}>« ${escapeHtml(t)} » — ${escapeHtml(getTitlePassive(t).label)}</option>`).join("")}
-            </select>
-            <div style="display:flex;gap:5px;overflow-x:auto;padding:5px 1px 2px;-webkit-overflow-scrolling:touch;">
-              ${titles.map(t => `<button type="button" class="ach-title-pill-pick" data-tpick="${escapeHtml(t)}" title="${escapeHtml(getTitlePassive(t).label)}" style="background:none;border:none;padding:0;cursor:pointer;flex-shrink:0;opacity:${t === draftProfile.equippedTitle ? "1" : "0.68"};transform:${t === draftProfile.equippedTitle ? "scale(1.03)" : "none"};">${renderTitlePillHtml(t, true)}</button>`).join("")}
+            <div style="grid-column:1 / -1;">
+              <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.58rem;color:#cbd5e1;font-weight:800;margin-bottom:2px;text-shadow:0 1px 2px #000;">
+                <span>PROFILE BACKGROUND (${backgrounds.length}/${BACKGROUND_CATALOG.length})</span>
+                <span style="color:#38bdf8;">${escapeHtml(activeBgMeta.label)}</span>
+              </div>
+              <select id="ach-bg-select" class="ach-select">
+                ${backgrounds.map(bg => `<option value="${escapeHtml(bg.id)}" ${bg.id === activeDraftBg ? "selected" : ""}>${escapeHtml(bg.label)} — ${escapeHtml(bg.passive.label)}</option>`).join("")}
+              </select>
+              <div class="ach-frame-strip">
+                ${backgrounds.map(bg => {
+                  const bgCands = getBackgroundImageCandidates(bg);
+                  return `
+                    <button type="button" class="ach-frame-swatch ach-bg-swatch ${bg.id === activeDraftBg ? "active" : ""}" data-bgpick="${escapeHtml(bg.id)}" title="${escapeHtml(bg.label)}: ${escapeHtml(bg.passive.label)}" style="${getBackgroundSwatchStyle(bg.id)}">
+                      ${bgCands.length ? `<img src="${bgCands[0]}" data-fallbacks="${bgCands.slice(1).join('|')}" alt="${escapeHtml(bg.label)}" onload="window._autoTrimBgImg&&window._autoTrimBgImg(this);" onerror="var l=(this.dataset.fallbacks||'').split('|').filter(Boolean);if(l.length){this.dataset.fallbacks=l.slice(1).join('|');this.src=l[0];}else{this.style.display='none';}" />` : ""}
+                      <span>${escapeHtml(bg.label)}</span>
+                    </button>
+                  `;
+                }).join("")}
+              </div>
             </div>
-          </div>
-          <div style="grid-column:1 / -1;">
-            <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.58rem;color:#cbd5e1;font-weight:800;margin-bottom:2px;text-shadow:0 1px 2px #000;">
-              <span>LEADERBOARD FRAME (${frames.length}/${FRAME_CATALOG.length} UNLOCKED)</span>
-              <span style="color:#fde047;">Active: ${escapeHtml(activeFrameMeta.label)}</span>
-            </div>
-            <select id="ach-frame-select" class="ach-select">
-              ${frames.map(f => `<option value="${escapeHtml(f.id)}" ${f.id === draftProfile.equippedFrame ? "selected" : ""}>${escapeHtml(f.label)} — ${escapeHtml(f.passive.label)}</option>`).join("")}
-            </select>
-            <div class="ach-frame-strip">
-              ${frames.map(f => `
-                <button type="button" class="ach-frame-swatch ${f.id !== "default" ? "has-custom-frame " : ""}${f.id === activeDraftFrame ? "active" : ""}" data-fpick="${escapeHtml(f.id)}" title="${escapeHtml(f.label)}: ${escapeHtml(f.passive.label)}" style="${f.id === "default" ? getFrameCardStyle(f.id) : `border-color:transparent;${getFrameBackdropInlineStyle(f.id)}`}">
-                  ${(() => { const fc = getFrameImageCandidates(f); return fc.length ? `<img src="${fc[0]}" data-fallbacks="${fc.slice(1).join('|')}" alt="${escapeHtml(f.label)}" onload="window._autoTrimFrameImg&&window._autoTrimFrameImg(this);" onerror="var l=(this.dataset.fallbacks||'').split('|').filter(Boolean);if(l.length){this.dataset.fallbacks=l.slice(1).join('|');this.src=l[0];}else{this.style.display='none';}" />` : ""; })()}
-                  <span>${escapeHtml(f.label)}</span>
-                </button>
-              `).join("")}
-            </div>
-          </div>
-          <div style="grid-column:1 / -1;">
-            <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.58rem;color:#cbd5e1;font-weight:800;margin-bottom:2px;text-shadow:0 1px 2px #000;">
-              <span>PROFILE BACKGROUND (${backgrounds.length}/${BACKGROUND_CATALOG.length} UNLOCKED)</span>
-              <span style="color:#38bdf8;">Active: ${escapeHtml(activeBgMeta.label)}</span>
-            </div>
-            <select id="ach-bg-select" class="ach-select">
-              ${backgrounds.map(bg => `<option value="${escapeHtml(bg.id)}" ${bg.id === activeDraftBg ? "selected" : ""}>${escapeHtml(bg.label)} — ${escapeHtml(bg.passive.label)}</option>`).join("")}
-            </select>
-            <div class="ach-frame-strip">
-              ${backgrounds.map(bg => {
-                const bgCands = getBackgroundImageCandidates(bg);
-                return `
-                  <button type="button" class="ach-frame-swatch ach-bg-swatch ${bg.id === activeDraftBg ? "active" : ""}" data-bgpick="${escapeHtml(bg.id)}" title="${escapeHtml(bg.label)}: ${escapeHtml(bg.passive.label)}" style="${getBackgroundSwatchStyle(bg.id)}">
-                    ${bgCands.length ? `<img src="${bgCands[0]}" data-fallbacks="${bgCands.slice(1).join('|')}" alt="${escapeHtml(bg.label)}" onload="window._autoTrimBgImg&&window._autoTrimBgImg(this);" onerror="var l=(this.dataset.fallbacks||'').split('|').filter(Boolean);if(l.length){this.dataset.fallbacks=l.slice(1).join('|');this.src=l[0];}else{this.style.display='none';}" />` : ""}
-                    <span>${escapeHtml(bg.label)}</span>
-                  </button>
-                `;
-              }).join("")}
-            </div>
-          </div>
+          ` : ""}
+
           <div style="grid-column:1 / -1;display:flex;gap:6px;margin-top:2px;">
             <button type="button" id="btn-ach-save-profile" class="ach-claim-btn" style="flex:1;padding:7px;" ${isDirty ? "" : "disabled"}>${isDirty ? "💾 SAVE PROFILE" : "✓ SAVED"}</button>
             ${isDirty ? `<button type="button" id="btn-ach-revert-profile" class="hud-chip-btn">REVERT</button>` : ""}
@@ -2906,7 +3018,7 @@
         <div class="ach-master-bar-wrap">
           <div class="ach-master-bar-labels" style="text-shadow:0 1px 2px #000;">
             <span>Master Trophy Progress</span>
-            <span>${unlockedTotal} / ${ACHIEVEMENTS.length} (${pct}%) • Best Die Streak: ${Number(a.stats.bestDiceStreak || 0)}x</span>
+            <span>${unlockedTotal} / ${ACHIEVEMENTS.length} (${pct}%) • Best Die: ${Number(a.stats.bestDiceStreak || 0)}x</span>
           </div>
           <div class="ach-bar-track"><div class="ach-bar-fill" style="width:${pct}%"></div></div>
         </div>
@@ -2921,6 +3033,14 @@
         ${cardsHtml || `<div class="modal-desc" style="text-align:center;padding:16px 0;">No achievements in this filter right now.</div>`}
       </div>
     `;
+
+    // Bind 3 cosmetic sub-tabs
+    bodyEl.querySelectorAll(".ach-cosmetic-subtab-btn[data-cos-subtab]").forEach(btn => {
+      btn.onclick = () => {
+        activeCosmeticSubTab = btn.dataset.cosSubtab || "callsign";
+        renderModal();
+      };
+    });
 
     // Bind profile inputs (staged in draftProfile until SAVE is clicked)
     const csInput = document.getElementById("ach-callsign-input");
