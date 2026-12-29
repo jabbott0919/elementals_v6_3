@@ -976,10 +976,44 @@
         padding: 0;
         -webkit-tap-highlight-color: transparent;
       }
+      .or-bookshelf-hotspot {
+        position: absolute;
+        z-index: 8;
+        background: transparent;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        padding: 0;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .or-bookshelf-hotspot.shelf-top {
+        left: 20.5%;
+        top: 38.2%;
+        width: 52%;
+        height: 11.8%;
+      }
+      .or-bookshelf-hotspot.shelf-mid {
+        left: 24.5%;
+        top: 50%;
+        width: 28.5%;
+        height: 7.2%;
+      }
+      .or-bookshelf-hotspot.shelf-low {
+        left: 26%;
+        top: 57.2%;
+        width: 18.5%;
+        height: 10.8%;
+      }
+      .or-bookshelf-hotspot.shelf-alcove {
+        left: 16.5%;
+        top: 15%;
+        width: 11.2%;
+        height: 8.2%;
+      }
       .or-study-speech-bubble {
         position: absolute;
-        left: 10px;
-        right: 10px;
+        left: 15%;
+        right: 15%;
         top: 23.5%;
         z-index: 9;
         background: rgba(9, 13, 28, 0.50);
@@ -1000,6 +1034,9 @@
         color: #fde047;
         text-transform: uppercase;
         text-shadow: 0 1px 4px rgba(0,0,0,0.9);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
       .or-study-text-row {
         display: flex;
@@ -1136,8 +1173,8 @@
 
   function buildHubStageDom(modal) {
     ensureHubStyles();
-    if (modal.dataset.orV724 === "1") return;
-    modal.dataset.orV724 = "1";
+    if (modal.dataset.orV725 === "1") return;
+    modal.dataset.orV725 = "1";
     modal.className = "or-stage-backdrop hidden";
     modal.style.cssText = "display:none;";
 
@@ -1173,6 +1210,10 @@
           <button type="button" id="btn-or-telescope-hotspot" class="or-telescope-hotspot" title="Orin's Brass Telescope — Trace Summon Constellations" aria-label="Peer through Orin's Telescope"><span class="or-chart-sparkle sp1">✦</span><span class="or-chart-sparkle sp2">✧</span><span class="or-chart-sparkle sp3">✦</span></button>
           <button type="button" id="btn-or-starchart-hotspot" class="or-wall-starchart-hotspot" title="Orin's Framed Starchart — 5-Ring Astrolabe Puzzle (◆ +50 Rubies)" aria-label="Play Orin's 5-Ring Starchart Puzzle"><span class="or-chart-sparkle sp1">✦</span><span class="or-chart-sparkle sp2" style="animation-delay:2.2s;">✧</span></button>
           <button type="button" id="btn-or-owl-hotspot" class="or-owl-hotspot" aria-label="Play The Owl's Wager"></button>
+          <button type="button" class="or-bookshelf-hotspot shelf-alcove" title="Orin's Bookshelf — Open Guidebook" aria-label="Open Guidebook"></button>
+          <button type="button" class="or-bookshelf-hotspot shelf-top" title="Orin's Bookshelf — Open Guidebook" aria-label="Open Guidebook"></button>
+          <button type="button" class="or-bookshelf-hotspot shelf-mid" title="Orin's Bookshelf — Open Guidebook" aria-label="Open Guidebook"></button>
+          <button type="button" class="or-bookshelf-hotspot shelf-low" title="Orin's Bookshelf — Open Guidebook" aria-label="Open Guidebook"></button>
           <div id="or-study-speech" class="or-study-speech-bubble">
             <div class="or-study-speaker">🔮 Archivist Orin</div>
             <div class="or-study-text-row">
@@ -1394,6 +1435,115 @@
     return getOrinLine(`ORIN_RIDDLE_SB0${idx}`, ORIN_STUDY_DIALOGUE.riddles[bId] || ORIN_STUDY_DIALOGUE.statusSealed);
   }
 
+  function openGuidebookFromStudy() {
+    const isVisible = (el) => {
+      if (!el || el.classList.contains("hidden")) return false;
+      const cs = window.getComputedStyle(el);
+      return cs.display !== "none" && cs.visibility !== "hidden" && cs.opacity !== "0";
+    };
+
+    const getCandidateModals = () =>
+      Array.from(
+        document.querySelectorAll(
+          "#modal-codex, #codex-modal, #modal-encyclopedia, #encyclopedia-modal, #modal-astral-cloud, #astral-cloud-modal, #modal-guidebook, #guidebook-modal, .codex-backdrop, .codex-modal-backdrop, .codex-overlay, .encyclopedia-backdrop, .encyclopedia-modal, .modal-backdrop"
+        )
+      ).filter(
+        (el) =>
+          el.id !== "modal-other-realm" &&
+          !el.closest("#modal-other-realm") &&
+          !/recipe/i.test(el.id || "")
+      );
+
+    const beforeVisible = new Set(getCandidateModals().filter(isVisible));
+
+    const elevateGuidebookModal = () => {
+      const nowVisible = getCandidateModals().filter(isVisible);
+      const newlyOpened = nowVisible.filter((el) => !beforeVisible.has(el));
+      const targets =
+        newlyOpened.length > 0
+          ? newlyOpened
+          : nowVisible.filter((el) =>
+              /codex|encyclopedia|guidebook|astral-cloud/i.test(
+                `${el.id || ""} ${el.className || ""}`
+              )
+            );
+
+      targets.forEach((el) => {
+        if (el.closest("#ui-board")) {
+          const host = document.getElementById("game-shell") || document.body;
+          host.appendChild(el);
+        }
+        const curZ = Number(window.getComputedStyle(el).zIndex || 0);
+        if (!curZ || curZ < 136) {
+          el.style.zIndex = "136";
+        }
+      });
+      return targets.length > 0;
+    };
+
+    const apiObjects = [
+      window.AetherguardEncyclopedia,
+      window.AstralEncyclopedia,
+      window.EncyclopediaModal,
+      window.Encyclopedia,
+      window.GuidebookModal,
+      window.Guidebook,
+      window.AstralCodex,
+      window.CodexModal,
+      window.Codex,
+      window.AstralCloud
+    ];
+
+    let triggered = false;
+    for (const api of apiObjects) {
+      if (!api) continue;
+      const fn = api.open || api.openModal || api.show;
+      if (typeof fn === "function") {
+        fn.call(api);
+        triggered = true;
+        break;
+      }
+    }
+
+    if (!triggered) {
+      const globalFns = [
+        window.openAetherguardEncyclopedia,
+        window.openEncyclopedia,
+        window.openGuidebook,
+        window.openAstralCodex,
+        window.openCodex,
+        window.openCodexModal,
+        window.openAstralCloud
+      ];
+      for (const fn of globalFns) {
+        if (typeof fn === "function") {
+          fn();
+          triggered = true;
+          break;
+        }
+      }
+    }
+
+    if (!elevateGuidebookModal()) {
+      const hudBtn =
+        document.querySelector(
+          "#btn-open-encyclopedia, #btn-encyclopedia, #btn-open-guidebook, #btn-guidebook, #btn-open-codex, #btn-codex, #btn-astral-cloud, #btn-open-cloud, #btn-cloud"
+        ) ||
+        Array.from(
+          document.querySelectorAll("#ui-board .board-action-bar button, #ui-board button")
+        ).find((b) => {
+          if (b.id === "btn-other-realm" || /recipe/i.test(b.id || "")) return false;
+          const meta = `${b.id || ""} ${b.title || ""} ${b.getAttribute("aria-label") || ""} ${b.innerHTML || ""}`;
+          return /encyclopedia|guidebook|codex|ui_cloud|astral[\s_-]*cloud/i.test(meta);
+        });
+      if (hudBtn) hudBtn.click();
+    }
+
+    elevateGuidebookModal();
+    requestAnimationFrame(elevateGuidebookModal);
+    setTimeout(elevateGuidebookModal, 40);
+  }
+
   function wireOrinStudyButtons(modal) {
     if (!modal || modal.dataset.orinWired === "1") return;
     modal.dataset.orinWired = "1";
@@ -1409,6 +1559,9 @@
     if (wallChartBtn) {
       wallChartBtn.onclick = () => openStarchartRingsModal();
     }
+    modal.querySelectorAll(".or-bookshelf-hotspot").forEach(shelfBtn => {
+      shelfBtn.onclick = () => openGuidebookFromStudy();
+    });
     const owlBtn = modal.querySelector("#btn-or-owl-hotspot");
     if (owlBtn) {
       let _owlHoldTimer = null;
