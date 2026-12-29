@@ -220,7 +220,8 @@
       "People assume an archivist knows every secret in the cosmos. Mostly I just know where I put the spare inkwell and which floorboards creak.",
       "Mal keeps trying to optimize my bookshelf by color. I told him the fourth shelf is holding back a minor rift—he said it would look nicer in chronological order.",
       "Gen asked if it ever snows in the Other Realm. I told her only when Chronos-Null gets nostalgic—and then she stared at the telescope for ten minutes straight.",
-      "You four have lasted longer out there than the last three 'chosen' expeditions combined. I'd clap, but I'm holding a very fragile teacup and a very grumpy owl."
+      "You four have lasted longer out there than the last three 'chosen' expeditions combined. I'd clap, but I'm holding a very fragile teacup and a very grumpy owl.",
+      "If you pry any torn star-chart scraps off a Realm Boss, go ahead and peer through the brass telescope up on the balcony. Align the constellations yourself—just don't smudge the lens like Beefstew."
     ],
     fourCrownsCleared: "All four seals broken, all four crowns claimed… Technically that leaves only one Realm Sovereign undefeated in this pocket of the sky, and I am far too fond of this teacup to duel you for my cardigan. Keep your blades sheathed—you've more than earned our blessing.",
     lore: {
@@ -764,15 +765,16 @@
         background: #05060f;
       }
       .or-hut-view.hidden { display: none !important; }
-      .or-bookshelf-hotspot {
+      .or-telescope-hotspot {
         position: absolute;
-        left: 1.5%;
-        top: 39.5%;
-        width: 19.5%;
-        height: 15.5%;
-        z-index: 9;
+        left: 28%;
+        top: 9.5%;
+        width: 39%;
+        height: 14%;
+        z-index: 10;
         background: transparent;
         border: none;
+        border-radius: 14px;
         cursor: pointer;
         padding: 0;
         -webkit-tap-highlight-color: transparent;
@@ -788,9 +790,9 @@
         transform: scale(0.3) rotate(0deg);
         animation: orChartSparkle 4.5s ease-in-out infinite;
       }
-      .or-chart-sparkle.sp1 { left: 18%; top: 16%; animation-delay: 0s; font-size: 14px; }
-      .or-chart-sparkle.sp2 { right: 16%; bottom: 22%; animation-delay: 1.5s; font-size: 11px; color: #e0f2fe; }
-      .or-chart-sparkle.sp3 { left: 52%; top: 44%; animation-delay: 3.1s; font-size: 10px; }
+      .or-chart-sparkle.sp1 { right: 12%; top: 14%; animation-delay: 0s; font-size: 14px; }
+      .or-chart-sparkle.sp2 { left: 18%; bottom: 16%; animation-delay: 1.5s; font-size: 11px; color: #e0f2fe; }
+      .or-chart-sparkle.sp3 { left: 54%; top: 38%; animation-delay: 3.1s; font-size: 10px; }
       @keyframes orChartSparkle {
         0%, 72%, 100% { opacity: 0; transform: scale(0.3) rotate(0deg); }
         80% { opacity: 1; transform: scale(1.15) rotate(22deg); }
@@ -971,8 +973,8 @@
 
   function buildHubStageDom(modal) {
     ensureHubStyles();
-    if (modal.dataset.orV723 === "1") return;
-    modal.dataset.orV723 = "1";
+    if (modal.dataset.orV724 === "1") return;
+    modal.dataset.orV724 = "1";
     modal.className = "or-stage-backdrop hidden";
     modal.style.cssText = "display:none;";
 
@@ -1005,7 +1007,7 @@
             <div class="or-title-pill">🔮 ORIN'S STUDY</div>
             <button id="btn-or-hut-close" type="button" class="modal-close-btn">✕</button>
           </div>
-          <button type="button" id="btn-or-bookshelf-hotspot" class="or-bookshelf-hotspot" title="Orin's Astral Starchart — Unseal Summon Stones" aria-label="Open Orin's Astral Starchart"><span class="or-chart-sparkle sp1">✦</span><span class="or-chart-sparkle sp2">✧</span><span class="or-chart-sparkle sp3">✦</span></button>
+          <button type="button" id="btn-or-telescope-hotspot" class="or-telescope-hotspot" title="Orin's Brass Telescope — Peer into the Astral Starchart" aria-label="Peer through Orin's Telescope"><span class="or-chart-sparkle sp1">✦</span><span class="or-chart-sparkle sp2">✧</span><span class="or-chart-sparkle sp3">✦</span></button>
           <button type="button" id="btn-or-owl-hotspot" class="or-owl-hotspot" aria-label="Play The Owl's Wager"></button>
           <div id="or-study-speech" class="or-study-speech-bubble">
             <div class="or-study-speaker">🔮 Archivist Orin</div>
@@ -1024,7 +1026,6 @@
               <button type="button" class="or-study-chip gold or-folder-tab" data-orin-folder="riddles">🧩 Orin's Riddles</button>
               <button type="button" class="or-study-chip or-folder-tab" data-orin-folder="rift">🌌 The Rift</button>
               <button type="button" class="or-study-chip or-folder-tab" data-orin-folder="banter">💬 Friendly Banter</button>
-              <button type="button" class="or-study-chip gold or-folder-tab full" data-orin-folder="starchart" style="grid-column:1 / -1;">✨ Orin's Starchart (Unseal Summons)</button>
             </div>
             <div id="or-folder-panel" class="or-folder-panel hidden">
               <div id="or-panel-lore" class="or-panel-group hidden">
@@ -1229,14 +1230,11 @@
   function wireOrinStudyButtons(modal) {
     if (!modal || modal.dataset.orinWired === "1") return;
     modal.dataset.orinWired = "1";
-    const shelfBtn = modal.querySelector("#btn-or-bookshelf-hotspot");
-    if (shelfBtn) {
-      shelfBtn.onclick = () => {
+    const telescopeBtn = modal.querySelector("#btn-or-telescope-hotspot");
+    if (telescopeBtn) {
+      telescopeBtn.onclick = () => {
         if (window.SummonSystem && typeof window.SummonSystem.openStarchartModal === "function") {
-          setOrinStudyText("Ah, consulting the torn Star Manuscripts? Each Realm Boss guards a lost vellum scrap—match your chart's True North (✦N) to my rotated telescope lens and trace the stars in sequence to unseal their Summoning Stones.", "✨ Orin's Starchart");
           window.SummonSystem.openStarchartModal();
-        } else if (window.GameGuideModal && typeof window.GameGuideModal.open === "function") {
-          window.GameGuideModal.open(0);
         }
       };
     }
@@ -1344,13 +1342,6 @@
       banter: modal.querySelector("#or-panel-banter")
     };
     const setActiveFolder = (key) => {
-      if (key === "starchart") {
-        if (window.SummonSystem && typeof window.SummonSystem.openStarchartModal === "function") {
-          setOrinStudyText("Piece together Torn Star-Chart Scraps from Realm Bosses (or test your intuition early!) on Orin's rotated 28-star lens!", "✨ Orin's Starchart");
-          window.SummonSystem.openStarchartModal();
-        }
-        return;
-      }
       if (key === "riddles") {
         openRiddlesModal();
         return;
