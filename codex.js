@@ -1,5 +1,5 @@
 // codex.js — Elementals v7.7.51 "The Astral Cloud & The Aetherguard Encyclopedia (+ Board Tile Legend & Collectible Inspector Popups)"
-// Rulebook Guide (with Full Cover & Spoiler-Free Forge) + 8-Volume Paginated Collector's Tomes:
+// Rulebook Guide (with Full Cover & Spoiler-Free Forge) + 10-Volume Paginated Collector's Tomes:
 // Every Volume flows like a real book: Front Cover -> Dedicated Chapter Pages -> Back Cover -> Next Volume's Front Cover!
 (function () {
   let currentPage = 0;
@@ -515,7 +515,7 @@
     vol_07_cosmetics: ["vol_07_cosmetics", "vol_07_prestige", "vol_07_prestige_honors", "vol_7_cosmetics", "vol_07"],
     vol_08_denizens:  ["vol_08_denizens", "vol_08_realm_denizens", "vol_08_npcs", "vol_08_npc", "vol_8_denizens", "vol_08"],
     vol_09_summons:   ["vol_09_summons", "vol_09_astral_summons", "vol_9_summons", "vol_09"],
-    vol_10_gemstones: ["vol_10_gemstones", "vol_10_gems", "vol_10_astral_gemstones", "vol_10"]
+    vol_10_gemstones: ["vol_10_gemstones", "vol_10_gems", "vol_10_astral_gemstones", "vol_10", "vol_10_gem", "vol10_gemstones", "vol10_gems"]
   };
 
   const _resolvedVolCoverCache = {};
@@ -523,13 +523,13 @@
   function getVolumeCoverCandidates(slug, isBack = false) {
     const roots = VOLUME_SLUG_ALIASES[slug] || [slug];
     const exts = ["png", "jpg", "jpeg", "PNG", "JPG", "JPEG", "webp"];
-    const dirs = ["assets/ui/volumes", "assets/volumes", "assets/ui"];
+    const dirs = ["assets/ui/volumes", "assets/volumes", "assets/ui", "assets/gems"];
     const out = [];
     dirs.forEach(d => {
       roots.forEach(r => {
         const names = isBack ? [`${r}_back`, `${r}-back`, `${r}back`] : [r];
         names.forEach(n => {
-          exts.forEach(ext => out.push(`${d}/${n}.${ext}?v=7.7.45`));
+          exts.forEach(ext => out.push(`${d}/${n}.${ext}?v=7.8.7`));
         });
       });
     });
@@ -698,7 +698,7 @@
           <button type="button" class="cx-toc-row" data-cx-go="11"><span>X. The Other Realm</span><b>p. 12</b></button>
           <button type="button" class="cx-toc-row" data-cx-go="12"><span>XI. Board Tile &amp; Icon Codex</span><b>p. 13</b></button>
         </div>
-        <p class="cx-tip">💡 Swipe left/right or tap the chapter tabs along the right edge to flip pages. Tap <b>The Aetherguard Encyclopedia</b> bookshelf button on the board for your 8 Collector's Volumes!</p>
+        <p class="cx-tip">💡 Swipe left/right or tap the chapter tabs along the right edge to flip pages. Tap <b>The Aetherguard Encyclopedia</b> bookshelf button on the board for your 10 Collector's Volumes!</p>
       `
     },
     // 2: The Mission & The Board
@@ -934,7 +934,7 @@
             title: "HUD & Navigation",
             items: [
               ["ui_cloud", "☁️", "The Astral Cloud", "Opens Orin's Field Guidebook & rule reference."],
-              ["ui_encyclopedia_icon", "📚", "Aetherguard Encyclopedia", "Opens the 8-Volume Collector's Tomes."],
+              ["ui_encyclopedia_icon", "📚", "Aetherguard Encyclopedia", "Opens the 10-Volume Collector's Tomes."],
               ["ui_bag", "🎒", "Inventory / Bag", "Weapons, armor, accessories, cooked meals, items & relics."],
               ["ui_party", "🛡️", "Party / Armory", "Tap Party or any hero portrait to open Character Sheets."],
               ["ui_forge", "🔨", "Astral Forge", "Permanent slot tempering (+1 to +5 Sovereign)."],
@@ -2508,34 +2508,55 @@
     const isDisc = (g) => (window.GemSystem && typeof window.GemSystem.isGemDiscovered === "function")
       ? window.GemSystem.isGemDiscovered(g.gem_id, sd)
       : false;
-    const discTotal = catalog.filter(isDisc).length;
 
-    const renderTierPage = (tierNum, title, subtitle) => {
+    const renderTierPage = (tierNum, romanNum, shortTab, title, subtitle) => {
       const rows = catalog.filter(g => Number(g.tier_num) === tierNum);
+      const tierDisc = rows.filter(isDisc).length;
+      const borderCol = tierNum === 3 ? "#facc15" : (tierNum === 2 ? "#38bdf8" : "#64748b");
+
       return {
-        kicker: "Volume X • Astral Gemstones",
+        tabLabel: `${romanNum}. ${shortTab} (${tierDisc}/${rows.length})`,
+        kicker: `CHAPTER ${romanNum}`,
         title,
-        body: `
-          <div class="cx-sub">${subtitle} (${discTotal}/${catalog.length} Discovered) • Heroes awaken 5 Gem Sockets at <b>10 / 20 / 30 / 40 / 50</b> Forge Tempers.</div>
+        subtitle: `${subtitle} • Heroes awaken 5 Gem Sockets at 10 / 20 / 30 / 40 / 50 Forge Tempers.`,
+        countBadge: `${tierDisc} / ${rows.length}`,
+        bodyHtml: () => `
           <div class="cx-grid-2">
             ${rows.map(g => {
               const owned = isDisc(g);
               const cands = (window.GemSystem && typeof window.GemSystem.getGemIconCandidates === "function")
                 ? window.GemSystem.getGemIconCandidates(g)
-                : [];
+                : [`assets/gems/${String(g.icon_slug || g.gem_id || "").toLowerCase()}.png`];
               const totalCnt = (window.GemSystem && typeof window.GemSystem.getTotalOwnedGemCount === "function")
                 ? window.GemSystem.getTotalOwnedGemCount(g.gem_id, sd)
                 : 0;
-              const inspId = registerInspectable("gemstone", { row: g, owned, cands });
+              const socketedHeroes = [];
+              if (owned && Array.isArray(sd.party) && window.GemSystem) {
+                sd.party.forEach(h => {
+                  const unlocked = window.GemSystem.getHeroUnlockedSocketCount(h, sd);
+                  const socks = window.GemSystem.ensureHeroGemSockets(h);
+                  let cnt = 0;
+                  for (let i = 0; i < unlocked; i++) {
+                    if (socks[i] && String(socks[i]).toLowerCase() === String(g.gem_id).toLowerCase()) cnt++;
+                  }
+                  if (cnt > 0) socketedHeroes.push(cnt > 1 ? `${h.name} ×${cnt}` : h.name);
+                });
+              }
+              const iKey = registerInspectEntry({ kind: "gemstone", row: g, owned, cands });
               return `
-                <div class="cx-card cx-inspect-card" data-cx-inspect="${inspId}" style="display:flex;align-items:center;gap:8px;padding:7px;cursor:pointer;${owned ? "" : "opacity:0.62;"}">
-                  <div style="width:44px;height:44px;flex-shrink:0;border-radius:8px;background:rgba(15,23,42,0.85);display:flex;align-items:center;justify-content:center;border:1px solid ${tierNum === 3 ? "#facc15" : (tierNum === 2 ? "#38bdf8" : "#64748b")};">
-                    ${renderSmartImgHtml(cands, { alt: owned ? g.gem_name : "???", style: `width:38px;height:38px;object-fit:contain;${owned ? "" : "filter:brightness(0.08);"}`, fallbackGlyph: "💎" })}
+                <div class="cx-mini-card" data-cx-inspect="${iKey}" style="flex-direction:row;align-items:center;gap:8px;padding:7px;${owned ? "border-color:#b48a3e;background:rgba(255,255,255,0.68);" : "opacity:0.65;"}">
+                  <div style="width:46px;height:46px;flex-shrink:0;border-radius:8px;background:rgba(15,23,42,0.90);display:flex;align-items:center;justify-content:center;border:1.5px solid ${borderCol};box-shadow:inset 0 0 10px rgba(0,0,0,0.6);">
+                    ${renderSmartImgHtml(cands, {
+                      alt: owned ? g.gem_name : "???",
+                      trimMode: "weapon",
+                      style: `width:40px;height:40px;object-fit:contain;${owned ? "" : "filter:brightness(0.06);"}`,
+                      fallbackGlyph: "💎"
+                    })}
                   </div>
-                  <div style="min-width:0;flex:1;">
-                    <div class="cx-card-name" style="text-align:left;">${owned ? escapeHtml(g.gem_name) : `??? (${escapeHtml(g.gem_family)})`}</div>
-                    <div class="cx-card-meta" style="text-align:left;color:${owned ? "#15803d" : "#64748b"};">${owned ? escapeHtml(g.stat_summary) : `Tier ${tierNum} ${escapeHtml(g.tier_label)}`}</div>
-                    <div class="cx-card-meta" style="text-align:left;">${owned ? `Owned: ${totalCnt}` : "Undiscovered"}</div>
+                  <div style="min-width:0;flex:1;display:flex;flex-direction:column;gap:1px;text-align:left;">
+                    <b style="font-size:0.66rem;color:#2b1606;line-height:1.15;">${owned ? escapeHtml(g.gem_name) : `??? (${escapeHtml(g.gem_family)})`}</b>
+                    <span style="font-size:0.55rem;font-weight:800;color:${owned ? "#15803d" : "#6b3e11"};line-height:1.2;">${owned ? escapeHtml(g.stat_summary) : `Tier ${tierNum} ${escapeHtml(g.tier_label)}`}</span>
+                    <span style="font-size:0.53rem;color:#5a3714;">${owned ? `Owned: ${totalCnt}${socketedHeroes.length ? ` • ${escapeHtml(socketedHeroes.join(", "))}` : ""}` : "Undiscovered"}</span>
                   </div>
                 </div>
               `;
@@ -2546,9 +2567,9 @@
     };
 
     return [
-      renderTierPage(1, "Fractured Shards (Tier I)", "Found in Chests, Mimics, Elites & Barnaby's Emporium"),
-      renderTierPage(2, "Rough-Cut Jewels (Tier II)", "Cut 3 Fractured → 1 Rough-Cut (◆ 75) or Board 3+ Boss Drops"),
-      renderTierPage(3, "Master-Cut Sovereigns (Tier III)", "Cut 3 Rough-Cut → 1 Master-Cut (◆ 225) or Board 5 / Superboss Drops")
+      renderTierPage(1, "I", "Fractured", "Fractured Shards (Tier I)", "Found in Chests, Mimics, Elites & Barnaby's Emporium"),
+      renderTierPage(2, "II", "Rough-Cut", "Rough-Cut Jewels (Tier II)", "Cut 3 Fractured → 1 Rough-Cut (◆ 75) or Board 3+ Boss Drops"),
+      renderTierPage(3, "III", "Master-Cut", "Master-Cut Sovereigns (Tier III)", "Cut 3 Rough-Cut → 1 Master-Cut (◆ 225) or Board 5 / Superboss Drops")
     ];
   }
 
@@ -3740,7 +3761,7 @@
       if (!entry.owned) {
         return showInspectorDialog({
           kicker: "VOLUME X • ASTRAL GEMSTONES",
-          artHtml: renderInspectorImgHtml(entry.cands, { alt: "???", style: "width:96px;height:96px;filter:brightness(0.08);", fallbackGlyph: "💎" }),
+          artHtml: renderInspectorImgHtml(entry.cands, { alt: "???", trimMode: "weapon", style: "width:104px;height:104px;object-fit:contain;filter:brightness(0.06);", fallbackGlyph: "💎" }),
           title: `??? — Undiscovered ${g.tier_label || ""} ${g.gem_family || "Gem"}`,
           subtitle: `Tier ${g.tier_num || 1} Lapidary Entry`,
           pills: ["Undiscovered"],
@@ -3752,7 +3773,7 @@
       const totCnt = window.GemSystem ? window.GemSystem.getTotalOwnedGemCount(g.gem_id, sdNow) : bagCnt;
       return showInspectorDialog({
         kicker: `VOLUME X • ${String(g.gem_family || "ASTRAL").toUpperCase()} GEMSTONE`,
-        artHtml: renderInspectorImgHtml(entry.cands, { alt: g.gem_name, style: "width:108px;height:108px;object-fit:contain;", fallbackGlyph: "💎" }),
+        artHtml: renderInspectorImgHtml(entry.cands, { alt: g.gem_name, trimMode: "weapon", style: "width:118px;height:118px;object-fit:contain;", fallbackGlyph: "💎" }),
         title: g.gem_name,
         subtitle: `${g.tier_label} (Tier ${g.tier_num}) • ${g.rarity || "Gemstone"}`,
         pills: [

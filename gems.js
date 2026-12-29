@@ -151,14 +151,26 @@
     if (!g) return [];
     const slug = String(g.icon_slug || g.gem_id || "").trim().toLowerCase();
     const famLow = String(g.gem_family || "").trim().toLowerCase();
+    const tierNum = Number(g.tier_num || 1);
+    const shortSlug = famLow ? `${famLow}_t${tierNum}` : "";
     const svgUri = getGemSvgDataUri(g);
-    return [
-      `assets/gems/${slug}.png`,
-      `assets/ui/gems/${slug}.png`,
-      `assets/items/${slug}.png`,
-      famLow ? `assets/gems/gem_${famLow}.png` : "",
-      svgUri
+
+    const bases = [
+      `assets/gems/${slug}`,
+      `assets/ui/gems/${slug}`,
+      `assets/items/gems/${slug}`,
+      `assets/items/${slug}`,
+      shortSlug ? `assets/gems/${shortSlug}` : "",
+      shortSlug ? `assets/ui/gems/${shortSlug}` : ""
     ].filter(Boolean);
+
+    const out = [];
+    bases.forEach(b => {
+      out.push(`${b}.png`, `${b}.PNG`, `${b}.webp`, `${b}.jpg`, `${b}.jpeg`);
+    });
+    if (famLow) out.push(`assets/gems/gem_${famLow}.png`);
+    out.push(svgUri);
+    return Array.from(new Set(out.filter(Boolean)));
   }
 
   function getFamilyGlyph(gemOrId) {

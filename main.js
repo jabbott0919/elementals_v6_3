@@ -550,7 +550,7 @@ if (!window._weaponBgCaptureBound) {
   const t = ev && ev.target;
   if (t && t.tagName === "IMG") {
    const s = String(t.currentSrc || t.src || "");
-   if (s.includes("/weapons/")) {
+   if (s.includes("/weapons/") || s.includes("/gems/")) {
     window._autoStripWhiteWeaponBg(t);
    }
   }
