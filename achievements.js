@@ -2915,9 +2915,7 @@
               <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;font-size:0.58rem;color:#cbd5e1;font-weight:800;margin-bottom:3px;text-shadow:0 1px 2px #000;">
                 <span>FONT (${unlockedFonts.length}/${CALLSIGN_FONT_CATALOG.length})</span>
                 <div style="display:flex;align-items:center;gap:5px;">
-                  ${(window.ENABLE_DEBUG_MENU !== false && unlockedFonts.length < CALLSIGN_FONT_CATALOG.length)
-                    ? `<button type="button" id="btn-ach-dbg-unlock-fonts" class="hud-chip-btn" style="padding:2px 7px;font-size:0.55rem;border-color:#fde047;color:#fef08a;">🛠️ UNLOCK ALL 10</button>`
-                    : ""}
+
                   <span style="color:#fde047;">${escapeHtml(getCallsignFontMeta(draftProfile.equippedFont).label)}</span>
                 </div>
               </div>
@@ -3064,12 +3062,6 @@
         renderModal();
       };
     });
-    const dbgFontsInlineBtn = document.getElementById("btn-ach-dbg-unlock-fonts");
-    if (dbgFontsInlineBtn) {
-      dbgFontsInlineBtn.onclick = () => {
-        debugUnlockAllFonts();
-      };
-    }
     const fontSel = document.getElementById("ach-font-select");
     if (fontSel) {
       fontSel.onchange = () => {

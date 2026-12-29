@@ -87,6 +87,7 @@ function createDefaultSave() {
  owlBestStreak: 0,
  owlTieWins: 0,
  owlHighStakeWins: 0,
+ starchartRingsSolved: 0,
  enemiesEncountered: {},
  runFlags: { bloodPactSigned: false, orinHintsShown: {} },
  boardIndex: 1,
@@ -797,6 +798,16 @@ window.getItemIconCandidates = function (itemRow, category = "") {
    "assets/ui/trophies/badge_tenth_prism.png",
    "assets/ui/trophies/badge_unbroken_halo.png"
   );
+ }
+ if (lowId === "rel_orin_tea" || lowId === "rel_39" || slug.includes("orins_tea") || slug.includes("cup_of_orin")) {
+  return [
+   "assets/relics/rel_orin_tea.png",
+   "assets/relics/rel_orin_tea_cup_of_orins_tea.png",
+   "assets/relics/cup_of_orins_tea.png",
+   "assets/relics/orins_tea.png",
+   "assets/consumables/orins_tea.png",
+   "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'%3E%3Cdefs%3E%3CradialGradient id='g' cx='50%25' cy='45%25' r='50%25'%3E%3Cstop offset='0%25' stop-color='%23fde047' stop-opacity='0.45'/%3E%3Cstop offset='100%25' stop-color='%233b0764' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='48' cy='50' r='44' fill='url(%23g)'/%3E%3Cpath d='M36 28 C33 21 40 17 37 10' fill='none' stroke='%23fef08a' stroke-width='2.6' stroke-linecap='round' opacity='0.85'/%3E%3Cpath d='M48 26 C45 18 53 14 49 7' fill='none' stroke='%23a5f3fc' stroke-width='2.8' stroke-linecap='round' opacity='0.9'/%3E%3Cpath d='M60 28 C57 21 64 17 61 10' fill='none' stroke='%23f5d0fe' stroke-width='2.6' stroke-linecap='round' opacity='0.85'/%3E%3Cellipse cx='46' cy='76' rx='28' ry='6.5' fill='%231e1b4b' stroke='%23fbbf24' stroke-width='2.5'/%3E%3Cpath d='M66 44 C78 44 80 60 65 61' fill='none' stroke='%23fbbf24' stroke-width='4.5' stroke-linecap='round'/%3E%3Cpath d='M23 38 L69 38 C68 61 59 72 46 72 C33 72 24 61 23 38 Z' fill='%23312e81' stroke='%23fde047' stroke-width='2.8'/%3E%3Cellipse cx='46' cy='38' rx='23' ry='5.5' fill='%23f59e0b' stroke='%23fef08a' stroke-width='2'/%3E%3Ccircle cx='46' cy='54' r='5' fill='%23fde047'/%3E%3C/svg%3E"
+  ];
  }
  if (lowId === "rel_37" || slug.includes("crown_of_the_purist")) {
   extraRelicCands.push(
@@ -2182,6 +2193,7 @@ function normalizeSave(raw) {
  merged.owlBestStreak = Math.max(0, Number(merged.owlBestStreak || 0));
  merged.owlTieWins = Math.max(0, Number(merged.owlTieWins || 0));
  merged.owlHighStakeWins = Math.max(0, Number(merged.owlHighStakeWins || 0));
+ merged.starchartRingsSolved = Math.max(0, Number(merged.starchartRingsSolved || 0));
  if (!merged.enemiesEncountered || typeof merged.enemiesEncountered !== "object") merged.enemiesEncountered = {};
  if (!merged.runFlags || typeof merged.runFlags !== "object") merged.runFlags = { bloodPactSigned: false, orinHintsShown: {} };
  if (!merged.runFlags.orinHintsShown || typeof merged.runFlags.orinHintsShown !== "object") merged.runFlags.orinHintsShown = {};
@@ -3052,6 +3064,17 @@ window.getHeroComputedStats = function (hero) {
  stats.def = Math.round(stats.def * 1.35);
  stats.mres = Math.round(stats.mres * 1.35);
  stats.spd = Math.round(stats.spd * 1.35);
+ }
+ // Pinnacle Trophy Relic REL_ORIN_TEA (Cup of Orin's Tea from defeating Archivist Orin): +25% All Core Stats
+ if (eqRelics.includes("REL_ORIN_TEA")) {
+ stats.maxHp = Math.round(stats.maxHp * 1.25);
+ stats.maxMp = Math.round(stats.maxMp * 1.25);
+ stats.atk = Math.round(stats.atk * 1.25);
+ stats.matk = Math.round(stats.matk * 1.25);
+ stats.wis = Math.round(stats.wis * 1.25);
+ stats.def = Math.round(stats.def * 1.25);
+ stats.mres = Math.round(stats.mres * 1.25);
+ stats.spd = Math.round(stats.spd * 1.25);
  }
 
  // Equipped Badge & Title Cosmetic Passives (from AchievementSystem)
@@ -4058,6 +4081,7 @@ document.addEventListener("DOMContentLoaded", async () => {
  fresh.owlBestStreak = Number(prior.owlBestStreak || 0);
  fresh.owlTieWins = Number(prior.owlTieWins || 0);
  fresh.owlHighStakeWins = Number(prior.owlHighStakeWins || 0);
+ fresh.starchartRingsSolved = Number(prior.starchartRingsSolved || 0);
  fresh.enemiesEncountered = Object.assign({}, prior.enemiesEncountered || {});
  fresh.audioMuted = Boolean(prior.audioMuted);
  fresh.musicVolume = Number(prior.musicVolume ?? prior.masterVolume ?? 100);
@@ -4706,6 +4730,25 @@ document.addEventListener("DOMContentLoaded", async () => {
  window.showToast("🌌 All 4 Other Realm Superboss Seals shattered!");
  window.OtherRealm.openHubModal();
  }
+ });
+ if (window.ENABLE_DEBUG_MENU && modalDebug && !document.getElementById("dbg-fight-orin")) {
+  const unsealBtn = document.getElementById("dbg-unseal-other-realm");
+  if (unsealBtn && unsealBtn.parentElement) {
+   const orinDbgBtn = document.createElement("button");
+   orinDbgBtn.id = "dbg-fight-orin";
+   orinDbgBtn.type = "button";
+   orinDbgBtn.className = "debug-action-btn gold";
+   orinDbgBtn.style.gridColumn = "1 / -1";
+   orinDbgBtn.innerHTML = "☕ Fight Archivist Orin (Sovereign I Trial)";
+   unsealBtn.parentElement.insertBefore(orinDbgBtn, unsealBtn.nextSibling);
+  }
+ }
+ bindDbg("dbg-fight-orin", () => {
+  if (window.OtherRealm && typeof window.OtherRealm.challengeOrinBoss === "function") {
+   window.OtherRealm.challengeOrinBoss({ forceDebug: true });
+  } else if (typeof window.startCombatEncounter === "function") {
+   window.startCombatEncounter({ type: "SUPERBOSS", superbossId: "sb_00_orin", boardId: 5, tileId: 1 });
+  }
  });
  bindDbg("dbg-win", () => {
  if (window.CombatEngine && typeof window.CombatEngine.debugInstantWin === "function" && window.CombatEngine.debugInstantWin()) {

@@ -18,6 +18,11 @@ const CombatEngine = (() => {
       P2: "No. The second must not advance. I sealed the fracture when the keystone fell—and I will lock you inside it forever.",
       DEFEAT: "The pendulum... swings again. The gears yield... to the next... second..."
     },
+    sb_00_orin: {
+      INTRO: "Set down your packs and show me everything you've learned—meals, gemstones, constellations, and every ounce of your bond. Before I ever poured tea in that study, I turned all ten spokes of the First Wheel.",
+      P2: "Magnificent! You haven't cracked under a single spoke yet. Then hold your wards fast, Elementals—let us see how you weather the entire Wheel turning at once!",
+      DEFEAT: "Hah… breathtaking. Not even the old Pantheon stood through all ten elements without flinching. Come back inside before the kettle goes cold—the teacup is yours."
+    },
     sb_04_primordial_zero: {
       INTRO: "I am the silence left where the keystone used to speak. Eight elements kneel in the void—and you stand before the wound that will swallow them all.",
       P2: "Your resolve does not crack... fascinating. Then endure the weight of an eclipse that has no dawn!",
@@ -25,6 +30,7 @@ const CombatEngine = (() => {
     }
   };
     const SB_VIDEO_PREFIX = {
+    sb_00_orin: "sb_00",
     sb_01_ignis_prime: "sb_01",
     sb_02_avaros: "sb_02",
     sb_03_chronos_null: "sb_03",
@@ -106,7 +112,34 @@ const CombatEngine = (() => {
       if (fadeCtrl && !fadeCtrl.isFading()) fadeCtrl.triggerFadeOut();
       else if (!fadeCtrl) cleanup();
     };
-    video.onerror = () => cleanup();
+    video.onerror = () => {
+      if (key === "sb_00_orin" && npcStage && dlgCard && !finished) {
+        video.pause();
+        video.style.display = "none";
+        npcStage.classList.remove("hidden");
+        npcStage.style.display = "flex";
+        const img = npcStage.querySelector("img");
+        if (img) {
+          const orinPortraits = ["assets/enemies/boss_sb_00_orin.png", "assets/npc/npc_orin.png", "assets/npc/orin.png", "assets/npcs/npc_orin.png", "assets/other_realm/orin.png"];
+          let pIdx = 1;
+          img.onerror = () => { if (pIdx < orinPortraits.length) img.src = orinPortraits[pIdx++]; };
+          img.src = orinPortraits[0];
+        }
+        const phaseMap = { intro: "INTRO", ult: "P2", defeat: "DEFEAT" };
+        const phaseKey = phaseMap[String(kind || "").toLowerCase()] || "INTRO";
+        const lineTxt = getSuperbossLine(key, phaseKey) || fallbackLabel || "";
+        const spkEl = document.getElementById("cutin-speaker-badge");
+        const brkEl = document.getElementById("cutin-bark-text");
+        dlgCard.classList.remove("hidden", "dock-bottom");
+        dlgCard.style.display = "flex";
+        if (spkEl) spkEl.textContent = (fallbackLabel || "ARCHIVIST ORIN — FIRST SOVEREIGN").toUpperCase();
+        if (brkEl) brkEl.textContent = `"${lineTxt}"`;
+        if (typeof window.syncCutinScrollArrows === "function") window.syncCutinScrollArrows();
+        setTimeout(cleanup, 2600);
+        return;
+      }
+      cleanup();
+    };
     overlay.onclick = skipOrFinish;
     if (skipBtn) skipBtn.onclick = skipOrFinish;
 
@@ -126,6 +159,7 @@ const CombatEngine = (() => {
   }
 
   const SB_LINE_PREFIX = {
+    sb_00_orin: "SB00",
     sb_01_ignis_prime: "SB01",
     sb_02_avaros: "SB02",
     sb_03_chronos_null: "SB03",
@@ -1185,6 +1219,8 @@ const CombatEngine = (() => {
     if (unit.side === "ENEMY") {
       if (unit.isSuperboss && String(unit.element || "").toLowerCase() === el) {
         res += 0.75; // Shifting Elemental Aegis heavily resists its active primary element
+      } else if (unit.omniElementalSovereign && String(unit.secondaryElement || "").toLowerCase() === el) {
+        res += 0.50; // Orin's Twin-Spoke Aegis also resists his active secondary element
       }
       const diff = typeof window.getActiveDifficulty === "function" ? window.getActiveDifficulty(sd) : null;
       if (diff && diff.difficulty_id === "diff_ascendant") {
@@ -1783,6 +1819,7 @@ const CombatEngine = (() => {
     BOSS_B5_100_P1: "Once the quiet steward of the Void Citadel, keeper of the silence between the eight elements—until the noise of the outer realms broke him.",
     BOSS_B5_100_P2: "The final fracture unmasked. With the Keystone torn loose and the elements bleeding together, Malakor stands at the edge of the silence he swore to impose on all creation.",
 
+    BOSS_SB_00_ORIN: "Keeper of the First Haven and First Sovereign of the Elemental Wheel. Cycles across all ten elements—Frost and Fallout included—yielding to zero weaknesses while wielding mastery over every spoke.",
     MIMIC_CHEST: "Gold on the trim, ruby eyes beneath the lid, and zero patience for small talk. Known quote: \"FOOD!\""
   };
   window.ENEMY_BESTIARY_LORE = ENEMY_BESTIARY_LORE;
@@ -1980,6 +2017,8 @@ const CombatEngine = (() => {
           level: sb.level,
           isBoss: true,
           isSuperboss: true,
+          omniElementalSovereign: Boolean(sb.omniElementalSovereign),
+          shiftEveryRound: Boolean(sb.shiftEveryRound),
           aegisCycle: sb.aegisCycle,
           aegisIdx: 0,
           element: sb.element,
@@ -2003,7 +2042,7 @@ const CombatEngine = (() => {
           isElite: false,
           loot_table_id: "DROP_SUPERBOSS",
           sprite: sb.sprite,
-          spriteCandidates: [sb.sprite, `assets/enemies/${sb.entity_id}.PNG`, `assets/enemies/${sb.id}.png`, sb.bossIcon, `assets/ui/ui_icon_${sb.id}.png`, `assets/enemies/boss_b${sb.realmBoard}_100.png`].filter(Boolean),
+          spriteCandidates: Array.from(new Set([...(Array.isArray(sb.spriteFallbacks) ? sb.spriteFallbacks : []), sb.sprite, `assets/enemies/${sb.entity_id}.PNG`, `assets/enemies/${sb.id}.png`, sb.bossIcon, `assets/ui/ui_icon_${sb.id}.png`, `assets/enemies/boss_b${sb.realmBoard}_100.png`].filter(Boolean))),
           abilities: sb.abilities,
           cooldowns: {},
           primer: null,
@@ -3250,8 +3289,8 @@ const CombatEngine = (() => {
 
       <div class="inspect-section">
         <div class="inspect-section-title">Weaknesses &amp; Active Effects</div>
-        <div class="inspect-kv-line">1.5x Weak vs: <strong>${matchups.weakAgainst.join(", ") || "Check Element Matrix"}</strong></div>
-        <div class="inspect-kv-line">0.5x Resistant vs: <strong>${matchups.strongAgainst.join(", ") || "None"}</strong></div>
+        <div class="inspect-kv-line">1.5x Weak vs: <strong>${enm.omniElementalSovereign ? "NONE (0 Weaknesses Across All 10 Elements)" : (matchups.weakAgainst.join(", ") || "Check Element Matrix")}</strong></div>
+        <div class="inspect-kv-line">${enm.omniElementalSovereign ? "Omni-Mastery &amp; Active Aegis" : "0.5x Resistant vs"}: <strong>${enm.omniElementalSovereign ? `1.5× Offensive Strength in All 10 Elements • Resists Active ${enm.element} (75%) &amp; ${enm.secondaryElement} (50%)` : (matchups.strongAgainst.join(", ") || "None")}</strong></div>
         <div class="inspect-kv-line">Statuses: ${statusesHtml}</div>
       </div>
 
@@ -3323,6 +3362,12 @@ const CombatEngine = (() => {
             bgCandidates.push(`assets/arenas/${rawSbSlug}.jpg`);
             bgCandidates.push(`assets/arenas/${rawSbSlug}.webp`);
           }
+        }
+        if (rawSbSlug === "sb_00_orin") {
+          bgCandidates.push("assets/ui/backgrounds/bg_orins_study.png");
+          bgCandidates.push("assets/ui/backgrounds/bg_orin_study.png");
+          bgCandidates.push("assets/other_realm/orins_study.png");
+          bgCandidates.push("assets/ui/backgrounds/bg_star_chart.png");
         }
         bgCandidates.push("assets/arenas/arena_other_realm.png");
         bgCandidates.push("assets/arenas/arena_other_realm.jpg");
@@ -3412,6 +3457,9 @@ const CombatEngine = (() => {
       const gemStartLb = Number(getHeroGemProfile(h).start_lb_flat || 0);
       if ((h.hp || 0) > 0 && (setP.startLbFlat > 0 || gemStartLb > 0)) {
         h.lb = Math.min(300, Number(h.lb || 0) + Math.round(Number(setP.startLbFlat || 0) + gemStartLb));
+      }
+      if ((h.hp || 0) > 0 && getHeroRelicHookSum(h, "orin_teacup_sovereign") > 0) {
+        h.lb = Math.min(300, Number(h.lb || 0) + 50);
       }
       if ((h.hp || 0) > 0 && getHeroRelicHookSum(h, "mythic_chronometer") > 0) {
         h.lb = Math.min(300, Math.max(Number(h.lb || 0), 200 + overclockLb));
@@ -3867,7 +3915,7 @@ const CombatEngine = (() => {
     state.round++;
     (sd.party || []).forEach(h => { h._chronoBonusTurnUsedThisRound = false; });
     state.enemies.forEach(enm => {
-      if (enm.hp > 0 && enm.isSuperboss && Array.isArray(enm.aegisCycle) && enm.aegisCycle.length > 1 && state.round % 2 === 1) {
+      if (enm.hp > 0 && enm.isSuperboss && Array.isArray(enm.aegisCycle) && enm.aegisCycle.length > 1 && (enm.shiftEveryRound || state.round % 2 === 1)) {
         enm.aegisIdx = ((enm.aegisIdx || 0) + 1) % enm.aegisCycle.length;
         const pair = enm.aegisCycle[enm.aegisIdx];
         enm.element = pair[0];
@@ -4079,7 +4127,13 @@ const CombatEngine = (() => {
       }
     }
 
-    const elemMult = getElementMultiplier(atkElem, defElem);
+    let elemMult = getElementMultiplier(atkElem, defElem);
+    if (attackerUnit && attackerUnit.omniElementalSovereign && atkElem && atkElem !== "Physical" && atkElem !== "Neutral") {
+      elemMult = 1.5; // First Sovereign Mastery: 1.5x offensive strength across all 10 elements
+    }
+    if (targetUnit && targetUnit.omniElementalSovereign && elemMult > 1.0) {
+      elemMult = 1.0; // First Sovereign Mastery: zero elemental weaknesses across all 10 elements
+    }
     if (attackerIsHero && elemMult > 1.0 && window.AchievementSystem && typeof window.AchievementSystem.recordCombatEvent === "function") window.AchievementSystem.recordCombatEvent("SUPER_EFFECTIVE");
     const fieldMult = getArenaFieldMultiplier(state.arena, atkElem);
     const resPct = getUnitElementalResistance(targetUnit, atkElem);
@@ -4238,6 +4292,9 @@ const CombatEngine = (() => {
       if (cpDmg.allEleDmgPct && atkElem && atkElem !== "Physical" && atkElem !== "Neutral") eventElemMult += Number(cpDmg.allEleDmgPct) / 100;
       const atkGemProf = getHeroGemProfile(attackerUnit);
       if (atkGemProf.all_ele_dmg_pct && atkElem && atkElem !== "Physical" && atkElem !== "Neutral") eventElemMult += Number(atkGemProf.all_ele_dmg_pct) / 100;
+      if (atkElem && atkElem !== "Physical" && atkElem !== "Neutral" && getHeroRelicHookSum(attackerUnit, "orin_teacup_sovereign") > 0) {
+        eventElemMult += 0.20;
+      }
       if (cpDmg.fireDmgPct && String(atkElem).toLowerCase() === "fire") eventElemMult += Number(cpDmg.fireDmgPct) / 100;
       if (cpDmg.holyDmgPct && String(atkElem).toLowerCase() === "holy") eventElemMult += Number(cpDmg.holyDmgPct) / 100;
       if (cpDmg.voidDmgPct && String(atkElem).toLowerCase() === "void") eventElemMult += Number(cpDmg.voidDmgPct) / 100;
@@ -4508,7 +4565,8 @@ const CombatEngine = (() => {
     if (enemy.isSuperboss && !enemy._sbPhase2 && enemy.hp > 0 && enemy.hp <= enemy.maxHp * 0.50) {
       enemy._sbPhase2 = true;
       enemy.statuses = (enemy.statuses || []).filter(st => ["sts_stone_guard", "sts_null_ward", "sts_empower", "sts_radiant_regen", "sts_haste"].includes(st.id));
-      enemy.shieldHp = Math.max(enemy.shieldHp || 0, Math.round(enemy.maxHp * 0.35));
+      const barFrac = enemy.omniElementalSovereign ? 0.40 : 0.35;
+      enemy.shieldHp = Math.max(enemy.shieldHp || 0, Math.round(enemy.maxHp * barFrac));
       enemy.atk = Math.round(enemy.atk * 1.15);
       enemy.matk = Math.round(enemy.matk * 1.15);
       enemy._sbUltPending = true;
@@ -5310,7 +5368,7 @@ const CombatEngine = (() => {
     if (cost > 0 && hero && getHeroRelicHookSum(hero, "mythic_chronometer") > 0) {
       cost = Math.max(1, Math.floor(cost * 0.5));
     }
-    if (hero && hasNeonWeapon(hero, "WPN_LAMBCHOP_T13S")) {
+    if (hero && (hasNeonWeapon(hero, "WPN_LAMBCHOP_T13S") || getHeroRelicHookSum(hero, "orin_teacup_sovereign") > 0)) {
       cost = 0;
     }
     return cost;
@@ -5535,7 +5593,11 @@ const CombatEngine = (() => {
     state.phase = "IDLE";
     decrementPendingEncounterModifiers();
     if (window.CookingSystem && typeof window.CookingSystem.consumeFightBuff === "function") {
-      window.CookingSystem.consumeFightBuff();
+      if (window.OtherRealm && typeof window.OtherRealm.partyHasOrinTeacup === "function" && window.OtherRealm.partyHasOrinTeacup(getSave())) {
+        logCombat("☕ Cup of Orin's Tea keeps your Hearth Meal warm for the next battle!");
+      } else {
+        window.CookingSystem.consumeFightBuff();
+      }
     }
     if (window.AchievementSystem && typeof window.AchievementSystem.recordCombatEvent === "function") window.AchievementSystem.recordCombatEvent("FLEE");
     const msg = `💨 ${hero.name} leads the party in a swift retreat!`;
@@ -5679,7 +5741,11 @@ const CombatEngine = (() => {
       state.active = false;
       decrementPendingEncounterModifiers();
     if (window.CookingSystem && typeof window.CookingSystem.consumeFightBuff === "function") {
-      window.CookingSystem.consumeFightBuff();
+      if (window.OtherRealm && typeof window.OtherRealm.partyHasOrinTeacup === "function" && window.OtherRealm.partyHasOrinTeacup(getSave())) {
+        logCombat("☕ Cup of Orin's Tea keeps your Hearth Meal warm for the next battle!");
+      } else {
+        window.CookingSystem.consumeFightBuff();
+      }
     }
       if (window.AchievementSystem && typeof window.AchievementSystem.recordCombatEvent === "function") window.AchievementSystem.recordCombatEvent("FLEE");
       window.showToast("💨 Shadow Smoke Bomb! 100% Escape!");
@@ -5759,6 +5825,7 @@ const CombatEngine = (() => {
     enemy._sbUltCooldown = 3;
 
     const ultNames = {
+      sb_00_orin: "The First Wheel Unbound",
       sb_01_ignis_prime: "Helios Reckoning",
       sb_02_avaros: "Sovereign's Tithe",
       sb_03_chronos_null: "The Broken Second",
@@ -5771,7 +5838,108 @@ const CombatEngine = (() => {
       const aliveHeroes = party.filter(h => (h.hp || 0) > 0);
       if (!aliveHeroes.length) { handleDefeat(); return; }
 
-      if (sbId === "sb_01_ignis_prime") {
+      if (sbId === "sb_00_orin") {
+        // The First Wheel Unbound: Cycles through all 10 Elements (8 Natural + Ice & Radiation) in 10 rapid spokes,
+        // finishing with a Sovereign Keystone Collapse whose power drops by 35% if his Astral Barrier was shattered!
+        const wheelElements = ["Fire", "Water", "Ice", "Earth", "Wind", "Lightning", "Holy", "Radiation", "Dark", "Void"];
+        const barrierBroken = (enemy.shieldHp || 0) <= 0;
+        let spokeIdx = 0;
+        logCombat(`☸️ ${enemy.name} unleashes THE FIRST WHEEL UNBOUND (10-Element Convergence)!`);
+        showActionCallout(`☸️ THE FIRST WHEEL UNBOUND — 10 ELEMENTS!`);
+
+        const fireSpoke = () => {
+          if (!state.active) { if (typeof onDone === "function") onDone(); return; }
+          if (spokeIdx < wheelElements.length) {
+            const spokeElem = wheelElements[spokeIdx];
+            const living = party.filter(h => (h.hp || 0) > 0);
+            if (!living.length) { handleDefeat(); return; }
+            const target = living[spokeIdx % living.length];
+            const res = calculateDamage({
+              mult: barrierBroken ? 0.44 : 0.56,
+              atkStat: Number(enemy.matk || 195),
+              defStat: Number(target.mres || 24),
+              atkElem: spokeElem,
+              defElem: target.primary_element,
+              attackerUnit: enemy,
+              targetUnit: target,
+              isMagical: true,
+              isSkill: true,
+              accBonus: 18,
+              attackerAcc: Number(enemy.acc || 32)
+            });
+            const slotEl = document.querySelector(`.hero-slot[data-hero-id="${target.id}"]`);
+            if (res.dmg === 0) {
+              spawnPopup(slotEl, `EVADED ${spokeElem.toUpperCase()}!`, COMBAT_POPUP_COLORS.miss);
+            } else {
+              let spokeDmg = res.dmg;
+              const vProf = getHeroSetProfile(target);
+              if (vProf.multiHitRedPct > 0) {
+                spokeDmg = Math.max(1, Math.round(spokeDmg * (1 - Math.min(0.55, vProf.multiHitRedPct))));
+              }
+              const prevHp = target.hp;
+              target.hp = Math.max(0, target.hp - absorbWithShield(target, spokeDmg));
+              const lost = Math.max(0, prevHp - target.hp);
+              spawnTargetVfx(slotEl, "spell", spokeElem);
+              spawnPopup(slotEl, `-${lost || spokeDmg} ${spokeElem.toUpperCase()}!`, COMBAT_POPUP_COLORS.dmg);
+              playHitConfirmSfx(res.isCrit, false);
+              if (spokeElem === "Ice") applyStatus(target, "sts_chill", 2, enemy.atk);
+              else if (spokeElem === "Radiation") applyStatus(target, "sts_irradiate", 2, enemy.atk);
+              if (target.hp <= 0) {
+                if (vProf.cheatDeathSave && !target._setCheatDeathUsed) {
+                  target._setCheatDeathUsed = true;
+                  target.hp = Math.max(1, Math.round(target.maxHp * (vProf.cheatDeathSave.hpPct || 0.01)));
+                  if (vProf.cheatDeathSave.shieldPct > 0) target.shieldHp = (target.shieldHp || 0) + Math.round(target.maxHp * vProf.cheatDeathSave.shieldPct);
+                  logCombat(`🌟 ${vProf.cheatDeathSave.label} keeps ${target.name} standing through the ${spokeElem} spoke!`);
+                } else {
+                  target.stance = "ko";
+                  state.anyHeroKodThisBattle = true;
+                }
+              } else {
+                setHeroStance(target, "hurt", 220);
+              }
+            }
+            spokeIdx++;
+            renderCombatScene();
+            setTimeout(fireSpoke, Math.max(85, delayMs(120)));
+            return;
+          }
+
+          // Final Tenth-Spoke Party Convergence Wave
+          const livingEnd = party.filter(h => (h.hp || 0) > 0);
+          if (!livingEnd.length) { handleDefeat(); return; }
+          const finFrac = barrierBroken ? 0.42 : 0.68;
+          const logs = [];
+          livingEnd.forEach(h => {
+            const rawWave = Math.max(1, Math.round(Number(h.maxHp || 120) * finFrac * (1 - getUnitElementalResistance(h, enemy.element || "Void") * 0.65)));
+            const prevHp = h.hp;
+            h.hp = Math.max(0, h.hp - absorbWithShield(h, rawWave));
+            if (h.hp <= 0) {
+              const hProf = getHeroSetProfile(h);
+              if (hProf.cheatDeathSave && !h._setCheatDeathUsed) {
+                h._setCheatDeathUsed = true;
+                h.hp = Math.max(1, Math.round(h.maxHp * (hProf.cheatDeathSave.hpPct || 0.01)));
+              }
+            }
+            const lost = Math.max(0, prevHp - h.hp);
+            if (h.hp <= 0) { h.stance = "ko"; state.anyHeroKodThisBattle = true; }
+            else setHeroStance(h, "hurt", 500);
+            spawnPopup(document.querySelector(`.hero-slot[data-hero-id="${h.id}"]`), lost > 0 ? `-${lost} HP!` : "WARDED!", COMBAT_POPUP_COLORS.dmg);
+            logs.push(`${h.name}: -${lost} HP`);
+          });
+          // Shift Orin's twin-spoke Aegis forward immediately after completing the Wheel!
+          if (Array.isArray(enemy.aegisCycle) && enemy.aegisCycle.length > 1) {
+            enemy.aegisIdx = ((enemy.aegisIdx || 0) + 1) % enemy.aegisCycle.length;
+            const pair = enemy.aegisCycle[enemy.aegisIdx];
+            enemy.element = pair[0];
+            enemy.secondaryElement = pair[1] || "None";
+          }
+          logCombat(`☸️ THE FIRST WHEEL CONVERGES (${barrierBroken ? "Astral Barrier Broken — Mitigated!" : "Full 10-Spoke Force!"}) • ${logs.join(" • ")}`);
+          renderCombatScene();
+          if (party.every(h => (h.hp || 0) <= 0)) { handleDefeat(); return; }
+          setTimeout(() => { if (typeof onDone === "function") onDone(); }, delayMs(700));
+        };
+        fireSpoke();
+      } else if (sbId === "sb_01_ignis_prime") {
         // Helios Reckoning: Radiation/Solar AoE; +100% DMG per active Burn or Irradiate
         const logs = [];
         aliveHeroes.forEach(h => {
@@ -6070,7 +6238,13 @@ const CombatEngine = (() => {
 
     const mult = chosenAbility ? Number(chosenAbility.skill_mult ?? 1.0) : 1.0;
     const abName = chosenAbility ? chosenAbility.ability_name : "Attack";
-    const abElem = chosenAbility ? (chosenAbility.element || enemy.element) : enemy.element;
+    const abElem = chosenAbility
+      ? (chosenAbility.useActivePrimaryElement
+          ? (enemy.element || chosenAbility.element)
+          : (chosenAbility.useActiveSecondaryElement
+              ? ((enemy.secondaryElement && enemy.secondaryElement !== "None") ? enemy.secondaryElement : enemy.element)
+              : (chosenAbility.element || enemy.element)))
+      : enemy.element;
     const isMagical = chosenAbility && String(chosenAbility.scaling_stat || "").toUpperCase() === "INT";
     const targetType = chosenAbility ? String(chosenAbility.target_type || "Single_Hero") : "Single_Hero";
     const hits = chosenAbility ? Math.max(1, Number(chosenAbility.hit_count || 1)) : 1;
@@ -6280,12 +6454,25 @@ const CombatEngine = (() => {
       }
 
       let inflictedStatus = "";
-      if (totalDmg > 0 && target.hp > 0 && chosenAbility && chosenAbility.status_id && chosenAbility.status_id !== "none") {
-        const sChance = Number(chosenAbility.status_chance ?? 0.5);
-        if (Math.random() < sChance) {
-          const dur = Number(chosenAbility.status_duration || 2);
-          applyStatus(target, chosenAbility.status_id, dur, enemy.atk);
-          inflictedStatus = ` +${chosenAbility.status_id.replace(/^sts_/, "")} (${dur}t)`;
+      if (totalDmg > 0 && target.hp > 0 && chosenAbility) {
+        if (chosenAbility.stripPositiveBuff && Array.isArray(target.statuses)) {
+          const pIdx = target.statuses.findIndex(st => POSITIVE_STATUS_IDS.includes(st.id) && st.id !== "sts_null_ward");
+          if (pIdx >= 0) {
+            const stripped = target.statuses.splice(pIdx, 1)[0];
+            inflictedStatus += ` (Stripped ${stripped.name}!)`;
+          }
+        }
+        if (chosenAbility.status_id && chosenAbility.status_id !== "none") {
+          const sChance = Number(chosenAbility.status_chance ?? 0.5);
+          if (Math.random() < sChance) {
+            const dur = Number(chosenAbility.status_duration || 2);
+            applyStatus(target, chosenAbility.status_id, dur, enemy.atk);
+            inflictedStatus += ` +${chosenAbility.status_id.replace(/^sts_/, "")} (${dur}t)`;
+          }
+        }
+        if (chosenAbility.secondary_status_id && Math.random() < 0.60) {
+          applyStatus(target, chosenAbility.secondary_status_id, Number(chosenAbility.secondary_status_dur || 2), enemy.atk);
+          inflictedStatus += ` +${chosenAbility.secondary_status_id.replace(/^sts_/, "")}`;
         }
       }
 
@@ -6335,7 +6522,11 @@ const CombatEngine = (() => {
     const sd = getSave();
     decrementPendingEncounterModifiers();
     if (window.CookingSystem && typeof window.CookingSystem.consumeFightBuff === "function") {
-      window.CookingSystem.consumeFightBuff();
+      if (window.OtherRealm && typeof window.OtherRealm.partyHasOrinTeacup === "function" && window.OtherRealm.partyHasOrinTeacup(getSave())) {
+        logCombat("☕ Cup of Orin's Tea keeps your Hearth Meal warm for the next battle!");
+      } else {
+        window.CookingSystem.consumeFightBuff();
+      }
     }
 
     const beefHero = sd && Array.isArray(sd.party) ? sd.party.find(h => String(h.id || "").toLowerCase() === "beefstew") : null;
@@ -6458,9 +6649,13 @@ const CombatEngine = (() => {
       window.OtherRealm.restorePartyAfterRiftDefeat();
       window.showToast("🌀 Ejected from The Other Realm! Pre-rift HP & MP restored (battle consumables used remain spent).");
       if (typeof window.setScreen === "function") window.setScreen("BOARD");
+      const wasOrin = String(state.superbossId || "").toLowerCase() === "sb_00_orin";
       setTimeout(() => {
         if (window.OtherRealm && typeof window.OtherRealm.openHubModal === "function") {
           window.OtherRealm.openHubModal();
+          if (wasOrin && typeof window.OtherRealm.openOrinHutView === "function") {
+            setTimeout(() => window.OtherRealm.openOrinHutView(), 90);
+          }
         }
       }, 220);
       if (typeof state.onDefeat === "function") state.onDefeat();
@@ -6469,7 +6664,11 @@ const CombatEngine = (() => {
 
     decrementPendingEncounterModifiers();
     if (window.CookingSystem && typeof window.CookingSystem.consumeFightBuff === "function") {
-      window.CookingSystem.consumeFightBuff();
+      if (window.OtherRealm && typeof window.OtherRealm.partyHasOrinTeacup === "function" && window.OtherRealm.partyHasOrinTeacup(getSave())) {
+        logCombat("☕ Cup of Orin's Tea keeps your Hearth Meal warm for the next battle!");
+      } else {
+        window.CookingSystem.consumeFightBuff();
+      }
     }
 
     if (sd) {
@@ -8698,6 +8897,17 @@ const CombatEngine = (() => {
       "x": 0.78,
       "y": 0.8,
       "scale": 1.75
+    }
+  },
+  "arena_sb_00_orin": {
+    "heroes": {
+      "lambchop": { "x": 0.088, "y": 0.742, "scale": 1.3 },
+      "mal":      { "x": 0.312, "y": 0.878, "scale": 1.3 },
+      "gen":      { "x": 0.118, "y": 0.834, "scale": 1.2 },
+      "beefstew": { "x": 0.322, "y": 0.758, "scale": 2.0 }
+    },
+    "enemies": {
+      "1": [ { "x": 0.735, "y": 0.885, "scale": 3.25 } ]
     }
   },
   "arena_sb_04_primordial_zero": {

@@ -1449,14 +1449,16 @@
       {
         id: "sb_00_orin",
         name: "Archivist Orin, the First Sovereign",
-        realmLabel: "Realm 1 Sovereign",
-        elem: "All Elements",
+        realmLabel: "Realm 1 Sovereign • Lv.32",
+        elem: "All 10 Elements (Omni-Aegis)",
         isSeen: orinLoreRevealed,
         vanquished: Boolean(orDefeated.sb_00_orin),
-        cands: ["assets/npc/npc_orin.png", "assets/npcs/npc_orin.png", "assets/npcs/orin.png", "assets/npcs/portrait_orin.png", "assets/other_realm/orin.png", "assets/ui/orin_portrait.png", "assets/ui/icons/ui_cloud.png"],
-        lore: orinLoreRevealed
-          ? "Keeper of the First Haven and chronicler of the Astral Cloud. Prefers brewing tea over dueling for his cardigan—for now."
-          : "Sealed First Sovereign Card — Conquer all 4 Other Realm Havens and solve Orin's final riddle to reveal."
+        cands: ["assets/enemies/boss_sb_00_orin.png", "assets/npc/npc_orin.png", "assets/npcs/npc_orin.png", "assets/npcs/orin.png", "assets/npcs/portrait_orin.png", "assets/other_realm/orin.png", "assets/ui/orin_portrait.png", "assets/ui/icons/ui_cloud.png"],
+        lore: orinBossBeaten
+          ? "First Sovereign of the Elemental Wheel who turns all ten elements—Frost and Fallout included—with zero weaknesses. Yielded a steaming Cup of Orin's Tea after your pinnacle duel."
+          : (orinLoreRevealed
+              ? "Unmasked by Riddle #17 as the First Sovereign! Challenge him in Orin's Study to test every build, meal, gemstone, and summon against all 10 elements."
+              : "Sealed First Sovereign Card — Conquer all 4 Other Realm Havens and solve Orin's final riddle to reveal.")
       },
       ...sbDefs.map(sb => {
         const unsealed = Boolean(orUnlocks[sb.id]);

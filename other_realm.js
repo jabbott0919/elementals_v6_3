@@ -61,6 +61,21 @@
       passive_hook_key: "mythic_tenth_eclipse",
       passive_hook_val: 1.50,
       effect_description: "MYTHIC: Elemental hits automatically Prime & Detonate (1.50x Eclipse burst), debuff immunity, and once-per-battle full-party 100% HP/MP revive + Void blast."
+    },
+    {
+      relic_id: "REL_ORIN_TEA",
+      item_id: "REL_ORIN_TEA",
+      relic_name: "Cup of Orin's Tea",
+      item_name: "Cup of Orin's Tea",
+      element: "All",
+      rarity: "Pinnacle Sovereign",
+      is_mythic_superboss: "True",
+      hidden_myth_reward: true,
+      primary_stat_key: "all_ele_res_pct",
+      primary_stat_val: 0.20,
+      passive_hook_key: "orin_teacup_sovereign",
+      passive_hook_val: 0.25,
+      effect_description: "PINNACLE TROPHY: +25% All Core Stats, +20% All Elemental DMG & All Elemental RES, 0 MP Summon Calls + +50 Starting LB for bearer, and Warm Second Steep (your active Cooked Meal Buff is never consumed after battle!)."
     }
   ];
 
@@ -175,6 +190,121 @@
     }
   ];
 
+  const ORIN_SOVEREIGN_DEF = {
+    id: "sb_00_orin",
+    entity_id: "boss_sb_00_orin",
+    name: "Archivist Orin, the First Sovereign",
+    realmBoard: 5,
+    level: 32,
+    element: "Fire",
+    secondaryElement: "Ice",
+    omniElementalSovereign: true,
+    shiftEveryRound: true,
+    aegisCycle: [
+      ["Fire", "Ice"],
+      ["Water", "Lightning"],
+      ["Earth", "Wind"],
+      ["Holy", "Dark"],
+      ["Radiation", "Void"]
+    ],
+    sprite: "assets/npc/npc_orin.png",
+    spriteFallbacks: [
+      "assets/enemies/boss_sb_00_orin.png",
+      "assets/npc/npc_orin.png",
+      "assets/npc/orin.png",
+      "assets/npcs/npc_orin.png",
+      "assets/npcs/orin.png",
+      "assets/other_realm/orin.png",
+      "assets/ui/orin_portrait.png"
+    ],
+    sealIcon: OR_ICON_BASE + "ui_cloud.png",
+    bossIcon: "assets/npc/npc_orin.png",
+    crownIcon: OR_ICON_BASE + "ui_crown_sb_04.png",
+    relicId: "REL_ORIN_TEA",
+    relicName: "Cup of Orin's Tea",
+    rematchRubies: 5000,
+    xpReward: 1500,
+    orinHint: "Solve Riddle #17 ('The Missing Throne') after conquering all 4 outer Havens to earn a friendly spar over Orin's teacup.",
+    unlockSummary: "Conquer all 4 Other Realm Superbosses & solve Orin's Final Riddle (#17) in Orin's Study.",
+    stats: { hp: 9200, mp: 999, atk: 186, matk: 194, def: 96, mres: 100, spd: 52, eva: 22, acc: 34 },
+    abilities: [
+      {
+        ability_id: "sb0_a",
+        ability_name: "Bookmark of the Fourth Shelf",
+        element: "Void",
+        useActivePrimaryElement: true,
+        target_type: "Single_Hero",
+        hit_count: 2,
+        scaling_stat: "STR",
+        skill_mult: 0.96,
+        accuracy_bonus: 24,
+        status_id: "sts_void_hex",
+        status_chance: 0.75,
+        status_duration: 2,
+        stripPositiveBuff: true,
+        ai_weight: 34,
+        cooldown: 0
+      },
+      {
+        ability_id: "sb0_b",
+        ability_name: "Bubo's Midnight Swoop",
+        element: "Ice",
+        useActiveSecondaryElement: true,
+        target_type: "Single_Hero",
+        hit_count: 4,
+        scaling_stat: "INT",
+        skill_mult: 0.48,
+        accuracy_bonus: 20,
+        status_id: "sts_freeze",
+        status_chance: 0.65,
+        status_duration: 2,
+        ai_weight: 28,
+        cooldown: 1
+      },
+      {
+        ability_id: "sb0_c",
+        ability_name: "Ten-Fold Marginalia",
+        element: "Radiation",
+        useActivePrimaryElement: true,
+        target_type: "All_Heroes",
+        hit_count: 1,
+        scaling_stat: "INT",
+        skill_mult: 1.34,
+        accuracy_bonus: 22,
+        status_id: "sts_silence",
+        status_chance: 0.55,
+        status_duration: 2,
+        secondary_status_id: "sts_irradiate",
+        secondary_status_dur: 3,
+        ai_weight: 24,
+        cooldown: 2
+      },
+      {
+        ability_id: "sb0_d",
+        ability_name: "Kettle-Steam Mending",
+        element: "Holy",
+        target_type: "Self",
+        hit_count: 1,
+        scaling_stat: "INT",
+        skill_mult: 1.0,
+        status_id: "sts_null_ward",
+        status_duration: 2,
+        bonus_effect: "Restores 12% HP",
+        ai_weight: 14,
+        cooldown: 4
+      }
+    ]
+  };
+
+  function isOrinTrialUnlocked(sdObj = null) {
+    const sd = sdObj || getSave();
+    if (!sd) return false;
+    const allFour = SUPERBOSSES.every(b => Boolean(sd.otherRealmDefeated && sd.otherRealmDefeated[b.id]));
+    const r17Done = Boolean(sd.orinRiddlesSolved && sd.orinRiddlesSolved.r17);
+    const alreadyFought = Boolean(sd.otherRealmDefeated && sd.otherRealmDefeated.sb_00_orin);
+    return Boolean((allFour && r17Done) || alreadyFought);
+  }
+
   let _preRiftPartySnapshot = null;
   let _selectedBossId = null;
 
@@ -268,7 +398,7 @@
     const id = typeof rowOrId === "string"
       ? rowOrId
       : (rowOrId.relic_id || rowOrId.item_id || "");
-    if (/^REL_3[3-6]$/i.test(String(id).trim())) return true;
+    if (/^(REL_3[3-8]|REL_ORIN_KEYSTONE|REL_ORIN_TEA)$/i.test(String(id).trim())) return true;
     if (typeof rowOrId === "object") {
       if (String(rowOrId.is_mythic_superboss || "").toLowerCase() === "true") return true;
       if (String(rowOrId.rarity || "").toLowerCase().includes("mythic") || Boolean(rowOrId.hidden_myth_reward)) return true;
@@ -318,6 +448,10 @@
     return window.findRelicWearer(relicId, sd);
   }
 
+  function partyHasOrinTeacup(sdObj = null) {
+    return Boolean(partyHasMythicRelic("REL_ORIN_TEA", sdObj));
+  }
+
   function getGildedWyrmRubyBonusPct(hero, sdObj = null) {
     const sd = sdObj || getSave();
     if (!hero || !sd || !Array.isArray(hero.relics)) return 0;
@@ -332,7 +466,8 @@
     ensureSaveFields(sd);
     const btn = document.getElementById("btn-other-realm");
     if (!btn || !sd) return;
-    const waitingCount = SUPERBOSSES.filter(b => sd.otherRealmUnlocks[b.id] && !sd.otherRealmDefeated[b.id]).length;
+    const orinWaiting = (isOrinTrialUnlocked(sd) && !(sd.otherRealmDefeated && sd.otherRealmDefeated.sb_00_orin)) ? 1 : 0;
+    const waitingCount = SUPERBOSSES.filter(b => sd.otherRealmUnlocks[b.id] && !sd.otherRealmDefeated[b.id]).length + orinWaiting;
     btn.classList.toggle("rift-awakened", waitingCount > 0);
   }
 
@@ -442,13 +577,26 @@
     modal.style.display = "flex";
   }
 
-  function challengeBoss(bossId) {
+  function challengeBoss(bossId, opts = {}) {
     const sd = getSave();
-    const boss = SUPERBOSSES.find(b => b.id === bossId);
+    const isOrin = String(bossId || "").toLowerCase() === "sb_00_orin";
+    const boss = isOrin ? ORIN_SOVEREIGN_DEF : SUPERBOSSES.find(b => b.id === bossId);
     if (!sd || !boss) return;
     ensureSaveFields(sd);
-    if (!sd.otherRealmUnlocks[boss.id]) return;
+    if (isOrin) {
+      if (!opts.forceDebug && !isOrinTrialUnlocked(sd)) {
+        if (typeof window.showToast === "function") {
+          window.showToast("🔒 Vanquish all 4 Other Realm Sovereigns & solve Riddle #17 first!");
+        }
+        return;
+      }
+      sd.otherRealmUnlocks.sb_00_orin = true;
+    } else if (!opts.forceDebug && !sd.otherRealmUnlocks[boss.id]) {
+      return;
+    }
 
+    const riddlesModal = document.getElementById("modal-orin-riddles");
+    if (riddlesModal) riddlesModal.style.display = "none";
     closeHubModal();
 
     _preRiftPartySnapshot = (sd.party || []).map(h => ({
@@ -487,7 +635,8 @@
 
   function grantSuperbossVictoryRewards(bossId, onDone) {
     const sd = getSave();
-    const boss = SUPERBOSSES.find(b => b.id === bossId) || SUPERBOSSES[0];
+    const isOrin = String(bossId || "").toLowerCase() === "sb_00_orin";
+    const boss = isOrin ? ORIN_SOVEREIGN_DEF : (SUPERBOSSES.find(b => b.id === bossId) || SUPERBOSSES[0]);
     if (!sd || !boss) {
       if (typeof onDone === "function") onDone();
       return;
@@ -571,11 +720,11 @@
     const claimBtn = document.getElementById("btn-loot-claim");
 
     if (lootModal && lootList && claimBtn) {
-      const relRow = MYTHIC_RELICS.find(r => r.relic_id === boss.relicId);
+      const relRow = MYTHIC_RELICS.find(r => String(r.relic_id).toUpperCase() === String(boss.relicId).toUpperCase());
       const relCandidates = typeof window.getItemIconCandidates === "function"
         ? window.getItemIconCandidates(relRow, "relics")
         : [`assets/relics/${boss.relicId}.png`];
-      if (lootTitle) lootTitle.textContent = `🏆 OTHER REALM SOVEREIGN VANQUISHED`;
+      if (lootTitle) lootTitle.textContent = isOrin ? `☕ THE FIRST SOVEREIGN BESTED!` : `🏆 OTHER REALM SOVEREIGN VANQUISHED`;
       lootList.innerHTML = `
         ${firstClear ? `
         <div class="shop-item-row or-mythic-loot-card">
@@ -775,6 +924,20 @@
         background: transparent;
         border: none;
         border-radius: 14px;
+        cursor: pointer;
+        padding: 0;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .or-wall-starchart-hotspot {
+        position: absolute;
+        left: 4.2%;
+        top: 38.2%;
+        width: 14.5%;
+        height: 12.2%;
+        z-index: 10;
+        background: transparent;
+        border: none;
+        border-radius: 10px;
         cursor: pointer;
         padding: 0;
         -webkit-tap-highlight-color: transparent;
@@ -1007,7 +1170,8 @@
             <div class="or-title-pill">🔮 ORIN'S STUDY</div>
             <button id="btn-or-hut-close" type="button" class="modal-close-btn">✕</button>
           </div>
-          <button type="button" id="btn-or-telescope-hotspot" class="or-telescope-hotspot" title="Orin's Brass Telescope — Peer into the Astral Starchart" aria-label="Peer through Orin's Telescope"><span class="or-chart-sparkle sp1">✦</span><span class="or-chart-sparkle sp2">✧</span><span class="or-chart-sparkle sp3">✦</span></button>
+          <button type="button" id="btn-or-telescope-hotspot" class="or-telescope-hotspot" title="Orin's Brass Telescope — Trace Summon Constellations" aria-label="Peer through Orin's Telescope"><span class="or-chart-sparkle sp1">✦</span><span class="or-chart-sparkle sp2">✧</span><span class="or-chart-sparkle sp3">✦</span></button>
+          <button type="button" id="btn-or-starchart-hotspot" class="or-wall-starchart-hotspot" title="Orin's Framed Starchart — 5-Ring Astrolabe Puzzle (◆ +50 Rubies)" aria-label="Play Orin's 5-Ring Starchart Puzzle"><span class="or-chart-sparkle sp1">✦</span><span class="or-chart-sparkle sp2" style="animation-delay:2.2s;">✧</span></button>
           <button type="button" id="btn-or-owl-hotspot" class="or-owl-hotspot" aria-label="Play The Owl's Wager"></button>
           <div id="or-study-speech" class="or-study-speech-bubble">
             <div class="or-study-speaker">🔮 Archivist Orin</div>
@@ -1020,6 +1184,9 @@
             </div>
           </div>
           <div id="or-study-dock" class="or-study-choices-dock">
+            <button type="button" id="btn-orin-challenge-trial" class="title-btn gold" style="display:none;width:100%;min-height:38px;margin-bottom:6px;padding:6px 10px;font-size:0.74rem;letter-spacing:0.6px;box-shadow:0 0 16px rgba(250,204,21,0.5);">
+              ☕ SPAR FOR THE TEACUP — SOVEREIGN I TRIAL (Lv.32)
+            </button>
             <div class="or-folder-header">Ask Orin about…</div>
             <div class="or-folder-row">
               <button type="button" class="or-study-chip lore or-folder-tab" data-orin-folder="lore">📜 General Lore</button>
@@ -1238,6 +1405,10 @@
         }
       };
     }
+    const wallChartBtn = modal.querySelector("#btn-or-starchart-hotspot");
+    if (wallChartBtn) {
+      wallChartBtn.onclick = () => openStarchartRingsModal();
+    }
     const owlBtn = modal.querySelector("#btn-or-owl-hotspot");
     if (owlBtn) {
       let _owlHoldTimer = null;
@@ -1371,6 +1542,24 @@
       fatherBtn.onclick = () => setOrinStudyText(getOrinLine("ORIN_META_FATHER", ORIN_STUDY_DIALOGUE.metaFather), "🔮 Archivist Orin");
     }
 
+    const trialBtn = modal.querySelector("#btn-orin-challenge-trial");
+    if (trialBtn) {
+      trialBtn.onclick = () => {
+        const sdNow = getSave();
+        const beatenBefore = Boolean(sdNow && sdNow.otherRealmDefeated && sdNow.otherRealmDefeated.sb_00_orin);
+        const ok = window.confirm(
+          (beatenBefore
+            ? "Rematch Archivist Orin, the First Sovereign (Lv.32 Pinnacle Trial)?\n\n"
+            : "Challenge Archivist Orin, the First Sovereign (Lv.32 Pinnacle Trial)?\n\n") +
+          "• Cycles through all 10 Elements (including Ice & Radiation) every round\n" +
+          "• 0 Elemental Weaknesses & 1.5× Offensive Mastery in all 10 Elements\n" +
+          "• Tests Meal Buffs, Gem Sockets, Summons, Primers & Cosmetic Passives\n" +
+          "• Pinnacle Trophy: Cup of Orin's Tea (+25% All Stats, 0 MP Summons & Infinite Meal Steep!)"
+        );
+        if (ok) challengeBoss("sb_00_orin");
+      };
+    }
+
     const banterBtn = modal.querySelector("#btn-orin-banter");
     if (banterBtn) {
       banterBtn.onclick = () => {
@@ -1388,12 +1577,29 @@
     const sd = getSave();
     ensureSaveFields(sd);
     const allFourVanquished = Boolean(sd && SUPERBOSSES.every(b => sd.otherRealmDefeated && sd.otherRealmDefeated[b.id]));
+    const orinTrialReady = isOrinTrialUnlocked(sd);
+    const orinBeaten = Boolean(sd && sd.otherRealmDefeated && sd.otherRealmDefeated.sb_00_orin);
     const sov1Btn = modal.querySelector("#btn-orin-sovereign1");
     if (sov1Btn) sov1Btn.style.display = allFourVanquished ? "" : "none";
+    const trialBtn = modal.querySelector("#btn-orin-challenge-trial");
+    if (trialBtn) {
+      trialBtn.style.display = orinTrialReady ? "block" : "none";
+      trialBtn.textContent = orinBeaten
+        ? "☕ REMATCH ARCHIVIST ORIN — SOVEREIGN I (◆ 5,000)"
+        : "☕ SPAR FOR THE TEACUP — SOVEREIGN I TRIAL (Lv.32)";
+    }
     if (sd && !sd.runFlags.orinPrologueSeen) {
       sd.runFlags.orinPrologueSeen = true;
       saveNow(sd);
       setOrinStudyText(getOrinLine("ORIN_STUDY_01", ORIN_STUDY_DIALOGUE.prologue), "🔮 Archivist Orin");
+    } else if (sd && orinBeaten && !sd.runFlags.orinDefeatedCongratsSeen) {
+      sd.runFlags.orinDefeatedCongratsSeen = true;
+      saveNow(sd);
+      setOrinStudyText("Well… I suppose the kettle is yours, fair and square. Ten elements at full turn and you didn't yield an inch. Mind the rim—it's hot, and Bubo still hasn't forgiven you for scuffing the rug.", "☕ Archivist Orin, First Sovereign");
+    } else if (sd && orinTrialReady && !sd.runFlags.orinTrialPromptSeen) {
+      sd.runFlags.orinTrialPromptSeen = true;
+      saveNow(sd);
+      setOrinStudyText("So you saw right through my little riddle, did you? Four outer crowns in your pack and the First Sovereign unmasked in his own armchair. Very well—set your gemstones, eat a proper meal, and step out onto the balcony whenever you want to see all ten elements turn at once. If you best me, I'll pour you a cup from my own kettle.", "👑 Archivist Orin, First Sovereign");
     } else if (sd && allFourVanquished && !sd.runFlags.orinFourCrownsSeen) {
       sd.runFlags.orinFourCrownsSeen = true;
       saveNow(sd);
@@ -1401,7 +1607,7 @@
     } else {
       const line = ORIN_STUDY_DIALOGUE.banter[_orinBanterIdx % ORIN_STUDY_DIALOGUE.banter.length];
       _orinBanterIdx++;
-      setOrinStudyText(line, "🔮 Archivist Orin");
+      setOrinStudyText(line, orinBeaten ? "☕ Archivist Orin, First Sovereign" : "🔮 Archivist Orin");
     }
     const drawer = modal.querySelector("#or-boss-drawer");
     if (drawer) drawer.classList.add("hidden");
@@ -1791,7 +1997,19 @@
                 if (rr && rr.item) extraNote = ` + Relic: ${rr.item.name}!`;
               }
             }
+            if (r.id === "r17" && allFourNow) {
+              sd.otherRealmUnlocks.sb_00_orin = true;
+              const hutModal = document.getElementById("modal-other-realm");
+              const tBtn = hutModal && hutModal.querySelector("#btn-orin-challenge-trial");
+              if (tBtn) {
+                tBtn.style.display = "block";
+                tBtn.textContent = "☕ SPAR FOR THE TEACUP — SOVEREIGN I TRIAL (Lv.32)";
+              }
+              setOrinStudyText("Hah! Caught red-handed in my own study. Four outer crowns in your pack and my final riddle cracked… Very well. Whenever you think your gear, meals, gems, and summons are truly ready, tap the golden challenge banner below and I'll show you how all ten elements turn together.", "👑 Archivist Orin, First Sovereign");
+              extraNote += " • ☕ Orin's Sovereign Trial Unlocked in Study!";
+            }
             saveNow(sd);
+            syncHudBadge();
             if (typeof window.updateBoardHud === "function") window.updateBoardHud();
             const toastMsg = firstTry
               ? `🎉 First try! Won ${rubyReward} / ${fullRuby} Rubies${extraNote}`
@@ -2049,6 +2267,1065 @@
     modal.style.display = "flex";
   }
 
+
+  // ==================== ORIN'S WALL STARCHART — 5-RING ASTROLABE PUZZLE (◆ +50 RUBIES) ====================
+  const STARCHART_RING_PUZZLES = [
+    {
+      id: "sc_ring_01",
+      title: "I. The Wheel of the Ten Elements",
+      orinQuote: "Ten spokes turning around a single golden pin—mind the outer decoys, only the true meridian threads from core to crown!",
+      customAssets: ["assets/starcharts/starchart_01.png", "assets/ui/starchart_01.png"],
+      palette: { bg0: "#081229", bg1: "#172554", bg2: "#1e1b4b", gold: "#fbbf24", accentA: "#f97316", accentB: "#38bdf8", accentC: "#a855f7" },
+      theme: "wheel"
+    },
+    {
+      id: "sc_ring_02",
+      title: "II. Bubo's Midnight Astrolabe",
+      orinQuote: "He insisted on posing for that third-age engraving himself. Line up both wingspans and the lunar sightline—don't get fooled by the twin moons!",
+      customAssets: ["assets/starcharts/starchart_02.png", "assets/ui/starchart_02.png"],
+      palette: { bg0: "#070b19", bg1: "#0f172a", bg2: "#1e293b", gold: "#eab308", accentA: "#e2e8f0", accentB: "#60a5fa", accentC: "#facc15" },
+      theme: "owl"
+    },
+    {
+      id: "sc_ring_03",
+      title: "III. The World-Bough of Verdant Wilds",
+      orinQuote: "Roots at six o'clock, canopy crown at twelve, and a dozen decoy boughs tangled through the middle rings to test a sharp eye.",
+      customAssets: ["assets/starcharts/starchart_03.png", "assets/ui/starchart_03.png"],
+      palette: { bg0: "#051b14", bg1: "#064e3b", bg2: "#0f2922", gold: "#fbbf24", accentA: "#34d399", accentB: "#d97706", accentC: "#fef08a" },
+      theme: "tree"
+    },
+    {
+      id: "sc_ring_04",
+      title: "IV. The Solar Seraph's Comet",
+      orinQuote: "Three false meteor trails cross that sky-plate, yet only one true comet streaks unbroken from the outer rim straight through the ringed worlds.",
+      customAssets: ["assets/starcharts/starchart_04.png", "assets/ui/starchart_04.png"],
+      palette: { bg0: "#1a0812", bg1: "#3b0722", bg2: "#1e1b4b", gold: "#fde047", accentA: "#fb7185", accentB: "#f59e0b", accentC: "#38bdf8" },
+      theme: "comet"
+    },
+    {
+      id: "sc_ring_05",
+      title: "V. The Five-Rune Waygate Eclipse",
+      orinQuote: "Carved pillars below, the eclipsed sun at the heart, and five realm runes crowning the arch—line up the masonry seams carefully!",
+      customAssets: ["assets/starcharts/starchart_05.png", "assets/ui/starchart_05.png"],
+      palette: { bg0: "#0f0722", bg1: "#2e1065", bg2: "#170d33", gold: "#f59e0b", accentA: "#c084fc", accentB: "#2dd4bf", accentC: "#f43f5e" },
+      theme: "waygate"
+    }
+  ];
+
+  const _scRingArtCache = {}; // puzzleId -> Offscreen/HTMLCanvasElement (560x560)
+  let _scRingDeck = [];
+  let _scRingLastId = "";
+
+  function playAstrolabeClickSfx(isWin = false) {
+    const sd = getSave();
+    if (sd && (sd.audioMuted || sd.sfxMuted)) return;
+    const gainMult = typeof window.getSfxVolumeGain === "function" ? window.getSfxVolumeGain() : 1;
+    if (gainMult <= 0) return;
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      const ctx = (typeof window.getSharedAudioCtx === "function" && window.getSharedAudioCtx()) || (Ctx ? new Ctx() : null);
+      if (!ctx) return;
+      if (ctx.state === "suspended" || ctx.state === "interrupted") ctx.resume().catch(() => {});
+      const now = ctx.currentTime;
+      if (isWin) {
+        [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(freq, now + i * 0.075);
+          g.gain.setValueAtTime(0.001, now + i * 0.075);
+          g.gain.linearRampToValueAtTime(0.14 * gainMult, now + i * 0.075 + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.0008, now + i * 0.075 + 0.42);
+          osc.connect(g);
+          g.connect(ctx.destination);
+          osc.start(now + i * 0.075);
+          osc.stop(now + i * 0.075 + 0.44);
+        });
+      } else {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(640, now);
+        osc.frequency.exponentialRampToValueAtTime(240, now + 0.045);
+        g.gain.setValueAtTime(0.12 * gainMult, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+        osc.connect(g);
+        g.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.055);
+      }
+    } catch (_) {}
+  }
+
+  function nextShuffledStarchartPuzzle() {
+    if (_scRingDeck.length === 0) {
+      const pool = STARCHART_RING_PUZZLES.map(p => p.id);
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
+      }
+      if (pool[0] === _scRingLastId && pool.length > 1) {
+        const first = pool.shift();
+        pool.push(first);
+      }
+      _scRingDeck = pool;
+    }
+    const nextId = _scRingDeck.shift();
+    _scRingLastId = nextId;
+    return STARCHART_RING_PUZZLES.find(p => p.id === nextId) || STARCHART_RING_PUZZLES[0];
+  }
+
+  // Paint rich, busy celestial astrolabe artwork (560x560) with plenty of background star-grids,
+  // false ecliptic arcs, decoy constellations, and zodiac ticks so players genuinely have to read
+  // the continuous multi-ring illustration rather than spotting one lone line!
+  function buildProceduralStarchartCanvas(puz, onCustomLoaded) {
+    if (_scRingArtCache[puz.id]) return _scRingArtCache[puz.id];
+
+    const S = 560;
+    const C = S / 2;
+    const R = 266;
+    const cvs = document.createElement("canvas");
+    cvs.width = S;
+    cvs.height = S;
+    const ctx = cvs.getContext("2d");
+    const pal = puz.palette;
+
+    // Seeded PRNG per puzzle so background clutter is rich & deterministic
+    let seed = 0;
+    for (let i = 0; i < puz.id.length; i++) seed = (seed * 31 + puz.id.charCodeAt(i)) >>> 0;
+    const rnd = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+
+    // 1. Deep painted celestial nebula & parchment-tinted radial sky
+    const bgGrad = ctx.createRadialGradient(C, C, 12, C, C, R);
+    bgGrad.addColorStop(0, pal.bg1);
+    bgGrad.addColorStop(0.55, pal.bg2);
+    bgGrad.addColorStop(1, pal.bg0);
+    ctx.fillStyle = bgGrad;
+    ctx.beginPath();
+    ctx.arc(C, C, R, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 2. Dense off-center nebula clouds & Milky Way swirls (creates organic color patches across all 5 rings)
+    for (let k = 0; k < 14; k++) {
+      const ang = rnd() * Math.PI * 2;
+      const dist = 35 + rnd() * (R - 55);
+      const nx = C + Math.cos(ang) * dist;
+      const ny = C + Math.sin(ang) * dist;
+      const nr = 48 + rnd() * 78;
+      const cols = [pal.accentA, pal.accentB, pal.accentC, pal.gold];
+      const col = cols[k % cols.length];
+      const ng = ctx.createRadialGradient(nx, ny, 2, nx, ny, nr);
+      ng.addColorStop(0, col + "36");
+      ng.addColorStop(0.5, col + "16");
+      ng.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = ng;
+      ctx.beginPath();
+      ctx.arc(nx, ny, nr, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 3. Complex Astrolabe Background Grid: 12 radial hour spokes + 7 off-center ecliptic circles + 72 degree ticks
+    // (Because there are 12 spokes every 30° and multiple off-center circles, every 30° click lines UP the brass grid,
+    // making it impossible to solve by just matching grid lines!)
+    ctx.save();
+    ctx.strokeStyle = "rgba(251, 191, 36, 0.20)";
+    ctx.lineWidth = 1.1;
+    for (let i = 0; i < 12; i++) {
+      const a = (i * Math.PI) / 6;
+      ctx.beginPath();
+      ctx.moveTo(C + Math.cos(a) * 18, C + Math.sin(a) * 18);
+      ctx.lineTo(C + Math.cos(a) * R, C + Math.sin(a) * R);
+      ctx.stroke();
+    }
+    for (let i = 0; i < 36; i++) {
+      const a = (i * Math.PI) / 18;
+      ctx.beginPath();
+      ctx.moveTo(C + Math.cos(a) * (R - 14), C + Math.sin(a) * (R - 14));
+      ctx.lineTo(C + Math.cos(a) * R, C + Math.sin(a) * R);
+      ctx.stroke();
+    }
+    // Off-center Ptolemaic epicycles & declination arcs crisscrossing rings at varied angles
+    for (let e = 0; e < 8; e++) {
+      const ea = (e * Math.PI * 2) / 8 + 0.37;
+      const ed = 32 + (e % 3) * 28;
+      const er = 85 + (e % 4) * 38;
+      ctx.strokeStyle = e % 2 === 0 ? "rgba(253, 224, 71, 0.22)" : "rgba(148, 163, 184, 0.20)";
+      ctx.lineWidth = 1.25;
+      ctx.setLineDash(e % 3 === 0 ? [5, 5] : []);
+      ctx.beginPath();
+      ctx.arc(C + Math.cos(ea) * ed, C + Math.sin(ea) * ed, er, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    // 4. Dense Starfield & Decoy Minor Constellations scattered around all 360° and across all 5 ring radii
+    const stars = [];
+    for (let s = 0; s < 115; s++) {
+      const a = rnd() * Math.PI * 2;
+      const r = Math.sqrt(rnd()) * (R - 12);
+      const sx = C + Math.cos(a) * r;
+      const sy = C + Math.sin(a) * r;
+      const sr = 0.9 + rnd() * 2.1;
+      stars.push({ x: sx, y: sy, r: sr });
+      ctx.fillStyle = s % 5 === 0 ? "#fef08a" : (s % 7 === 0 ? "#bae6fd" : "#f8fafc");
+      ctx.globalAlpha = 0.45 + rnd() * 0.5;
+      ctx.beginPath();
+      ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // Connect 16 small decoy constellation segments in background so stray star lines exist everywhere
+    ctx.strokeStyle = "rgba(226, 232, 240, 0.26)";
+    ctx.lineWidth = 1.15;
+    for (let c = 0; c < 18; c++) {
+      const s1 = stars[(c * 6) % stars.length];
+      const s2 = stars[(c * 6 + 1) % stars.length];
+      if (Math.hypot(s1.x - s2.x, s1.y - s2.y) < 115) {
+        ctx.beginPath();
+        ctx.moveTo(s1.x, s1.y);
+        ctx.lineTo(s2.x, s2.y);
+        ctx.stroke();
+      }
+    }
+
+    // Arcane zodiac / alchemical glyphs distributed around multiple bands as background texture
+    const glyphs = ["♈", "♉", "♊", "♋", "♌", "♍", "♎", "♏", "♐", "♑", "♒", "♓"];
+    ctx.save();
+    ctx.font = "700 13px Georgia, serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    for (let g = 0; g < 12; g++) {
+      const ga = (g * Math.PI) / 6 + Math.PI / 12;
+      ctx.fillStyle = "rgba(253, 224, 71, 0.34)";
+      ctx.fillText(glyphs[g], C + Math.cos(ga) * 244, C + Math.sin(ga) * 244);
+      ctx.fillStyle = "rgba(186, 230, 253, 0.24)";
+      ctx.fillText(glyphs[(g + 5) % 12], C + Math.cos(ga - 0.18) * 144, C + Math.sin(ga - 0.18) * 144);
+    }
+    ctx.restore();
+
+    // Helper for crisp outlined celestial ribbons/shapes that span cleanly across all 5 ring seams
+    const drawStar4 = (x, y, rad, fillCol, strokeCol = "#fffbeb") => {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.fillStyle = fillCol;
+      ctx.strokeStyle = strokeCol;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const rr = i % 2 === 0 ? rad : rad * 0.36;
+        const a = (i * Math.PI) / 4 - Math.PI / 2;
+        if (i === 0) ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
+        else ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    };
+
+    // 5. PRIMARY MULTI-RING HERO ILLUSTRATION (Distinct per chart, spanning R=0..260 asymmetrically!)
+    ctx.save();
+    if (puz.theme === "wheel") {
+      // Twin counter-sweeping elemental ribbons (Solar Fire right arc + Frost Lunar left arc) + Golden Meridian Spear pointing to 12 o'clock + 4 orbiting planetary spheres
+      // Decoy counter-ribbons first
+      ctx.lineCap = "round";
+      ctx.strokeStyle = "rgba(168, 85, 247, 0.42)";
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.moveTo(C - 190, C - 120);
+      ctx.bezierCurveTo(C - 40, C - 210, C + 150, C + 180, C + 45, C + 235);
+      ctx.stroke();
+
+      // Right Solar Flame Ribbon (sweeps from inner core R=22 out through all 5 rings to 2 o'clock & 5 o'clock)
+      const fireGrad = ctx.createLinearGradient(C, C - 230, C + 220, C + 210);
+      fireGrad.addColorStop(0, "#fde047");
+      fireGrad.addColorStop(0.5, "#f97316");
+      fireGrad.addColorStop(1, "#dc2626");
+      ctx.strokeStyle = fireGrad;
+      ctx.lineWidth = 18;
+      ctx.beginPath();
+      ctx.moveTo(C + 12, C - 18);
+      ctx.bezierCurveTo(C + 145, C - 135, C + 235, C + 45, C + 118, C + 215);
+      ctx.stroke();
+      ctx.strokeStyle = "#fff7ed";
+      ctx.lineWidth = 4;
+      ctx.stroke();
+
+      // Left Tidal Frost Ribbon (sweeps from inner core R=22 out through all 5 rings to 10 o'clock & 8 o'clock)
+      const iceGrad = ctx.createLinearGradient(C - 220, C - 190, C, C + 220);
+      iceGrad.addColorStop(0, "#e0f2fe");
+      iceGrad.addColorStop(0.5, "#38bdf8");
+      iceGrad.addColorStop(1, "#1d4ed8");
+      ctx.strokeStyle = iceGrad;
+      ctx.lineWidth = 18;
+      ctx.beginPath();
+      ctx.moveTo(C - 12, C + 18);
+      ctx.bezierCurveTo(C - 155, C + 120, C - 230, C - 65, C - 108, C - 212);
+      ctx.stroke();
+      ctx.strokeStyle = "#f0f9ff";
+      ctx.lineWidth = 4;
+      ctx.stroke();
+
+      // True Golden Meridian Spear from 6 o'clock pendulum weight straight through center sun to 12 o'clock Crown Star
+      ctx.strokeStyle = "#fef08a";
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.moveTo(C, C + 242);
+      ctx.lineTo(C, C - 238);
+      ctx.stroke();
+      // Asymmetrical cross-bars at R=85, 138, 192
+      [[85, 34], [138, 52], [192, 28]].forEach(([ry, hw]) => {
+        ctx.strokeStyle = "#fbbf24";
+        ctx.lineWidth = 4.5;
+        ctx.beginPath();
+        ctx.moveTo(C - hw, C - ry);
+        ctx.lineTo(C + hw, C - ry);
+        ctx.stroke();
+      });
+
+      // Planetary orbs spanning ring boundaries so ring seams cut right through them!
+      [[C + 148, C - 52, 22, "#f97316"], [C - 152, C + 44, 20, "#38bdf8"], [C + 72, C + 178, 17, "#a855f7"], [C - 78, C - 172, 16, "#4ade80"]].forEach(([px, py, pr, pc]) => {
+        ctx.fillStyle = pc;
+        ctx.strokeStyle = "#fef08a";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(px, py, pr, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      });
+
+      drawStar4(C, C - 236, 20, "#fde047");
+      drawStar4(C, C, 32, "#fbbf24");
+    } else if (puz.theme === "owl") {
+      // Decoy twin crescents & diagonal brass chords in background
+      ctx.strokeStyle = "rgba(250, 204, 21, 0.35)";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(C - 210, C + 150);
+      ctx.lineTo(C + 210, C - 150);
+      ctx.stroke();
+
+      // Outspread Snowy Star-Owl Wings & Tail Feathers spanning all 5 rings!
+      // Tail feathers extending down to 6 o'clock (R=240)
+      const wingGrad = ctx.createLinearGradient(C, C - 140, C, C + 245);
+      wingGrad.addColorStop(0, "#f8fafc");
+      wingGrad.addColorStop(0.55, "#cbd5e1");
+      wingGrad.addColorStop(1, "#64748b");
+
+      ctx.fillStyle = wingGrad;
+      ctx.strokeStyle = "#fbbf24";
+      ctx.lineWidth = 3.5;
+      // Left & Right sweeping wings reaching R=248 at 9:30 and 2:30
+      ctx.beginPath();
+      ctx.moveTo(C, C - 62);
+      ctx.bezierCurveTo(C - 85, C - 155, C - 215, C - 145, C - 244, C - 32);
+      ctx.bezierCurveTo(C - 195, C + 35, C - 125, C + 58, C - 56, C + 74);
+      ctx.lineTo(C - 78, C + 226);
+      ctx.lineTo(C, C + 248);
+      ctx.lineTo(C + 78, C + 226);
+      ctx.lineTo(C + 56, C + 74);
+      ctx.bezierCurveTo(C + 125, C + 58, C + 195, C + 35, C + 244, C - 32);
+      ctx.bezierCurveTo(C + 215, C - 145, C + 85, C - 155, C, C - 62);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Feather rib lines radiating across wing & tail ring boundaries
+      ctx.strokeStyle = "#1e293b";
+      ctx.lineWidth = 2.6;
+      for (let f = -4; f <= 4; f++) {
+        if (f === 0) continue;
+        ctx.beginPath();
+        ctx.moveTo(C + f * 10, C + 15);
+        ctx.lineTo(C + f * 54, C - 18 + Math.abs(f) * 8);
+        ctx.stroke();
+      }
+      for (let t = -2; t <= 2; t++) {
+        ctx.beginPath();
+        ctx.moveTo(C + t * 12, C + 75);
+        ctx.lineTo(C + t * 30, C + 228);
+        ctx.stroke();
+      }
+
+      // Owl Head & Slanted Eyebrows at Center-Top (spans Ring 1 & Ring 2)
+      ctx.fillStyle = "#f1f5f9";
+      ctx.strokeStyle = "#fbbf24";
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.arc(C, C - 14, 46, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Vibrant blue owl eyes + slanted brows
+      [[-17, -18], [17, -18]].forEach(([dx, dy], idx) => {
+        ctx.fillStyle = "#38bdf8";
+        ctx.beginPath();
+        ctx.arc(C + dx, C + dy, 10, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#020617";
+        ctx.beginPath();
+        ctx.arc(C + dx, C + dy, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#334155";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(C + dx - (idx === 0 ? 13 : -13), C + dy - 14);
+        ctx.lineTo(C + dx + (idx === 0 ? 11 : -11), C + dy - 6);
+        ctx.stroke();
+      });
+      // Beak
+      ctx.fillStyle = "#f59e0b";
+      ctx.beginPath();
+      ctx.moveTo(C - 7, C - 8);
+      ctx.lineTo(C + 7, C - 8);
+      ctx.lineTo(C, C + 8);
+      ctx.closePath();
+      ctx.fill();
+
+      // Golden Crescent Moon at 11 o'clock & Brass Telescope Sight-Line to 12 o'clock Star
+      ctx.fillStyle = "#fde047";
+      ctx.beginPath();
+      ctx.arc(C - 118, C - 176, 30, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = pal.bg2;
+      ctx.beginPath();
+      ctx.arc(C - 104, C - 182, 26, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = "#fde047";
+      ctx.lineWidth = 4.5;
+      ctx.beginPath();
+      ctx.moveTo(C, C - 60);
+      ctx.lineTo(C, C - 242);
+      ctx.stroke();
+      drawStar4(C, C - 238, 19, "#fef08a");
+    } else if (puz.theme === "tree") {
+      // Decoy golden vine wreath weaving around middle rings
+      ctx.strokeStyle = "rgba(52, 211, 153, 0.34)";
+      ctx.lineWidth = 7;
+      for (let v = 0; v < 3; v++) {
+        ctx.beginPath();
+        ctx.arc(C, C, 92 + v * 52, v * 0.9, v * 0.9 + Math.PI * 1.35);
+        ctx.stroke();
+      }
+
+      // Massive Twisting World-Oak Trunk from 6 o'clock roots (R=250) through center heartwood to 12 o'clock Canopy & Crown Star!
+      ctx.strokeStyle = "#b45309";
+      ctx.lineCap = "round";
+      // Roots spanning bottom outer rings (5 o'clock to 7 o'clock)
+      [[-115, 222], [-58, 244], [0, 252], [64, 242], [122, 218]].forEach(([rx, ry]) => {
+        ctx.lineWidth = 11;
+        ctx.strokeStyle = "#92400e";
+        ctx.beginPath();
+        ctx.moveTo(C, C + 55);
+        ctx.quadraticCurveTo(C + rx * 0.45, C + 148, C + rx, C + ry);
+        ctx.stroke();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = "#fbbf24";
+        ctx.stroke();
+      });
+
+      // Central S-curved trunk across Ring 1, 2, 3
+      ctx.lineWidth = 30;
+      ctx.strokeStyle = "#78350f";
+      ctx.beginPath();
+      ctx.moveTo(C, C + 85);
+      ctx.bezierCurveTo(C - 34, C + 20, C + 32, C - 35, C, C - 105);
+      ctx.stroke();
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = "#fde68a";
+      ctx.stroke();
+
+      // 5 Great Asymmetric Canopy Boughs & Leaf Clusters crossing Rings 2..5
+      const boughs = [
+        [-185, -115, 44, "#10b981"],
+        [-112, -198, 48, "#34d399"],
+        [0, -218, 52, "#059669"],
+        [118, -192, 46, "#34d399"],
+        [190, -102, 42, "#10b981"]
+      ];
+      boughs.forEach(([bx, by, br, bcol]) => {
+        ctx.lineWidth = 10;
+        ctx.strokeStyle = "#92400e";
+        ctx.beginPath();
+        ctx.moveTo(C, C - 78);
+        ctx.quadraticCurveTo(C + bx * 0.55, C + by * 0.55, C + bx, C + by);
+        ctx.stroke();
+
+        ctx.fillStyle = bcol;
+        ctx.strokeStyle = "#fef08a";
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        ctx.arc(C + bx, C + by, br, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      });
+
+      // Glowing Emerald Heart-Gem at C,C + 12 o'clock Crown Star
+      drawStar4(C, C, 26, "#34d399", "#fef08a");
+      drawStar4(C, C - 238, 20, "#fde047");
+    } else if (puz.theme === "comet") {
+      // 3 False Meteor Streaks at decoy angles so you have to match planet rings + true comet plume!
+      [[-180, -160, 140, 190], [195, -130, -170, 165], [-210, 60, 205, 95]].forEach(([x1, y1, x2, y2]) => {
+        ctx.strokeStyle = "rgba(251, 113, 133, 0.30)";
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.moveTo(C + x1, C + y1);
+        ctx.lineTo(C + x2, C + y2);
+        ctx.stroke();
+      });
+
+      // Giant Ringed Saturn-like Astral World sitting off-center across Rings 2, 3 & 4 (lower-right)
+      ctx.save();
+      ctx.translate(C + 92, C + 86);
+      ctx.rotate(-0.42);
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 9;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 96, 26, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = "#1d4ed8";
+      ctx.strokeStyle = "#fde047";
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, 42, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      // Secondary crimson moon upper-left across Rings 3 & 4
+      ctx.fillStyle = "#be123c";
+      ctx.strokeStyle = "#fecdd3";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(C - 134, C - 84, 30, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // True Blazing Solar Seraph Comet streaking from 7:30 outer rim (R=248) through center to 12:00 Apex!
+      const tailGrad = ctx.createLinearGradient(C - 165, C + 195, C, C - 235);
+      tailGrad.addColorStop(0, "rgba(244, 63, 94, 0.15)");
+      tailGrad.addColorStop(0.45, "#f97316");
+      tailGrad.addColorStop(1, "#fef08a");
+
+      ctx.fillStyle = tailGrad;
+      ctx.beginPath();
+      ctx.moveTo(C, C - 235);
+      ctx.quadraticCurveTo(C - 48, C + 15, C - 196, C + 168);
+      ctx.lineTo(C - 122, C + 224);
+      ctx.quadraticCurveTo(C + 26, C + 24, C, C - 235);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 4.5;
+      ctx.beginPath();
+      ctx.moveTo(C - 158, C + 196);
+      ctx.quadraticCurveTo(C - 12, C + 18, C, C - 235);
+      ctx.stroke();
+
+      drawStar4(C, C - 235, 24, "#fef08a", "#fb7185");
+      drawStar4(C - 14, C + 10, 22, "#fde047");
+    } else {
+      // Theme 5: The Five-Rune Waygate Eclipse
+      // Decoy concentric stone masonry rings & false rune sparks
+      ctx.strokeStyle = "rgba(192, 132, 252, 0.30)";
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.arc(C, C, 168, 0.3, Math.PI * 0.85);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(C, C, 168, Math.PI * 1.15, Math.PI * 1.75);
+      ctx.stroke();
+
+      // Twin Carved Stone Waygate Pillars rising from 5 o'clock & 7 o'clock up to a Horseshoe Keystone Arch at 12 o'clock!
+      ctx.strokeStyle = "#cbd5e1";
+      ctx.fillStyle = "#334155";
+      ctx.lineWidth = 4;
+
+      // Left Pillar (crosses Rings 2, 3, 4, 5)
+      ctx.fillRect(C - 138, C - 45, 38, 255);
+      ctx.strokeRect(C - 138, C - 45, 38, 255);
+      // Right Pillar
+      ctx.fillRect(C + 100, C - 45, 38, 255);
+      ctx.strokeRect(C + 100, C - 45, 38, 255);
+
+      // Step threshold across bottom Rings 4 & 5
+      ctx.fillStyle = "#475569";
+      ctx.fillRect(C - 168, C + 182, 336, 30);
+      ctx.strokeRect(C - 168, C + 182, 336, 30);
+
+      // Great Archway spanning upper semicircle across Rings 3, 4, 5
+      ctx.strokeStyle = "#f59e0b";
+      ctx.lineWidth = 28;
+      ctx.beginPath();
+      ctx.arc(C, C - 42, 119, Math.PI, 0, false);
+      ctx.stroke();
+      ctx.strokeStyle = "#fef08a";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(C, C - 42, 119, Math.PI, 0, false);
+      ctx.stroke();
+
+      // 5 Colored Elemental Rune-Gems set around the upper arch (10, 11, 12, 1, 2 o'clock)
+      const runeCols = ["#22c55e", "#38bdf8", "#fde047", "#f97316", "#c084fc"];
+      runeCols.forEach((rc, idx) => {
+        const ra = Math.PI + ((idx + 0.5) / 5) * Math.PI;
+        const rx = C + Math.cos(ra) * 195;
+        const ry = C - 22 + Math.sin(ra) * 195;
+        ctx.strokeStyle = rc;
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.moveTo(C, C);
+        ctx.lineTo(rx, ry);
+        ctx.stroke();
+        drawStar4(rx, ry, idx === 2 ? 21 : 16, rc, "#ffffff");
+      });
+
+      // Eclipsed Black Sun at Center (Rings 1 & 2)
+      const corGrad = ctx.createRadialGradient(C, C, 24, C, C, 68);
+      corGrad.addColorStop(0, "#fef08a");
+      corGrad.addColorStop(0.45, "#c084fc");
+      corGrad.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = corGrad;
+      ctx.beginPath();
+      ctx.arc(C, C, 68, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#090418";
+      ctx.strokeStyle = "#fde047";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(C, C, 30, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    _scRingArtCache[puz.id] = cvs;
+
+    // Optional seamless custom PNG upgrade if user ever drops assets/starcharts/starchart_01..05.png into repo!
+    if (Array.isArray(puz.customAssets) && puz.customAssets.length > 0 && !puz._probedCustom) {
+      puz._probedCustom = true;
+      let aIdx = 0;
+      const tryNextAsset = () => {
+        if (aIdx >= puz.customAssets.length) return;
+        const url = puz.customAssets[aIdx++];
+        const img = new Image();
+        img.onload = () => {
+          const customCvs = document.createElement("canvas");
+          customCvs.width = S;
+          customCvs.height = S;
+          const cctx = customCvs.getContext("2d");
+          cctx.drawImage(img, 0, 0, S, S);
+          _scRingArtCache[puz.id] = customCvs;
+          if (typeof onCustomLoaded === "function") onCustomLoaded();
+        };
+        img.onerror = tryNextAsset;
+        img.src = url;
+      };
+      tryNextAsset();
+    }
+
+    return cvs;
+  }
+
+  function openStarchartRingsModal() {
+    const sd = getSave();
+    if (!sd) return;
+    ensureSaveFields(sd);
+
+    let modal = document.getElementById("modal-orin-ring-puzzle");
+    if (!modal) {
+      modal = document.createElement("div");
+      modal.id = "modal-orin-ring-puzzle";
+      modal.className = "modal-backdrop";
+      modal.style.cssText = "display:none;z-index:131;background:rgba(3,6,15,0.92);align-items:center;justify-content:center;padding:8px;backdrop-filter:blur(5px);";
+      modal.innerHTML = `
+        <div class="modal-card" style="max-width:440px;width:100%;max-height:93dvh;display:flex;flex-direction:column;border-color:#d97706;box-shadow:0 0 36px rgba(245,158,11,0.35);">
+          <div class="modal-header" style="background:linear-gradient(90deg,#1e1b4b,#451a03,#1e1b4b);">
+            <span id="sc-ring-modal-title">☸️ ORIN'S STARCHART ASTROLABE</span>
+            <button type="button" id="btn-close-sc-rings" class="modal-close-btn">✕</button>
+          </div>
+          <div class="modal-body" id="sc-ring-modal-body" style="overflow-y:auto;gap:7px;padding:9px 11px 12px;align-items:center;"></div>
+        </div>
+      `;
+      document.body.appendChild(modal);
+      modal.querySelector("#btn-close-sc-rings").onclick = () => { modal.style.display = "none"; };
+      modal.addEventListener("click", (ev) => { if (ev.target === modal) modal.style.display = "none"; });
+    }
+
+    const RING_COUNT = 5;
+    const RING_LABELS = ["1. Core", "2. Inner", "3. Mid", "4. Outer", "5. Rim"];
+    // Normalized outer radius fraction of each of the 5 rings (out of R=266 on a 560x560 canvas)
+    const RING_BOUNDS = [0, 0.21, 0.40, 0.60, 0.80, 1.00];
+
+    let activePuzzle = nextShuffledStarchartPuzzle();
+    // Target angles are 0 mod 360; track logical steps (in multiples of 30 deg) + smooth visual display angles
+    let ringSteps = [0, 0, 0, 0, 0];
+    let displayDeg = [0, 0, 0, 0, 0];
+    let selectedRing = 4; // default highlight outer rim
+    let solved = false;
+    let movesCount = 0;
+    let animRaf = null;
+    let statusHint = "";
+
+    const scrambleRings = () => {
+      solved = false;
+      movesCount = 0;
+      statusHint = "";
+      for (let i = 0; i < RING_COUNT; i++) {
+        // Pick a non-zero multiple of 30° (1..11 steps) and avoid neighboring rings starting at the exact same offset!
+        let st = 1 + Math.floor(Math.random() * 11);
+        if (i > 0 && st === (((ringSteps[i - 1] % 12) + 12) % 12)) {
+          st = (st % 11) + 1;
+        }
+        ringSteps[i] = st;
+        displayDeg[i] = st * 30;
+      }
+    };
+
+    const isAllUpright = () => ringSteps.every(st => (((st % 12) + 12) % 12) === 0);
+    const isRelativelyAlignedTilted = () => {
+      const m0 = ((ringSteps[0] % 12) + 12) % 12;
+      if (m0 === 0) return false;
+      return ringSteps.every(st => (((st % 12) + 12) % 12) === m0);
+    };
+
+    const drawDialCanvas = () => {
+      const cvs = modal.querySelector("#sc-ring-dial-canvas");
+      if (!cvs) return;
+      const ctx = cvs.getContext("2d");
+      const S = cvs.width; // 560
+      const C = S / 2;
+      const R = 264;
+      const art = buildProceduralStarchartCanvas(activePuzzle, () => drawDialCanvas());
+
+      ctx.clearRect(0, 0, S, S);
+
+      // Outer dark brass bezel backing
+      const bezelGrad = ctx.createRadialGradient(C, C, R - 4, C, C, C);
+      bezelGrad.addColorStop(0, "#78350f");
+      bezelGrad.addColorStop(0.55, "#d97706");
+      bezelGrad.addColorStop(1, "#451a03");
+      ctx.fillStyle = bezelGrad;
+      ctx.beginPath();
+      ctx.arc(C, C, C - 2, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Render each of the 5 concentric rings clipped to its annulus & rotated by displayDeg[i]
+      for (let i = 0; i < RING_COUNT; i++) {
+        const rIn = RING_BOUNDS[i] * R;
+        const rOut = RING_BOUNDS[i + 1] * R;
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(C, C, rOut, 0, Math.PI * 2, false);
+        if (rIn > 0) {
+          ctx.arc(C, C, rIn, 0, Math.PI * 2, true);
+        }
+        ctx.clip();
+
+        ctx.translate(C, C);
+        ctx.rotate((displayDeg[i] * Math.PI) / 180);
+        ctx.drawImage(art, -C, -C);
+        ctx.restore();
+      }
+
+      // Crisp engraved brass ring dividers (subtle shadow + thin gold hair-line; selected ring glows softly when unsolved)
+      for (let i = 1; i <= RING_COUNT; i++) {
+        const rSeam = RING_BOUNDS[i] * R;
+        ctx.save();
+        ctx.strokeStyle = solved
+          ? "rgba(253, 224, 71, 0.35)"
+          : ((i - 1 === selectedRing || i === selectedRing) ? "rgba(253, 224, 71, 0.85)" : "rgba(15, 23, 42, 0.82)");
+        ctx.lineWidth = solved ? 1.4 : ((i - 1 === selectedRing) ? 2.6 : 2.0);
+        ctx.beginPath();
+        ctx.arc(C, C, rSeam, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Fixed 12-notch degree studs around the outer brass bezel (with a small golden Crown Keystone pointer at 12 o'clock)
+      for (let n = 0; n < 12; n++) {
+        const a = (n * Math.PI) / 6 - Math.PI / 2;
+        const bx = C + Math.cos(a) * (R + 7);
+        const by = C + Math.sin(a) * (R + 7);
+        ctx.fillStyle = n === 0 ? "#fef08a" : "rgba(254, 243, 199, 0.55)";
+        ctx.beginPath();
+        ctx.arc(bx, by, n === 0 ? 4.2 : 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Top 12 o'clock Crown Pointer triangle on the fixed brass housing
+      ctx.save();
+      ctx.fillStyle = solved ? "#4ade80" : "#fde047";
+      ctx.strokeStyle = "#1e1b4b";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(C - 9, 3);
+      ctx.lineTo(C + 9, 3);
+      ctx.lineTo(C, 18);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      if (solved) {
+        ctx.save();
+        ctx.strokeStyle = "#4ade80";
+        ctx.lineWidth = 5;
+        ctx.shadowColor = "#4ade80";
+        ctx.shadowBlur = 18;
+        ctx.beginPath();
+        ctx.arc(C, C, R + 2, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+    };
+
+    const startSmoothAnim = () => {
+      if (animRaf) cancelAnimationFrame(animRaf);
+      const stepFrame = () => {
+        let moving = false;
+        for (let i = 0; i < RING_COUNT; i++) {
+          const target = ringSteps[i] * 30;
+          const diff = target - displayDeg[i];
+          if (Math.abs(diff) > 0.25) {
+            displayDeg[i] += diff * 0.34;
+            moving = true;
+          } else {
+            displayDeg[i] = target;
+          }
+        }
+        drawDialCanvas();
+        if (moving) animRaf = requestAnimationFrame(stepFrame);
+        else animRaf = null;
+      };
+      animRaf = requestAnimationFrame(stepFrame);
+    };
+
+    const rotateRingBy = (ringIdx, deltaSteps) => {
+      if (solved || ringIdx < 0 || ringIdx >= RING_COUNT) return;
+      selectedRing = ringIdx;
+      ringSteps[ringIdx] += deltaSteps;
+      movesCount++;
+      playAstrolabeClickSfx(false);
+
+      if (isAllUpright()) {
+        solved = true;
+        statusHint = "";
+        sd.rubies = Math.min(9999999, Number(sd.rubies || 0) + 50);
+        sd.starchartRingsSolved = Number(sd.starchartRingsSolved || 0) + 1;
+        saveNow(sd);
+        if (typeof window.updateBoardHud === "function") window.updateBoardHud();
+        playAstrolabeClickSfx(true);
+        if (typeof window.showToast === "function") {
+          window.showToast(`☸️ Starchart Aligned! +50 Rubies!`);
+        }
+        startSmoothAnim();
+        renderModalDom();
+        return;
+      }
+
+      if (isRelativelyAlignedTilted()) {
+        statusHint = "🔮 All 5 rings match each other—now rotate the completed picture upright to the top ▼ keystone!";
+      } else {
+        statusHint = "";
+      }
+      startSmoothAnim();
+      updateLightweightUi();
+    };
+
+    const updateLightweightUi = () => {
+      const movesEl = modal.querySelector("#sc-ring-moves-lbl");
+      if (movesEl) movesEl.textContent = `Moves: ${movesCount} • Solved: ${sd.starchartRingsSolved || 0}`;
+      const hintEl = modal.querySelector("#sc-ring-hint-banner");
+      if (hintEl) {
+        hintEl.style.display = statusHint ? "block" : "none";
+        hintEl.textContent = statusHint;
+      }
+      modal.querySelectorAll("[data-ring-row]").forEach(rowEl => {
+        const ri = Number(rowEl.dataset.ringRow);
+        rowEl.style.borderColor = ri === selectedRing ? "#fde047" : "rgba(71,85,105,0.6)";
+        rowEl.style.background = ri === selectedRing ? "rgba(120,53,15,0.45)" : "rgba(15,23,42,0.82)";
+      });
+    };
+
+    const renderModalDom = () => {
+      const body = modal.querySelector("#sc-ring-modal-body");
+      if (!body) return;
+
+      body.innerHTML = `
+        <div style="width:100%;display:flex;justify-content:space-between;align-items:center;font-size:0.70rem;font-weight:800;color:#cbd5e1;">
+          <span style="color:#fde047;">◆ ${Number(sd.rubies || 0)} Rubies</span>
+          <span id="sc-ring-moves-lbl">Moves: ${movesCount} • Solved: ${sd.starchartRingsSolved || 0}</span>
+        </div>
+
+        <div style="width:100%;text-align:center;">
+          <div style="font-size:0.84rem;font-weight:900;color:#fef08a;letter-spacing:0.4px;">${activePuzzle.title}</div>
+          <div style="font-size:0.63rem;color:#cbd5e1;font-style:italic;line-height:1.28;margin-top:2px;">"${activePuzzle.orinQuote}"</div>
+        </div>
+
+        <div style="position:relative;width:276px;height:276px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <canvas id="sc-ring-dial-canvas" width="560" height="560" style="width:276px;height:276px;border-radius:50%;touch-action:none;cursor:pointer;box-shadow:0 8px 26px rgba(0,0,0,0.8);"></canvas>
+        </div>
+
+        <div id="sc-ring-hint-banner" style="display:${statusHint ? "block" : "none"};width:100%;text-align:center;font-size:0.64rem;font-weight:800;color:#fef08a;background:rgba(120,53,15,0.62);border:1px solid #fde047;border-radius:8px;padding:5px 8px;">
+          ${statusHint}
+        </div>
+
+        ${solved ? `
+          <div style="width:100%;background:rgba(20,83,45,0.65);border:1.5px solid #4ade80;border-radius:10px;padding:9px 10px;text-align:center;">
+            <div style="font-size:0.82rem;font-weight:900;color:#bbf7d0;">🌟 ASTROLABE ALIGNED! +50 RUBIES!</div>
+            <div style="font-size:0.65rem;color:#dcfce7;margin-top:2px;">Completed in ${movesCount} rotations • Total Charts Restored: ${sd.starchartRingsSolved || 1}</div>
+          </div>
+          <button type="button" id="btn-sc-next-puzzle" class="title-btn gold" style="width:100%;min-height:42px;font-size:0.82rem;">
+            ☸️ NEXT RANDOM STARCHART (◆ +50)
+          </button>
+        ` : `
+          <div style="font-size:0.59rem;color:#94a3b8;text-align:center;margin-top:-2px;">
+            Tap/drag any ring directly on the chart, or turn the 5 brass ring dials below:
+          </div>
+          <div style="width:100%;display:flex;flex-direction:column;gap:4px;">
+            ${RING_LABELS.map((lbl, ri) => `
+              <div data-ring-row="${ri}" style="display:grid;grid-template-columns:1fr 1.15fr 1fr;align-items:center;gap:6px;padding:3px 6px;border-radius:8px;border:1px solid ${ri === selectedRing ? "#fde047" : "rgba(71,85,105,0.6)"};background:${ri === selectedRing ? "rgba(120,53,15,0.45)" : "rgba(15,23,42,0.82)"};">
+                <button type="button" class="hud-chip-btn sc-ring-turn-btn" data-ridx="${ri}" data-rdir="-1" style="padding:5px 4px;font-size:0.66rem;justify-content:center;">↺ CCW</button>
+                <button type="button" class="sc-ring-select-lbl" data-rsel="${ri}" style="background:transparent;border:none;color:#fef3c7;font-size:0.66rem;font-weight:900;text-align:center;cursor:pointer;padding:2px;">${lbl}</button>
+                <button type="button" class="hud-chip-btn sc-ring-turn-btn" data-ridx="${ri}" data-rdir="1" style="padding:5px 4px;font-size:0.66rem;justify-content:center;border-color:#fbbf24;color:#fef08a;">CW ↻</button>
+              </div>
+            `).join("")}
+          </div>
+          <div style="width:100%;display:flex;justify-content:space-between;gap:6px;margin-top:2px;">
+            <button type="button" id="btn-sc-rescramble" class="hud-chip-btn" style="flex:1;padding:6px;font-size:0.63rem;justify-content:center;">🔀 RESCRAMBLE</button>
+            <button type="button" id="btn-sc-skip-chart" class="hud-chip-btn" style="flex:1;padding:6px;font-size:0.63rem;justify-content:center;">⏭️ NEW CHART</button>
+          </div>
+        `}
+      `;
+
+      drawDialCanvas();
+
+      // Bind thumb buttons
+      body.querySelectorAll(".sc-ring-turn-btn").forEach(btn => {
+        btn.onclick = () => {
+          const ri = Number(btn.dataset.ridx);
+          const dir = Number(btn.dataset.rdir);
+          rotateRingBy(ri, dir);
+        };
+      });
+      body.querySelectorAll(".sc-ring-select-lbl").forEach(btn => {
+        btn.onclick = () => {
+          selectedRing = Number(btn.dataset.rsel);
+          updateLightweightUi();
+          drawDialCanvas();
+        };
+      });
+
+      const rescrambleBtn = body.querySelector("#btn-sc-rescramble");
+      if (rescrambleBtn) {
+        rescrambleBtn.onclick = () => {
+          scrambleRings();
+          renderModalDom();
+        };
+      }
+      const skipBtn = body.querySelector("#btn-sc-skip-chart");
+      if (skipBtn) {
+        skipBtn.onclick = () => {
+          activePuzzle = nextShuffledStarchartPuzzle();
+          scrambleRings();
+          renderModalDom();
+        };
+      }
+      const nextBtn = body.querySelector("#btn-sc-next-puzzle");
+      if (nextBtn) {
+        nextBtn.onclick = () => {
+          activePuzzle = nextShuffledStarchartPuzzle();
+          scrambleRings();
+          renderModalDom();
+        };
+      }
+
+      // Direct Canvas Touch / Drag & Left/Right Half Tap Rotation!
+      const cvs = body.querySelector("#sc-ring-dial-canvas");
+      if (cvs && !solved) {
+        let dragActive = false;
+        let dragRing = -1;
+        let startAngle = 0;
+        let accumSteps = 0;
+        let movedSignificantly = false;
+        let downX = 0;
+
+        const getRingAndAngle = (ev) => {
+          const rect = cvs.getBoundingClientRect();
+          const cx = rect.left + rect.width / 2;
+          const cy = rect.top + rect.height / 2;
+          const dx = ev.clientX - cx;
+          const dy = ev.clientY - cy;
+          const distFrac = Math.hypot(dx, dy) / (rect.width * (264 / 560));
+          let rIdx = -1;
+          for (let i = 0; i < RING_COUNT; i++) {
+            if (distFrac <= RING_BOUNDS[i + 1] + 0.03) { rIdx = i; break; }
+          }
+          return { rIdx, angle: Math.atan2(dy, dx), dx };
+        };
+
+        cvs.addEventListener("pointerdown", (ev) => {
+          if (solved) return;
+          const info = getRingAndAngle(ev);
+          if (info.rIdx < 0) return;
+          dragActive = true;
+          dragRing = info.rIdx;
+          selectedRing = dragRing;
+          startAngle = info.angle;
+          accumSteps = 0;
+          movedSignificantly = false;
+          downX = info.dx;
+          updateLightweightUi();
+          drawDialCanvas();
+          try { cvs.setPointerCapture(ev.pointerId); } catch (_) {}
+        });
+
+        cvs.addEventListener("pointermove", (ev) => {
+          if (!dragActive || solved || dragRing < 0) return;
+          const info = getRingAndAngle(ev);
+          let deltaRad = info.angle - startAngle;
+          while (deltaRad > Math.PI) deltaRad -= Math.PI * 2;
+          while (deltaRad < -Math.PI) deltaRad += Math.PI * 2;
+          const deltaDeg = (deltaRad * 180) / Math.PI;
+          const stepThreshold = 24;
+          const wantedSteps = Math.trunc(deltaDeg / stepThreshold);
+          if (wantedSteps !== accumSteps) {
+            const diffSteps = wantedSteps - accumSteps;
+            accumSteps = wantedSteps;
+            movedSignificantly = true;
+            rotateRingBy(dragRing, diffSteps);
+          }
+        });
+
+        const finishDrag = () => {
+          if (!dragActive) return;
+          const rIdx = dragRing;
+          dragActive = false;
+          dragRing = -1;
+          // If it was a quick tap rather than a circular drag: right half = CW (+1), left half = CCW (-1)
+          if (!movedSignificantly && !solved && rIdx >= 0) {
+            rotateRingBy(rIdx, downX >= 0 ? 1 : -1);
+          }
+        };
+        cvs.addEventListener("pointerup", finishDrag);
+        cvs.addEventListener("pointercancel", () => { dragActive = false; dragRing = -1; });
+      }
+    };
+
+    scrambleRings();
+    renderModalDom();
+    modal.style.display = "flex";
+  }
+
   window.OtherRealm = {
     MYTHIC_RELICS,
     SUPERBOSSES,
@@ -2066,11 +3343,20 @@
     openOrinHutView,
     openRiddlesModal,
     openOwlWagerModal,
+    openStarchartRingsModal,
     closeOrinHutView,
+    ORIN_SOVEREIGN_DEF,
+    isOrinTrialUnlocked,
+    partyHasOrinTeacup,
     challengeBoss,
+    challengeOrinBoss: (opts = {}) => challengeBoss("sb_00_orin", opts),
     restorePartyAfterRiftDefeat,
     grantSuperbossVictoryRewards,
-    getSuperbossDef: (id) => SUPERBOSSES.find(b => b.id === id || b.entity_id === id) || null,
+    getSuperbossDef: (id) => {
+      const low = String(id || "").trim().toLowerCase();
+      if (low === "sb_00_orin" || low === "boss_sb_00_orin" || low === "orin") return ORIN_SOVEREIGN_DEF;
+      return SUPERBOSSES.find(b => b.id === id || b.entity_id === id) || null;
+    },
     debugUnsealAll: () => {
       const sd = getSave();
       if (!sd) return;

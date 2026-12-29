@@ -1250,7 +1250,7 @@
       modal.innerHTML = `
         <div class="modal-card" style="max-width:450px;width:100%;max-height:92dvh;display:flex;flex-direction:column;border-color:#a855f7;box-shadow:0 0 34px rgba(168,85,247,0.42);">
           <div class="modal-header" style="background:linear-gradient(90deg,#0f172a,#2e1065,#0f172a);">
-            <span id="starchart-modal-title">✨ ORIN'S ASTRAL STARCHART</span>
+            <span id="starchart-modal-title">🔭 ORIN'S ASTRAL TELESCOPE</span>
             <button type="button" id="btn-close-starchart" class="modal-close-btn">✕</button>
           </div>
           <div class="modal-body" id="starchart-modal-body" style="overflow-y:auto;gap:8px;padding:9px 11px 13px;"></div>
@@ -1278,7 +1278,7 @@
       const inActiveShoe = sm && Array.isArray(sm.activePool) && sm.activePool.includes(row.summon_id);
 
       const titleEl = modal.querySelector("#starchart-modal-title");
-      if (titleEl) titleEl.textContent = `✨ STARCHART (${totalUnlocked}/10 UNSEALED • ${msStats.ownedPieces}/40 SCRAPS)`;
+      if (titleEl) titleEl.textContent = `🔭 TELESCOPE (${totalUnlocked}/10 UNSEALED • ${msStats.ownedPieces}/40 SCRAPS)`;
 
       const body = modal.querySelector("#starchart-modal-body");
       if (!body) return;
@@ -1349,26 +1349,16 @@
 
       body.innerHTML = `
         <!-- 10-Summon Selector Strip -->
-        <div style="display:flex;gap:4px;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch;">
+        <div style="display:flex;flex-shrink:0;min-height:34px;align-items:center;gap:5px;overflow-x:auto;padding:2px 1px 6px;-webkit-overflow-scrolling:touch;">
           ${catalog.map((s, idx) => {
             const sUnl = isSummonUnlocked(s.summon_id, sd);
             const sPieces = getManuscriptPieceCount(s.summon_id, sd);
             const isCur = idx === _activeStarchartIdx;
             const c = ELEMENT_COLORS[s.element] || "#fde047";
             const badge = sUnl ? "★" : `${sPieces}/4`;
-            return `<button type="button" class="hud-chip-btn" data-sc-pick="${idx}" style="flex-shrink:0;padding:4px 8px;font-size:0.60rem;border-color:${isCur ? "#fde047" : (sUnl ? "#4ade80" : (sPieces >= 4 ? c : "#334155"))};background:${isCur ? "rgba(120,53,15,0.82)" : "rgba(15,23,42,0.92)"};color:${sUnl ? "#bbf7d0" : (sPieces > 0 ? "#fef08a" : "#cbd5e1")};">${badge} ${idx + 1}. ${s.element}</button>`;
+            return `<button type="button" class="hud-chip-btn" data-sc-pick="${idx}" style="flex-shrink:0;min-height:28px;line-height:1.15;white-space:nowrap;padding:5px 9px;font-size:0.62rem;border-color:${isCur ? "#fde047" : (sUnl ? "#4ade80" : (sPieces >= 4 ? c : "#334155"))};background:${isCur ? "rgba(120,53,15,0.88)" : "rgba(15,23,42,0.94)"};color:${sUnl ? "#bbf7d0" : (sPieces > 0 ? "#fef08a" : "#cbd5e1")};">${badge} ${idx + 1}. ${s.element}</button>`;
           }).join("")}
         </div>
-
-        ${window.ENABLE_DEBUG_MENU !== false ? `
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:5px;background:rgba(30,27,75,0.55);border:1px dashed rgba(253,224,71,0.45);border-radius:8px;padding:4px 7px;">
-            <span style="font-size:0.56rem;font-weight:800;color:#fde047;">🛠️ DEBUG POOL (${sm.activePool.length}/3 Active):</span>
-            <div style="display:flex;gap:4px;">
-              <button type="button" id="btn-sc-dbg-drop1" class="hud-chip-btn" style="padding:2px 6px;font-size:0.55rem;border-color:#fde047;color:#fef08a;">+1 BOSS SCRAP</button>
-              <button type="button" id="btn-sc-dbg-all40" class="hud-chip-btn" style="padding:2px 6px;font-size:0.55rem;border-color:#4ade80;color:#bbf7d0;">ALL 40 SCRAPS</button>
-            </div>
-          </div>
-        ` : ""}
 
         <!-- Torn 4-Piece Manuscript Reference Card -->
         <div style="background:rgba(15,23,42,0.92);border:1px solid ${ownedPieces >= 4 || unlocked ? "#d97706" : "#334155"};border-radius:10px;padding:7px 9px;display:flex;gap:9px;align-items:center;">
@@ -1469,32 +1459,7 @@
       const thumbWrap = body.querySelector("#sc-manuscript-thumb-wrap");
       if (thumbWrap) thumbWrap.onclick = toggleZoom;
 
-      const dbg1 = body.querySelector("#btn-sc-dbg-drop1");
-      if (dbg1) {
-        dbg1.onclick = () => {
-          const drop = rollBossManuscriptDrop(sd);
-          if (typeof window.writeLocalSave === "function") window.writeLocalSave(sd);
-          if (!drop) {
-            if (typeof window.showToast === "function") window.showToast("📜 All 40 Torn Scraps already owned!");
-          } else {
-            const dIdx = catalog.findIndex(s => s.summon_id === drop.summonId);
-            if (dIdx >= 0) _activeStarchartIdx = dIdx;
-            if (typeof window.showToast === "function") {
-              window.showToast(`📜 Dropped ${drop.element} (${QUADRANT_SHORT[drop.quadIdx]} • ${drop.ownedCount}/4)${drop.completedManuscript ? " ★ RESTORED!" : ""}`);
-            }
-          }
-          renderChart();
-        };
-      }
 
-      const dbgAll = body.querySelector("#btn-sc-dbg-all40");
-      if (dbgAll) {
-        dbgAll.onclick = () => {
-          debugGrantAllManuscriptPieces();
-          if (typeof window.showToast === "function") window.showToast("📜 Restored all 40 Torn Scraps (10/10 Manuscripts)!");
-          renderChart();
-        };
-      }
 
       body.querySelectorAll("[data-sky-id]").forEach(b => {
         b.onclick = () => {
