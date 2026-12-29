@@ -4506,31 +4506,34 @@ h1, h2, h3,
 
 #btn-combat-action,
 .cmd-btn.action-main {
-  width: 244px;
-  max-width: 78vw;
+  width: 204px;
+  max-width: 68vw;
   height: auto;
-  aspect-ratio: 1043 / 310;
-  min-height: 64px;
-  padding: 6px 18px 6px 66px;
+  aspect-ratio: var(--combat-action-aspect, 3.85 / 1);
+  min-height: 50px;
+  padding: 4px 18px 4px 56px;
   border: none !important;
   border-radius: 0;
   background-color: transparent !important;
-  background-image: url("assets/ui/btn_combat_action.png") !important;
+  background-image: var(--combat-action-bg, url("assets/ui/btn_combat_action.png?v=7.8.8")) !important;
   background-repeat: no-repeat !important;
   background-position: center !important;
-  background-size: contain !important;
+  background-size: 100% 100% !important;
   box-shadow: none !important;
   filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.85)) drop-shadow(0 0 10px rgba(239, 68, 68, 0.32));
   font-family: 'Cinzel', Georgia, serif;
-  font-size: 0.96rem;
+  font-size: 0.90rem;
   font-weight: 900;
-  letter-spacing: 1.2px;
+  letter-spacing: 1.1px;
+  line-height: 1;
+  white-space: nowrap;
   color: #fde68a !important;
   text-align: center;
   text-shadow: 0 2px 4px rgba(0, 0, 0, 0.95), 0 0 8px rgba(0, 0, 0, 0.85);
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 5px;
   transition: transform 0.06s ease, filter 0.1s ease;
 }
 

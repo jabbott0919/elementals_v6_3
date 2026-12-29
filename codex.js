@@ -2279,7 +2279,9 @@
           "assets/ui/orin_portrait.png"
         ],
         glyph: "🧙‍♂️",
-        desc: "Chronicler of the Astral Cloud who pulled your party across the stars, sewed tether-charms into your coats, and tends his study in The Other Realm."
+        desc: "Ancient First Sovereign who traded his pedestal for a crooked study, pulled your party across the stars, and uses a live fourth-shelf spatial rift as a bookend.",
+        history: "Long before he traded a stone pedestal for a crooked cottage and a velvet armchair, Orin stood as the First Sovereign—bound directly to the Elemental Keystone alongside the four outer Titans. Because cosmic law forbids any Keystone guardian from striking the one who holds it, Orin reached across the stars after Malakor's betrayal to summon four unbound outsiders who could take the swing for him.",
+        quirk: "Hopelessly scatterbrained about mundane chores despite remembering three millennia of celestial history; he color-codes his tea tins by 'emotional resonance,' misplaces his spare inkwell twice a night, and uses a volatile fourth-shelf spatial rift purely as a bookend because he likes how it hums."
       },
       {
         name: "Bubo Montgomery",
@@ -2300,7 +2302,9 @@
           "assets/other_realm/orin_owl.png"
         ],
         glyph: "🦉",
-        desc: "Has watched empires fall through Orin's brass telescope without blinking once—and runs a ruthless 2d6 parlor wager from his perch."
+        desc: "Ancient star-owl older than the Void Citadel's mortar—runs a cutthroat 2d6 parlor dice hustle from his perch yet panics whenever Lambchop chews near Orin's robe.",
+        history: "Older than the Void Citadel's mortar, Bubo has perched on the rafters of the First Haven since the elements were first counted, watching empires rise and crumble through the brass telescope without blinking once. Orin claims Bubo is an impartial cosmic observer, though half the archmages in recorded history suspect the bird is actually the one auditing the timeline.",
+        quirk: "Runs a cutthroat 2d6 parlor dice hustle from his perch and hoards thousands of Rubies in a hollow rafter despite having zero use for currency—yet completely loses his composure and puffs up to twice his size whenever Lambchop chews near the hem of Orin's robe."
       },
       {
         name: "Barnaby",
@@ -2316,7 +2320,9 @@
           cleanLive(liveBarnabySrc)
         ].filter(Boolean),
         glyph: "🛒",
-        desc: "Jovial proprietor of the 6-tab Astral Emporium at Tiles 25, 50, and 75 across all five realms—even when volcanic ash ruins his velvet coat."
+        desc: "Former Royal Caravan Quartermaster-General who refuses to close shop across the fractured boards—still filing Astral Road taxes and packing four spare velvet coats.",
+        history: "Once the Quartermaster-General of Aetherguard's Royal Caravan Guild, Barnaby refused to close shop when the world fractured into five drifting boards. Armed with an ironclad charter and an uncanny knack for arriving five minutes before adventurers do, he still sets up his Emporium at Tiles 25, 50, and 75 across every realm.",
+        quirk: "Obsessively files itemized Astral Road tax returns to a treasury that no longer exists, carries four spare velvet coats and a horsehair lint brush through active volcanic ashfalls, and flatly refuses to accept returns on anything that 'growled, bit, or turned out to be furniture.'"
       },
       {
         name: "The Astral Blacksmith",
@@ -2339,7 +2345,9 @@
           cleanLive(liveSmithSrc)
         ].filter(Boolean),
         glyph: "🔨",
-        desc: "Towering spectral smith whose anvil wakes after each Realm Boss falls, permanently tempering your 10 equipment slots across all future runs."
+        desc: "Elder forge-spirit who chained his anvil between collapsing Waygates to weld star-metal straight into soul-slots—and secretly collects tiny fragile glass figurines.",
+        history: "The silent elder brother of the old forge-spirits who hammered the original frames of the five realms. When Malakor shattered the Keystone, the Blacksmith chained his own anvil between the collapsing Waygates so that whatever star-metal he tempers is welded straight into a warrior's equipment slot rather than brittle mortal steel.",
+        quirk: "Refuses to speak above a furnace rumble during working hours, judges every hero's character strictly by how dented their boots are, and secretly collects tiny, fragile glass knick-knacks on a shelf behind his anvil where stray sparks can't reach them."
       },
       {
         name: "The Mysterious Peddler",
@@ -2356,8 +2364,10 @@
         ],
         glyph: "🧳",
         desc: peddlerMet
-          ? "Slips through cracks in the Astral Veil to offer unowned Mastery Relics—demanding either glittering Rubies or a harrowing Blood Pact."
-          : "Rumored hooded smuggler who steps out from cracks between the boards during Astral Events."
+          ? "Rogue timeline smuggler who slipped into the silvery seam between worlds to trade Mastery Relics for coin or Blood Pacts while arguing with his own shadow."
+          : "Rumored hooded smuggler who steps out from cracks between the boards during Astral Events.",
+        history: "A rogue wayfarer who slipped sideways into the silvery seam between worlds the exact instant Malakor wrenched the Keystone free. Walking the hairline cracks where Barnaby's lawful roads don't reach, he scavenges forbidden Mastery Relics from collapsed timelines and trades them for either glittering Rubies or living vitality.",
+        quirk: "Wears three layered travelling cloaks regardless of the weather, insists on paying exact change for things nobody is selling, and talks to his own shadow like an exasperated business partner who keeps auditing his margins."
       },
       {
         name: "The Gilded Mimic",
@@ -2371,8 +2381,10 @@
         ],
         glyph: "🎁",
         desc: mimicMet
-          ? "Disguises itself among Astral Event treasure chests with gleaming trim and hungry eyes. Can occasionally be bribed with cooked food ('FOOD!')."
-          : "Whispers warn that not every gilded chest among the Astral Event cards is uninhabited."
+          ? "Feral Void Citadel vault-lock disguised as a gleaming oak chest—obsessively polishes its own brass hinges for compliments and only knows one word: 'FOOD!'"
+          : "Whispers warn that not every gilded chest among the Astral Event cards is uninhabited.",
+        history: "Originally bred by paranoid Void Citadel treasurers as living vault-locks to guard royal tribute, the Mimics went feral when the realms broke apart—scattering across the boards disguised as gilded oak chests and waiting patiently among Astral Event cards for greedy knuckles to lift the latch.",
+        quirk: "Surprisingly self-conscious about woodworking craftsmanship; a Mimic will spend three days polishing its own brass hinges to a mirror shine so adventurers compliment the trim before screaming, and only ever learned a single mortal word—'Food!'"
       }
     ];
 
@@ -2451,6 +2463,7 @@
                     ${owned ? `<div style="position:absolute;right:-6px;bottom:-4px;width:24px;height:24px;border-radius:50%;background:#0f172a;border:1.5px solid #fde047;padding:2px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,0.65);">${renderSmartImgHtml(stoneCands, { alt: s.stone_name, style: "width:18px;height:18px;object-fit:contain;", fallbackGlyph: "🔮" })}</div>` : ""}
                   </div>
                   <b style="margin-top:3px;color:#3b0764;">${owned ? escapeHtml(s.summon_name) : "???"}</b>
+                  ${owned && s.epithet ? `<span style="font-size:0.53rem;color:#7e22ce;font-style:italic;line-height:1.15;">${escapeHtml(s.epithet)}</span>` : ""}
                   <span style="font-size:0.56rem;color:#6b21a8;font-weight:800;">${escapeHtml(s.element)} • Board ${escapeHtml(s.board_gate)} (${escapeHtml(s.constellation_nodes)}★)</span>
                   <span style="font-size:0.55rem;line-height:1.22;color:#3f2610;">${owned ? escapeHtml(`${s.call_name} (${s.mp_cost} MP)`) : `Unseal in Orin's Starchart (Board ${escapeHtml(s.board_gate)}+)`}</span>
                 </div>
@@ -3748,7 +3761,11 @@
         title: d.name,
         subtitle: d.role || "Denizen of Aetherguard",
         pills: ["Recorded Ally / Encounter"],
-        bodyHtml: `
+        bodyHtml: d.history ? `
+          <div class="cx-insp-sec-label">Chronicle &amp; Origins</div>
+          <div class="cx-insp-effect-box">${escapeHtml(d.history)}</div>
+          ${d.quirk ? `<div class="cx-insp-sec-label">Known Quirks &amp; Field Notes</div><div class="cx-insp-effect-box">${escapeHtml(d.quirk)}</div>` : ""}
+        ` : `
           <div class="cx-insp-sec-label">Archivist's Dossier</div>
           <div class="cx-insp-effect-box">${escapeHtml(d.desc)}</div>
         `
@@ -3822,9 +3839,9 @@
         kicker: `VOLUME IX • ${String(s.element || "ASTRAL").toUpperCase()} SUMMON`,
         artHtml: dualArtHtml,
         title: s.summon_name,
-        subtitle: `Stone: ${s.stone_name} • ${s.form_gender || "Entity"}`,
+        subtitle: s.epithet ? `${s.epithet} • Stone: ${s.stone_name}` : `Stone: ${s.stone_name} • ${s.form_gender || "Entity"}`,
         pills: [
-          { text: "Astral Summon", style: getRarityBadgeStyle("Mythic") },
+          { text: "First Firmament", style: getRarityBadgeStyle("Mythic") },
           `Board ${s.board_gate || 1}`,
           `${s.mp_cost || 30} MP (1×/Battle)`,
           wearer && wearer.hero ? `On ${wearer.hero.name}` : "Unattuned"
@@ -3836,8 +3853,15 @@
           <div class="cx-insp-sec-label">Astral Call — ${escapeHtml(s.call_name)} (${escapeHtml(s.power_mult)}× • ${escapeHtml(s.hit_count || 1)}-Hit)</div>
           <div class="cx-insp-effect-box">${escapeHtml(s.call_effect)}</div>
           ${s.voice_bark ? `<div class="cx-insp-sec-label">Invocation Bark</div><div class="cx-insp-effect-box"><i>${String(s.voice_bark).startsWith("[") ? escapeHtml(s.voice_bark) : `"${escapeHtml(s.voice_bark)}"`}</i></div>` : ""}
-          <div class="cx-insp-sec-label">Star-Chart Chronicle</div>
-          <div class="cx-insp-effect-box">${escapeHtml(s.lore_blurb || "")}</div>
+          ${s.mythos ? `
+            <div class="cx-insp-sec-label">Mythos of the First Firmament</div>
+            <div class="cx-insp-effect-box">${escapeHtml(s.mythos)}</div>
+            <div class="cx-insp-sec-label">Why They Answer${s.motive_title ? ` — ${escapeHtml(s.motive_title)}` : ""}</div>
+            <div class="cx-insp-effect-box">${escapeHtml(s.motive || "")}</div>
+          ` : `
+            <div class="cx-insp-sec-label">Star-Chart Chronicle</div>
+            <div class="cx-insp-effect-box">${escapeHtml(s.lore_blurb || "")}</div>
+          `}
         `
       });
       const prevCutBtn = document.getElementById("btn-cxi-preview-summon-cutin");

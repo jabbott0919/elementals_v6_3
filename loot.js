@@ -425,28 +425,49 @@ const LootSystem = (() => {
       `);
     }
     for (const it of items) {
-      const canQuickEquip = (it.category === "weapon" || it.category === "armor" || it.category === "relic") && typeof window.equipUnlockedItem === "function";
+      const catLow = String(it.category || "").toLowerCase();
+      const idLow = String(it.id || "").toLowerCase();
+      const canQuickEquip = (catLow === "weapon" || catLow === "armor" || catLow === "relic") && typeof window.equipUnlockedItem === "function";
       const recObj = findItemRecord(it.id);
-      const iconList = it.category === "ingredient"
-        ? [`assets/ui/ingredients/${String(it.id).toLowerCase()}.png`]
-        : ((recObj && typeof window.getItemIconCandidates === "function") ? window.getItemIconCandidates(recObj.raw, it.category) : []);
+
+      let iconList = [];
+      if (catLow === "gem" || catLow === "gems" || catLow === "gemstone" || idLow.startsWith("gem_")) {
+        iconList = (window.GemSystem && typeof window.GemSystem.getGemIconCandidates === "function")
+          ? window.GemSystem.getGemIconCandidates(it.id)
+          : [`assets/gems/${idLow}.png`];
+      } else if (catLow === "ingredient" || idLow.startsWith("ing_")) {
+        iconList = [
+          `assets/ui/ingredients/${idLow}.png`,
+          `assets/ingredients/${idLow}.png`
+        ];
+      } else if (catLow === "manuscript" || idLow.startsWith("ms_")) {
+        iconList = [
+          "assets/ui/icons/icon_recipe_scroll.png",
+          "assets/ui/icons/ui_scroll.png"
+        ];
+      } else if (recObj && typeof window.getItemIconCandidates === "function") {
+        iconList = window.getItemIconCandidates(recObj.raw, it.category);
+      } else if (typeof window.getItemIconCandidates === "function") {
+        iconList = window.getItemIconCandidates({ id: it.id, name: it.name }, it.category);
+      }
+
       const thumbHtml = iconList.length > 0
         ? `<img class="shop-wpn-thumb" src="${iconList[0]}" data-fallbacks="${iconList.slice(1).join("|")}" data-fidx="0" alt="${it.name}" onerror="const l=(this.dataset.fallbacks||'').split('|').filter(Boolean);const fi=Number(this.dataset.fidx||0);if(fi<l.length){this.dataset.fidx=String(fi+1);this.src=l[fi];}else{this.style.display='none';}" />`
         : "";
       rowsHtml.push(`
         <div class="shop-item-row">
-          <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">
+          <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;text-align:left;">
             ${thumbHtml}
-            <div style="min-width:0;">
-              <div class="shop-item-title">${it.name}${it.qty > 1 ? ` x${it.qty}` : ""}</div>
+            <div style="min-width:0;flex:1;">
+              <div class="shop-item-title">${it.name}${it.qty > 1 ? ` ×${it.qty}` : ""}</div>
               <div class="shop-item-sub">${it.category.toUpperCase()} • ${it.rarity}</div>
             </div>
           </div>
           ${canQuickEquip
-            ? `<button type="button" class="hud-chip-btn loot-quick-equip-btn" data-eqid="${it.id}" style="border-color:#4ade80;color:#bbf7d0;">⚡ EQUIP</button>`
-            : (it.category === "manuscript"
-                ? `<span class="badge-tag" style="border-color:#f59e0b;color:#fde047;">📜 SCRAP</span>`
-                : `<span class="badge-tag">${it.id}</span>`)}
+            ? `<button type="button" class="hud-chip-btn loot-quick-equip-btn" data-eqid="${it.id}" style="border-color:#4ade80;color:#bbf7d0;flex-shrink:0;">⚡ EQUIP</button>`
+            : (catLow === "manuscript"
+                ? `<span class="badge-tag" style="border-color:#f59e0b;color:#fde047;flex-shrink:0;">📜 SCRAP</span>`
+                : "")}
         </div>
       `);
     }
