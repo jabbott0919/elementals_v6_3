@@ -1443,7 +1443,8 @@
 
     const sbDefs = (window.OtherRealm && Array.isArray(window.OtherRealm.SUPERBOSSES)) ? window.OtherRealm.SUPERBOSSES : [];
     const allFourSbCleared = sbDefs.length >= 4 && sbDefs.every(b => Boolean(orDefeated[b.id]));
-    const orinLoreRevealed = Boolean(allFourSbCleared && sd.orinRiddlesSolved && sd.orinRiddlesSolved.r17);
+    const orinBossBeaten = Boolean(orDefeated.sb_00_orin || orDefeated.sb_05_orin || orDefeated.orin || orDefeated.archivist_orin || sd.orinDefeated || sd.orinBossDefeated);
+    const orinLoreRevealed = Boolean(orinBossBeaten || (allFourSbCleared && sd.orinRiddlesSolved && sd.orinRiddlesSolved.r17));
     const superbossCards = [
       {
         id: "sb_00_orin",
@@ -2256,6 +2257,16 @@
     const achStats = (sd.achievements && sd.achievements.stats) || {};
     const discoveredEvents = (sd.eventsDiscovered && typeof sd.eventsDiscovered === "object") ? sd.eventsDiscovered : {};
 
+    const orDefeated = (sd.otherRealmDefeated && typeof sd.otherRealmDefeated === "object") ? sd.otherRealmDefeated : {};
+    const orinIdentityUnsealed = Boolean(
+      orDefeated.sb_00_orin ||
+      orDefeated.sb_05_orin ||
+      orDefeated.orin ||
+      orDefeated.archivist_orin ||
+      seenEnemies.BOSS_SB_00_ORIN ||
+      sd.orinDefeated ||
+      sd.orinBossDefeated
+    );
     const mimicMet = Boolean(seenEnemies.MIMIC_CHEST || Number(achStats.mimicsSlain || 0) > 0);
     const peddlerMet = Boolean(discoveredEvents.EVT_PEDDLER || discoveredEvents.WILD_04 || Number(achStats.peddlerDeals || 0) > 0);
 
@@ -2267,8 +2278,11 @@
     const coreDenizens = [
       {
         name: "Archivist Orin",
-        role: "Keeper of the First Haven",
+        role: orinIdentityUnsealed ? "The First Sovereign • Keeper of the First Haven" : "Chronicler of the Astral Cloud",
         isMet: true,
+        identityLocked: !orinIdentityUnsealed,
+        pills: orinIdentityUnsealed ? ["First Sovereign", "Identity Unsealed"] : ["Recorded Ally", "Identity: ???"],
+        lockedFooterNote: "Undiscovered Identity — The earliest chapters of Orin's personal ledger remain sealed under astral wax.",
         cands: [
           "assets/npc/npc_orin.png",
           "assets/npc/orin.png",
@@ -2279,9 +2293,15 @@
           "assets/ui/orin_portrait.png"
         ],
         glyph: "🧙‍♂️",
-        desc: "Ancient First Sovereign who traded his pedestal for a crooked study, pulled your party across the stars, and uses a live fourth-shelf spatial rift as a bookend.",
-        history: "Long before he traded a stone pedestal for a crooked cottage and a velvet armchair, Orin stood as the First Sovereign—bound directly to the Elemental Keystone alongside the four outer Titans. Because cosmic law forbids any Keystone guardian from striking the one who holds it, Orin reached across the stars after Malakor's betrayal to summon four unbound outsiders who could take the swing for him.",
-        quirk: "Hopelessly scatterbrained about mundane chores despite remembering three millennia of celestial history; he color-codes his tea tins by 'emotional resonance,' misplaces his spare inkwell twice a night, and uses a volatile fourth-shelf spatial rift purely as a bookend because he likes how it hums."
+        desc: orinIdentityUnsealed
+          ? "Ancient First Sovereign who traded his stone pedestal for a crooked study, pulled your party across the stars to break Malakor's grip, and uses a live fourth-shelf spatial rift as a bookend."
+          : "Pipe-smoking archivist of The Other Realm who pulled your party across the stars and sewed tether-charms into your coats—though his own past before the fracture remains suspiciously blank.",
+        history: orinIdentityUnsealed
+          ? "Long before he traded a stone pedestal for a crooked cottage and a velvet armchair, Orin stood as the First Sovereign—bound directly to the Elemental Keystone alongside the four outer Titans. Because cosmic law forbids any Keystone guardian from striking the one who holds it, Orin reached across the stars after Malakor's betrayal to summon four unbound outsiders who could take the swing for him—and finally tested their full measure himself."
+          : "An eccentric star-gazer who claims to be nothing more than a retired librarian cataloguing loose constellations from a crooked cottage in The Other Realm. He plucked two elemental champions—and two bewildered pasture animals—across the dark between stars to stand against Malakor, yet every page of his own archive dated before the Keystone's fracture has been neatly razored out and sealed in wax.",
+        quirk: orinIdentityUnsealed
+          ? "Hopelessly scatterbrained about mundane chores despite remembering three millennia of celestial history; he color-codes his tea tins by 'emotional resonance,' misplaces his spare inkwell twice a night, and uses a volatile fourth-shelf spatial rift purely as a bookend because he likes how it hums."
+          : "Hopelessly scatterbrained about mundane chores despite remembering centuries of celestial history; he color-codes his tea tins by 'emotional resonance,' misplaces his spare inkwell twice a night, and uses a volatile fourth-shelf spatial rift purely as a bookend because he likes how it hums."
       },
       {
         name: "Bubo Montgomery",
@@ -3760,11 +3780,12 @@
         artHtml: renderInspectorImgHtml(d.cands, { alt: d.name, style: "border-radius:10px;", fallbackGlyph: d.glyph || "🤝" }),
         title: d.name,
         subtitle: d.role || "Denizen of Aetherguard",
-        pills: ["Recorded Ally / Encounter"],
+        pills: Array.isArray(d.pills) && d.pills.length ? d.pills : ["Recorded Ally / Encounter"],
         bodyHtml: d.history ? `
           <div class="cx-insp-sec-label">Chronicle &amp; Origins</div>
           <div class="cx-insp-effect-box">${escapeHtml(d.history)}</div>
           ${d.quirk ? `<div class="cx-insp-sec-label">Known Quirks &amp; Field Notes</div><div class="cx-insp-effect-box">${escapeHtml(d.quirk)}</div>` : ""}
+          ${d.identityLocked && d.lockedFooterNote ? `<div class="cx-insp-locked-note" style="margin-top:2px;">🔒 <b>${escapeHtml(d.lockedFooterNote)}</b></div>` : ""}
         ` : `
           <div class="cx-insp-sec-label">Archivist's Dossier</div>
           <div class="cx-insp-effect-box">${escapeHtml(d.desc)}</div>
