@@ -26,7 +26,11 @@
     "stone_icon": "assets/summons/stones/stn_01_cinderheart.png",
     "portrait_asset": "assets/summons/portraits/sum_01_vulcan.png",
     "cutin_video": "assets/videos/cutin_sum_01_vulcan.mp4",
-    "lore_blurb": "A colossal obsidian-and-magma forge mastiff dragging two heavy dark-iron anvils by blazing chains, breaking loose from a crimson rift in a tidal wave of molten slag."
+    "lore_blurb": "When the elder smiths kindled the sun-furnace to hammer out the bones of Aetherguard, Vulcan was the colossal mastiff forged from living obsidian and hearth-magma to guard the hearth-coals. Too fierce to sleep while a single spark burned anywhere in creation, he once swallowed a falling comet whole\u2014forcing the Astral Blacksmith's kin to shackle his collar to two dark-iron mountain anvils before hanging him in the southern sky. Why They Answer (Loyal Good Boy & Professional Spite): Vulcan remembers the warmth of the Astral Blacksmith's hand and considers Malakor's cold, dead Void a personal insult to every honest hearth in creation. Mostly, though, he answers because he genuinely likes your party\u2014especially Beefstew\u2014and any excuse to slip his leash, drag two mountain anvils across a battlefield, and chew on Void-spawn is the highlight of his century.",
+    "epithet": "The Chained Houndsman of the First Kiln",
+    "mythos": "When the elder smiths kindled the sun-furnace to hammer out the bones of Aetherguard, Vulcan was the colossal mastiff forged from living obsidian and hearth-magma to guard the hearth-coals. Too fierce to sleep while a single spark burned anywhere in creation, he once swallowed a falling comet whole\u2014forcing the Astral Blacksmith's kin to shackle his collar to two dark-iron mountain anvils before hanging him in the southern sky.",
+    "motive_title": "Loyal Good Boy & Professional Spite",
+    "motive": "Vulcan remembers the warmth of the Astral Blacksmith's hand and considers Malakor's cold, dead Void a personal insult to every honest hearth in creation. Mostly, though, he answers because he genuinely likes your party\u2014especially Beefstew\u2014and any excuse to slip his leash, drag two mountain anvils across a battlefield, and chew on Void-spawn is the highlight of his century."
   },
   {
     "summon_id": "SUM_02_PELAGIA",
@@ -53,7 +57,11 @@
     "stone_icon": "assets/summons/stones/stn_02_trench_pearl.png",
     "portrait_asset": "assets/summons/portraits/sum_02_pelagia.png",
     "cutin_video": "assets/videos/cutin_sum_02_pelagia.mp4",
-    "lore_blurb": "A bioluminescent siren-empress of the midnight trench whose sonar chord crushes foes while bathing allies in starlit rain."
+    "lore_blurb": "Before the first moon taught the oceans how to tide, Pelagia ruled the Midnight Trench\u2014a sunken basilica ten leagues beneath the waves where light had never been invited. Legend holds that when the upper seas boiled during the War of the First Wheel, Pelagia sang a single three-day chord so deep it cooled the crust of the world and taught rainwater how to heal bruised earth. Why They Answer (Simple Moral Duty \u2014 \"Someone Has to Mend What Breaks\"): Pelagia couldn't care less about thrones, prophecies, or cosmic politics, and she could easily wait out the apocalypse in the quiet dark of her trench. She answers purely because it is the right thing to do: mortals are fragile, the world above is hurting, and she refuses to sit idle in the deep while four bruised travelers stand in the surf trying to hold back the dark.",
+    "epithet": "Empress of the Unlit Trench",
+    "mythos": "Before the first moon taught the oceans how to tide, Pelagia ruled the Midnight Trench\u2014a sunken basilica ten leagues beneath the waves where light had never been invited. Legend holds that when the upper seas boiled during the War of the First Wheel, Pelagia sang a single three-day chord so deep it cooled the crust of the world and taught rainwater how to heal bruised earth.",
+    "motive_title": "Simple Moral Duty \u2014 \"Someone Has to Mend What Breaks\"",
+    "motive": "Pelagia couldn't care less about thrones, prophecies, or cosmic politics, and she could easily wait out the apocalypse in the quiet dark of her trench. She answers purely because it is the right thing to do: mortals are fragile, the world above is hurting, and she refuses to sit idle in the deep while four bruised travelers stand in the surf trying to hold back the dark."
   },
   {
     "summon_id": "SUM_03_SKADI",
@@ -80,7 +88,11 @@
     "stone_icon": "assets/summons/stones/stn_03_permafrost_antler.png",
     "portrait_asset": "assets/summons/portraits/sum_03_skadi.png",
     "cutin_video": "assets/videos/cutin_sum_03_skadi.mp4",
-    "lore_blurb": "Divine northern druid-goddess clad in carved bone-and-metal plate and a stag-skull war helm, riding a towering glacier-crystal stag crowned with polar auroras."
+    "lore_blurb": "In the age before seasons had borders, eternal summer threatened to scorch the young forests to cinder\u2014until Skadi rode down from the polar crown atop the Borealis Hind, a towering stag of living glacier crystal whose antlers snagged the northern auroras. Everywhere the Hind's hooves touched, winter took root and taught creation the mercy of stillness and sleep. Why They Answer (Cosmic Balance \u2014 The Seasons Must Turn): Skadi offers no pity and asks for no worship. To her, Malakor's endless Void isn't evil\u2014it is stagnation, a winter that never thaws into spring. When Malakor wrenched the Keystone loose and Frost spilled uncontrollably across the fractured boards, it profaned her domain; she rides to war strictly to restore the turning wheel so winter can return to its proper border.",
+    "epithet": "Sovereign of the Long Solstice",
+    "mythos": "In the age before seasons had borders, eternal summer threatened to scorch the young forests to cinder\u2014until Skadi rode down from the polar crown atop the Borealis Hind, a towering stag of living glacier crystal whose antlers snagged the northern auroras. Everywhere the Hind's hooves touched, winter took root and taught creation the mercy of stillness and sleep.",
+    "motive_title": "Cosmic Balance \u2014 The Seasons Must Turn",
+    "motive": "Skadi offers no pity and asks for no worship. To her, Malakor's endless Void isn't evil\u2014it is stagnation, a winter that never thaws into spring. When Malakor wrenched the Keystone loose and Frost spilled uncontrollably across the fractured boards, it profaned her domain; she rides to war strictly to restore the turning wheel so winter can return to its proper border."
   },
   {
     "summon_id": "SUM_04_TERRAMAW",
@@ -107,7 +119,11 @@
     "stone_icon": "assets/summons/stones/stn_04_tectonic_geode.png",
     "portrait_asset": "assets/summons/portraits/sum_04_terramaw.png",
     "cutin_video": "assets/videos/cutin_sum_04_terramaw.mp4",
-    "lore_blurb": "Prehistoric canyon-shelled tortoise carrying ruined monolith pillars on its carapace; triples gravity when it lands."
+    "lore_blurb": "Oldest and heaviest of the Ten Constellations, Terramaw is the prehistoric monolith-tortoise upon whose canyon-carved shell the first stone temples were measured. Ancient geomancers swore earthquakes were nothing more than Terramaw shifting his shoulders after a century-long nap, and when three warring kings tried to quarry marble off his spine, he simply sat down\u2014tripling local gravity until their siege engines flattened into coins. Why They Answer (Grumpy Landlord Protecting His Nap): Terramaw was three hundred years into a very good thousand-year nap when Malakor cracked Aetherguard into five drifting boards. Now chunks of his favorite tectonic plates are floating around loose, Void tremors keep rattling his carapace, and his sleep is completely ruined. He drops onto your enemies like a falling continent because the fastest way to get some peace and quiet is to help you put the floor back together.",
+    "epithet": "The Atlas Carapace",
+    "mythos": "Oldest and heaviest of the Ten Constellations, Terramaw is the prehistoric monolith-tortoise upon whose canyon-carved shell the first stone temples were measured. Ancient geomancers swore earthquakes were nothing more than Terramaw shifting his shoulders after a century-long nap, and when three warring kings tried to quarry marble off his spine, he simply sat down\u2014tripling local gravity until their siege engines flattened into coins.",
+    "motive_title": "Grumpy Landlord Protecting His Nap",
+    "motive": "Terramaw was three hundred years into a very good thousand-year nap when Malakor cracked Aetherguard into five drifting boards. Now chunks of his favorite tectonic plates are floating around loose, Void tremors keep rattling his carapace, and his sleep is completely ruined. He drops onto your enemies like a falling continent because the fastest way to get some peace and quiet is to help you put the floor back together."
   },
   {
     "summon_id": "SUM_05_ZEPHYRA",
@@ -134,7 +150,11 @@
     "stone_icon": "assets/summons/stones/stn_05_gale_script.png",
     "portrait_asset": "assets/summons/portraits/sum_05_zephyra.png",
     "cutin_video": "assets/videos/cutin_sum_05_zephyra.mp4",
-    "lore_blurb": "A three-winged blade-dancer woven from thousands of swirling, gold-inked wind talismans and razor-sharp scrolls."
+    "lore_blurb": "Born when a typhoon tore the roof off the First Library of the Sky, Zephyra wove herself a body and three razor-edged wings out of ten thousand stolen oaths, love letters, and battle treaties inked in gold leaf. Proud, mercurial, and impossible to cage in stone, she challenged the East Wind to a race around the horizon and won by slicing the clouds in half on every turn. Why They Answer (A Story Worth Signing Her Name To): Every page in Zephyra's wings is a great tale from Aetherguard's past\u2014and if Malakor swallows creation into silent nothingness, no one will ever write a single interesting word again. Worse, she finds Malakor's brooding 'eternal silence' dreadfully boring. She fights alongside two elemental heroes and two bewildered pasture animals because an underdog story that ridiculous deserves an unforgettable final chapter, and she intends to write herself into the margins.",
+    "epithet": "Archivist of the Unwritten Gale",
+    "mythos": "Born when a typhoon tore the roof off the First Library of the Sky, Zephyra wove herself a body and three razor-edged wings out of ten thousand stolen oaths, love letters, and battle treaties inked in gold leaf. Proud, mercurial, and impossible to cage in stone, she challenged the East Wind to a race around the horizon and won by slicing the clouds in half on every turn.",
+    "motive_title": "A Story Worth Signing Her Name To",
+    "motive": "Every page in Zephyra's wings is a great tale from Aetherguard's past\u2014and if Malakor swallows creation into silent nothingness, no one will ever write a single interesting word again. Worse, she finds Malakor's brooding 'eternal silence' dreadfully boring. She fights alongside two elemental heroes and two bewildered pasture animals because an underdog story that ridiculous deserves an unforgettable final chapter, and she intends to write herself into the margins."
   },
   {
     "summon_id": "SUM_06_KAELEN",
@@ -161,7 +181,11 @@
     "stone_icon": "assets/summons/stones/stn_06_fulgarite_coil.png",
     "portrait_asset": "assets/summons/portraits/sum_06_kaelen.png",
     "cutin_video": "assets/videos/cutin_sum_06_kaelen.mp4",
-    "lore_blurb": "Storm-scarred sky-lancer in magnetic bronze coil-plate who leaps into the stratosphere and dives down on an orbital thunderbolt."
+    "lore_blurb": "Once a mortal spear-captain who grew tired of watching storm-serpents terrorize the high crags, Kaelen forged armor of magnetic bronze coils and leaped from the tallest spire straight into a thunderhead to wrestle the storm's heart barehanded. The lightning struck him seven times before realizing he wasn't letting go\u2014fusing sand, iron, and skyfire into the Fulgarite Coil at his chest and ascending him among the constellations. Why They Answer (Thrill of the Fight & Mortal Solidarity): Kaelen is the only member of the pantheon who started out with muddy boots and mortal lungs, and eternity up in the quiet constellations has left him itching for a real scrap. He respects anyone gutsy enough to punch five weight classes above their station\u2014show him a towering monster that thinks it's untouchable, and Kaelen will happily dive spear-first from orbit just to prove a point.",
+    "epithet": "The Sky-Breaker who Stole the Bolt",
+    "mythos": "Once a mortal spear-captain who grew tired of watching storm-serpents terrorize the high crags, Kaelen forged armor of magnetic bronze coils and leaped from the tallest spire straight into a thunderhead to wrestle the storm's heart barehanded. The lightning struck him seven times before realizing he wasn't letting go\u2014fusing sand, iron, and skyfire into the Fulgarite Coil at his chest and ascending him among the constellations.",
+    "motive_title": "Thrill of the Fight & Mortal Solidarity",
+    "motive": "Kaelen is the only member of the pantheon who started out with muddy boots and mortal lungs, and eternity up in the quiet constellations has left him itching for a real scrap. He respects anyone gutsy enough to punch five weight classes above their station\u2014show him a towering monster that thinks it's untouchable, and Kaelen will happily dive spear-first from orbit just to prove a point."
   },
   {
     "summon_id": "SUM_07_AURELIA",
@@ -188,7 +212,11 @@
     "stone_icon": "assets/summons/stones/stn_07_sanctuary_chime.png",
     "portrait_asset": "assets/summons/portraits/sum_07_aurelia.png",
     "cutin_video": "assets/videos/cutin_sum_07_aurelia.mp4",
-    "lore_blurb": "Blindfolded porcelain-and-stained-glass cathedral maiden suspended inside a golden sanctuary bell and three astrolabe halos."
+    "lore_blurb": "Cast from stained cathedral glass, spun gold, and flawless porcelain to toll the bells of truce between warring elements, Aurelia blindfolded herself on the day mortals first used light to burn rather than mend. Suspended inside a great golden sanctuary bell ringed by three turning astrolabes, she swore she would only ring seven chimes before the end of time\u2014each resonance strong enough to shatter curses and call fallen souls back from the threshold. Why They Answer (An Ancient Vow to Orin & Faith in Uncorrupted Hearts): Six of Aurelia's chimes were spent centuries ago holding Aetherguard's seams together, and she swore she would save the seventh solely for champions who carried no conquest in their hearts. Because your party didn't come to Aetherguard seeking empires or thrones\u2014just trying to save a broken world and get home\u2014she honors an old promise to Orin and lends her final vesper to keep your lanterns lit.",
+    "epithet": "Keeper of the Seventh Vesper",
+    "mythos": "Cast from stained cathedral glass, spun gold, and flawless porcelain to toll the bells of truce between warring elements, Aurelia blindfolded herself on the day mortals first used light to burn rather than mend. Suspended inside a great golden sanctuary bell ringed by three turning astrolabes, she swore she would only ring seven chimes before the end of time\u2014each resonance strong enough to shatter curses and call fallen souls back from the threshold.",
+    "motive_title": "An Ancient Vow to Orin & Faith in Uncorrupted Hearts",
+    "motive": "Six of Aurelia's chimes were spent centuries ago holding Aetherguard's seams together, and she swore she would save the seventh solely for champions who carried no conquest in their hearts. Because your party didn't come to Aetherguard seeking empires or thrones\u2014just trying to save a broken world and get home\u2014she honors an old promise to Orin and lends her final vesper to keep your lanterns lit."
   },
   {
     "summon_id": "SUM_08_BIGBEARD",
@@ -215,7 +243,11 @@
     "stone_icon": "assets/summons/stones/stn_08_atomic_dubloon.png",
     "portrait_asset": "assets/summons/portraits/sum_08_bigbeard.png",
     "cutin_video": "assets/videos/cutin_sum_08_bigbeard.mp4",
-    "lore_blurb": "Dread pirate captain commanding a massive astral galleon\u2014his absurdly huge braided beard packed with smoking green fuses, glowing vials, and mini-skulls\u2014firing atomic broadsides."
+    "lore_blurb": "No pious temple claims Captain Bigbeard\u2014only tavern tall tales from the edge of the shattered wheel. When Malakor wrenched the Keystone free and Fallout leaked like glowing green phosphor into the astral void, a rogue dreadnought sailed straight into the radioactive maelstrom rather than pay harbor tolls, emerging three centuries later untouched, laughing, and trailing smoking fuses, glowing vials, and tiny brass skulls braided into his glorious beard. Why They Answer (Petty Turf War & Unpaid Salvage Rights): Bigbeard isn't here out of charity\u2014Malakor's Void legions sank his favorite astral tavern barge and tried to tax his smuggling lanes across the rift. Nobody muscles in on Captain Bigbeard's sea without eating a full heavy-isotope broadside. Besides, he worked out a gentleman's agreement with Barnaby: if the universe survives, his harbor tabs get wiped clean.",
+    "epithet": "Scourge of the Isotope Sea",
+    "mythos": "No pious temple claims Captain Bigbeard\u2014only tavern tall tales from the edge of the shattered wheel. When Malakor wrenched the Keystone free and Fallout leaked like glowing green phosphor into the astral void, a rogue dreadnought sailed straight into the radioactive maelstrom rather than pay harbor tolls, emerging three centuries later untouched, laughing, and trailing smoking fuses, glowing vials, and tiny brass skulls braided into his glorious beard.",
+    "motive_title": "Petty Turf War & Unpaid Salvage Rights",
+    "motive": "Bigbeard isn't here out of charity\u2014Malakor's Void legions sank his favorite astral tavern barge and tried to tax his smuggling lanes across the rift. Nobody muscles in on Captain Bigbeard's sea without eating a full heavy-isotope broadside. Besides, he worked out a gentleman's agreement with Barnaby: if the universe survives, his harbor tabs get wiped clean."
   },
   {
     "summon_id": "SUM_09_NOCTURNE",
@@ -242,7 +274,11 @@
     "stone_icon": "assets/summons/stones/stn_09_umbral_spindle.png",
     "portrait_asset": "assets/summons/portraits/sum_09_nocturne.png",
     "cutin_video": "assets/videos/cutin_sum_09_nocturne.mp4",
-    "lore_blurb": "Gothic porcelain-masked shadow-puppeteer hovering beneath an eclipse moon, severing silver threads with giant shadow-shears."
+    "lore_blurb": "In the old court of night, Lady Nocturne was the weaver who stitched gentle twilight across the sky so weary mortals could dream without the sun glaring down on their secrets. When arrogant kings tried to command darkness as a weapon of terror, Nocturne forged giant shadow-shears, donned a porcelain half-mask, and slipped loops of moonlight around their wrists\u2014turning conquerors into stumbling stage puppets before the crowd. Why They Answer (Professional Indignation \u2014 Reclaiming the Dark's Good Name): Nocturne takes Malakor personally. Darkness was meant to be velvet rest, quiet theater, and starry dreams\u2014not a hungry Void pit giving night a terrible reputation across five realms. She answers the Umbral Spindle with aristocratic disdain to discipline an amateur who forgot the difference between shadow and ruin, snipping your enemies' strings like bad actors ruining her stage.",
+    "epithet": "Mistress of the Silver Thread",
+    "mythos": "In the old court of night, Lady Nocturne was the weaver who stitched gentle twilight across the sky so weary mortals could dream without the sun glaring down on their secrets. When arrogant kings tried to command darkness as a weapon of terror, Nocturne forged giant shadow-shears, donned a porcelain half-mask, and slipped loops of moonlight around their wrists\u2014turning conquerors into stumbling stage puppets before the crowd.",
+    "motive_title": "Professional Indignation \u2014 Reclaiming the Dark's Good Name",
+    "motive": "Nocturne takes Malakor personally. Darkness was meant to be velvet rest, quiet theater, and starry dreams\u2014not a hungry Void pit giving night a terrible reputation across five realms. She answers the Umbral Spindle with aristocratic disdain to discipline an amateur who forgot the difference between shadow and ruin, snipping your enemies' strings like bad actors ruining her stage."
   },
   {
     "summon_id": "SUM_10_NEBULA_WRATH",
@@ -269,7 +305,11 @@
     "stone_icon": "assets/summons/stones/stn_10_star_slab.png",
     "portrait_asset": "assets/summons/portraits/sum_10_nebula_wrath.png",
     "cutin_video": "assets/videos/cutin_sum_10_nebula_wrath.mp4",
-    "lore_blurb": "A brooding cosmic sell-sword with spiky prism-rainbow hair who claims he isn't interested, yet drops from a supernova rift wielding a galaxy-core monolith greatsword."
+    "lore_blurb": "Whispered of in the oldest margins as a wandering sell-sword from a collapsed firmament older than Aetherguard, Nebula Wrath drifted through deep space with prism-bright spiky hair and a greatsword hewn from a compressed galaxy core\u2014asking only to be left off everyone's prophecy list. Why They Answer (Lost a High-Stakes 2d6 Dice Bet to Bubo Montgomery): Neither the ancient Sovereigns nor Malakor could ever force Nebula Wrath into a binding contract. Unfortunately, on a slow Tuesday in Orin's Study, he thought he could out-bluff a snowy owl on a 'Dead Tie' call in 2d6 parlor dice. Bubo cleaned him out cold and transferred the marker straight to your party. Now, every time you crack the Star-Slab Materia, Nebula Wrath drops out of a supernova grumbling under his breath, dices the arena in seven effortless slashes to work off his tab, and reminds you he's counting every swing.",
+    "epithet": "The Reluctant Star-Breaker",
+    "mythos": "Whispered of in the oldest margins as a wandering sell-sword from a collapsed firmament older than Aetherguard, Nebula Wrath drifted through deep space with prism-bright spiky hair and a greatsword hewn from a compressed galaxy core\u2014asking only to be left off everyone's prophecy list.",
+    "motive_title": "Lost a High-Stakes 2d6 Dice Bet to Bubo Montgomery",
+    "motive": "Neither the ancient Sovereigns nor Malakor could ever force Nebula Wrath into a binding contract. Unfortunately, on a slow Tuesday in Orin's Study, he thought he could out-bluff a snowy owl on a 'Dead Tie' call in 2d6 parlor dice. Bubo cleaned him out cold and transferred the marker straight to your party. Now, every time you crack the Star-Slab Materia, Nebula Wrath drops out of a supernova grumbling under his breath, dices the arena in seven effortless slashes to work off his tab, and reminds you he's counting every swing."
   }
 ];
 
@@ -304,9 +344,97 @@
     return window.saveData || window.GameState || null;
   }
 
+  const SUMMON_MYTHOS_MAP = {
+    "SUM_01_VULCAN": {
+        "epithet": "The Chained Houndsman of the First Kiln",
+        "mythos": "When the elder smiths kindled the sun-furnace to hammer out the bones of Aetherguard, Vulcan was the colossal mastiff forged from living obsidian and hearth-magma to guard the hearth-coals. Too fierce to sleep while a single spark burned anywhere in creation, he once swallowed a falling comet whole\u2014forcing the Astral Blacksmith's kin to shackle his collar to two dark-iron mountain anvils before hanging him in the southern sky.",
+        "motive_title": "Loyal Good Boy & Professional Spite",
+        "motive": "Vulcan remembers the warmth of the Astral Blacksmith's hand and considers Malakor's cold, dead Void a personal insult to every honest hearth in creation. Mostly, though, he answers because he genuinely likes your party\u2014especially Beefstew\u2014and any excuse to slip his leash, drag two mountain anvils across a battlefield, and chew on Void-spawn is the highlight of his century.",
+        "full_lore": "When the elder smiths kindled the sun-furnace to hammer out the bones of Aetherguard, Vulcan was the colossal mastiff forged from living obsidian and hearth-magma to guard the hearth-coals. Too fierce to sleep while a single spark burned anywhere in creation, he once swallowed a falling comet whole\u2014forcing the Astral Blacksmith's kin to shackle his collar to two dark-iron mountain anvils before hanging him in the southern sky. Why They Answer (Loyal Good Boy & Professional Spite): Vulcan remembers the warmth of the Astral Blacksmith's hand and considers Malakor's cold, dead Void a personal insult to every honest hearth in creation. Mostly, though, he answers because he genuinely likes your party\u2014especially Beefstew\u2014and any excuse to slip his leash, drag two mountain anvils across a battlefield, and chew on Void-spawn is the highlight of his century."
+    },
+    "SUM_02_PELAGIA": {
+        "epithet": "Empress of the Unlit Trench",
+        "mythos": "Before the first moon taught the oceans how to tide, Pelagia ruled the Midnight Trench\u2014a sunken basilica ten leagues beneath the waves where light had never been invited. Legend holds that when the upper seas boiled during the War of the First Wheel, Pelagia sang a single three-day chord so deep it cooled the crust of the world and taught rainwater how to heal bruised earth.",
+        "motive_title": "Simple Moral Duty \u2014 \"Someone Has to Mend What Breaks\"",
+        "motive": "Pelagia couldn't care less about thrones, prophecies, or cosmic politics, and she could easily wait out the apocalypse in the quiet dark of her trench. She answers purely because it is the right thing to do: mortals are fragile, the world above is hurting, and she refuses to sit idle in the deep while four bruised travelers stand in the surf trying to hold back the dark.",
+        "full_lore": "Before the first moon taught the oceans how to tide, Pelagia ruled the Midnight Trench\u2014a sunken basilica ten leagues beneath the waves where light had never been invited. Legend holds that when the upper seas boiled during the War of the First Wheel, Pelagia sang a single three-day chord so deep it cooled the crust of the world and taught rainwater how to heal bruised earth. Why They Answer (Simple Moral Duty \u2014 \"Someone Has to Mend What Breaks\"): Pelagia couldn't care less about thrones, prophecies, or cosmic politics, and she could easily wait out the apocalypse in the quiet dark of her trench. She answers purely because it is the right thing to do: mortals are fragile, the world above is hurting, and she refuses to sit idle in the deep while four bruised travelers stand in the surf trying to hold back the dark."
+    },
+    "SUM_03_SKADI": {
+        "epithet": "Sovereign of the Long Solstice",
+        "mythos": "In the age before seasons had borders, eternal summer threatened to scorch the young forests to cinder\u2014until Skadi rode down from the polar crown atop the Borealis Hind, a towering stag of living glacier crystal whose antlers snagged the northern auroras. Everywhere the Hind's hooves touched, winter took root and taught creation the mercy of stillness and sleep.",
+        "motive_title": "Cosmic Balance \u2014 The Seasons Must Turn",
+        "motive": "Skadi offers no pity and asks for no worship. To her, Malakor's endless Void isn't evil\u2014it is stagnation, a winter that never thaws into spring. When Malakor wrenched the Keystone loose and Frost spilled uncontrollably across the fractured boards, it profaned her domain; she rides to war strictly to restore the turning wheel so winter can return to its proper border.",
+        "full_lore": "In the age before seasons had borders, eternal summer threatened to scorch the young forests to cinder\u2014until Skadi rode down from the polar crown atop the Borealis Hind, a towering stag of living glacier crystal whose antlers snagged the northern auroras. Everywhere the Hind's hooves touched, winter took root and taught creation the mercy of stillness and sleep. Why They Answer (Cosmic Balance \u2014 The Seasons Must Turn): Skadi offers no pity and asks for no worship. To her, Malakor's endless Void isn't evil\u2014it is stagnation, a winter that never thaws into spring. When Malakor wrenched the Keystone loose and Frost spilled uncontrollably across the fractured boards, it profaned her domain; she rides to war strictly to restore the turning wheel so winter can return to its proper border."
+    },
+    "SUM_04_TERRAMAW": {
+        "epithet": "The Atlas Carapace",
+        "mythos": "Oldest and heaviest of the Ten Constellations, Terramaw is the prehistoric monolith-tortoise upon whose canyon-carved shell the first stone temples were measured. Ancient geomancers swore earthquakes were nothing more than Terramaw shifting his shoulders after a century-long nap, and when three warring kings tried to quarry marble off his spine, he simply sat down\u2014tripling local gravity until their siege engines flattened into coins.",
+        "motive_title": "Grumpy Landlord Protecting His Nap",
+        "motive": "Terramaw was three hundred years into a very good thousand-year nap when Malakor cracked Aetherguard into five drifting boards. Now chunks of his favorite tectonic plates are floating around loose, Void tremors keep rattling his carapace, and his sleep is completely ruined. He drops onto your enemies like a falling continent because the fastest way to get some peace and quiet is to help you put the floor back together.",
+        "full_lore": "Oldest and heaviest of the Ten Constellations, Terramaw is the prehistoric monolith-tortoise upon whose canyon-carved shell the first stone temples were measured. Ancient geomancers swore earthquakes were nothing more than Terramaw shifting his shoulders after a century-long nap, and when three warring kings tried to quarry marble off his spine, he simply sat down\u2014tripling local gravity until their siege engines flattened into coins. Why They Answer (Grumpy Landlord Protecting His Nap): Terramaw was three hundred years into a very good thousand-year nap when Malakor cracked Aetherguard into five drifting boards. Now chunks of his favorite tectonic plates are floating around loose, Void tremors keep rattling his carapace, and his sleep is completely ruined. He drops onto your enemies like a falling continent because the fastest way to get some peace and quiet is to help you put the floor back together."
+    },
+    "SUM_05_ZEPHYRA": {
+        "epithet": "Archivist of the Unwritten Gale",
+        "mythos": "Born when a typhoon tore the roof off the First Library of the Sky, Zephyra wove herself a body and three razor-edged wings out of ten thousand stolen oaths, love letters, and battle treaties inked in gold leaf. Proud, mercurial, and impossible to cage in stone, she challenged the East Wind to a race around the horizon and won by slicing the clouds in half on every turn.",
+        "motive_title": "A Story Worth Signing Her Name To",
+        "motive": "Every page in Zephyra's wings is a great tale from Aetherguard's past\u2014and if Malakor swallows creation into silent nothingness, no one will ever write a single interesting word again. Worse, she finds Malakor's brooding 'eternal silence' dreadfully boring. She fights alongside two elemental heroes and two bewildered pasture animals because an underdog story that ridiculous deserves an unforgettable final chapter, and she intends to write herself into the margins.",
+        "full_lore": "Born when a typhoon tore the roof off the First Library of the Sky, Zephyra wove herself a body and three razor-edged wings out of ten thousand stolen oaths, love letters, and battle treaties inked in gold leaf. Proud, mercurial, and impossible to cage in stone, she challenged the East Wind to a race around the horizon and won by slicing the clouds in half on every turn. Why They Answer (A Story Worth Signing Her Name To): Every page in Zephyra's wings is a great tale from Aetherguard's past\u2014and if Malakor swallows creation into silent nothingness, no one will ever write a single interesting word again. Worse, she finds Malakor's brooding 'eternal silence' dreadfully boring. She fights alongside two elemental heroes and two bewildered pasture animals because an underdog story that ridiculous deserves an unforgettable final chapter, and she intends to write herself into the margins."
+    },
+    "SUM_06_KAELEN": {
+        "epithet": "The Sky-Breaker who Stole the Bolt",
+        "mythos": "Once a mortal spear-captain who grew tired of watching storm-serpents terrorize the high crags, Kaelen forged armor of magnetic bronze coils and leaped from the tallest spire straight into a thunderhead to wrestle the storm's heart barehanded. The lightning struck him seven times before realizing he wasn't letting go\u2014fusing sand, iron, and skyfire into the Fulgarite Coil at his chest and ascending him among the constellations.",
+        "motive_title": "Thrill of the Fight & Mortal Solidarity",
+        "motive": "Kaelen is the only member of the pantheon who started out with muddy boots and mortal lungs, and eternity up in the quiet constellations has left him itching for a real scrap. He respects anyone gutsy enough to punch five weight classes above their station\u2014show him a towering monster that thinks it's untouchable, and Kaelen will happily dive spear-first from orbit just to prove a point.",
+        "full_lore": "Once a mortal spear-captain who grew tired of watching storm-serpents terrorize the high crags, Kaelen forged armor of magnetic bronze coils and leaped from the tallest spire straight into a thunderhead to wrestle the storm's heart barehanded. The lightning struck him seven times before realizing he wasn't letting go\u2014fusing sand, iron, and skyfire into the Fulgarite Coil at his chest and ascending him among the constellations. Why They Answer (Thrill of the Fight & Mortal Solidarity): Kaelen is the only member of the pantheon who started out with muddy boots and mortal lungs, and eternity up in the quiet constellations has left him itching for a real scrap. He respects anyone gutsy enough to punch five weight classes above their station\u2014show him a towering monster that thinks it's untouchable, and Kaelen will happily dive spear-first from orbit just to prove a point."
+    },
+    "SUM_07_AURELIA": {
+        "epithet": "Keeper of the Seventh Vesper",
+        "mythos": "Cast from stained cathedral glass, spun gold, and flawless porcelain to toll the bells of truce between warring elements, Aurelia blindfolded herself on the day mortals first used light to burn rather than mend. Suspended inside a great golden sanctuary bell ringed by three turning astrolabes, she swore she would only ring seven chimes before the end of time\u2014each resonance strong enough to shatter curses and call fallen souls back from the threshold.",
+        "motive_title": "An Ancient Vow to Orin & Faith in Uncorrupted Hearts",
+        "motive": "Six of Aurelia's chimes were spent centuries ago holding Aetherguard's seams together, and she swore she would save the seventh solely for champions who carried no conquest in their hearts. Because your party didn't come to Aetherguard seeking empires or thrones\u2014just trying to save a broken world and get home\u2014she honors an old promise to Orin and lends her final vesper to keep your lanterns lit.",
+        "full_lore": "Cast from stained cathedral glass, spun gold, and flawless porcelain to toll the bells of truce between warring elements, Aurelia blindfolded herself on the day mortals first used light to burn rather than mend. Suspended inside a great golden sanctuary bell ringed by three turning astrolabes, she swore she would only ring seven chimes before the end of time\u2014each resonance strong enough to shatter curses and call fallen souls back from the threshold. Why They Answer (An Ancient Vow to Orin & Faith in Uncorrupted Hearts): Six of Aurelia's chimes were spent centuries ago holding Aetherguard's seams together, and she swore she would save the seventh solely for champions who carried no conquest in their hearts. Because your party didn't come to Aetherguard seeking empires or thrones\u2014just trying to save a broken world and get home\u2014she honors an old promise to Orin and lends her final vesper to keep your lanterns lit."
+    },
+    "SUM_08_BIGBEARD": {
+        "epithet": "Scourge of the Isotope Sea",
+        "mythos": "No pious temple claims Captain Bigbeard\u2014only tavern tall tales from the edge of the shattered wheel. When Malakor wrenched the Keystone free and Fallout leaked like glowing green phosphor into the astral void, a rogue dreadnought sailed straight into the radioactive maelstrom rather than pay harbor tolls, emerging three centuries later untouched, laughing, and trailing smoking fuses, glowing vials, and tiny brass skulls braided into his glorious beard.",
+        "motive_title": "Petty Turf War & Unpaid Salvage Rights",
+        "motive": "Bigbeard isn't here out of charity\u2014Malakor's Void legions sank his favorite astral tavern barge and tried to tax his smuggling lanes across the rift. Nobody muscles in on Captain Bigbeard's sea without eating a full heavy-isotope broadside. Besides, he worked out a gentleman's agreement with Barnaby: if the universe survives, his harbor tabs get wiped clean.",
+        "full_lore": "No pious temple claims Captain Bigbeard\u2014only tavern tall tales from the edge of the shattered wheel. When Malakor wrenched the Keystone free and Fallout leaked like glowing green phosphor into the astral void, a rogue dreadnought sailed straight into the radioactive maelstrom rather than pay harbor tolls, emerging three centuries later untouched, laughing, and trailing smoking fuses, glowing vials, and tiny brass skulls braided into his glorious beard. Why They Answer (Petty Turf War & Unpaid Salvage Rights): Bigbeard isn't here out of charity\u2014Malakor's Void legions sank his favorite astral tavern barge and tried to tax his smuggling lanes across the rift. Nobody muscles in on Captain Bigbeard's sea without eating a full heavy-isotope broadside. Besides, he worked out a gentleman's agreement with Barnaby: if the universe survives, his harbor tabs get wiped clean."
+    },
+    "SUM_09_NOCTURNE": {
+        "epithet": "Mistress of the Silver Thread",
+        "mythos": "In the old court of night, Lady Nocturne was the weaver who stitched gentle twilight across the sky so weary mortals could dream without the sun glaring down on their secrets. When arrogant kings tried to command darkness as a weapon of terror, Nocturne forged giant shadow-shears, donned a porcelain half-mask, and slipped loops of moonlight around their wrists\u2014turning conquerors into stumbling stage puppets before the crowd.",
+        "motive_title": "Professional Indignation \u2014 Reclaiming the Dark's Good Name",
+        "motive": "Nocturne takes Malakor personally. Darkness was meant to be velvet rest, quiet theater, and starry dreams\u2014not a hungry Void pit giving night a terrible reputation across five realms. She answers the Umbral Spindle with aristocratic disdain to discipline an amateur who forgot the difference between shadow and ruin, snipping your enemies' strings like bad actors ruining her stage.",
+        "full_lore": "In the old court of night, Lady Nocturne was the weaver who stitched gentle twilight across the sky so weary mortals could dream without the sun glaring down on their secrets. When arrogant kings tried to command darkness as a weapon of terror, Nocturne forged giant shadow-shears, donned a porcelain half-mask, and slipped loops of moonlight around their wrists\u2014turning conquerors into stumbling stage puppets before the crowd. Why They Answer (Professional Indignation \u2014 Reclaiming the Dark's Good Name): Nocturne takes Malakor personally. Darkness was meant to be velvet rest, quiet theater, and starry dreams\u2014not a hungry Void pit giving night a terrible reputation across five realms. She answers the Umbral Spindle with aristocratic disdain to discipline an amateur who forgot the difference between shadow and ruin, snipping your enemies' strings like bad actors ruining her stage."
+    },
+    "SUM_10_NEBULA_WRATH": {
+        "epithet": "The Reluctant Star-Breaker",
+        "mythos": "Whispered of in the oldest margins as a wandering sell-sword from a collapsed firmament older than Aetherguard, Nebula Wrath drifted through deep space with prism-bright spiky hair and a greatsword hewn from a compressed galaxy core\u2014asking only to be left off everyone's prophecy list.",
+        "motive_title": "Lost a High-Stakes 2d6 Dice Bet to Bubo Montgomery",
+        "motive": "Neither the ancient Sovereigns nor Malakor could ever force Nebula Wrath into a binding contract. Unfortunately, on a slow Tuesday in Orin's Study, he thought he could out-bluff a snowy owl on a 'Dead Tie' call in 2d6 parlor dice. Bubo cleaned him out cold and transferred the marker straight to your party. Now, every time you crack the Star-Slab Materia, Nebula Wrath drops out of a supernova grumbling under his breath, dices the arena in seven effortless slashes to work off his tab, and reminds you he's counting every swing.",
+        "full_lore": "Whispered of in the oldest margins as a wandering sell-sword from a collapsed firmament older than Aetherguard, Nebula Wrath drifted through deep space with prism-bright spiky hair and a greatsword hewn from a compressed galaxy core\u2014asking only to be left off everyone's prophecy list. Why They Answer (Lost a High-Stakes 2d6 Dice Bet to Bubo Montgomery): Neither the ancient Sovereigns nor Malakor could ever force Nebula Wrath into a binding contract. Unfortunately, on a slow Tuesday in Orin's Study, he thought he could out-bluff a snowy owl on a 'Dead Tie' call in 2d6 parlor dice. Bubo cleaned him out cold and transferred the marker straight to your party. Now, every time you crack the Star-Slab Materia, Nebula Wrath drops out of a supernova grumbling under his breath, dices the arena in seven effortless slashes to work off his tab, and reminds you he's counting every swing."
+    }
+};
+
+  function enrichSummonLore(rows) {
+    return (rows || []).map(r => {
+      const sid = String(r.summon_id || "").trim().toUpperCase();
+      const m = SUMMON_MYTHOS_MAP[sid];
+      if (!m) return r;
+      return Object.assign({}, r, {
+        epithet: r.epithet || m.epithet,
+        mythos: r.mythos || m.mythos,
+        motive_title: r.motive_title || m.motive_title,
+        motive: r.motive || m.motive,
+        lore_blurb: m.full_lore
+      });
+    });
+  }
+
   function getCatalog() {
     const csvRows = window.GameData && window.GameData.tables && window.GameData.tables.summons;
-    if (Array.isArray(csvRows) && csvRows.length >= 10) return csvRows;
+    if (Array.isArray(csvRows) && csvRows.length >= 10) return enrichSummonLore(csvRows);
     return FALLBACK_SUMMONS;
   }
 
