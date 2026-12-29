@@ -5919,3 +5919,13 @@ h1, h2, h3,
   font-size: 0.56rem !important;
 }
 
+
+/* ==========================================================================
+   ORIN'S STUDY — LOWERED SPEECH BOX (30% NARROWER) & BOOKSHELF SPARKLES
+   ========================================================================== */
+#or-study-speech.or-study-speech-bubble,
+.or-study-speech-bubble {
+  left: 15% !important;
+  right: 15% !important;
+  top: 29.5% !important;
+}

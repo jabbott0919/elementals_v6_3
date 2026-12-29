@@ -768,9 +768,12 @@
 
   // ==================== INTERACTIVE VIDEO HUB & ORIN'S STUDY ====================
   function ensureHubStyles() {
-    if (document.getElementById("or-v721-styles")) return;
-    const style = document.createElement("style");
-    style.id = "or-v721-styles";
+    let style = document.getElementById("or-v721-styles");
+    if (!style) {
+      style = document.createElement("style");
+      style.id = "or-v721-styles";
+      document.head.appendChild(style);
+    }
     style.textContent = `
       .or-stage-backdrop {
         position: fixed;
@@ -984,13 +987,14 @@
         border-radius: 8px;
         cursor: pointer;
         padding: 0;
+        overflow: visible;
         -webkit-tap-highlight-color: transparent;
       }
       .or-bookshelf-hotspot.shelf-top {
         left: 20.5%;
-        top: 38.2%;
+        top: 43.2%;
         width: 52%;
-        height: 11.8%;
+        height: 6.8%;
       }
       .or-bookshelf-hotspot.shelf-mid {
         left: 24.5%;
@@ -1010,11 +1014,42 @@
         width: 11.2%;
         height: 8.2%;
       }
+      .or-book-sparkle {
+        position: absolute;
+        pointer-events: none;
+        width: 16px;
+        height: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transform: translate(-50%, -50%) scale(0.35);
+        opacity: 0;
+        animation: orBookSparkleTwinkle 2.8s ease-in-out infinite;
+      }
+      .or-book-sparkle::before {
+        content: "✦";
+        color: #fef08a;
+        font-size: 14px;
+        line-height: 1;
+        text-shadow: 0 0 6px #fef08a, 0 0 12px #fbbf24, 0 0 18px #38bdf8;
+      }
+      .or-book-sparkle.cyan::before {
+        content: "✧";
+        color: #e0f2fe;
+        font-size: 13px;
+        text-shadow: 0 0 6px #e0f2fe, 0 0 12px #38bdf8, 0 0 18px #fde047;
+      }
+      @keyframes orBookSparkleTwinkle {
+        0%, 100% { opacity: 0; transform: translate(-50%, -50%) scale(0.35) rotate(0deg); }
+        30% { opacity: 0.95; transform: translate(-50%, -50%) scale(1.15) rotate(20deg); }
+        50% { opacity: 0.45; transform: translate(-50%, -50%) scale(0.8) rotate(40deg); }
+        70% { opacity: 1; transform: translate(-50%, -50%) scale(1.05) rotate(60deg); }
+      }
       .or-study-speech-bubble {
         position: absolute;
-        left: 15%;
-        right: 15%;
-        top: 23.5%;
+        left: 15% !important;
+        right: 15% !important;
+        top: 29.5% !important;
         z-index: 9;
         background: rgba(9, 13, 28, 0.50);
         border: 1px solid rgba(253, 224, 71, 0.44);
@@ -1168,13 +1203,12 @@
         grid-column: 1 / -1;
       }
     `;
-    document.head.appendChild(style);
   }
 
   function buildHubStageDom(modal) {
     ensureHubStyles();
-    if (modal.dataset.orV725 === "1") return;
-    modal.dataset.orV725 = "1";
+    if (modal.dataset.orV727 === "1") return;
+    modal.dataset.orV727 = "1";
     modal.className = "or-stage-backdrop hidden";
     modal.style.cssText = "display:none;";
 
@@ -1210,10 +1244,10 @@
           <button type="button" id="btn-or-telescope-hotspot" class="or-telescope-hotspot" title="Orin's Brass Telescope — Trace Summon Constellations" aria-label="Peer through Orin's Telescope"><span class="or-chart-sparkle sp1">✦</span><span class="or-chart-sparkle sp2">✧</span><span class="or-chart-sparkle sp3">✦</span></button>
           <button type="button" id="btn-or-starchart-hotspot" class="or-wall-starchart-hotspot" title="Orin's Framed Starchart — 5-Ring Astrolabe Puzzle (◆ +50 Rubies)" aria-label="Play Orin's 5-Ring Starchart Puzzle"><span class="or-chart-sparkle sp1">✦</span><span class="or-chart-sparkle sp2" style="animation-delay:2.2s;">✧</span></button>
           <button type="button" id="btn-or-owl-hotspot" class="or-owl-hotspot" aria-label="Play The Owl's Wager"></button>
-          <button type="button" class="or-bookshelf-hotspot shelf-alcove" title="Orin's Bookshelf — Open Guidebook" aria-label="Open Guidebook"></button>
-          <button type="button" class="or-bookshelf-hotspot shelf-top" title="Orin's Bookshelf — Open Guidebook" aria-label="Open Guidebook"></button>
-          <button type="button" class="or-bookshelf-hotspot shelf-mid" title="Orin's Bookshelf — Open Guidebook" aria-label="Open Guidebook"></button>
-          <button type="button" class="or-bookshelf-hotspot shelf-low" title="Orin's Bookshelf — Open Guidebook" aria-label="Open Guidebook"></button>
+          <button type="button" class="or-bookshelf-hotspot shelf-alcove" title="Orin's Bookshelf — Open Guidebook" aria-label="Open Guidebook"><span class="or-book-sparkle cyan" style="left:50%;top:48%;animation-delay:1.6s;"></span></button>
+          <button type="button" class="or-bookshelf-hotspot shelf-top" title="Orin's Bookshelf — Open Guidebook" aria-label="Open Guidebook"><span class="or-book-sparkle" style="left:16%;top:50%;animation-delay:0.0s;"></span><span class="or-book-sparkle cyan" style="left:52%;top:44%;animation-delay:1.1s;"></span><span class="or-book-sparkle" style="left:86%;top:54%;animation-delay:2.1s;"></span></button>
+          <button type="button" class="or-bookshelf-hotspot shelf-mid" title="Orin's Bookshelf — Open Guidebook" aria-label="Open Guidebook"><span class="or-book-sparkle" style="left:28%;top:48%;animation-delay:0.55s;"></span><span class="or-book-sparkle cyan" style="left:74%;top:52%;animation-delay:1.85s;"></span></button>
+          <button type="button" class="or-bookshelf-hotspot shelf-low" title="Orin's Bookshelf — Open Guidebook" aria-label="Open Guidebook"><span class="or-book-sparkle" style="left:44%;top:46%;animation-delay:2.45s;"></span></button>
           <div id="or-study-speech" class="or-study-speech-bubble">
             <div class="or-study-speaker">🔮 Archivist Orin</div>
             <div class="or-study-text-row">
