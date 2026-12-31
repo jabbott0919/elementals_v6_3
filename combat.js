@@ -652,6 +652,40 @@ const CombatEngine = (() => {
         50% { margin-left: 6px; margin-top: -3px; }
         75% { margin-left: -3px; margin-top: 2px; }
       }
+      #combat-limit-ready-layer { display: none !important; }
+      .el-lb-screen-flash {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        z-index: 75;
+        opacity: 0;
+        animation: elLbScreenFlash var(--lb-dur, 440ms) cubic-bezier(0.16, 0.84, 0.32, 1) forwards;
+      }
+      .el-lb-screen-flash.tier-1 {
+        background: radial-gradient(circle at 50% 50%, rgba(253, 224, 71, 0.10) 30%, rgba(245, 158, 11, 0.42) 100%);
+        box-shadow: inset 0 0 44px rgba(250, 204, 21, 0.65);
+      }
+      .el-lb-screen-flash.tier-2 {
+        background: radial-gradient(circle at 50% 50%, rgba(125, 211, 252, 0.14) 28%, rgba(56, 189, 248, 0.46) 78%, rgba(250, 204, 21, 0.52) 100%);
+        box-shadow: inset 0 0 56px rgba(56, 189, 248, 0.72), inset 0 0 22px rgba(250, 204, 21, 0.65);
+      }
+      .el-lb-screen-flash.tier-3 {
+        background: radial-gradient(circle at 50% 50%, rgba(245, 208, 254, 0.18) 24%, rgba(217, 70, 239, 0.48) 76%, rgba(250, 204, 21, 0.60) 100%);
+        box-shadow: inset 0 0 68px rgba(232, 121, 249, 0.82), inset 0 0 28px rgba(253, 224, 71, 0.75);
+      }
+      @keyframes elLbScreenFlash {
+        0% { opacity: 0.05; }
+        22% { opacity: 1; }
+        100% { opacity: 0; }
+      }
+      .el-lb-bar-pulse {
+        animation: elLbBarPulse 520ms ease-out;
+      }
+      @keyframes elLbBarPulse {
+        0% { filter: brightness(1); transform: scale(1); }
+        30% { filter: brightness(1.55) drop-shadow(0 0 10px #fde047); transform: scale(1.04); }
+        100% { filter: brightness(1); transform: scale(1); }
+      }
     `;
     document.head.appendChild(st);
   }
@@ -1475,203 +1509,51 @@ const CombatEngine = (() => {
     setTimeout(() => pop.remove(), Math.min(1850, Math.max(1150, delayMs(460))));
   }
 
-  const _limitOverlayQueue = [];
-  let _limitOverlayPlaying = false;
-
   function triggerLimitReadyBattlefieldOverlay(hero, tier) {
-    _limitOverlayQueue.push({ hero, tier });
-    if (!_limitOverlayPlaying) playNextLimitReadyOverlay();
-  }
-
-  function playNextLimitReadyOverlay() {
-    if (!_limitOverlayQueue.length) {
-      _limitOverlayPlaying = false;
-      return;
+    ensureCodeVfxStyles();
+    const legacyLayer = document.getElementById("combat-limit-ready-layer");
+    if (legacyLayer) {
+      legacyLayer.classList.add("hidden");
+      legacyLayer.style.display = "none";
     }
-    _limitOverlayPlaying = true;
-    const { hero, tier } = _limitOverlayQueue.shift();
-    let layer = document.getElementById("combat-limit-ready-layer");
     const uiCombat = document.getElementById("ui-combat");
-    if (!layer && uiCombat) {
-      layer = document.createElement("div");
-      layer.id = "combat-limit-ready-layer";
-      layer.className = "combat-limit-ready-layer hidden";
-      layer.innerHTML = `
-        <canvas id="combat-limit-ready-canvas"></canvas>
-        <video id="combat-limit-ready-video" muted playsinline webkit-playsinline preload="auto"></video>
-        <div id="combat-limit-ready-fallback" class="combat-limit-ready-fallback hidden"></div>
-      `;
-      uiCombat.appendChild(layer);
+    if (!uiCombat) return;
+
+    const safeTier = Math.min(3, Math.max(1, Number(tier || 1)));
+    const dur = safeTier === 3 ? 500 : (safeTier === 2 ? 460 : 420);
+
+    // 1. Crisp non-blocking screen-edge flash (no video or banner pop-up)
+    const flash = document.createElement("div");
+    flash.className = `el-lb-screen-flash tier-${safeTier}`;
+    flash.style.setProperty("--lb-dur", `${dur}ms`);
+    uiCombat.appendChild(flash);
+    setTimeout(() => flash.remove(), dur + 40);
+
+    // 2. Pulse the hero's Limit gauge row & expanding aura ring on their arena sprite
+    const sd = getSave();
+    const hIdx = sd && Array.isArray(sd.party) ? sd.party.indexOf(hero) : -1;
+    if (hIdx >= 0) {
+      const barRow = document.querySelector(`.hero-side-row[data-hidx="${hIdx}"]`);
+      if (barRow) {
+        barRow.classList.remove("el-lb-bar-pulse");
+        void barRow.offsetWidth;
+        barRow.classList.add("el-lb-bar-pulse");
+        setTimeout(() => barRow.classList.remove("el-lb-bar-pulse"), 540);
+      }
     }
-    let cvs = document.getElementById("combat-limit-ready-canvas");
-    if (layer && !cvs) {
-      cvs = document.createElement("canvas");
-      cvs.id = "combat-limit-ready-canvas";
-      layer.insertBefore(cvs, layer.firstChild);
+    const heroSlot = hero ? document.querySelector(`.hero-slot[data-hero-id="${hero.id}"]`) : null;
+    if (heroSlot) {
+      const ringClr = safeTier === 3 ? "#e879f9" : (safeTier === 2 ? "#38bdf8" : "#fde047");
+      const ringWrap = document.createElement("div");
+      ringWrap.className = "el-vfx-layer";
+      const ring = document.createElement("div");
+      ring.className = "el-vfx-ring";
+      ring.style.setProperty("--clr", ringClr);
+      ring.style.setProperty("--dur", `${dur}ms`);
+      ringWrap.appendChild(ring);
+      heroSlot.appendChild(ringWrap);
+      setTimeout(() => ringWrap.remove(), dur + 40);
     }
-    const vid = document.getElementById("combat-limit-ready-video");
-    const fb = document.getElementById("combat-limit-ready-fallback");
-    const bangs = tier === 3 ? "!!!" : (tier === 2 ? "!!" : "!");
-    const calloutText = `${hero.name} Limit x${tier}${bangs}`;
-
-    if (!layer || !vid || !fb) {
-      _limitOverlayPlaying = false;
-      return;
-    }
-    const hid = String(hero.id || "mal").toLowerCase().replace(/^hero_/, "");
-    const tierSlugMap = { 1: "normal", 2: "super", 3: "hyper" };
-    const tierSlug = tierSlugMap[tier] || "normal";
-    const candidates = [
-      `assets/limits/lb_${hid}_${tierSlug}.mp4`,
-      `assets/limits/limit_ready_${hid}_t${tier}.mp4`,
-      `assets/vfx/lb_${hid}_${tierSlug}.mp4`,
-      `assets/vfx/limit_ready_${hid}_t${tier}.mp4`,
-      `assets/videos/limit_ready_${hid}_t${tier}.mp4`
-    ];
-    let idx = 0;
-    let finished = false;
-    let fadeTriggered = false;
-    let chromaRaf = null;
-    const ctx = cvs ? cvs.getContext("2d", { willReadFrequently: true }) : null;
-
-    const stopChromaLoop = () => {
-      if (chromaRaf) {
-        cancelAnimationFrame(chromaRaf);
-        chromaRaf = null;
-      }
-      if (ctx && cvs) {
-        ctx.clearRect(0, 0, cvs.width, cvs.height);
-      }
-    };
-
-    // Real-time black-luma keyer: iOS Safari hardware-decodes <video> in a separate GPU plane that ignores CSS mix-blend-mode,
-    // painting an opaque black box. Rendering frames onto <canvas> and keying near-black pixels to alpha=0 guarantees 100% transparency!
-    const startChromaLoop = () => {
-      if (!cvs || !ctx) {
-        vid.classList.add("direct-blend-fallback");
-        return;
-      }
-      vid.classList.remove("direct-blend-fallback");
-      cvs.style.display = "block";
-
-      const renderFrame = () => {
-        if (finished) return;
-        if (vid.readyState >= 2 && vid.videoWidth > 0 && vid.videoHeight > 0) {
-          const maxW = 480;
-          const scale = Math.min(1, maxW / vid.videoWidth);
-          const cw = Math.max(1, Math.round(vid.videoWidth * scale));
-          const ch = Math.max(1, Math.round(vid.videoHeight * scale));
-          if (cvs.width !== cw || cvs.height !== ch) {
-            cvs.width = cw;
-            cvs.height = ch;
-          }
-          try {
-            ctx.drawImage(vid, 0, 0, cw, ch);
-            const frame = ctx.getImageData(0, 0, cw, ch);
-            const d = frame.data;
-            for (let i = 0, len = d.length; i < len; i += 4) {
-              const r = d[i], g = d[i + 1], b = d[i + 2];
-              const luma = r > g ? (r > b ? r : b) : (g > b ? g : b);
-              if (luma <= 16) {
-                d[i + 3] = 0;
-              } else if (luma < 84) {
-                // Smooth soft-knee alpha ramp for glowing aura edges without dark fringes
-                const a = ((luma - 16) * 255) / 68;
-                d[i + 3] = a > 255 ? 255 : (a | 0);
-              }
-            }
-            ctx.putImageData(frame, 0, 0);
-          } catch (_) {
-            // Tainted canvas fallback (e.g. file:// local open): show direct CSS screen-blended video
-            cvs.style.display = "none";
-            vid.classList.add("direct-blend-fallback");
-            return;
-          }
-        }
-        chromaRaf = requestAnimationFrame(renderFrame);
-      };
-      chromaRaf = requestAnimationFrame(renderFrame);
-    };
-
-    const done = () => {
-      if (finished) return;
-      finished = true;
-      stopChromaLoop();
-      vid.ontimeupdate = null;
-      vid.onplaying = null;
-      vid.onended = null;
-      vid.onerror = null;
-      vid.pause();
-      vid.removeAttribute("src");
-      vid.classList.remove("direct-blend-fallback");
-      layer.classList.add("hidden");
-      fb.classList.add("hidden");
-      layer.style.transition = "";
-      layer.style.opacity = "1";
-      playNextLimitReadyOverlay();
-    };
-
-    const startSoftFade = () => {
-      if (fadeTriggered || finished) return;
-      fadeTriggered = true;
-      const fadeSec = Number(window.CUTIN_FADE_SEC || 1.0);
-      layer.style.transition = `opacity ${fadeSec}s ease`;
-      layer.style.opacity = "0";
-      const sVol = Number(vid.volume || 0);
-      const t0 = performance.now();
-      const stepV = (now) => {
-        if (finished) return;
-        const p = Math.min(1, (now - t0) / (fadeSec * 1000));
-        try { vid.volume = sVol * (1 - p); } catch (_) {}
-        if (p < 1) requestAnimationFrame(stepV);
-        else done();
-      };
-      requestAnimationFrame(stepV);
-    };
-
-    const showBannerFallback = () => {
-      stopChromaLoop();
-      if (cvs) cvs.style.display = "none";
-      vid.style.display = "none";
-      fb.textContent = `⚡ ${calloutText.toUpperCase()}`;
-      fb.className = `combat-limit-ready-fallback tier-${tier}`;
-      setTimeout(startSoftFade, 950);
-    };
-
-    layer.classList.remove("hidden");
-    layer.style.opacity = "1";
-    fb.classList.add("hidden");
-    if (cvs) cvs.style.display = "block";
-    vid.style.display = "block";
-
-    vid.ontimeupdate = () => {
-      if (fadeTriggered || finished) return;
-      if (Number.isFinite(vid.duration) && vid.duration > 0.4) {
-        const fw = Math.min(Number(window.CUTIN_FADE_SEC || 1.0), vid.duration * 0.45);
-        if (vid.duration - vid.currentTime <= fw) startSoftFade();
-      }
-    };
-
-    const trySrc = () => {
-      if (idx >= candidates.length) {
-        showBannerFallback();
-        return;
-      }
-      stopChromaLoop();
-      const mGain = typeof window.getMusicVolumeGain === "function" ? window.getMusicVolumeGain() : 1;
-      const muted = Boolean((getSave() && getSave().audioMuted) || mGain <= 0);
-      vid.volume = mGain;
-      vid.muted = muted;
-      vid.src = candidates[idx++];
-      vid.onplaying = () => {
-        if (!chromaRaf) startChromaLoop();
-      };
-      vid.onended = () => { if (!fadeTriggered) startSoftFade(); };
-      vid.onerror = trySrc;
-      const p = vid.play();
-      if (p && typeof p.catch === "function") p.catch(trySrc);
-    };
-    trySrc();
   }
 
   function computeEnemyLevel(boardIndex, tileId, isBoss) {
@@ -1820,38 +1702,61 @@ const CombatEngine = (() => {
       entity_id: "MIMIC_CHEST",
       enemy_name: "The Gilded Mimic",
       slot_type: "Primary",
-      ai_weight: 65,
+      ai_weight: 45,
       cooldown: 0,
-      ability_name: "Gilded Jaw Snap",
+      ability_name: "Gilded Jaw Crunch",
       element: "Dark",
       target_type: "Single_Hero",
       hit_count: 1,
       scaling_stat: "STR",
-      skill_mult: 1.35,
-      accuracy_bonus: 10,
-      status_id: "sts_void_hex",
-      status_chance: 0.45,
+      skill_mult: 1.45,
+      accuracy_bonus: 12,
+      stripPositiveBuff: true,
+      status_id: "sts_bleed",
+      status_chance: 0.55,
       status_duration: 2,
-      bonus_effect: "None"
+      bonus_effect: "Strips 1 buff"
     },
     {
       ability_id: "eab_mimic_b",
       entity_id: "MIMIC_CHEST",
       enemy_name: "The Gilded Mimic",
       slot_type: "Secondary",
-      ai_weight: 35,
+      ai_weight: 30,
       cooldown: 2,
-      ability_name: "Cursed Ruby Barrage",
+      ability_name: "Voracious Double-Chomp",
+      element: "Dark",
+      target_type: "Single_Hero",
+      hit_count: 2,
+      scaling_stat: "STR",
+      skill_mult: 0.85,
+      accuracy_bonus: 10,
+      lifestealPct: 0.35,
+      status_id: "sts_stun",
+      status_chance: 0.35,
+      status_duration: 1,
+      bonus_effect: "Siphons 35% HP"
+    },
+    {
+      ability_id: "eab_mimic_c",
+      entity_id: "MIMIC_CHEST",
+      enemy_name: "The Gilded Mimic",
+      slot_type: "Secondary",
+      ai_weight: 25,
+      cooldown: 2,
+      ability_name: "Cursed Ruby Shrapnel",
       element: "Void",
       target_type: "All_Heroes",
       hit_count: 1,
       scaling_stat: "INT",
-      skill_mult: 0.95,
-      accuracy_bonus: 5,
+      skill_mult: 1.08,
+      accuracy_bonus: 10,
       status_id: "sts_blind",
-      status_chance: 0.40,
+      status_chance: 0.50,
       status_duration: 2,
-      bonus_effect: "None"
+      secondary_status_id: "sts_void_hex",
+      secondary_status_dur: 2,
+      bonus_effect: "Inflicts Blind & Void Hex"
     }
   ];
 
@@ -2083,23 +1988,28 @@ const CombatEngine = (() => {
       }];
     }
 
-    const enemyLv = computeEnemyLevel(boardNum, tileId, isBoss);
+    const isMimic = encType === "MIMIC";
+    const isTrueElite = encType === "ELITE";
+    const baseEnemyLv = computeEnemyLevel(boardNum, tileId, isBoss);
+    const bossCapLv = boardNum < 5 ? (boardNum * 5 + 1) : 25;
+    const enemyLv = (isElite && baseEnemyLv > 1) ? Math.min(bossCapLv, baseEnemyLv + 1) : baseEnemyLv;
     const lvDelta = Math.max(0, enemyLv - 1);
     const boardAtkAmp = 1 + (Math.max(1, boardNum) - 1) * 0.14;
     const hpMult = 1.12 + 0.15 * lvDelta + 0.0085 * lvDelta * lvDelta;
     const atkMult = (1.48 + 0.185 * lvDelta + 0.0078 * lvDelta * lvDelta) * boardAtkAmp;
     const defMult = 1 + 0.105 * lvDelta;
-    const typeBoost = isBoss ? 1.0 : (isElite ? 1.25 : 1.0);
-    const rankAtkBoost = isBoss ? 0.92 : (isElite ? 1.28 : 1.12);
+    const typeBoost = isBoss ? 1.0 : (isMimic ? 1.50 : (isTrueElite ? 2.65 : 1.0));
+    const rankAtkBoost = isBoss ? 0.92 : (isMimic ? 1.34 : (isTrueElite ? 1.45 : 1.12));
+    const rankDefBoost = isMimic ? 1.25 : (isTrueElite ? 1.30 : 1.0);
 
     return chosen.map((raw, idx) => {
-      const rawHp = Number(raw.hp_base || raw.base_hp || 40);
-      const rawMp = Number(raw.mp_base || raw.base_mp || 30);
-      const rawStr = Number(raw.str || raw.base_atk || 10);
-      const rawInt = Number(raw.int || raw.base_atk || rawStr);
-      const rawPdef = Number(raw.p_def || raw.base_def || 6);
-      const rawMdef = Number(raw.m_def || raw.base_mres || rawPdef);
-      const rawSpd = Number(raw.spd || raw.base_spd || 9);
+      const rawHp = isMimic ? (82 + boardNum * 12) : Number(raw.hp_base || raw.base_hp || 40);
+      const rawMp = isMimic ? (50 + boardNum * 10) : Number(raw.mp_base || raw.base_mp || 30);
+      const rawStr = isMimic ? (10.5 + boardNum * 1.0) : Number(raw.str || raw.base_atk || 10);
+      const rawInt = isMimic ? (10.5 + boardNum * 1.0) : Number(raw.int || raw.base_atk || rawStr);
+      const rawPdef = isMimic ? (8 + boardNum * 1.5) : Number(raw.p_def || raw.base_def || 6);
+      const rawMdef = isMimic ? (8 + boardNum * 1.5) : Number(raw.m_def || raw.base_mres || rawPdef);
+      const rawSpd = isMimic ? (13 + boardNum) : Number(raw.spd || raw.base_spd || 9);
 
       const diff = typeof window.getActiveDifficulty === "function" ? window.getActiveDifficulty(getSave()) : {
         difficulty_id: "diff_standard", hp_mp_mult: 1, str_int_mult: 1, def_wis_mult: 1, spd_eva_acc_bonus: 0, xp_mult: 1, ruby_mult: 1
@@ -2108,6 +2018,7 @@ const CombatEngine = (() => {
       const dStrInt = Number(diff.str_int_mult || 1);
       const dDefWis = Number(diff.def_wis_mult || 1);
       const dFlatBonus = Number(diff.spd_eva_acc_bonus || 0);
+      const isHardPlus = diff.difficulty_id === "diff_veteran" || diff.difficulty_id === "diff_ascendant";
 
       const clears = Math.max(0, Number((getSave() && getSave().clearCount) || 0));
       const ngStatMult = 1 + 0.15 * clears;
@@ -2117,27 +2028,33 @@ const CombatEngine = (() => {
       const maxMp = Math.max(10, Math.round((rawMp + lvDelta * 4) * dHpMp));
       const atk = Math.max(8, Math.round(rawStr * atkMult * rankAtkBoost * dStrInt * ngStatMult));
       const matk = Math.max(8, Math.round(rawInt * atkMult * rankAtkBoost * dStrInt * ngStatMult));
-      const def = Math.max(2, Math.round(rawPdef * defMult * dDefWis * ngStatMult));
-      const mres = Math.max(2, Math.round(rawMdef * defMult * dDefWis * ngStatMult));
-      const spd = Math.max(4, Math.round(rawSpd + lvDelta * 1.5 + dFlatBonus));
-      const eva = Math.min(35, Math.max(0, Number(raw.eva || 6) + dFlatBonus));
+      const def = Math.max(2, Math.round(rawPdef * defMult * rankDefBoost * dDefWis * ngStatMult));
+      const mres = Math.max(2, Math.round(rawMdef * defMult * rankDefBoost * dDefWis * ngStatMult));
+      const spd = Math.max(4, Math.round(rawSpd + lvDelta * 1.5 + dFlatBonus + (isTrueElite ? 4 : 0)));
+      const eva = Math.min(35, Math.max(0, (isMimic ? 10 : Number(raw.eva || 6)) + dFlatBonus));
 
       const canonicalKey = resolveCanonicalEnemyKey(raw, boardNum, isBoss, idx, encType);
       const abilities = getAbilitiesForEnemy(raw, canonicalKey, encType);
       const catalogMeta = CANONICAL_ENEMY_CATALOG[canonicalKey] || null;
       const abilityEnemyName = abilities.length > 0 && abilities[0].enemy_name ? abilities[0].enemy_name : null;
 
-      const baseName = encType === "MIMIC"
-        ? "Treasure Mimic"
-        : ((catalogMeta && catalogMeta.name) || abilityEnemyName || raw.enemy_name || "Foe");
-      const primaryElem = encType === "MIMIC"
+      const rawBaseName = (catalogMeta && catalogMeta.name) || abilityEnemyName || raw.enemy_name || "Foe";
+      const baseName = isMimic
+        ? "The Gilded Mimic"
+        : (isTrueElite && !/^elite\s/i.test(rawBaseName) ? `Elite ${rawBaseName}` : rawBaseName);
+      const primaryElem = isMimic
         ? "Dark"
         : ((catalogMeta && catalogMeta.element) || raw.element_primary || raw.primary_element || "Neutral");
-      const secondaryElem = encType === "MIMIC"
+      const secondaryElem = isMimic
         ? "Void"
         : ((catalogMeta && catalogMeta.secondary) || raw.element_secondary || raw.secondary_element || "None");
 
       const spriteCandidates = buildEnemySpriteCandidates(canonicalKey, raw, encType);
+      const rewardXpMult = isMimic ? 2.8 : (isTrueElite ? 2.4 : 1.0);
+      const rewardRubyMult = isMimic ? 3.0 : (isTrueElite ? 2.5 : 1.0);
+      const critBonus = isMimic
+        ? (isHardPlus ? 0.26 : 0.20)
+        : (isTrueElite ? (isHardPlus ? 0.22 : 0.15) : ((isBoss && isHardPlus) ? 0.15 : 0));
 
       return {
         uid: `enm_${idx}_${Date.now()}`,
@@ -2148,6 +2065,9 @@ const CombatEngine = (() => {
         name: chosen.length > 1 ? `${baseName} ${String.fromCharCode(65 + idx)}` : baseName,
         level: enemyLv,
         isBoss,
+        isMimic,
+        isElite,
+        extraActionsPerRound: isElite ? 1 : 0,
         element: primaryElem,
         secondaryElement: secondaryElem,
         hp: maxHp,
@@ -2160,14 +2080,13 @@ const CombatEngine = (() => {
         mres,
         spd,
         eva,
-        acc: Number(raw.acc || 8) + dFlatBonus,
-        bonusCritChance: (isBoss && (diff.difficulty_id === "diff_veteran" || diff.difficulty_id === "diff_ascendant")) ? 0.15 : 0,
-        shieldHp: 0,
+        acc: (isMimic ? 12 : Number(raw.acc || 8) + (isTrueElite ? 6 : 0)) + dFlatBonus,
+        bonusCritChance: critBonus,
+        shieldHp: isTrueElite ? Math.round(maxHp * 0.18) : 0,
         defending: false,
-        xp_reward: Math.max(1, Math.round(Number(raw.xp_reward || raw.base_xp || 20) * Number(diff.xp_mult || 1))),
-        gold_reward: Math.max(1, Math.round(Number(raw.ruby_drop || raw.base_rubies || 15) * Number(diff.ruby_mult || 1) * ngRubyMult)),
-        isElite: encType === "ELITE",
-        loot_table_id: isBoss ? `DROP_B${boardNum}_BOSS` : (encType === "MIMIC" ? "DROP_MIMIC" : (isElite ? "DROP_ELITE" : `DROP_B${boardNum}_MOB`)),
+        xp_reward: Math.max(1, Math.round(Number(raw.xp_reward || raw.base_xp || 20) * rewardXpMult * Number(diff.xp_mult || 1))),
+        gold_reward: Math.max(1, Math.round(Number(raw.ruby_drop || raw.base_rubies || 15) * rewardRubyMult * Number(diff.ruby_mult || 1) * ngRubyMult)),
+        loot_table_id: isBoss ? `DROP_B${boardNum}_BOSS` : (isMimic ? "DROP_MIMIC" : (isTrueElite ? "DROP_ELITE" : `DROP_B${boardNum}_MOB`)),
         sprite: spriteCandidates[0],
         spriteCandidates,
         abilities,
@@ -3501,9 +3420,10 @@ const CombatEngine = (() => {
     const logBox = document.getElementById("combat-log");
     if (logBox) logBox.innerHTML = "";
 
-    buildTurnQueue(Boolean(opts.ambush));
+    const isAmbushStart = Boolean(opts.ambush || state.type === "MIMIC");
+    buildTurnQueue(isAmbushStart);
     renderCombatScene();
-    const startMsg = `Round ${state.round} begins!${opts.ambush ? " (AMBUSH!)" : ""}`;
+    const startMsg = `Round ${state.round} begins!${isAmbushStart ? " (AMBUSH!)" : ""}`;
     logCombat(startMsg);
     if (window.AudioEngine && typeof window.AudioEngine.playCombatBgm === "function") {
       window.AudioEngine.playCombatBgm({ type: state.type, boardIndex: state.boardIndex, superbossId: state.superbossId, malakorPhase2: false });
@@ -3614,9 +3534,15 @@ const CombatEngine = (() => {
     });
     state.enemies.forEach((e, idx) => {
       if (e.hp > 0) {
+        const effSpd = getEffectiveSpeed(e, false, mods);
         const tie = scramble ? Math.floor(Math.random() * 50) : (Math.floor(Math.random() * 6) + 1);
-        const init = (enemyAmbushFirst ? 500 : 0) + getEffectiveSpeed(e, false, mods) + tie;
-        queue.push({ side: "ENEMY", index: idx, spd: init, id: e.uid, name: e.name });
+        const init = (enemyAmbushFirst ? 500 : 0) + effSpd + tie;
+        queue.push({ side: "ENEMY", index: idx, spd: init, id: e.uid, name: e.name, isBonusTurn: false });
+        if (Number(e.extraActionsPerRound || 0) >= 1) {
+          const followRatio = e.isMimic ? 0.65 : 0.62;
+          const followSpd = Math.max(1, Math.round(effSpd * followRatio)) + Math.floor(Math.random() * 4);
+          queue.push({ side: "ENEMY", index: idx, spd: followSpd, id: e.uid, name: e.name, isBonusTurn: true });
+        }
       }
     });
     queue.sort((a, b) => b.spd - a.spd);
@@ -3894,7 +3820,7 @@ const CombatEngine = (() => {
             const msg = `${enemy.name} is Stunned and loses its turn!`;
             logCombat(msg);
             showActionCallout(msg);
-            processEndOfTurnDoTs(enemy);
+            if (!actor.isBonusTurn) processEndOfTurnDoTs(enemy);
             state.turnIndex++;
             continue;
           }
@@ -3902,7 +3828,7 @@ const CombatEngine = (() => {
             const msg = `⚡ ${enemy.name} is Paralyzed and skips its action!`;
             logCombat(msg);
             showActionCallout(msg);
-            processEndOfTurnDoTs(enemy);
+            if (!actor.isBonusTurn) processEndOfTurnDoTs(enemy);
             state.turnIndex++;
             continue;
           }
@@ -3938,9 +3864,12 @@ const CombatEngine = (() => {
   }
 
   function nextActor(actingUnit) {
+    const curQueueEntry = state.turnQueue[state.turnIndex];
     if (actingUnit) {
       if (actingUnit.side === "HERO") actingUnit._wasHitSinceLastTurn = false;
-      processEndOfTurnDoTs(actingUnit);
+      if (!(curQueueEntry && curQueueEntry.isBonusTurn)) {
+        processEndOfTurnDoTs(actingUnit);
+      }
     }
     state.turnIndex++;
     advanceTurn();
@@ -4350,7 +4279,7 @@ const CombatEngine = (() => {
       }
       const mitPct = uProf ? Math.min(0.50, Number(uProf.shieldMitigationPct || 0)) : 0;
       const heroShieldEff = Math.max(0.50, 1.0 - mitPct);
-      const shieldMult = (unit.isSuperboss && isPrimerDetonation) ? 2.5 : heroShieldEff;
+      const shieldMult = ((unit.isSuperboss || (unit.side === "ENEMY" && unit.isElite)) && isPrimerDetonation) ? 2.5 : heroShieldEff;
       const effectiveShieldBurn = Math.round(rem * shieldMult);
       const shieldBurned = Math.min(unit.shieldHp, effectiveShieldBurn);
       unit.shieldHp -= shieldBurned;
@@ -4604,6 +4533,27 @@ const CombatEngine = (() => {
         }
       }
       else showActionCallout(sbAwakenMsg);
+    }
+
+    if (enemy.isMimic && !enemy._mimicEnraged && enemy.hp > 0 && enemy.hp <= enemy.maxHp * 0.50) {
+      enemy._mimicEnraged = true;
+      enemy.atk = Math.round(enemy.atk * 1.15);
+      enemy.matk = Math.round(enemy.matk * 1.15);
+      enemy.cooldowns = {};
+      applyStatus(enemy, "sts_haste", 2, enemy.atk);
+      applyStatus(enemy, "sts_empower", 2, enemy.atk);
+      const mimMsg = `🗣️ ${enemy.name}: "STARVING!!" (Ravenous Frenzy — +ATK/INT, [Haste] & [Empower]!)`;
+      logCombat(mimMsg);
+      showActionCallout(`🗣️ The Gilded Mimic: "STARVING!!"`);
+    } else if (enemy.isElite && !enemy.isMimic && !enemy._eliteEnraged && enemy.hp > 0 && enemy.hp <= enemy.maxHp * 0.50) {
+      enemy._eliteEnraged = true;
+      enemy.statuses = (enemy.statuses || []).filter(st => st.id !== "sts_slow" && st.id !== "sts_chill");
+      enemy.atk = Math.round(enemy.atk * 1.12);
+      enemy.matk = Math.round(enemy.matk * 1.12);
+      applyStatus(enemy, "sts_empower", 2, enemy.atk);
+      const elMsg = `🔥 ${enemy.name} enters an ELITE FRENZY! (+ATK/INT & [Empower]!)`;
+      logCombat(elMsg);
+      showActionCallout(elMsg);
     }
   }
 
@@ -6536,6 +6486,20 @@ const CombatEngine = (() => {
         targetLogLines.push(`${target.name}: -${shownDelta} HP!${shieldTxt}${critTxt}${inflictedStatus}${koTxt}`);
       }
     });
+
+    if (chosenAbility && Number(chosenAbility.lifestealPct || 0) > 0 && enemy.hp > 0) {
+      const sumDealt = targets.reduce((acc, t) => acc + (t._pendingHitPopup && t._pendingHitPopup.color === COMBAT_POPUP_COLORS.dmg ? (parseInt(String(t._pendingHitPopup.text).replace(/\D+/g, ""), 10) || 0) : 0), 0);
+      if (sumDealt > 0) {
+        const beforeMimHp = enemy.hp;
+        const leechHeal = Math.max(1, Math.round(sumDealt * Number(chosenAbility.lifestealPct)));
+        enemy.hp = Math.min(enemy.maxHp, beforeMimHp + leechHeal);
+        const gainedMimHp = Math.max(0, enemy.hp - beforeMimHp) || leechHeal;
+        setTimeout(() => {
+          spawnPopup(document.querySelector(`.enemy-slot[data-uid="${enemy.uid}"]`), `+${gainedMimHp} HP!`, COMBAT_POPUP_COLORS.heal);
+        }, 120);
+        targetLogLines.push(`${enemy.name} siphons +${gainedMimHp} HP!`);
+      }
+    }
 
     logCombat(`${enemy.name} uses ${abName}! -> ${targetLogLines.join(" • ")}`);
     renderCombatScene();
@@ -9164,7 +9128,7 @@ const CombatEngine = (() => {
 
     if (enemyZone) {
       const eCount = Math.min(3, Math.max(1, state.enemies.length));
-      const encScaleClass = (state.type === "BOSS" || state.type === "SUPERBOSS") ? "enc-boss" : (state.type === "ELITE" ? "enc-elite" : "enc-mob");
+      const encScaleClass = (state.type === "BOSS" || state.type === "SUPERBOSS") ? "enc-boss" : ((state.type === "ELITE" || state.type === "MIMIC") ? "enc-elite" : "enc-mob");
       enemyZone.className = `combat-enemies-zone enm-count-${eCount} ${encScaleClass}`;
       enemyZone.innerHTML = state.enemies.map((enm, idx) => {
         const selected = idx === state.selectedTargetIdx && enm.hp > 0 ? "targeted" : "";
