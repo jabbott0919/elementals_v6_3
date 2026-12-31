@@ -1236,7 +1236,7 @@ const CombatEngine = (() => {
     return Boolean(unit && Array.isArray(unit.statuses) && unit.statuses.some(s => s.id === statusId));
   }
 
-  const BASE_TENACITY_BY_HERO = { beefstew: 45, mal: 25, gen: 15, lambchop: 10 };
+  const BASE_TENACITY_BY_HERO = { beefstew: 52, mal: 26, gen: 12, lambchop: 10 };
 
   function getHeroWeaponUpper(hero) {
     return String((hero && hero.weaponId) || "").trim().toUpperCase();
@@ -1424,24 +1424,32 @@ const CombatEngine = (() => {
   function getHeroTenacity(hero) {
     if (!hero) return 10;
     if (hasNeonWeapon(hero, "WPN_BEEFSTEW_T13S")) return 999999;
+    if (hasStatus(hero, "sts_taunt")) return 999999;
     const p = getHeroSetProfile(hero);
     if (p.startTauntRounds > 0 && state.round <= p.startTauntRounds) return 999999;
     const shortId = String(hero.id || "").toLowerCase().replace(/^hero_/, "");
-    return Math.max(1, Number(hero.tenacity || BASE_TENACITY_BY_HERO[shortId] || 15));
+    const baseTen = Math.max(1, Number(hero.tenacity || BASE_TENACITY_BY_HERO[shortId] || 12));
+    const bonusThreat = (Number(hero._threatTurns || 0) > 0) ? Number(hero._bonusThreat || 0) : 0;
+    const guardBonus = hasStatus(hero, "sts_stone_guard") ? 18 : 0;
+    return baseTen + bonusThreat + guardBonus;
   }
 
   function pickEnemySingleTarget(aliveHeroes) {
     if (!Array.isArray(aliveHeroes) || aliveHeroes.length === 0) return null;
     if (aliveHeroes.length === 1) return aliveHeroes[0];
-    // Beefstew Neon Protocol: TENACITY MASTERED holds all single-target hate while alive
-    const masterTank = aliveHeroes.find(h => hasNeonWeapon(h, "WPN_BEEFSTEW_T13S"));
-    if (masterTank) return masterTank;
-    const sd = getSave();
-    const diff = typeof window.getActiveDifficulty === "function" ? window.getActiveDifficulty(sd) : null;
-    if (diff && diff.difficulty_id === "diff_story") {
-      return aliveHeroes[Math.floor(Math.random() * aliveHeroes.length)];
+
+    // 100% Hard Taunt Lock: Neon Protocol Greathammer, active [Taunt], or Round 1-2 Bulwark Set
+    const hardTaunters = aliveHeroes.filter(h =>
+      hasNeonWeapon(h, "WPN_BEEFSTEW_T13S") ||
+      hasStatus(h, "sts_taunt") ||
+      (getHeroSetProfile(h).startTauntRounds > 0 && state.round <= getHeroSetProfile(h).startTauntRounds)
+    );
+    if (hardTaunters.length > 0) {
+      return hardTaunters[Math.floor(Math.random() * hardTaunters.length)];
     }
-    const weights = aliveHeroes.map(h => getHeroTenacity(h));
+
+    // Non-linear Tenacity threat curve across all difficulties so frontline tanks hold aggro reliably
+    const weights = aliveHeroes.map(h => Math.pow(Math.max(1, getHeroTenacity(h)), 1.45));
     const total = weights.reduce((a, b) => a + b, 0);
     let r = Math.random() * total;
     for (let i = 0; i < aliveHeroes.length; i++) {
@@ -1690,9 +1698,9 @@ const CombatEngine = (() => {
     const b = Number(boardIndex || 1);
     const t = Number(tileId || 1);
     const brackets = {
-      1: { min: 1, max: 6, boss: 6, offset: -1 },
-      2: { min: 6, max: 11, boss: 11, offset: -1 },
-      3: { min: 11, max: 16, boss: 16, offset: -1 },
+      1: { min: 1, max: 6, boss: 6, offset: 0 },
+      2: { min: 6, max: 11, boss: 11, offset: 0 },
+      3: { min: 11, max: 16, boss: 16, offset: 0 },
       4: { min: 16, max: 21, boss: 21, offset: 0 },
       5: { min: 21, max: 25, boss: 25, offset: 0 }
     };
@@ -2095,10 +2103,12 @@ const CombatEngine = (() => {
 
     const enemyLv = computeEnemyLevel(boardNum, tileId, isBoss);
     const lvDelta = Math.max(0, enemyLv - 1);
-    const hpMult = 1 + 0.14 * lvDelta + 0.008 * lvDelta * lvDelta;
-    const atkMult = 1 + 0.11 * lvDelta + 0.004 * lvDelta * lvDelta;
-    const defMult = 1 + 0.10 * lvDelta;
+    const boardAtkAmp = 1 + (Math.max(1, boardNum) - 1) * 0.14;
+    const hpMult = 1.12 + 0.15 * lvDelta + 0.0085 * lvDelta * lvDelta;
+    const atkMult = (1.48 + 0.185 * lvDelta + 0.0078 * lvDelta * lvDelta) * boardAtkAmp;
+    const defMult = 1 + 0.105 * lvDelta;
     const typeBoost = isBoss ? 1.0 : (isElite ? 1.25 : 1.0);
+    const rankAtkBoost = isBoss ? 0.92 : (isElite ? 1.28 : 1.12);
 
     return chosen.map((raw, idx) => {
       const rawHp = Number(raw.hp_base || raw.base_hp || 40);
@@ -2121,10 +2131,10 @@ const CombatEngine = (() => {
       const ngStatMult = 1 + 0.15 * clears;
       const ngRubyMult = 1 + 0.10 * clears;
 
-      const maxHp = Math.max(20, Math.round(rawHp * hpMult * typeBoost * dHpMp * ngStatMult));
+      const maxHp = Math.max(24, Math.round(rawHp * hpMult * typeBoost * dHpMp * ngStatMult));
       const maxMp = Math.max(10, Math.round((rawMp + lvDelta * 4) * dHpMp));
-      const atk = Math.max(5, Math.round(rawStr * atkMult * typeBoost * dStrInt * ngStatMult));
-      const matk = Math.max(5, Math.round(rawInt * atkMult * typeBoost * dStrInt * ngStatMult));
+      const atk = Math.max(8, Math.round(rawStr * atkMult * rankAtkBoost * dStrInt * ngStatMult));
+      const matk = Math.max(8, Math.round(rawInt * atkMult * rankAtkBoost * dStrInt * ngStatMult));
       const def = Math.max(2, Math.round(rawPdef * defMult * dDefWis * ngStatMult));
       const mres = Math.max(2, Math.round(rawMdef * defMult * dDefWis * ngStatMult));
       const spd = Math.max(4, Math.round(rawSpd + lvDelta * 1.5 + dFlatBonus));
@@ -2363,6 +2373,7 @@ const CombatEngine = (() => {
     const mresPerLv = row && row.mres_per_lv !== "" ? Number(row.mres_per_lv) : 2.8;
     const spdPerLv = row && row.spd_per_lv !== "" ? Number(row.spd_per_lv) : 1.5;
 
+    const baseTen = BASE_TENACITY_BY_HERO[shortId] || 12;
     const baseStats = {
       atk: Math.round(baseAtk + (lvl - 1) * atkPerLv),
       matk: Math.round(baseInt + (lvl - 1) * intPerLv),
@@ -2371,7 +2382,8 @@ const CombatEngine = (() => {
       mres: Math.round(baseMres + (lvl - 1) * mresPerLv),
       spd: Math.round(baseSpd + (lvl - 1) * spdPerLv),
       acc: Math.round(baseAcc),
-      eva: Math.round(baseEva)
+      eva: Math.round(baseEva),
+      tenacity: baseTen
     };
 
     const totalStats = typeof window.getHeroComputedStats === "function"
@@ -2386,8 +2398,13 @@ const CombatEngine = (() => {
           mres: hero.mres || baseStats.mres,
           spd: hero.spd || baseStats.spd,
           acc: hero.acc || baseStats.acc,
-          eva: hero.eva || baseStats.eva
+          eva: hero.eva || baseStats.eva,
+          tenacity: hero.tenacity || baseTen
         };
+
+    const liveTen = state.active
+      ? (getHeroTenacity(hero) >= 999999 ? 999 : getHeroTenacity(hero))
+      : (totalStats.tenacity || baseTen);
 
     const items = [
       { key: "atk", label: "ATK", base: baseStats.atk, total: totalStats.atk, suffix: "" },
@@ -2397,7 +2414,8 @@ const CombatEngine = (() => {
       { key: "mres", label: "M.RES", base: baseStats.mres, total: totalStats.mres, suffix: "" },
       { key: "spd", label: "SPD", base: baseStats.spd, total: totalStats.spd, suffix: "" },
       { key: "acc", label: "ACC", base: baseStats.acc, total: totalStats.acc, suffix: "" },
-      { key: "eva", label: "EVA", base: baseStats.eva, total: totalStats.eva, suffix: "%" }
+      { key: "eva", label: "EVA", base: baseStats.eva, total: totalStats.eva, suffix: "%" },
+      { key: "tenacity", label: "TENACITY", base: baseStats.tenacity, total: liveTen, suffix: "" }
     ];
 
     return {
@@ -3449,6 +3467,8 @@ const CombatEngine = (() => {
       h._umbralShieldUsed = false;
       h._chronoBonusTurnUsedThisRound = false;
       h._summonUsedThisBattle = false;
+      h._bonusThreat = 0;
+      h._threatTurns = 0;
       const setP = getHeroSetProfile(h);
       const overclockLb = (window.AchievementSystem && typeof window.AchievementSystem.getStartingLbBonus === "function") ? Number(window.AchievementSystem.getStartingLbBonus(sd) || 0) : 0;
       if ((h.hp || 0) > 0 && overclockLb > 0) {
@@ -3639,6 +3659,10 @@ const CombatEngine = (() => {
     unit.defending = false;
     if (unit.side === "HERO") {
       unit._hitTakenStacksRound = 0;
+      if (Number(unit._threatTurns || 0) > 0) {
+        unit._threatTurns--;
+        if (unit._threatTurns <= 0) unit._bonusThreat = 0;
+      }
       const setP = getHeroSetProfile(unit);
       const cpRegen = getCosmeticPassives();
       const mealRegen = getMealStats();
@@ -3744,7 +3768,7 @@ const CombatEngine = (() => {
     if (!unit || !statusId || statusId === "none") return;
     if (!Array.isArray(unit.statuses)) unit.statuses = [];
     const meta = (getTables().status_effects || []).find(s => s.status_id === statusId);
-    const isNegative = meta ? String(meta.category || "").toLowerCase().includes("negative") : !["sts_stone_guard", "sts_null_ward", "sts_empower", "sts_radiant_regen", "sts_haste"].includes(statusId);
+    const isNegative = statusId === "sts_taunt" ? false : (meta ? String(meta.category || "").toLowerCase().includes("negative") : !POSITIVE_STATUS_IDS.includes(statusId));
 
     if (isNegative) {
       const wardIdx = unit.statuses.findIndex(s => s.id === "sts_null_ward");
@@ -4128,6 +4152,11 @@ const CombatEngine = (() => {
     }
 
     let elemMult = getElementMultiplier(atkElem, defElem);
+    if (!attackerIsHero && targetIsHero && targetUnit && targetUnit.secondary_element && targetUnit.secondary_element !== "None") {
+      const secMult = getElementMultiplier(atkElem, targetUnit.secondary_element);
+      if (secMult > 1.0 || elemMult > 1.0) elemMult = Math.max(elemMult, secMult);
+      else if (secMult < 1.0 && elemMult === 1.0) elemMult = secMult;
+    }
     if (attackerUnit && attackerUnit.omniElementalSovereign && atkElem && atkElem !== "Physical" && atkElem !== "Neutral") {
       elemMult = 1.5; // First Sovereign Mastery: 1.5x offensive strength across all 10 elements
     }
@@ -4309,7 +4338,10 @@ const CombatEngine = (() => {
       }
     }
     const defMitigationMult = (targetUnit && targetUnit.defending) ? 0.5 : 1.0;
-    const raw = Math.max(1, (effAtk * mult) - (effDef * 0.5));
+    const atkPow = Math.max(1, effAtk * mult);
+    const raw = attackerIsHero
+      ? Math.max(1, atkPow - (effDef * 0.5))
+      : Math.max(1, atkPow * (atkPow / (atkPow + Math.max(0, effDef) * 1.35)));
     const dmg = Math.max(1, Math.round(raw * elemMult * fieldMult * freezeMult * eventElemMult * defMitigationMult * (1 - resPct) * critMult * primerBonus));
     return {
       dmg,
@@ -4443,7 +4475,7 @@ const CombatEngine = (() => {
         }
         if (result.isCrit) {
           if (getHeroRelicHookSum(actHero, "crit_cleanse_count") > 0 && Array.isArray(actHero.statuses)) {
-            const negIdx = actHero.statuses.findIndex(st => !["sts_stone_guard", "sts_null_ward", "sts_empower", "sts_radiant_regen", "sts_haste"].includes(st.id));
+            const negIdx = actHero.statuses.findIndex(st => !POSITIVE_STATUS_IDS.includes(st.id));
             if (negIdx >= 0) actHero.statuses.splice(negIdx, 1);
           }
           const hasteRounds = Math.round(getHeroRelicHookSum(actHero, "crit_haste_rounds"));
@@ -4509,6 +4541,9 @@ const CombatEngine = (() => {
       enemy.hp <= enemy.maxHp * p2Threshold
     ) {
       enemy._realmBossP2VoicePlayed = true;
+      enemy._bossUltPending = true;
+      enemy._realmBossUltUnlocked = true;
+      enemy._bossUltCooldown = 0;
       const bVoices = REALM_BOSS_VOICE_IDS[Number(state.boardIndex || 1)];
       if (bVoices && bVoices.P2 && typeof window.playVoiceLine === "function") {
         window.playVoiceLine(bVoices.P2);
@@ -4527,20 +4562,25 @@ const CombatEngine = (() => {
       enemy.hp <= enemy.maxHp * p2Threshold
     ) {
       state.malakorPhase2Triggered = true;
+      enemy._bossUltPending = true;
+      enemy._realmBossUltUnlocked = true;
+      enemy._bossUltCooldown = 0;
       if (window.AchievementSystem && typeof window.AchievementSystem.recordCombatEvent === "function") window.AchievementSystem.recordCombatEvent("MALAKOR_P2");
       const p2Row = (getTables().enemies || []).find(e => e.entity_id === "boss_b5_malakor_p2");
       const lvDelta = 24;
+      const clearsP2 = Math.max(0, Number((getSave() && getSave().clearCount) || 0));
+      const ngStatMultP2 = 1 + 0.15 * clearsP2;
       const dHp = Number((activeDiffP2 && activeDiffP2.hp_mp_mult) || 1);
       const dAtk = Number((activeDiffP2 && activeDiffP2.str_int_mult) || 1);
-      const hpMult = (1 + 0.14 * lvDelta + 0.008 * lvDelta * lvDelta) * dHp;
-      const atkMult = (1 + 0.11 * lvDelta + 0.004 * lvDelta * lvDelta) * dAtk;
+      const hpMult = (1.12 + 0.15 * lvDelta + 0.0085 * lvDelta * lvDelta) * dHp * ngStatMultP2;
+      const atkMult = (1.48 + 0.185 * lvDelta + 0.0078 * lvDelta * lvDelta) * (1 + 4 * 0.14) * 0.92 * dAtk * ngStatMultP2;
       enemy.entity_id = "boss_b5_malakor_p2";
       enemy.canonical_key = "BOSS_B5_100_P2";
       enemy.name = p2Row ? p2Row.enemy_name : "Malakor, Ascendant Singularity (Phase 2)";
       enemy.maxHp = p2Row ? Math.round(Number(p2Row.hp_base) * hpMult) : Math.round(enemy.maxHp * 1.35);
       enemy.hp = enemy.maxHp;
-      enemy.atk = p2Row ? Math.round(Number(p2Row.str) * atkMult) : Math.round(enemy.atk * 1.2);
-      enemy.matk = p2Row ? Math.round(Number(p2Row.int) * atkMult) : Math.round(enemy.matk * 1.2);
+      enemy.atk = Math.max(Math.round(enemy.atk * 1.18), p2Row ? Math.round(Number(p2Row.str) * atkMult) : Math.round(enemy.atk * 1.2));
+      enemy.matk = Math.max(Math.round(enemy.matk * 1.18), p2Row ? Math.round(Number(p2Row.int) * atkMult) : Math.round(enemy.matk * 1.2));
       enemy.spriteCandidates = ["assets/enemies/boss_b5_100_p2.png", "assets/enemies/boss_b5_malakor_p2.png"];
       enemy.sprite = enemy.spriteCandidates[0];
       enemy.abilities = getAbilitiesForEnemy(enemy, "BOSS_B5_100_P2");
@@ -4644,6 +4684,10 @@ const CombatEngine = (() => {
     const lbGain = baseLb + (res.d20 === 20 ? 20 : 0) + (res.primerTriggered ? 5 : 0);
     if (hero.id === "lambchop" && res.dmg > 0) {
       hero.mp = Math.min(hero.maxMp, (hero.mp || 0) + Math.max(1, Math.round(hero.maxMp * 0.04)));
+    }
+    if (!isAccurate && String(hero.id || "").toLowerCase() === "beefstew") {
+      hero._bonusThreat = 28;
+      hero._threatTurns = 2;
     }
 
     const prevEnemyHp = target.hp;
@@ -4834,7 +4878,7 @@ const CombatEngine = (() => {
           }
         }
         if (sp.id === "spl_lmb_drk_03" && Array.isArray(ally.statuses)) {
-          ally.statuses = ally.statuses.filter(st => ["sts_stone_guard", "sts_null_ward", "sts_empower", "sts_radiant_regen", "sts_haste"].includes(st.id));
+          ally.statuses = ally.statuses.filter(st => POSITIVE_STATUS_IDS.includes(st.id));
         }
         if (sp.statusId) {
           applyStatus(ally, sp.statusId, sp.statusDuration, hero.atk);
@@ -4846,6 +4890,10 @@ const CombatEngine = (() => {
         }
         if (sp.id === "spl_bef_ear_04") {
           ally.shieldHp = Math.max(ally.shieldHp || 0, Math.round((ally.maxHp || 100) * 0.30));
+          if (ally === hero) {
+            applyStatus(hero, "sts_taunt", 2, hero.atk);
+            buffedDetails.push(`${hero.name} [taunt 2t]`);
+          }
         }
       }
     });
@@ -5607,7 +5655,7 @@ const CombatEngine = (() => {
     if (typeof state.onDefeat === "function") state.onDefeat();
   }
 
-  const POSITIVE_STATUS_IDS = ["sts_stone_guard", "sts_null_ward", "sts_empower", "sts_radiant_regen", "sts_haste"];
+  const POSITIVE_STATUS_IDS = ["sts_stone_guard", "sts_null_ward", "sts_empower", "sts_radiant_regen", "sts_haste", "sts_taunt"];
 
   function hasNegativeAilment(unit) {
     return Array.isArray(unit && unit.statuses) && unit.statuses.some(st => !POSITIVE_STATUS_IDS.includes(st.id));
@@ -5717,10 +5765,10 @@ const CombatEngine = (() => {
       });
       if (hadKo && window.AchievementSystem && typeof window.AchievementSystem.recordCombatEvent === "function") window.AchievementSystem.recordCombatEvent("REVIVE");
     } else if (itemId === "itm_cure_01") {
-      targetAlly.statuses = (targetAlly.statuses || []).filter(st => ["sts_stone_guard", "sts_null_ward", "sts_empower", "sts_radiant_regen", "sts_haste"].includes(st.id));
+      targetAlly.statuses = (targetAlly.statuses || []).filter(st => POSITIVE_STATUS_IDS.includes(st.id));
     } else if (itemId === "itm_cure_02") {
       (sd.party || []).forEach(a => {
-        a.statuses = (a.statuses || []).filter(st => ["sts_stone_guard", "sts_null_ward", "sts_empower", "sts_radiant_regen", "sts_haste"].includes(st.id));
+        a.statuses = (a.statuses || []).filter(st => POSITIVE_STATUS_IDS.includes(st.id));
         if ((a.hp || 0) > 0) applyStatus(a, "sts_null_ward", 1, hero.atk);
       });
     } else if (itemId === "itm_buff_01") {
@@ -6220,11 +6268,27 @@ const CombatEngine = (() => {
     });
 
     const silenced = hasStatus(enemy, "sts_silence");
+    const bossLimitAbility = (!silenced && enemy.isBoss && !enemy.isSuperboss)
+      ? (enemy.abilities || []).find(a => a.slot_type === "Boss_Limit_Break")
+      : null;
+    const shouldFireBossLimit = Boolean(
+      bossLimitAbility && (enemy._bossUltPending || (enemy._realmBossUltUnlocked && Number(enemy._bossUltCooldown || 0) <= 0))
+    );
+    if (!shouldFireBossLimit && Number(enemy._bossUltCooldown || 0) > 0) {
+      enemy._bossUltCooldown--;
+    }
+
     const readyAbilities = silenced ? [] : (enemy.abilities || []).filter(a =>
       a.slot_type !== "Boss_Limit_Break" && (!enemy.cooldowns[a.ability_id] || enemy.cooldowns[a.ability_id] <= 0)
     );
     let chosenAbility = null;
-    if (readyAbilities.length > 0) {
+    if (shouldFireBossLimit) {
+      chosenAbility = bossLimitAbility;
+      enemy._bossUltPending = false;
+      enemy._realmBossUltUnlocked = true;
+      enemy._bossUltCooldown = 4;
+      logCombat(`🌋 ${enemy.name} unleashes BOSS LIMIT BREAK: ${chosenAbility.ability_name}!`);
+    } else if (readyAbilities.length > 0) {
       const totalWeight = readyAbilities.reduce((s, a) => s + Number(a.ai_weight || 50), 0);
       let r = Math.random() * totalWeight;
       for (const a of readyAbilities) {

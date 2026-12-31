@@ -1643,19 +1643,19 @@ window.openBlacksmithModal = function (opts = {}) {
 // ==================== DIFFICULTY MODIFIERS & AUDIO/CUT-IN HELPERS ====================
 const DEFAULT_DIFFICULTY_MODIFIERS = [
  {
- difficulty_id: "diff_story", difficulty_name: "Story (Easy)", hp_mp_mult: 1.00, str_int_mult: 1.00, def_wis_mult: 1.00, spd_eva_acc_bonus: 0, xp_mult: 1.00, ruby_mult: 1.00, min_clears: 0,
- extra_mechanics_and_ai_rules: "Enemies prioritize random targets instead of exploiting elemental weaknesses; party heals +25% HP/MP on Safe Tiles."
+ difficulty_id: "diff_story", difficulty_name: "Story (Easy)", hp_mp_mult: 1.05, str_int_mult: 1.15, def_wis_mult: 1.00, spd_eva_acc_bonus: 0, xp_mult: 1.00, ruby_mult: 1.00, min_clears: 0,
+ extra_mechanics_and_ai_rules: "Enemies respect frontline Tenacity & Taunt without exploiting elemental weaknesses; party heals +25% HP/MP on Safe Tiles."
  },
  {
- difficulty_id: "diff_standard", difficulty_name: "Standard (Normal)", hp_mp_mult: 1.45, str_int_mult: 1.30, def_wis_mult: 1.20, spd_eva_acc_bonus: 1, xp_mult: 1.00, ruby_mult: 1.00, min_clears: 0,
- extra_mechanics_and_ai_rules: "Baseline GDD balance; enemies follow their standard AI targeting rules; designed to hit Level 25 by Board 5, Tile 75."
+ difficulty_id: "diff_standard", difficulty_name: "Standard (Normal)", hp_mp_mult: 1.50, str_int_mult: 1.55, def_wis_mult: 1.20, spd_eva_acc_bonus: 1, xp_mult: 1.00, ruby_mult: 1.00, min_clears: 0,
+ extra_mechanics_and_ai_rules: "Baseline GDD balance; enemies respect frontline Tenacity & unleash Boss Limit Breaks at 50% HP; designed to hit Level 25 by Board 5, Tile 75."
  },
  {
- difficulty_id: "diff_veteran", difficulty_name: "Veteran (Hard)", hp_mp_mult: 1.95, str_int_mult: 1.60, def_wis_mult: 1.40, spd_eva_acc_bonus: 3, xp_mult: 1.15, ruby_mult: 1.25, min_clears: 1,
+ difficulty_id: "diff_veteran", difficulty_name: "Veteran (Hard)", hp_mp_mult: 2.05, str_int_mult: 1.95, def_wis_mult: 1.40, spd_eva_acc_bonus: 3, xp_mult: 1.15, ruby_mult: 1.25, min_clears: 1,
  extra_mechanics_and_ai_rules: "Regular mobs gain +1 extra mob per encounter group; Tile 100 Bosses start with +15% Crit Chance; negative Event Cards deal +20% effect."
  },
  {
- difficulty_id: "diff_ascendant", difficulty_name: "Ascendant (Nightmare)", hp_mp_mult: 2.60, str_int_mult: 1.95, def_wis_mult: 1.65, spd_eva_acc_bonus: 5, xp_mult: 1.25, ruby_mult: 1.50, min_clears: 3,
+ difficulty_id: "diff_ascendant", difficulty_name: "Ascendant (Nightmare)", hp_mp_mult: 2.75, str_int_mult: 2.45, def_wis_mult: 1.65, spd_eva_acc_bonus: 5, xp_mult: 1.25, ruby_mult: 1.50, min_clears: 3,
  extra_mechanics_and_ai_rules: "All enemies gain Elemental Affinity Shield (15% resistance to non-weak elements); Bosses trigger their Phase 2 ultimate at 65% HP instead of 50%; unlocks exclusive cosmetics/titles."
  }
 ];
@@ -1669,8 +1669,8 @@ window.getDifficultyCatalog = function () {
  return {
  difficulty_id: def.difficulty_id,
  difficulty_name: match.difficulty_name || def.difficulty_name,
- hp_mp_mult: Number(match.hp_mp_mult ?? def.hp_mp_mult),
- str_int_mult: Number(match.str_int_mult ?? def.str_int_mult),
+ hp_mp_mult: Math.max(def.hp_mp_mult, Number(match.hp_mp_mult ?? def.hp_mp_mult)),
+ str_int_mult: Math.max(def.str_int_mult, Number(match.str_int_mult ?? def.str_int_mult)),
  def_wis_mult: Number(match.def_wis_mult ?? def.def_wis_mult),
  spd_eva_acc_bonus: Number(match.spd_eva_acc_bonus ?? def.spd_eva_acc_bonus),
  xp_mult: Number(match.xp_mult ?? def.xp_mult),
@@ -2933,7 +2933,7 @@ window.getHeroComputedStats = function (hero) {
  spd: Math.round(baseSpd + (lvl - 1) * spdPerLv),
  eva: baseEva,
  acc: baseAcc,
- tenacity: ({ beefstew: 45, mal: 25, gen: 15, lambchop: 10 }[shortId] ?? 15)
+ tenacity: ({ beefstew: 52, mal: 26, gen: 12, lambchop: 10 }[shortId] ?? 12)
  };
 
  if (hero.weaponId) {
