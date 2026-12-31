@@ -47,7 +47,6 @@ const CombatEngine = (() => {
     const label = document.getElementById("cutin-label");
     const npcStage = document.getElementById("cutin-npc-stage");
     const dlgCard = document.getElementById("cutin-dialogue-card");
-    const skipBtn = document.getElementById("btn-skip-cutin");
     if (!overlay || !video) { if (typeof onDone === "function") onDone(); return; }
 
     let finished = false;
@@ -60,7 +59,6 @@ const CombatEngine = (() => {
       video.removeAttribute("src");
       video.load();
       overlay.onclick = null;
-      if (skipBtn) skipBtn.onclick = null;
       if (window.AudioEngine) {
         if (typeof window.AudioEngine.resumeAllContexts === "function") window.AudioEngine.resumeAllContexts();
         if (typeof window.AudioEngine.setDucked === "function") window.AudioEngine.setDucked(false);
@@ -103,11 +101,6 @@ const CombatEngine = (() => {
       ? window.attachUnifiedCutinFade({ overlay, video, onComplete: cleanup })
       : null;
 
-    const skipOrFinish = () => {
-      if (fadeCtrl) fadeCtrl.triggerFadeOut();
-      else cleanup();
-    };
-
     video.onended = () => {
       if (fadeCtrl && !fadeCtrl.isFading()) fadeCtrl.triggerFadeOut();
       else if (!fadeCtrl) cleanup();
@@ -140,8 +133,7 @@ const CombatEngine = (() => {
       }
       cleanup();
     };
-    overlay.onclick = skipOrFinish;
-    if (skipBtn) skipBtn.onclick = skipOrFinish;
+    overlay.onclick = null;
 
     const p = video.play();
     if (p && typeof p.catch === "function") {
@@ -848,11 +840,6 @@ const CombatEngine = (() => {
     const barkEl = document.getElementById("cutin-bark-text");
 
     const lbToken = `LB_${hid.toUpperCase()}_T${tier}`;
-    if (typeof window.shouldSkipSeenCutin === "function" && window.shouldSkipSeenCutin(lbToken)) {
-      if (typeof onDone === "function") onDone();
-      return;
-    }
-
     if (!overlay || !video) {
       if (typeof onDone === "function") onDone();
       return;
@@ -976,17 +963,12 @@ const CombatEngine = (() => {
           onComplete: cleanup
         })
       : null;
-    const skipOrFinishLb = () => {
-      if (bannerTimer) clearTimeout(bannerTimer);
-      if (lbFadeCtrl) lbFadeCtrl.triggerFadeOut();
-      else cleanup();
-    };
     video.onended = () => {
       if (lbFadeCtrl && !lbFadeCtrl.isFading()) lbFadeCtrl.triggerFadeOut();
       else if (!lbFadeCtrl) cleanup();
     };
     video.onerror = tryNextVideo;
-    overlay.onclick = skipOrFinishLb;
+    overlay.onclick = null;
     tryNextVideo();
   }
 

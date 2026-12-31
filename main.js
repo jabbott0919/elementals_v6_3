@@ -104,7 +104,7 @@ function createDefaultSave() {
  sfxVolume: 100,
  difficultyId: "diff_standard",
  combatSpeed: 1,
- cutinOncePerRun: true,
+ cutinOncePerRun: false,
  seenCutins: {},
  shopDiscountPct: 0,
  shopPriceModPct: 0,
@@ -621,8 +621,58 @@ window.normalizeArmorSlotKey = function (rawSlot) {
 
 // ==================== UNIVERSAL 1.0s CUT-IN FADE, ASSET ICON RESOLVER & MP3 SFX LOADER ====================
 window.CUTIN_FADE_SEC = 1.0;
+window._allowIntroCutsceneSkip = false;
 
-window.attachUnifiedCutinFade = function ({ overlay, video, extraAudioGetter, onComplete, keepOverlayOpen = false }) {
+(function injectNoIngameCutsceneSkipStyle() {
+ if (typeof document === "undefined" || document.getElementById("el-no-ingame-cutscene-skip")) return;
+ const st = document.createElement("style");
+ st.id = "el-no-ingame-cutscene-skip";
+ st.textContent = `
+  #btn-settings-cutin-once { display: none !important; }
+  #cutinOverlay:not(.allow-intro-skip) .cutscene-skip-hint,
+  #cutin-overlay:not(.allow-intro-skip) .cutscene-skip-hint,
+  #cutinOverlay:not(.allow-intro-skip) #btn-skip-cutin,
+  #cutin-overlay:not(.allow-intro-skip) #btn-skip-cutin,
+  .summon-cutin-skip,
+  #btn-skip-summon {
+   display: none !important;
+   pointer-events: none !important;
+  }
+ `;
+ (document.head || document.documentElement).appendChild(st);
+})();
+
+window.bindCutinOverlaySkipGuard = function (overlayEl) {
+ const el = overlayEl || document.getElementById("cutinOverlay") || document.getElementById("cutin-overlay");
+ if (!el || el._noSkipGuardBound) return;
+ el._noSkipGuardBound = true;
+ el.addEventListener("click", (ev) => {
+  if (window._allowIntroCutsceneSkip) return;
+  const scrollBtn = ev.target && ev.target.closest("#btn-cutin-scroll-up, #btn-cutin-scroll-down");
+  if (scrollBtn) return;
+  ev.stopPropagation();
+  ev.preventDefault();
+ }, true);
+};
+
+window.attachUnifiedCutinFade = function ({ overlay, video, extraAudioGetter, onComplete, keepOverlayOpen = false, allowSkip = false }) {
+ if (overlay) {
+  window.bindCutinOverlaySkipGuard(overlay);
+  if (allowSkip) {
+   window._allowIntroCutsceneSkip = true;
+   overlay.classList.add("allow-intro-skip");
+  } else {
+   window._allowIntroCutsceneSkip = false;
+   overlay.classList.remove("allow-intro-skip");
+   Promise.resolve().then(() => {
+    if (!window._allowIntroCutsceneSkip) {
+     overlay.onclick = null;
+     const sb = document.getElementById("btn-skip-cutin");
+     if (sb) sb.onclick = null;
+    }
+   });
+  }
+ }
  let fading = false;
  let completed = false;
  let rafId = null;
@@ -1711,10 +1761,8 @@ window.getSfxVolumeGain = function () {
  return Math.max(0, Math.min(1, v / 100));
 };
 
-window.shouldSkipSeenCutin = function (cutinToken) {
- if (!cutinToken || !saveData || !saveData.cutinOncePerRun) return false;
- const map = (saveData.seenCutins && typeof saveData.seenCutins === "object") ? saveData.seenCutins : {};
- return Boolean(map[String(cutinToken)]);
+window.shouldSkipSeenCutin = function () {
+ return false;
 };
 
 window.markCutinSeen = function (cutinToken) {
@@ -2200,7 +2248,7 @@ function normalizeSave(raw) {
  merged.musicVolume = Math.max(0, Math.min(100, Number(merged.musicVolume ?? merged.masterVolume ?? 100)));
  merged.sfxVolume = Math.max(0, Math.min(100, Number(merged.sfxVolume ?? 100)));
  merged.combatSpeed = [1, 2, 3, 4].includes(Number(merged.combatSpeed)) ? Number(merged.combatSpeed) : 1;
- merged.cutinOncePerRun = merged.cutinOncePerRun !== undefined ? Boolean(merged.cutinOncePerRun) : true;
+ merged.cutinOncePerRun = false;
  if (!merged.difficultyId || !window.isDifficultyUnlocked(merged.difficultyId, merged)) merged.difficultyId = "diff_standard";
 
  merged.boardIndex = Number(merged.boardIndex) || 1;
@@ -4087,7 +4135,7 @@ document.addEventListener("DOMContentLoaded", async () => {
  fresh.musicVolume = Number(prior.musicVolume ?? prior.masterVolume ?? 100);
  fresh.sfxVolume = Number(prior.sfxVolume ?? 100);
  fresh.combatSpeed = [1, 2, 3, 4].includes(Number(prior.combatSpeed)) ? Number(prior.combatSpeed) : 1;
- fresh.cutinOncePerRun = prior.cutinOncePerRun !== undefined ? Boolean(prior.cutinOncePerRun) : true;
+ fresh.cutinOncePerRun = false;
  if (prior.difficultyId && window.isDifficultyUnlocked(prior.difficultyId, fresh)) fresh.difficultyId = prior.difficultyId;
  fresh.seenCutins = {};
  if (prior.inventory) {
@@ -4149,6 +4197,7 @@ document.addEventListener("DOMContentLoaded", async () => {
  const dlgCard = document.getElementById("cutin-dialogue-card");
 
  if (overlay && video) {
+ const introSkipBtn = document.getElementById("btn-skip-cutin");
  let done = false;
  let startedPlaying = false;
  let fallbackTimer = setTimeout(() => { if (!startedPlaying) finishCutscene(); }, 7000);
@@ -4156,9 +4205,12 @@ document.addEventListener("DOMContentLoaded", async () => {
  if (done) return;
  done = true;
  clearTimeout(fallbackTimer);
+ window._allowIntroCutsceneSkip = false;
+ overlay.classList.remove("allow-intro-skip");
  video.oncanplay = null; video.onplaying = null; video.onended = null; video.onerror = null;
  video.pause(); video.removeAttribute("src"); video.load();
  overlay.onclick = null;
+ if (introSkipBtn) introSkipBtn.onclick = null;
  overlay.style.opacity = "0";
  setTimeout(() => {
  overlay.style.display = "none"; overlay.classList.add("hidden");
@@ -4169,12 +4221,16 @@ document.addEventListener("DOMContentLoaded", async () => {
  };
  if (npcStage) npcStage.classList.add("hidden");
  if (dlgCard) dlgCard.classList.add("hidden");
+ window._allowIntroCutsceneSkip = true;
+ overlay.classList.add("allow-intro-skip");
  overlay.classList.remove("hidden");
  overlay.style.display = "flex";
  overlay.style.transition = "opacity 0.35s ease";
  requestAnimationFrame(() => { overlay.style.opacity = "1"; });
- const introFadeCtrl = typeof window.attachUnifiedCutinFade === "function" ? window.attachUnifiedCutinFade({ overlay, video, onComplete: finishCutscene }) : null;
- overlay.onclick = () => { clearTimeout(fallbackTimer); if (introFadeCtrl) introFadeCtrl.triggerFadeOut(); else finishCutscene(); };
+ const introFadeCtrl = typeof window.attachUnifiedCutinFade === "function" ? window.attachUnifiedCutinFade({ overlay, video, onComplete: finishCutscene, allowSkip: true }) : null;
+ const skipIntroNow = () => { clearTimeout(fallbackTimer); if (introFadeCtrl) introFadeCtrl.triggerFadeOut(); else finishCutscene(); };
+ overlay.onclick = skipIntroNow;
+ if (introSkipBtn) introSkipBtn.onclick = skipIntroNow;
  window.markCutinSeen("INTRO_CUTSCENE");
  video.preload = "auto";
  const mGain = window.getMusicVolumeGain();
@@ -4309,11 +4365,18 @@ document.addEventListener("DOMContentLoaded", async () => {
  if (speedPills) {
  speedPills.querySelectorAll("button[data-spd]").forEach(btn => { btn.classList.toggle("active", Number(btn.dataset.spd) === spd); });
  }
+ saveData.cutinOncePerRun = false;
  if (btnCutinOnce) {
- const on = Boolean(saveData.cutinOncePerRun);
- btnCutinOnce.textContent = on ? "✅ ONCE / RUN" : "🔁 ALWAYS PLAY";
- btnCutinOnce.style.borderColor = on ? "#4ade80" : "#64748b";
- btnCutinOnce.style.color = on ? "#bbf7d0" : "#e2e8f0";
+ const cutinRow = btnCutinOnce.closest(".settings-row-inline");
+ if (cutinRow) {
+  cutinRow.style.display = "none";
+  const prevRow = cutinRow.previousElementSibling;
+  if (prevRow && prevRow.classList.contains("settings-row-inline")) {
+   prevRow.style.marginBottom = "0";
+  }
+ } else {
+  btnCutinOnce.style.display = "none";
+ }
  }
  };
  window.syncSettingsUi = syncSettingsUi;
@@ -4379,7 +4442,7 @@ document.addEventListener("DOMContentLoaded", async () => {
  btn.addEventListener("click", () => { saveData.combatSpeed = Number(btn.dataset.spd) || 1; syncSettingsUi(); writeLocalSave(saveData); });
  });
  }
- if (btnCutinOnce) btnCutinOnce.addEventListener("click", () => { saveData.cutinOncePerRun = !saveData.cutinOncePerRun; syncSettingsUi(); writeLocalSave(saveData); });
+ window.bindCutinOverlaySkipGuard();
  if (btnCloseMenu && modalMenu) btnCloseMenu.addEventListener("click", () => { modalMenu.classList.add("hidden"); modalMenu.style.display = "none"; });
  if (btnExport && saveBox) btnExport.addEventListener("click", () => { saveBox.value = btoa(unescape(encodeURIComponent(JSON.stringify(saveData)))); if (saveStatus) saveStatus.textContent = "✅ Save code exported!"; });
  if (btnImport && saveBox) {
