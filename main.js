@@ -1369,16 +1369,38 @@ window.openBlacksmithModal = function (opts = {}) {
  let selectedHeroIdx = 0;
  let forgeViewMode = opts.initialView === "gemcutting" ? "gemcutting" : "temper";
 
+ const DYNAMIC_BS_TEMPER_BARKS = [
+  "Star-iron drinks the Ruby fire—feel that slot hum with permanent weight!",
+  "Another rank etched straight into your astral frame. Swap blades all you like; my temper stays.",
+  "Clean strike! That ward will turn blows that would shatter mortal steel.",
+  "Hear the anvil sing? That slot now carries the memory of starlight.",
+  "Forged deep into the socket. Not even Void rust can eat through that rune.",
+  "Good eye. Tempering the frame itself is how champions survive the upper realms."
+ ];
+ const DYNAMIC_BS_HERO_BARKS = {
+  mal: "Solar steel runs hot in your grip, Vanguard—this temper lets your flame bite even deeper.",
+  gen: "Light enough for the wind, sharp enough for permafrost. Draw your bow and feel the balance.",
+  beefstew: "Hah! Built thick enough for a charging bull—go ahead and let them break their teeth on your shield.",
+  lambchop: "Quiet iron for a quiet reaper. Even the dark respects a clean edge, little cleric."
+ };
+ const DYNAMIC_BS_GEMCUT_BARKS = [
+  "Three fractured shards fused into one clean facet—socket it well!",
+  "Crisp cut! Not a single grain of starlight wasted on the bench.",
+  "Feel the resonance on that gem? It's ready for an awakened socket."
+ ];
+ window._bsTemperBarkIdx = Number(window._bsTemperBarkIdx || 0);
+
  if (quoteEl) {
- const csvOpen = typeof window.getDialogueLine === "function"
-  ? window.getDialogueLine("DIA_020", "The realm's warden falls, and the anvil wakes. Bring me your Rubies, and I will temper the very slots you bear—strength that endures even when old steel is cast aside.")
-  : "";
- const bark = opts.keepCutinBark && window.lastBlacksmithBark
-  ? window.lastBlacksmithBark
-  : (typeof window.getNextBlacksmithBarkEntry === "function" ? window.getNextBlacksmithBarkEntry(bIdx).text : `"${csvOpen}"`);
+ const bark = (typeof window.getNextBlacksmithBarkEntry === "function")
+  ? (opts.keepCutinBark && window.lastBlacksmithBark && Number(window.lastBlacksmithBoardIdx) === bIdx
+      ? window.lastBlacksmithBark
+      : window.getNextBlacksmithBarkEntry(bIdx).text)
+  : `"${typeof window.getDialogueLine === "function" ? window.getDialogueLine("DIA_020", "Lay your worn arms upon the anvil—let us temper your steel in true starlight.") : "Lay your worn arms upon the anvil—let us temper your steel in true starlight."}"`;
+ window.lastBlacksmithBoardIdx = bIdx;
  quoteEl.textContent = bark;
  if (!opts.keepCutinBark && typeof window.playVoiceLine === "function") {
-  window.playVoiceLine("dia_020");
+  const bId = window.lastBlacksmithBarkId ? `blacksmith_${window.lastBlacksmithBarkId}` : "dia_020";
+  window.playVoiceLine([bId, "dia_020"], { allowUnlisted: true });
  }
  }
  if (realmTagEl) {
@@ -1601,6 +1623,10 @@ window.openBlacksmithModal = function (opts = {}) {
    const gid = cBtn.dataset.cutId;
    const qty = Math.max(1, Number(cBtn.dataset.cutQty || 1));
    const res = window.GemSystem.cutGem(gid, qty, saveData);
+   if (res.ok && quoteEl) {
+    const gBark = DYNAMIC_BS_GEMCUT_BARKS[(window._bsTemperBarkIdx++) % DYNAMIC_BS_GEMCUT_BARKS.length];
+    quoteEl.textContent = `"${gBark}"`;
+   }
    window.showToast(res.ok ? res.label : res.reason);
    renderForge();
   };
@@ -1621,16 +1647,23 @@ window.openBlacksmithModal = function (opts = {}) {
  saveData.slotTemper[saveKey] = curRank + 1;
  if (slotDef.legacyKey && saveData.slotTemper[`${canonicalHero}_${slotDef.legacyKey}`]) delete saveData.slotTemper[`${canonicalHero}_${slotDef.legacyKey}`];
  window.playAnvilStrikeSfx();
- const temperLine = typeof window.getDialogueLine === "function"
-  ? window.getDialogueLine("DIA_021", "The runes bite deep into the slot itself. Whatever weapon or plate you claim next shall carry this fire forward.")
-  : "The runes bite deep into the slot itself. Whatever weapon or plate you claim next shall carry this fire forward.";
- if (quoteEl) quoteEl.textContent = `"${String(temperLine).replace(/^"|"$/g, "")}"`;
- if (typeof window.playVoiceLine === "function") window.playVoiceLine("dia_021");
  window.syncPartyMaxStats(false);
- writeLocalSave(saveData);
- updateBoardHud();
  const newTotalT = (window.GemSystem && typeof window.GemSystem.getHeroTotalTemperRanks === "function") ? window.GemSystem.getHeroTotalTemperRanks(hero, saveData) : 0;
  const unlockedSockMilestone = [10, 20, 30, 40, 50].includes(newTotalT);
+ let dynLine = "";
+ if (unlockedSockMilestone) {
+  dynLine = `Ten strikes of the star-hammer! A new Astral Gem Socket has awakened on ${hero.name}'s frame (${newTotalT / 10}/5 unlocked)!`;
+ } else if ((curRank + 1) >= maxCap) {
+  dynLine = `Sovereign peak! ${hero.name}'s ${slotDef.label} slot now blazes at +${curRank + 1} maximum temper!`;
+ } else if ((window._bsTemperBarkIdx % 3) === 1 && DYNAMIC_BS_HERO_BARKS[shortId]) {
+  dynLine = DYNAMIC_BS_HERO_BARKS[shortId];
+ } else {
+  dynLine = DYNAMIC_BS_TEMPER_BARKS[window._bsTemperBarkIdx % DYNAMIC_BS_TEMPER_BARKS.length];
+ }
+ window._bsTemperBarkIdx++;
+ if (quoteEl) quoteEl.textContent = `"${dynLine}"`;
+ writeLocalSave(saveData);
+ updateBoardHud();
  window.showToast(unlockedSockMilestone ? `💎 ${hero.name} reached ${newTotalT} Tempers — Astral Gem Socket ${newTotalT / 10}/5 UNLOCKED!` : `🔨 ${hero.name}'s ${slotDef.label} tempered to +${curRank + 1}!`);
  renderForge();
  };
@@ -1868,6 +1901,7 @@ async function loadAllGameData() {
 }
 
 window.getEconParam = function (ruleId, fallbackVal = 0) {
+ if (String(ruleId || "").toUpperCase() === "TILE_STEP_XP") return 2;
  const row = (window.GameData.economy || []).find(r => (r.rule_id || r.param_id || "").toUpperCase() === String(ruleId).toUpperCase());
  if (!row) return fallbackVal;
  const raw = row.threshold_value || row.flat_primary_bonus || row.primary_bonus || row.pct_slot_bonus || row.pct_bonus || row.ruby_cost || row.formula_or_value || row.value;
@@ -3237,8 +3271,9 @@ window.grantPartyXp = function (amount, opts = {}) {
  const pooled = rawGain + prevCarry + 1e-9;
  const gain = Math.max(0, Math.floor(pooled));
  saveData.xpCarry = Math.max(0, Math.round((pooled - gain) * 10000) / 10000);
+ const isFastTileStep = Boolean(opts && opts.source === "tile" && opts.midStep);
  if (!gain) {
-  updateBoardHud();
+  if (isFastTileStep) syncHudExpBar(); else updateBoardHud();
   return { xpGained: 0, leveledUp: false, newLevel: saveData.level || 1 };
  }
  const prevLevel = Number(saveData.level || 1);
@@ -3251,10 +3286,14 @@ window.grantPartyXp = function (amount, opts = {}) {
   else break;
  }
  if (leveled) {
-  window.syncPartyMaxStats(true);
-  window.showToast(`🎉 Party reached Level ${saveData.level}! HP & MP restored!`);
+  window.syncPartyMaxStats(false);
+  window.showToast(`🎉 Party reached Level ${saveData.level}! Max Stats increased!`);
  }
- updateBoardHud();
+ if (isFastTileStep && !leveled) {
+  syncHudExpBar();
+ } else {
+  updateBoardHud();
+ }
  return { xpGained: gain, leveledUp: leveled, newLevel: saveData.level || prevLevel };
 };
 window.grantPartyXP = window.grantPartyXp;
@@ -3486,6 +3525,21 @@ window.setScreen = setScreen;
 function renderBoardPartyStrip() {
  const strip = document.getElementById("board-party-strip");
  if (!strip || !saveData || !Array.isArray(saveData.party)) return;
+ const existingChips = strip.querySelectorAll(".board-hero-chip");
+ if (existingChips.length === saveData.party.length) {
+  saveData.party.forEach((h, idx) => {
+   const chip = existingChips[idx];
+   if (!chip) return;
+   const hpPct = `${Math.max(0, Math.min(100, Math.round(((h.hp || 0) / Math.max(1, h.maxHp || 1)) * 100)))}%`;
+   const mpPct = `${Math.max(0, Math.min(100, Math.round(((h.mp || 0) / Math.max(1, h.maxMp || 1)) * 100)))}%`;
+   chip.classList.toggle("ko", (h.hp || 0) <= 0);
+   const hpFill = chip.querySelector(".mini-bar.hp > div");
+   const mpFill = chip.querySelector(".mini-bar.mp > div");
+   if (hpFill && hpFill.style.width !== hpPct) hpFill.style.width = hpPct;
+   if (mpFill && mpFill.style.width !== mpPct) mpFill.style.width = mpPct;
+  });
+  return;
+ }
  strip.innerHTML = saveData.party.map((h, idx) => {
  const hpPct = Math.max(0, Math.min(100, Math.round(((h.hp || 0) / Math.max(1, h.maxHp || 1)) * 100)));
  const mpPct = Math.max(0, Math.min(100, Math.round(((h.mp || 0) / Math.max(1, h.maxMp || 1)) * 100)));

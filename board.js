@@ -98,10 +98,19 @@ const BoardEngine = (() => {
  label: "ASTRAL FORGE"
  },
  WAYGATE_INTRO: { srcs: ["assets/videos/waygate_intro.mp4"], label: "WAYGATE AWAKENING..." },
- WAYGATE_B1_TO_B2: { srcs: ["assets/videos/waygate_b1_to_b2.mp4"], label: "ASCENDING TO THE CRYSTALLINE CAVERNS..." },
- WAYGATE_B2_TO_B3: { srcs: ["assets/videos/waygate_b2_to_b3.mp4"], label: "ASCENDING TO THE ASHEN CALDERA..." },
- WAYGATE_B3_TO_B4: { srcs: ["assets/videos/waygate_b3_to_b4.mp4"], label: "ASCENDING TO THE CELESTIAL SKYLANDS..." },
- WAYGATE_B4_TO_B5: { srcs: ["assets/videos/waygate_b4_to_b5.mp4"], label: "ASCENDING TO THE VOID CITADEL..." },
+ WAYGATE_B1_TO_B2: { srcs: ["assets/videos/waygate_b1_to_b2.mp4", "assets/vfx/waygate_b1_to_b2.mp4"], label: "ASCENDING TO THE CRYSTALLINE CAVERNS..." },
+ WAYGATE_B2_TO_B3: { srcs: ["assets/videos/waygate_b2_to_b3.mp4", "assets/vfx/waygate_b2_to_b3.mp4"], label: "ASCENDING TO THE ASHEN CALDERA..." },
+ WAYGATE_B3_TO_B4: {
+  srcs: [
+   "assets/videos/waygate_b3_to_b4.mp4",
+   "assets/videos/waygate_b3_to_b4.MP4",
+   "assets/vfx/waygate_b3_to_b4.mp4",
+   "assets/videos/waygate_3_to_4.mp4",
+   "assets/videos/waygate_b3_b4.mp4"
+  ],
+  label: "ASCENDING TO THE CELESTIAL SKYLANDS..."
+ },
+ WAYGATE_B4_TO_B5: { srcs: ["assets/videos/waygate_b4_to_b5.mp4", "assets/vfx/waygate_b4_to_b5.mp4"], label: "ASCENDING TO THE VOID CITADEL..." },
  BOARD_DISSOLVE: { srcs: ["assets/videos/board_dissolve_b1.mp4"], label: "REALM UNRAVELING..." },
  BOSS: { srcs: ["assets/vfx/tile_animation_boss.mp4", "assets/videos/boss_cutin.mp4"], label: "BOSS ENCOUNTER!" },
  BOSS_B1: { srcs: ["assets/videos/boss_b1_treant_intro.mp4", "assets/videos/boss_b1_100.mp4"], label: "ELDER THORNBARK!" },
@@ -122,6 +131,15 @@ const BoardEngine = (() => {
  return window.BOARDS_DATA || {};
  }
 
+ let _tileMapCacheBoard = null;
+ let _tileMapCache = new Map();
+ let _cachedCanvasMetrics = { w: 540, h: 960, dpr: 2, ts: 0 };
+
+ if (typeof window !== "undefined") {
+  window.addEventListener("resize", () => { _cachedCanvasMetrics.ts = 0; }, { passive: true });
+  window.addEventListener("orientationchange", () => { _cachedCanvasMetrics.ts = 0; }, { passive: true });
+ }
+
  function getCurrentBoardData() {
  const map = getBoardsMap();
  return map[currentBoardId] || map[String(currentBoardId)] || { boardId: currentBoardId, totalTiles: 100, tiles: [] };
@@ -129,7 +147,12 @@ const BoardEngine = (() => {
 
  function getTileById(boardData, id) {
  if (!boardData || !Array.isArray(boardData.tiles)) return null;
- return boardData.tiles.find(t => Number(t.id) === Number(id)) || null;
+ if (_tileMapCacheBoard !== boardData) {
+  _tileMapCacheBoard = boardData;
+  _tileMapCache = new Map();
+  boardData.tiles.forEach(t => { _tileMapCache.set(Number(t.id), t); });
+ }
+ return _tileMapCache.get(Number(id)) || null;
  }
 
  function getTilePixelPos(tile, bw, bh) {
@@ -928,14 +951,14 @@ const BoardEngine = (() => {
  }
 
  function onPassedStep(tileObj) {
- const baseStepXp = typeof window.getEconParam === "function" ? window.getEconParam("TILE_STEP_XP", 6) : 6;
+ const baseStepXp = typeof window.getEconParam === "function" ? window.getEconParam("TILE_STEP_XP", 2) : 2;
  const sd = window.saveData;
  const cpStep = (window.AchievementSystem && typeof window.AchievementSystem.getEquippedCosmeticPassives === "function")
   ? (window.AchievementSystem.getEquippedCosmeticPassives(sd).stats || {})
   : {};
  const flatBonusXp = Number(cpStep.tileStepXpFlat || 0);
  const stepXp = Math.max(0, baseStepXp + flatBonusXp);
- if (typeof window.grantPartyXp === "function") window.grantPartyXp(stepXp, { source: "tile" });
+ if (typeof window.grantPartyXp === "function") window.grantPartyXp(stepXp, { source: "tile", midStep: remainingMoves > 0 });
 
  if (sd && Array.isArray(sd.party)) {
   const stepLb = Number(cpStep.tileStepLbFlat || 0);
@@ -1122,6 +1145,8 @@ const BoardEngine = (() => {
  candidates = [`assets/videos/blacksmith_b${bNum}.mp4`, `assets/vfx/blacksmith_b${bNum}.mp4`, "assets/videos/blacksmith_cutin.mp4"];
  } else if (cutinKey === "BOARD_DISSOLVE") {
  candidates = [`assets/videos/board_dissolve_b${bNum}.mp4`, `assets/vfx/board_dissolve_b${bNum}.mp4`];
+ } else if (/^WAYGATE_B\d_TO_B\d$/.test(cutinKey)) {
+ candidates = candidates.map(u => u.includes("?") ? u : `${u}?b=${cutinKey.toLowerCase()}`);
  }
  const hasNpcFallback = Boolean(cfg && Array.isArray(cfg.npcPortraits) && cfg.npcPortraits.length > 0);
 
@@ -1292,8 +1317,8 @@ const BoardEngine = (() => {
  else if (!fadeCtrl) cleanupAndFinish();
  };
  video.onerror = tryPlayCandidate;
- overlay.onclick = handleSkipOrEnd;
- if (skipBtn) skipBtn.onclick = handleSkipOrEnd;
+ overlay.onclick = null;
+ if (skipBtn) skipBtn.onclick = null;
  tryPlayCandidate();
  }
 
@@ -1308,11 +1333,7 @@ const BoardEngine = (() => {
  if (window.saveData) {
   if (!window.saveData.bossesDefeated) window.saveData.bossesDefeated = {};
   window.saveData.bossesDefeated[`B${bNum}`] = true;
-  if (bNum < BOARD_COUNT) {
-   currentBoardId = bNum + 1;
-   currentTileId = 1;
-   savePosition();
-  }
+  savePosition();
  }
  const victoryCutinKey = `BOSS_B${bNum}_VICTORY`;
  const advanceRealm = () => {
@@ -1408,7 +1429,7 @@ const BoardEngine = (() => {
  });
  } else finishTurn();
  };
- playTileCutin("BOSS", () => { playTileCutin(`BOSS_B${bNum}`, startBossFight); });
+ playTileCutin("BOSS", () => { playTileCutin(`BOSS_B${bNum}`, startBossFight, { boardIndex: bNum }); }, { boardIndex: bNum, keepOverlayOpen: true });
  return;
  }
  if (tType === "SHOP" || tType === "MERCHANT") {
@@ -1477,13 +1498,15 @@ const BoardEngine = (() => {
    setRollButtonEnabled(true);
   }
  }
- const dt = Math.min(0.1, (now - lastTime) / 1000);
+ const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
  lastTime = now;
+ cam._lastDt = dt;
 
  if (isMoving && movingFrom && movingTo && !waitingForBranchChoice) {
- const STEP_SPEED = 4.5;
+ const STEP_SPEED = 4.2;
  stepProgress += dt * STEP_SPEED;
  if (stepProgress >= 1) {
+ const carry = Math.min(0.35, stepProgress - 1);
  stepProgress = 0;
  currentTileId = Number(movingTo.id);
  remainingMoves = Math.max(0, remainingMoves - 1);
@@ -1492,7 +1515,7 @@ const BoardEngine = (() => {
  if (Number(movingTo.id) === 100 || landedType === "BOSS" || landedType === "SHOP" || landedType === "MERCHANT") {
  remainingMoves = 0;
  }
- if (remainingMoves > 0) advanceOneStep();
+ if (remainingMoves > 0) { advanceOneStep(); if (isMoving) stepProgress = carry; }
  else {
  const landedTile = movingTo;
  isMoving = false;
@@ -1516,17 +1539,22 @@ const BoardEngine = (() => {
  }
 
  function syncCanvasHiDpi(canvas) {
+ const now = performance.now();
+ if (_cachedCanvasMetrics.ts > 0 && (now - _cachedCanvasMetrics.ts) < 500 && canvas.width > 0 && canvas.height > 0) {
+  return _cachedCanvasMetrics;
+ }
  const rect = canvas.getBoundingClientRect();
  const cssW = Math.max(320, Math.round(rect.width || 540));
  const cssH = Math.max(480, Math.round(rect.height || 960));
- const dpr = Math.min(3, Math.max(1, window.devicePixelRatio || 1));
+ const dpr = Math.min(2.5, Math.max(1, window.devicePixelRatio || 1));
  const targetBufW = Math.round(cssW * dpr);
  const targetBufH = Math.round(cssH * dpr);
  if (canvas.width !== targetBufW || canvas.height !== targetBufH) {
- canvas.width = targetBufW;
- canvas.height = targetBufH;
+  canvas.width = targetBufW;
+  canvas.height = targetBufH;
  }
- return { w: cssW, h: cssH, dpr };
+ _cachedCanvasMetrics = { w: cssW, h: cssH, dpr, ts: now };
+ return _cachedCanvasMetrics;
  }
 
  function render(ctx, canvas) {
@@ -1552,11 +1580,14 @@ const BoardEngine = (() => {
  cam.zoom = desiredZoom;
  cam.initialized = true;
  } else {
+ const dtCam = Math.min(0.05, Math.max(0.004, Number(cam._lastDt || 0.0167)));
+ const followAlpha = 1 - Math.exp(-10.5 * dtCam);
+ const zoomAlpha = 1 - Math.exp(-11.5 * dtCam);
  if (!cam.manualPan) {
- cam.x += (target.x - cam.x) * 0.14;
- cam.y += (target.y - cam.y) * 0.14;
+ cam.x += (target.x - cam.x) * followAlpha;
+ cam.y += (target.y - cam.y) * followAlpha;
  }
- cam.zoom += (desiredZoom - cam.zoom) * 0.16;
+ cam.zoom += (desiredZoom - cam.zoom) * zoomAlpha;
  if (Math.abs(desiredZoom - cam.zoom) < 0.0005) cam.zoom = desiredZoom;
  if (!cam.manualPan && Math.abs(target.x - cam.x) < 0.05) cam.x = target.x;
  if (!cam.manualPan && Math.abs(target.y - cam.y) < 0.05) cam.y = target.y;
