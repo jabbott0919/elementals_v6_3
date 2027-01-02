@@ -1058,37 +1058,72 @@ const CombatEngine = (() => {
 
   function playLimitBreakCutin(hero, tier, lbName, onDone) {
     const shortMap = { mal: "mal", gen: "gen", beefstew: "beefstew", lambchop: "lambchop" };
-    const hid = shortMap[String(hero.id || "").toLowerCase()] || "mal";
+    const hid = shortMap[String((hero && hero.id) || "").toLowerCase().replace(/^hero_/, "")] || "mal";
+    const safeTier = Math.min(3, Math.max(1, Number(tier || 1)));
     const overlay = document.getElementById("cutinOverlay") || document.getElementById("cutin-overlay");
     const video = document.getElementById("cutinVideo") || document.getElementById("cutin-video");
+    const label = document.getElementById("cutin-label");
     const npcStage = document.getElementById("cutin-npc-stage");
     const dlgCard = document.getElementById("cutin-dialogue-card");
     const speakerEl = document.getElementById("cutin-speaker-badge");
     const barkEl = document.getElementById("cutin-bark-text");
 
-    const lbToken = `LB_${hid.toUpperCase()}_T${tier}`;
     if (!overlay || !video) {
       if (typeof onDone === "function") onDone();
       return;
     }
-    if (typeof window.markCutinSeen === "function") window.markCutinSeen(lbToken);
 
+    // Limit Break animations always play on every cast (never gated by once-per-run cut-in skipping).
     const candidates = [
-      `assets/videos/${hid}_lb_t${tier}.mp4`,
-      `assets/videos/${hid}_lb_t0${tier}.mp4`,
-      `assets/videos/lb_${hid}_t0${tier}.mp4`,
-      `assets/videos/lb_${hid}_t${tier}.mp4`,
-      `assets/videos/lb_${hid}_0${tier}.mp4`,
-      `assets/videos/lb_${hid}_${tier}.mp4`,
-      `assets/videos/lb_${hid}_tier${tier}.mp4`,
+      `assets/limits/${hid}_lb_t${safeTier}.mp4`,
+      `assets/limits/${hid}_lb_t${safeTier}.MP4`,
+      `assets/limits/${hid}_lb_t0${safeTier}.mp4`,
+      `assets/limits/lb_${hid}_t${safeTier}.mp4`,
+      `assets/limits/lb_${hid}_t0${safeTier}.mp4`,
+      `assets/videos/${hid}_lb_t${safeTier}.mp4`,
+      `assets/videos/${hid}_lb_t0${safeTier}.mp4`,
+      `assets/videos/lb_${hid}_t0${safeTier}.mp4`,
+      `assets/videos/lb_${hid}_t${safeTier}.mp4`,
+      `assets/videos/lb_${hid}_0${safeTier}.mp4`,
+      `assets/videos/lb_${hid}_${safeTier}.mp4`,
+      `assets/videos/lb_${hid}_tier${safeTier}.mp4`,
       `assets/videos/lb_${hid}.mp4`,
-      `assets/videos/limit_${hid}_t0${tier}.mp4`,
+      `assets/videos/limit_${hid}_t0${safeTier}.mp4`,
       `assets/videos/limit_${hid}.mp4`
     ];
 
     let finished = false;
     let srcIdx = 0;
     let bannerTimer = null;
+    let usingFallbackCard = false;
+    const prevOverlayBg = overlay.style.backgroundColor || "";
+
+    if (npcStage) {
+      npcStage.classList.add("hidden");
+      npcStage.style.display = "none";
+    }
+    if (dlgCard) {
+      dlgCard.classList.add("hidden");
+      dlgCard.style.display = "none";
+    }
+    if (label) {
+      label.textContent = lbName ? `${hero.name.toUpperCase()} — ${lbName}` : "";
+    }
+
+    const triggerArenaWhiteFlashOut = () => {
+      if (usingFallbackCard) return;
+      const flashHost = document.getElementById("ui-combat") || document.getElementById("game-shell") || document.body;
+      if (!flashHost) return;
+      const whiteout = document.createElement("div");
+      whiteout.style.cssText = "position:absolute;inset:0;background:#ffffff;z-index:120;pointer-events:none;opacity:0.92;transition:opacity 0.42s ease-out;";
+      flashHost.appendChild(whiteout);
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          whiteout.style.opacity = "0";
+        });
+      });
+      setTimeout(() => whiteout.remove(), 460);
+    };
 
     const cleanup = () => {
       if (finished) return;
@@ -1099,15 +1134,19 @@ const CombatEngine = (() => {
       video.pause();
       video.removeAttribute("src");
       video.load();
+      video.style.opacity = "1";
       overlay.onclick = null;
       if (window.AudioEngine) {
         if (typeof window.AudioEngine.resumeAllContexts === "function") window.AudioEngine.resumeAllContexts();
         if (typeof window.AudioEngine.setDucked === "function") window.AudioEngine.setDucked(false);
       }
+      triggerArenaWhiteFlashOut();
+      overlay.style.transition = "opacity 0.22s ease-out";
       overlay.style.opacity = "0";
       setTimeout(() => {
         overlay.classList.add("hidden");
         overlay.style.display = "none";
+        overlay.style.backgroundColor = prevOverlayBg;
         if (npcStage) {
           npcStage.classList.add("hidden");
           npcStage.style.display = "none";
@@ -1117,11 +1156,12 @@ const CombatEngine = (() => {
           dlgCard.style.display = "none";
         }
         if (typeof onDone === "function") onDone();
-      }, 150);
+      }, 220);
     };
 
     const showLimitCardFallback = () => {
       if (finished) return;
+      usingFallbackCard = true;
       video.pause();
       video.style.display = "none";
       if (npcStage) {
@@ -1138,7 +1178,7 @@ const CombatEngine = (() => {
       if (dlgCard) {
         dlgCard.classList.remove("hidden");
         dlgCard.style.display = "block";
-        if (speakerEl) speakerEl.textContent = `${hero.name.toUpperCase()} — LIMIT TIER ${tier}`;
+        if (speakerEl) speakerEl.textContent = `${hero.name.toUpperCase()} — LIMIT TIER ${safeTier}`;
         if (barkEl) barkEl.textContent = `⚡ ${lbName}!`;
       }
       bannerTimer = setTimeout(cleanup, delayMs(1150));
@@ -1153,15 +1193,18 @@ const CombatEngine = (() => {
       const nextSrc = candidates[srcIdx++];
       const sd = getSave();
       const sfxGain = typeof window.getSfxVolumeGain === "function" ? window.getSfxVolumeGain() : 1;
-      const shouldMute = Boolean((sd && sd.audioMuted) || sfxGain <= 0);
+      const shouldMute = Boolean((sd && (sd.audioMuted || sd.sfxMuted)) || sfxGain <= 0);
       if (window.AudioEngine && typeof window.AudioEngine.setDucked === "function") {
         window.AudioEngine.setDucked(true);
       }
       video.style.display = "block";
-      video.volume = sfxGain;
+      video.style.opacity = "1";
+      video.volume = Math.max(0, Math.min(1, sfxGain));
       video.muted = shouldMute;
       video.defaultMuted = shouldMute;
       video.playsInline = true;
+      video.setAttribute("playsinline", "");
+      video.setAttribute("webkit-playsinline", "");
       video.src = nextSrc;
       video.load();
       const p = video.play();
@@ -1169,9 +1212,9 @@ const CombatEngine = (() => {
         p.catch((err) => {
           if (finished) return;
           if (err && err.name === "AbortError") return;
-          if (!shouldMute && err && (err.name === "NotAllowedError" || err.name === "NotSupportedError")) {
+          if (!shouldMute && err && err.name === "NotAllowedError") {
             video.muted = true;
-            video.play().catch(() => {});
+            video.play().catch(() => tryNextVideo());
             return;
           }
           tryNextVideo();
@@ -1181,21 +1224,15 @@ const CombatEngine = (() => {
 
     overlay.classList.remove("hidden");
     overlay.style.display = "flex";
-    overlay.style.transition = "opacity 0.35s ease";
+    overlay.style.transition = "opacity 0.25s ease";
     overlay.style.opacity = "1";
-    const lbFadeCtrl = typeof window.attachUnifiedCutinFade === "function"
-      ? window.attachUnifiedCutinFade({
-          overlay,
-          video,
-          onComplete: cleanup
-        })
-      : null;
+    overlay.onclick = null;
     video.onended = () => {
-      if (lbFadeCtrl && !lbFadeCtrl.isFading()) lbFadeCtrl.triggerFadeOut();
-      else if (!lbFadeCtrl) cleanup();
+      // Hold the final bright-white video frame instead of fading the video to a black backdrop before transitioning to the arena hit.
+      overlay.style.backgroundColor = "#ffffff";
+      cleanup();
     };
     video.onerror = tryNextVideo;
-    overlay.onclick = null;
     tryNextVideo();
   }
 
